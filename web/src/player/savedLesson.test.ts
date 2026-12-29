@@ -62,10 +62,12 @@ test('starts again when what was saved can’t be used', () => {
   expect(savedLesson('a', course)).toBeNull();
 });
 
-test('a browser without storage only loses the refresh', () => {
+test('a full or blocked storage only loses the refresh, and keeps no older state', () => {
+  saveLesson('a', { session: started, reward: null });
   const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('blocked');
   });
   expect(() => saveLesson('a', { session: started, reward: null })).not.toThrow();
+  expect(savedLesson('a', course)).toBeNull();
   blocked.mockRestore();
 });

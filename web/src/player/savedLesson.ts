@@ -19,6 +19,8 @@ export type SavedLesson = {
 /** When storage is full or blocked, a refresh starts the lesson again. */
 export function saveLesson(visit: string, saved: SavedLesson) {
   try {
+    // First, so that a full storage isn't left with an older state, which would count a finished lesson again.
+    sessionStorage.removeItem(LESSON_KEY);
     sessionStorage.setItem(LESSON_KEY, JSON.stringify({ version: VERSION, visit, ...saved }));
   } catch {}
 }
