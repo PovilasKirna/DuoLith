@@ -14,10 +14,10 @@ function build(){const T={w:'Words',p:'Phrases',d:'Endings and letters'},seen=ne
     const take=async blob=>{st.textContent='Saving…';err.textContent='';try{await saveRec(id,await clean(blob));patch();play(id)}catch(e){err.textContent=e.name==='EncodingError'?'That file could not be read as audio.':e.message||'Not saved. Try again.';patch()}};
     const rb=h('button',{type:'button',disabled:true,async onclick(){
       if(active===id){mr.stop();return}if(active)return;err.textContent='';active=id;
-      let s;try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){active=null;err.textContent=e.name==='NotFoundError'?'No microphone found.':'The microphone isn’t available here. If you just allowed it, press Record again. In the phone app, use “Upload audio” instead.';return}
+      let s;mode('play-and-record');try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){active=null;mode('playback');err.textContent=e.name==='NotFoundError'?'No microphone found.':'The microphone isn’t available here. If you just allowed it, press Record again. In the phone app, use “Upload audio” instead.';return}
       const parts=[];mr=new MediaRecorder(s,{audioBitsPerSecond:128000});mr.ondataavailable=e=>parts.push(e.data);
       const stop=setTimeout(()=>mr.state==='recording'&&mr.stop(),16000);
-      mr.onstop=()=>{clearTimeout(stop);s.getTracks().forEach(t=>t.stop());active=null;rb.className='go';rb.textContent='Saving…';take(new Blob(parts,{type:mr.mimeType})).then(patch)};
+      mr.onstop=()=>{clearTimeout(stop);s.getTracks().forEach(t=>t.stop());mode('playback');active=null;rb.className='go';rb.textContent='Saving…';take(new Blob(parts,{type:mr.mimeType})).then(patch)};
       mr.start();rb.textContent='Stop';rb.className='rec';st.textContent='Recording now. Speak, then press Stop.'}},'Record');
     const pb=h('button',{type:'button',onclick:()=>say(id)},'Play'),up=h('input',{type:'file',id:id+'-file',accept:'audio/*,.m4a,.mp3,.wav',disabled:true,onchange(){if(up.files[0])take(up.files[0]);up.value=''}});
     const del=h('button',{type:'button',onclick(){if(del.textContent==='Delete'){del.textContent='Really delete?';setTimeout(()=>del.textContent='Delete',3000);return}const r=recs[id];del.textContent='Delete';db.doc('recs/'+id).delete().then(()=>drop(id,r)).catch(()=>err.textContent='Not deleted. Try again.')}},'Delete');

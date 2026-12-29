@@ -23,7 +23,7 @@ function judge(text,o,strict,heard){
   return{ok:false}}
 
 /* sound */
-let ac;const actx=()=>{ac??=new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+let ac;const actx=()=>{ac??=new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});return ac};
 const cache={};let src;
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -55,8 +55,22 @@ const spoken=id=>SPOKEN[norm(plain(get(id).lt))];
 const packs={},clips={};
 const pack=f=>packs[f]??=fetch(`voice/${f}.mp3`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete packs[f];throw e});
 const clipOf=([f,at,n])=>clips[f+at]??=pack(f).then(b=>actx().decodeAudioData(b.slice(at,at+n))).catch(e=>{delete clips[f+at];throw e});
-let turn=0;async function playClip(s){const t=++turn;try{const c=actx(),b=await clipOf(s);if(t!==turn)return;try{src?.stop()}catch{}src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start();return true}catch{return false}}
-const hush=()=>{turn++;try{src?.stop()}catch{}};
+// Two ways to play: Web Audio, and one shared <audio> element. iPhones and iPads use the element first, since Web Audio there is muted by the ringer switch.
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const mode=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+const el=new Audio();el.preload='auto';let elUrl,elOK=false;
+const QUIET=URL.createObjectURL(new Blob([(()=>{const b=new ArrayBuffer(844),v=new DataView(b);[[0,0x52494646],[8,0x57415645],[12,0x666d7420],[36,0x64617461]].forEach(([o,x])=>v.setUint32(o,x));v.setUint32(4,836,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);v.setUint32(40,800,true);new Uint8Array(b,44).fill(128);return b})()],{type:'audio/wav'}));
+// Phones only allow sound that a tap has started, so the first tap plays a moment of silence on both.
+function unlock(){try{mode('playback');const c=actx(),q=c.createBufferSource();q.buffer=c.createBuffer(1,1,22050);q.connect(c.destination);q.start()}catch{}
+  if(!elOK&&el.paused){el.src=QUIET;el.play().then(()=>{elOK=true}).catch(()=>{})}}
+addEventListener('click',unlock,true);
+const running=async()=>{const c=actx();if(c.state!=='running')await Promise.race([c.resume(),new Promise(r=>setTimeout(r,400))]);if(c.state!=='running')throw Error('sound is '+c.state);return c};
+const viaWeb=async(s,t)=>{const b=await clipOf(s),c=await running();if(t!==turn)return;try{src?.stop()}catch{}src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start()};
+const viaEl=async([f,at,n],t)=>{const b=await pack(f);if(t!==turn)return;const u=URL.createObjectURL(new Blob([b.slice(at,at+n)],{type:'audio/mpeg'}));el.src=u;if(elUrl)URL.revokeObjectURL(elUrl);elUrl=u;try{await el.play()}catch(e){if(t===turn)throw e}};
+let turn=0;async function playClip(s){const t=++turn,why=[];for(const way of IOS?[viaEl,viaWeb]:[viaWeb,viaEl]){try{await way(s,t);return true}catch(e){why.push(e.name==='NotAllowedError'?'the browser blocked it':e.message||e.name)}}
+  if(t===turn)toast('No sound: '+[...new Set(why)].join('; ')+'. Tap the speaker to try again.');return false}
+let tt;function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.append(e)}e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,7000)}
+const hush=()=>{turn++;try{src?.stop()}catch{}el.pause()};
 const canHear=id=>!!voice(id)||!!spoken(id)||!!ltv;
 function say(id){const v=voice(id);if(v){turn++;return play(v)}const s=spoken(id);if(s)return playClip(s);if(!ltv)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(plain(get(id).lt));u.voice=ltv;u.lang=ltv.lang;u.rate=.85;speechSynthesis.speak(u)}catch{}}
 function tone(f,t,d,type='triangle',g=.16){const c=actx(),o=c.createOscillator(),v=c.createGain(),s=c.currentTime+t;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(g,s+.012);v.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(v).connect(c.destination);o.start(s);o.stop(s+d+.02)}
