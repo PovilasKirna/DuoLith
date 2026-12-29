@@ -777,5 +777,205 @@
   "book": 1,
   "list": true,
   "pair": "Raudonas obuolys"
+ },
+ "aš norėčiau skraidyti": {
+  "n": 153,
+  "text": "Aš norėčiau skraidyti.",
+  "book": 4
+ },
+ "norėčiau būti gydytoja": {
+  "n": 154,
+  "text": "Norėčiau būti gydytoja.",
+  "book": 4
+ },
+ "noriu būti mokytoja nes mėgstu vaikus": {
+  "n": 155,
+  "text": "Noriu būti mokytoja, nes mėgstu vaikus.",
+  "book": 4
+ },
+ "mano prosenelis buvo ūkininku": {
+  "n": 156,
+  "text": "Mano prosenelis buvo ūkininku.",
+  "book": 4
+ },
+ "jie kalbėjo lietuviškai": {
+  "n": 157,
+  "text": "Jie kalbėjo lietuviškai.",
+  "book": 4
+ },
+ "mes dirbame kieme": {
+  "n": 158,
+  "text": "Mes dirbame kieme.",
+  "book": 4
+ },
+ "ar gali man padėti": {
+  "n": 159,
+  "text": "Ar gali man padėti?",
+  "book": 4
+ },
+ "ši mokykla didesnė už aną": {
+  "n": 160,
+  "text": "Ši mokykla didesnė už aną.",
+  "book": 4
+ },
+ "mano mėgstamiausias dalykas yra muzika": {
+  "n": 161,
+  "text": "Mano mėgstamiausias dalykas yra muzika.",
+  "book": 4
+ },
+ "vakar aš grojau gitara": {
+  "n": 162,
+  "text": "Vakar aš grojau gitara.",
+  "book": 4
+ },
+ "man patinka dainuoti chore": {
+  "n": 163,
+  "text": "Man patinka dainuoti chore.",
+  "book": 4
+ },
+ "rytoj mama virs sriubą": {
+  "n": 164,
+  "text": "Rytoj mama virs sriubą.",
+  "book": 4
+ },
+ "koks tavo mėgstamiausias patiekalas": {
+  "n": 165,
+  "text": "Koks tavo mėgstamiausias patiekalas?",
+  "book": 4
+ },
+ "rytoj mes kepsime pyragą": {
+  "n": 166,
+  "text": "Rytoj mes kepsime pyragą.",
+  "book": 4
+ },
+ "plauk rankas prieš valgį": {
+  "n": 167,
+  "text": "Plauk rankas prieš valgį.",
+  "book": 4
+ },
+ "vakar aš atsiguliau anksti": {
+  "n": 168,
+  "text": "Vakar aš atsiguliau anksti.",
+  "book": 4
+ },
+ "apie ką ši knyga": {
+  "n": 169,
+  "text": "Apie ką ši knyga?",
+  "book": 4
+ },
+ "nesėdėk ilgai prie ekrano": {
+  "n": 170,
+  "text": "Nesėdėk ilgai prie ekrano!",
+  "book": 4
+ },
+ "ši knyga įdomi": {
+  "n": 171,
+  "text": "Ši knyga įdomi.",
+  "book": 4
+ },
+ "perku dviratį": {
+  "n": 172,
+  "text": "Perku dviratį.",
+  "book": 4
+ },
+ "pirkinių sąrašas ant stalo": {
+  "n": 173,
+  "text": "Pirkinių sąrašas ant stalo.",
+  "book": 4
+ },
+ "pernai aš skridau į vilnių": {
+  "n": 174,
+  "text": "Pernai aš skridau į Vilnių.",
+  "book": 4
+ },
+ "sveiki atvykę į lietuvą": {
+  "n": 175,
+  "text": "Sveiki atvykę į Lietuvą!",
+  "book": 4
+ },
+ "pamatėme seną pilį": {
+  "n": 176,
+  "text": "Pamatėme seną pilį.",
+  "book": 4
+ },
+ "vasarą ilsimės pajūryje": {
+  "n": 177,
+  "text": "Vasarą ilsimės pajūryje.",
+  "book": 4
+ },
+ "gandras stovi prie upės": {
+  "n": 178,
+  "text": "Gandras stovi prie upės.",
+  "book": 4
+ },
+ "linkiu tau gerų atostogų": {
+  "n": 179,
+  "text": "Linkiu tau gerų atostogų!",
+  "book": 4
+ },
+ "linkiu sėkmės": {
+  "n": 180,
+  "text": "Linkiu sėkmės!",
+  "book": 4
+ },
+ "mokslininkas": {
+  "n": 181,
+  "text": "Mokslininkas.",
+  "book": 4,
+  "list": true
+ },
+ "laiškas": {
+  "n": 182,
+  "text": "Laiškas.",
+  "book": 4,
+  "list": true
+ },
+ "kaimynas": {
+  "n": 183,
+  "text": "Kaimynas.",
+  "book": 4,
+  "list": true
+ },
+ "dalykas": {
+  "n": 184,
+  "text": "Dalykas.",
+  "book": 4,
+  "list": true
+ },
+ "baseinas": {
+  "n": 185,
+  "text": "Baseinas.",
+  "book": 4,
+  "list": true
+ },
+ "miegas": {
+  "n": 186,
+  "text": "Miegas.",
+  "book": 4,
+  "list": true
+ },
+ "kompiuteris": {
+  "n": 187,
+  "text": "Kompiuteris.",
+  "book": 4,
+  "list": true
+ },
+ "daržovė": {
+  "n": 188,
+  "text": "Daržovė.",
+  "book": 4,
+  "list": true
+ },
+ "ąžuolas": {
+  "n": 189,
+  "text": "Ąžuolas.",
+  "book": 4,
+  "list": true
+ },
+ "koncertas": {
+  "n": 190,
+  "text": "Koncertas.",
+  "book": 4,
+  "list": true
  }
 }

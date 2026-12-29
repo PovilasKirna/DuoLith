@@ -501,5 +501,207 @@
   "text": "Senelis.",
   "book": 1,
   "list": true
+ },
+ "norėčiau būti lakūnu": {
+  "n": 103,
+  "text": "Norėčiau būti lakūnu.",
+  "book": 4
+ },
+ "jonas nori tapti mokslininku": {
+  "n": 104,
+  "text": "Jonas nori tapti mokslininku.",
+  "book": 4
+ },
+ "kur gyveno tavo protėviai": {
+  "n": 105,
+  "text": "Kur gyveno tavo protėviai?",
+  "book": 4
+ },
+ "prosenelė rašė laiškus": {
+  "n": 106,
+  "text": "Prosenelė rašė laiškus.",
+  "book": 4
+ },
+ "mūsų kieme auga didelis medis": {
+  "n": 107,
+  "text": "Mūsų kieme auga didelis medis.",
+  "book": 4
+ },
+ "tėtis pjauna žolę": {
+  "n": 108,
+  "text": "Tėtis pjauna žolę.",
+  "book": 4
+ },
+ "lankau dvi mokyklas": {
+  "n": 109,
+  "text": "Lankau dvi mokyklas.",
+  "book": 4
+ },
+ "sportuojame salėje": {
+  "n": 110,
+  "text": "Sportuojame salėje.",
+  "book": 4
+ },
+ "groju pianinu": {
+  "n": 111,
+  "text": "Groju pianinu.",
+  "book": 4
+ },
+ "trečiadienį turiu treniruotę": {
+  "n": 112,
+  "text": "Trečiadienį turiu treniruotę.",
+  "book": 4
+ },
+ "po treniruotės esu pavargęs": {
+  "n": 113,
+  "text": "Po treniruotės esu pavargęs.",
+  "book": 4
+ },
+ "cepelinams reikės bulvių": {
+  "n": 114,
+  "text": "Cepelinams reikės bulvių.",
+  "book": 4
+ },
+ "labai skanu ačiū": {
+  "n": 115,
+  "text": "Labai skanu, ačiū!",
+  "book": 4
+ },
+ "vakare valykis dantis": {
+  "n": 116,
+  "text": "Vakare valykis dantis!",
+  "book": 4
+ },
+ "vaikai valgykite vaisius": {
+  "n": 117,
+  "text": "Vaikai, valgykite vaisius!",
+  "book": 4
+ },
+ "ar galiu pasiskolinti šią knygą": {
+  "n": 118,
+  "text": "Ar galiu pasiskolinti šią knygą?",
+  "book": 4
+ },
+ "žaidžiu kompiuterinį žaidimą": {
+  "n": 119,
+  "text": "Žaidžiu kompiuterinį žaidimą.",
+  "book": 4
+ },
+ "neperku saldainių": {
+  "n": 120,
+  "text": "Neperku saldainių.",
+  "book": 4
+ },
+ "rytoj aš pirksiu obuolių": {
+  "n": 121,
+  "text": "Rytoj aš pirksiu obuolių.",
+  "book": 4
+ },
+ "tai per brangu": {
+  "n": 122,
+  "text": "Tai per brangu.",
+  "book": 4
+ },
+ "mes įėjome į muziejų": {
+  "n": 123,
+  "text": "Mes įėjome į muziejų.",
+  "book": 4
+ },
+ "kada išskrenda lėktuvas": {
+  "n": 124,
+  "text": "Kada išskrenda lėktuvas?",
+  "book": 4
+ },
+ "einame paupiu": {
+  "n": 125,
+  "text": "Einame paupiu.",
+  "book": 4
+ },
+ "kokie gyvūnai gyvena miške": {
+  "n": 126,
+  "text": "Kokie gyvūnai gyvena miške?",
+  "book": 4
+ },
+ "rytoj bus koncertas": {
+  "n": 127,
+  "text": "Rytoj bus koncertas.",
+  "book": 4
+ },
+ "rytoj aš šoksiu su drauge": {
+  "n": 128,
+  "text": "Rytoj aš šoksiu su drauge.",
+  "book": 4
+ },
+ "lakūnas": {
+  "n": 129,
+  "text": "Lakūnas.",
+  "book": 4,
+  "list": true
+ },
+ "kaimas": {
+  "n": 130,
+  "text": "Kaimas.",
+  "book": 4,
+  "list": true
+ },
+ "kiemas": {
+  "n": 131,
+  "text": "Kiemas.",
+  "book": 4,
+  "list": true
+ },
+ "klasė": {
+  "n": 132,
+  "text": "Klasė.",
+  "book": 4,
+  "list": true
+ },
+ "būrelis": {
+  "n": 133,
+  "text": "Būrelis.",
+  "book": 4,
+  "list": true
+ },
+ "bulvė": {
+  "n": 134,
+  "text": "Bulvė.",
+  "book": 4,
+  "list": true
+ },
+ "muilas": {
+  "n": 135,
+  "text": "Muilas.",
+  "book": 4,
+  "list": true
+ },
+ "biblioteka": {
+  "n": 136,
+  "text": "Biblioteka.",
+  "book": 4,
+  "list": true
+ },
+ "pinigai": {
+  "n": 137,
+  "text": "Pinigai.",
+  "book": 4,
+  "list": true
+ },
+ "bilietas": {
+  "n": 138,
+  "text": "Bilietas.",
+  "book": 4,
+  "list": true
+ },
+ "gintaras": {
+  "n": 139,
+  "text": "Gintaras.",
+  "book": 4,
+  "list": true
+ },
+ "kaukė": {
+  "n": 140,
+  "text": "Kaukė.",
+  "book": 4,
+  "list": true
  }
 }

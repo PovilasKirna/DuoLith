@@ -494,5 +494,207 @@
   "text": "Senelė.",
   "book": 1,
   "list": true
+ },
+ "kuo norėtum būti": {
+  "n": 103,
+  "text": "Kuo norėtum būti?",
+  "book": 4
+ },
+ "ar tu norėtum keliauti": {
+  "n": 104,
+  "text": "Ar tu norėtum keliauti?",
+  "book": 4
+ },
+ "kada jie išvyko iš lietuvos": {
+  "n": 105,
+  "text": "Kada jie išvyko iš Lietuvos?",
+  "book": 4
+ },
+ "seniau vaikai ėjo į mokyklą pėsčiomis": {
+  "n": 106,
+  "text": "Seniau vaikai ėjo į mokyklą pėsčiomis.",
+  "book": 4
+ },
+ "sodiname gėles prie namo": {
+  "n": 107,
+  "text": "Sodiname gėles prie namo.",
+  "book": 4
+ },
+ "turime naują kaimyną": {
+  "n": 108,
+  "text": "Turime naują kaimyną.",
+  "book": 4
+ },
+ "kurioje klasėje mokaisi": {
+  "n": 109,
+  "text": "Kurioje klasėje mokaisi?",
+  "book": 4
+ },
+ "matematika lengvesnė už istoriją": {
+  "n": 110,
+  "text": "Matematika lengvesnė už istoriją.",
+  "book": 4
+ },
+ "kokį būrelį lankai": {
+  "n": 111,
+  "text": "Kokį būrelį lankai?",
+  "book": 4
+ },
+ "dabar mes dainuojame chore": {
+  "n": 112,
+  "text": "Dabar mes dainuojame chore.",
+  "book": 4
+ },
+ "mėgstu šokoladinius ledus": {
+  "n": 113,
+  "text": "Mėgstu šokoladinius ledus.",
+  "book": 4
+ },
+ "ar galiu gauti dar": {
+  "n": 114,
+  "text": "Ar galiu gauti dar?",
+  "book": 4
+ },
+ "aš keliuosi septintą valandą": {
+  "n": 115,
+  "text": "Aš keliuosi septintą valandą.",
+  "book": 4
+ },
+ "laikas miegoti": {
+  "n": 116,
+  "text": "Laikas miegoti.",
+  "book": 4
+ },
+ "sėdžiu prie kompiuterio": {
+  "n": 117,
+  "text": "Sėdžiu prie kompiuterio.",
+  "book": 4
+ },
+ "grąžinu knygą į biblioteką": {
+  "n": 118,
+  "text": "Grąžinu knygą į biblioteką.",
+  "book": 4
+ },
+ "ką pirksime": {
+  "n": 119,
+  "text": "Ką pirksime?",
+  "book": 4
+ },
+ "turguje yra daug daržovių": {
+  "n": 120,
+  "text": "Turguje yra daug daržovių.",
+  "book": 4
+ },
+ "oro uostas": {
+  "n": 121,
+  "text": "Oro uostas.",
+  "book": 4
+ },
+ "traukinys išvažiavo iš stoties": {
+  "n": 122,
+  "text": "Traukinys išvažiavo iš stoties.",
+  "book": 4
+ },
+ "pirkome bilietus į kauną": {
+  "n": 123,
+  "text": "Pirkome bilietus į Kauną.",
+  "book": 4
+ },
+ "skaitau apie gandrus": {
+  "n": 124,
+  "text": "Skaitau apie gandrus.",
+  "book": 4
+ },
+ "papasakok apie lietuvą": {
+  "n": 125,
+  "text": "Papasakok apie Lietuvą!",
+  "book": 4
+ },
+ "nemunas yra ilgiausia lietuvos upė": {
+  "n": 126,
+  "text": "Nemunas yra ilgiausia Lietuvos upė.",
+  "book": 4
+ },
+ "rytoj mes dainuosime scenoje": {
+  "n": 127,
+  "text": "Rytoj mes dainuosime scenoje.",
+  "book": 4
+ },
+ "žiema žiema bėk iš kiemo": {
+  "n": 128,
+  "text": "Žiema, žiema, bėk iš kiemo!",
+  "book": 4
+ },
+ "dainininkė": {
+  "n": 129,
+  "text": "Dainininkė.",
+  "book": 4,
+  "list": true
+ },
+ "prosenelis": {
+  "n": 130,
+  "text": "Prosenelis.",
+  "book": 4,
+  "list": true
+ },
+ "tvora": {
+  "n": 131,
+  "text": "Tvora.",
+  "book": 4,
+  "list": true
+ },
+ "direktorius": {
+  "n": 132,
+  "text": "Direktorius.",
+  "book": 4,
+  "list": true
+ },
+ "gitara": {
+  "n": 133,
+  "text": "Gitara.",
+  "book": 4,
+  "list": true
+ },
+ "cepelinai": {
+  "n": 134,
+  "text": "Cepelinai.",
+  "book": 4,
+  "list": true
+ },
+ "grietinė": {
+  "n": 135,
+  "text": "Grietinė.",
+  "book": 4,
+  "list": true
+ },
+ "rankšluostis": {
+  "n": 136,
+  "text": "Rankšluostis.",
+  "book": 4,
+  "list": true
+ },
+ "ekranas": {
+  "n": 137,
+  "text": "Ekranas.",
+  "book": 4,
+  "list": true
+ },
+ "turgus": {
+  "n": 138,
+  "text": "Turgus.",
+  "book": 4,
+  "list": true
+ },
+ "gandras": {
+  "n": 139,
+  "text": "Gandras.",
+  "book": 4,
+  "list": true
+ },
+ "blynas": {
+  "n": 140,
+  "text": "Blynas.",
+  "book": 4,
+  "list": true
  }
 }
