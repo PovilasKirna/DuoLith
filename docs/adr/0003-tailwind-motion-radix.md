@@ -13,4 +13,4 @@ A Tailwind theme with our own colours and sizes, Motion for animation, and Radix
 ## Consequences
 
 - The look is ours, and Radix handles focus and keyboard behaviour.
-- The browser tests check pages for accessibility mistakes with axe.
+- Radix covers only its own parts. The rest of each page needs its own accessibility checks, which the browser tests don't have yet.
