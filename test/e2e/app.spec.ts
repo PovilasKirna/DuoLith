@@ -109,6 +109,34 @@ test('every address works when opened directly', async ({ page }) => {
   }
 });
 
+test('the page behind the level menu stays still, and scrolls again on the chosen level', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Wide screens list the levels at the side');
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  const finger = await page.context().newCDPSession(page);
+  const swipeUp = async () => {
+    for (let y = 600; y > 200; y -= 40)
+      await finger.send('Input.dispatchTouchEvent', {
+        type: y === 600 ? 'touchStart' : 'touchMove',
+        touchPoints: [{ x: 200, y }],
+      });
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const scrolled = () => page.evaluate(() => scrollY);
+  await press(page, 'Level 1');
+  await expect(page.getByRole('menu')).toBeVisible();
+  const before = await scrolled();
+  await swipeUp();
+  expect(await scrolled()).toBe(before);
+
+  await page.getByRole('menuitem', { name: /Everyday Lithuanian/ }).click();
+  await expect(page).toHaveURL('/learn/2');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  const start = await scrolled();
+  await swipeUp();
+  await expect.poll(scrolled).toBeGreaterThan(start);
+});
+
 test('phones answer taps with a vibration, unless it is turned off', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Computers have nothing to vibrate');
   await page.addInitScript(() => {
