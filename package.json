@@ -4,6 +4,7 @@
   "description": "Gandrius: a Duolingo-style app for learning Lithuanian, in seven levels",
   "scripts": {
     "dev": "npm run content && vite",
+    "api": "sh tools/start-api.sh",
     "content": "node tools/build.js && node tools/pack.js && node tools/content.js",
     "build": "npm run content && vite build",
     "preview": "vite preview",

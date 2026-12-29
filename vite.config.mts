@@ -5,13 +5,19 @@ import { defineConfig } from 'vitest/config';
 import hosting from './vercel.json' with { type: 'json' };
 
 const root = resolve(import.meta.dirname, 'web');
+// Vercel sends /api/ to the API. Here it goes to the one from `npm run api`, or to the one in API_URL.
+const proxy = { '/api': { target: process.env.API_URL ?? 'http://localhost:5104', changeOrigin: true } };
 
 export default defineConfig({
   root,
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': resolve(root, 'src') } },
+  server: { proxy },
   // The same headers as production, so the browser tests catch anything the content policy blocks.
-  preview: { headers: Object.fromEntries(hosting.headers[0]!.headers.map((h) => [h.key, h.value])) },
+  preview: {
+    proxy,
+    headers: Object.fromEntries(hosting.headers[0]!.headers.map((h) => [h.key, h.value])),
+  },
   build: { outDir: resolve(import.meta.dirname, 'dist'), emptyOutDir: true, sourcemap: true },
   test: { environment: 'jsdom', setupFiles: ['src/test-setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
 });

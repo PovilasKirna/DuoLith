@@ -22,6 +22,7 @@ Needs Node 22 or later.
 npm ci
 npm run dev          # builds the content, then starts the app with live reload
 npm run content      # checks every line against the rules and dictionary, and packs the voices
+npm run api          # the API with this folder's course; needs the .NET 10 SDK and DATABASE_URL
 npm run build        # content, then the website in dist/
 npm test             # compares the grammar rules with UniMorph, then builds the content
 npm run typecheck
@@ -30,7 +31,9 @@ npm run test:unit
 npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
+The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. The course doesn't come from the API yet; a test checks that both have the same one.
+
+After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone --project course` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
@@ -38,8 +41,6 @@ After changing `course/` or `voice/`, run `npm run content`; the open page reloa
 
 | Folder in `web/src/` | What it holds |
 | --- | --- |
-| `web/` | The website |
-| `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `api/` | The typed client for the API. `schema.ts` is generated |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |

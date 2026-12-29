@@ -26,18 +26,13 @@ jobs:
       - run: npm run lint
       - run: npm run test:unit
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --project phone --project desktop
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with: { name: playwright-report, path: playwright-report }
 
   api:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run: { working-directory: api }
-    services:
+    services: &postgres
       postgres:
         image: postgres:18
         env: { POSTGRES_HOST_AUTH_METHOD: trust }
@@ -55,19 +50,32 @@ jobs:
       - run: dotnet test -c Release --no-build
       - run: dotnet format --verify-no-changes
 
-  # Every lesson of the course, from start to finish.
-  lessons:
+  # The built site with the real API: the app on a phone and a computer, and every lesson from start to finish.
+  browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        tests:
+          - --project phone --project desktop --project course
+          - --project lessons --shard 1/4
+          - --project lessons --shard 2/4
+          - --project lessons --shard 3/4
+          - --project lessons --shard 4/4
+    services: *postgres
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: api/global.json }
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --project lessons --shard ${{ matrix.shard }}/4
+      - run: npm run test:e2e -- ${{ matrix.tests }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: "playwright-report-${{ strategy.job-index }}", path: playwright-report }
