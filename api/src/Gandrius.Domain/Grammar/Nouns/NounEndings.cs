@@ -37,7 +37,7 @@ internal static class NounEndings
     // Old nouns whose stem grows after the nominative: akm-uo, akm-ens
     public static readonly CaseEndings Akmuo = CaseEndings.Of("uo ens eniui enį eniu enyje enie");
     public static readonly CaseEndings Šuo = CaseEndings.Of("uo uns uniui unį unimi unyje unie");
-    public static readonly CaseEndings Mėnuo = CaseEndings.Of("uo esio esiui esį esiu esyje esie");
+    public static readonly CaseEndings Mėnuo = CaseEndings.Of("uo esio esiui esį esiu esyje esi");
     public static readonly CaseEndings Sesuo = CaseEndings.Of("uo ers eriai erį erimi eryje erie");
     public static readonly CaseEndings Duktė = CaseEndings.Of("ė ers eriai erį erimi eryje erie");
 }

@@ -15,7 +15,7 @@ namespace Gandrius.Domain.Tests.Grammar;
 public class UniMorphTests(ITestOutputHelper output)
 {
     [Fact]
-    public void NounsMatch() => AssertMatches("noun", expectedMatches: 13261, expectedComparisons: 13347, CompareNouns());
+    public void NounsMatch() => AssertMatches("noun", expectedMatches: 13262, expectedComparisons: 13347, CompareNouns());
 
     [Fact]
     public void AdjectivesMatch() =>

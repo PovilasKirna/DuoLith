@@ -27,7 +27,7 @@ function noun(w,g){
   if(w==='šuo'){r=enStem(w,'šun');r.sg.ins='šunimi'}
   else if(w==='sesuo')r=enStem(w,'seser','f');
   else if(w==='duktė')r=enStem(w,'dukter','f');
-  else if(w==='mėnuo')r=table(add('mėnes','- io iui į iu yje ie').map((x,i)=>i?x:w),add('mėnesi',A_PL));
+  else if(w==='mėnuo')r=table(add('mėnes','- io iui į iu yje i').map((x,i)=>i?x:w),add('mėnesi',A_PL));
   else if(w==='žmogus')r={sg:table(add('žmog','us aus ui ų umi uje au')).sg,pl:table([],ePl('žmon')).pl};
   else if(w==='marti'||w==='pati'){s=soft(w.slice(0,-1));r=table([w,...add(s,'os ai ą a oje').slice(0,5),w],add(s,F_PL))}
   else if(w.endsWith('uo'))r=enStem(w,w.slice(0,-2)+'en');
