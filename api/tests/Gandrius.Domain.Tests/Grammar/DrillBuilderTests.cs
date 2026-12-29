@@ -57,6 +57,11 @@ public class DrillBuilderTests
     [InlineData("Mama {eiti:prs.3} namo.", "person")]
     [InlineData("Aš žinau, kad vakar jis {eiti:pst.3} namo.", "vakar")]
     [InlineData("Vakar mama ir aš {eiti:pst.1pl} namo.", "vakar")]
+    [InlineData("Vakar aš ir mama {eiti:pst.1pl} namo.", "vakar")]
+    [InlineData("Vakar tu ir jis {eiti:pst.2pl} namo.", "vakar")]
+    [InlineData("Vakar mama ir jis {eiti:pst.3} namo.", "vakar")]
+    [InlineData("Vakar aš ir vėl {eiti:pst.1sg} namo.", "vakar")]
+    [InlineData("Vakar aš atsikėliau ir {eiti:pst.1sg} namo.", "vakar")]
     [InlineData("Vakar jos brolis ir tu {eiti:pst.2pl} namo.", "vakar")]
     [InlineData("Jei turėčiau laiko, {eiti:cnd.1sg} namo.", "would")]
     public void AcceptsSentencesThatGiveAReasonForTheForm(string frame, string rule) => Build(frame, rule);

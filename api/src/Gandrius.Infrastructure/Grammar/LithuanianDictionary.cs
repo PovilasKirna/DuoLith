@@ -15,31 +15,37 @@ internal sealed class LithuanianDictionary
     public bool Has(string word) =>
         _rules.Value.Has(word)
         || _rules.Value.Has(word.ToLowerInvariant())
-        || _rules.Value.Has(char.ToUpperInvariant(word[0]) + word[1..]);
+        || _rules.Value.Has(char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant());
 
     /// <param name="Condition">What the stem must look like for this ending or prefix.</param>
     private sealed record Affix(char Flag, string Strip, string Add, Regex Condition);
 
     private sealed class WordRules
     {
-        private readonly Dictionary<string, string> _flagsByStem = [];
+        // Words with the same stem stay apart: "spinta" is a wardrobe with some endings, and a verb with others.
+        private readonly ILookup<string, string> _flagsByStem;
         private readonly List<Affix> _prefixes = [];
+
+        // Groups of endings that a word with a prefix can't have.
+        private readonly HashSet<char> _withoutPrefix = [];
         private readonly ILookup<string, Affix> _suffixes;
 
         private WordRules(IEnumerable<string> stems, IEnumerable<string> affixes)
         {
-            foreach (var stem in stems)
-            {
-                var parts = stem.Trim().Split('/');
-                _flagsByStem[parts[0]] = _flagsByStem.GetValueOrDefault(parts[0], "") + parts.ElementAtOrDefault(1);
-            }
+            _flagsByStem = stems
+                .Select(stem => stem.Trim().Split('/'))
+                .ToLookup(parts => parts[0], parts => parts.ElementAtOrDefault(1) ?? "");
 
             List<Affix> suffixes = [];
             foreach (var line in affixes)
             {
+                // "SFX A N 3" starts a group: Y when its endings go with prefixes, N when they don't, then their number.
                 // "SFX A as o as": for flag A, "as" gives way to "o" in stems that end in "as".
                 switch (line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
                 {
+                    case ["SFX", var flag, "N", _]:
+                        _withoutPrefix.Add(flag[0]);
+                        break;
                     case ["SFX", var flag, var strip, var add, var condition, ..]:
                         suffixes.Add(ToAffix(flag, strip, add, condition == "." ? "" : $"{condition}$"));
                         break;
@@ -63,13 +69,12 @@ internal sealed class LithuanianDictionary
 
         /// <param name="prefix">When set, the stem has to accept this prefix too.</param>
         private bool HasStem(string word, char? prefix) =>
-            (_flagsByStem.TryGetValue(word, out var own) && Accepts(own, prefix))
+            _flagsByStem[word].Any(flags => Accepts(flags, prefix))
             || Enumerable.Range(0, word.Length + 1).Any(end => _suffixes[word[end..]].Any(suffix =>
             {
                 var stem = word[..end] + suffix.Strip;
-                return _flagsByStem.TryGetValue(stem, out var flags)
-                    && flags.Contains(suffix.Flag)
-                    && Accepts(flags, prefix)
+                return _flagsByStem[stem].Any(flags => flags.Contains(suffix.Flag) && Accepts(flags, prefix))
+                    && (prefix is null || !_withoutPrefix.Contains(suffix.Flag))
                     && suffix.Condition.IsMatch(stem);
             }));
 
