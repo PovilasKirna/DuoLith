@@ -2,6 +2,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  Link,
   Navigate,
   Outlet,
   type RouterHistory,
@@ -27,6 +28,7 @@ import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
+import { buttonClass } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
 const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({ component: Outlet });
@@ -53,7 +55,13 @@ const homeRoute = createRoute({
 /** A page that couldn't be loaded. Pages with the tabs already have a `main` around them, and pass "div". */
 function Failed({ as }: { as?: 'div' }) {
   const router = useRouter();
-  return <ErrorPage as={as} onRetry={() => router.invalidate()} />;
+  return (
+    <ErrorPage as={as} onRetry={() => router.invalidate()}>
+      <Link to="/" className={buttonClass('plain')}>
+        Go to Learn
+      </Link>
+    </ErrorPage>
+  );
 }
 
 /* Pages with the tabs, and the side panel on wide screens. */
