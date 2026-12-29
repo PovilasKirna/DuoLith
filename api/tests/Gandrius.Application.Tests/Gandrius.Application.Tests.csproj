@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
@@ -13,6 +13,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Support/FakeGrammar.cs" LinkBase="Support" />
+    <Compile Include="../Support/SmallCourse.cs" LinkBase="Support" />
   </ItemGroup>
 
   <ItemGroup>
