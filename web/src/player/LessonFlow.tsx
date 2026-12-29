@@ -44,9 +44,10 @@ export function LessonFlow({ lesson, wrongOptions, visit, saveAs, byEar, onLeave
   const save = useCallback(
     (session: Session, reward: LessonReward | null = null) => {
       // The results are saved together with their reward, by the page that shows them.
-      if (visit && (reward || session.phase !== 'finished')) saveLesson(visit, { session, reward }, saveAs);
+      if (visit && (reward || session.phase !== 'finished'))
+        saveLesson(visit, course, { session, reward }, saveAs);
     },
-    [visit, saveAs],
+    [visit, course, saveAs],
   );
 
   const renderPhase = (session: Session, goOn: () => void) => {

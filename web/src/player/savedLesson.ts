@@ -9,8 +9,8 @@ import type { ItemId, Step } from '@/types';
 export const LESSON_KEY = 'gandrius-lesson';
 /** The practice that wins a heart back, while the lesson above waits for it. */
 export const HEART_KEY = 'gandrius-heart-practice';
-/** Raise it when `Session` changes shape. A lesson saved by an older app then starts again. */
-const VERSION = 1;
+/** Raise it when what is saved changes shape. A lesson saved by an older app then starts again. */
+const VERSION = 2;
 const PHASES: SessionPhase[] = ['answering', 'checked', 'interlude', 'outOfHearts', 'finished'];
 
 export type SavedLesson = {
@@ -20,11 +20,14 @@ export type SavedLesson = {
 };
 
 /** When storage is full or blocked, a refresh starts the lesson again. */
-export function saveLesson(visit: string, saved: SavedLesson, key = LESSON_KEY) {
+export function saveLesson(visit: string, course: Course, saved: SavedLesson, key = LESSON_KEY) {
   try {
     // First, so that a full storage isn't left with an older state, which would count a finished lesson again.
     sessionStorage.removeItem(key);
-    sessionStorage.setItem(key, JSON.stringify({ version: VERSION, visit, ...saved }));
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({ version: VERSION, visit, lines: linesIn(saved.session, course), ...saved }),
+    );
   } catch {}
 }
 
@@ -41,6 +44,10 @@ function itemsIn(step: Step): ItemId[] {
   return [step.itemId];
 }
 
+/** What the lines of the exercises say. Throws when the course has dropped one. */
+const linesIn = ({ queue }: Session, course: Course): string[] =>
+  queue.flatMap(({ step }) => itemsIn(step).map(course.item)).map(({ lt, en }) => `${lt}\n${en}`);
+
 export function savedLesson(visit: string, course: Course, key = LESSON_KEY): SavedLesson | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
@@ -48,8 +55,9 @@ export function savedLesson(visit: string, course: Course, key = LESSON_KEY): Sa
     const { session, reward } = saved as SavedLesson;
     if (!session.queue[session.index] || !PHASES.includes(session.phase)) return null;
     if (session.phase === 'finished' && !session.result) return null;
-    // A new version of the course may have dropped a line. Looking it up throws.
-    for (const { step } of session.queue) for (const id of itemsIn(step)) course.item(id);
+    // In a newer version of the course, an exercise may no longer have the tiles for its answer.
+    const same = () => linesIn(session, course).join() === saved.lines.join();
+    if (session.phase !== 'finished' && !same()) return null;
     // An answer that was already marked has been saved, so the next question comes up.
     const marked = session.phase === 'checked';
     return {
