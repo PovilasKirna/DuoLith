@@ -25,6 +25,12 @@ const paths = {
       <path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a8 8 0 0 1 0 11" />
     </>
   ),
+  phone: (
+    <>
+      <rect x="7.5" y="4" width="9" height="16" rx="2.5" />
+      <path d="M4 9v6M20 9v6" />
+    </>
+  ),
   home: (
     <>
       <path d="M4 11l8-7 8 7v8.5H4z" fill="currentColor" />

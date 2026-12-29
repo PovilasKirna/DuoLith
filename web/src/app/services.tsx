@@ -27,6 +27,7 @@ export interface Sound {
   say(id: ItemId, options?: { slow?: boolean }): Promise<boolean>;
   /** A clip that says more than its line, such as "Čia yra kava" for "kava". */
   saysMore(id: ItemId): { says: string; meaning: string } | null;
+  /** A short sound. Phones that can also vibrate. */
   effect(name: SoundEffect): void;
   preload(ids: ItemId[]): void;
   stop(): void;
@@ -58,6 +59,7 @@ export interface ProgressStore {
   begin(answers: { reason: LearningReason; level: number; dailyGoal: number }): void;
   setDailyGoal(xp: number): void;
   setSoundEffects(on: boolean): void;
+  setHaptics(on: boolean): void;
   pauseListening(): void;
 }
 

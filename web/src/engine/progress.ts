@@ -26,6 +26,7 @@ export const blankProgress = (): Progress => ({
   nextHeartAt: null,
   items: {},
   soundEffects: true,
+  haptics: true,
   noListeningUntil: null,
   start: null,
   updatedAt: 0,

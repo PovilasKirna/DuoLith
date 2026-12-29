@@ -68,6 +68,7 @@ export function readSaved(text: string): Progress | null {
     nextHeartAt: timeOrNull(saved.nextHeartAt),
     items: itemsFrom(saved.items, 'strength', 'dueAt'),
     soundEffects: saved.soundEffects !== false,
+    haptics: saved.haptics !== false,
     noListeningUntil: timeOrNull(saved.noListeningUntil),
     start: startFrom(saved.start),
     updatedAt: timeOrNull(saved.updatedAt) ?? 0,

@@ -82,6 +82,7 @@ export type Progress = {
   /** Strength 0 to 5, and when the item is due again. */
   items: Record<ItemId, { strength: number; dueAt: number }>;
   soundEffects: boolean;
+  haptics: boolean;
   /** Listening exercises are skipped until this time. */
   noListeningUntil: number | null;
   /** The answers from the first visit, or null before it. `level` is where the path opens at first. */

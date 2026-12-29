@@ -72,6 +72,7 @@ export function createProgressStore({
       change((current) => ({ ...current, dailyGoal, start: { reason, level } })),
     setDailyGoal: (dailyGoal: number) => change((current) => ({ ...current, dailyGoal })),
     setSoundEffects: (soundEffects: boolean) => change((current) => ({ ...current, soundEffects })),
+    setHaptics: (haptics: boolean) => change((current) => ({ ...current, haptics })),
     pauseListening: () => change((current, now) => ({ ...current, noListeningUntil: now + LISTENING_PAUSE })),
   };
 

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useCourse, useJudge } from '@/app/services';
 import { cx } from '@/lib/cx';
 import type { ExerciseProps } from '@/types';
+import { TapTick } from '@/ui/TapTick';
 import { Frame, LessonStork, Prompt } from './Frame';
 import { Reaction } from './Reaction';
 import { Speakers } from './Speaker';
@@ -85,9 +86,10 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
               onPointerDown={(event) => event.preventDefault()}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => insert(letter)}
-              className="key h-12 select-none rounded-[13px] border-2 border-line bg-panel text-[1.3125rem] font-semibold leading-none text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]"
+              className="key relative h-12 select-none rounded-[13px] border-2 border-line bg-panel text-[1.3125rem] font-semibold leading-none text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]"
             >
               {letter}
+              {!verdict && <TapTick />}
             </button>
           ))}
         </fieldset>

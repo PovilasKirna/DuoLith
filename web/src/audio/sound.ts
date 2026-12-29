@@ -1,5 +1,6 @@
 import type { Course, Sound } from '@/app/services';
 import { normalise, plain } from '@/engine/text';
+import { isAppleMobile } from '@/lib/device';
 import type { ItemId, VoiceClip } from '@/types';
 import { createDeviceVoice } from './device-voice';
 import { playEffect } from './effects';
@@ -23,11 +24,6 @@ export async function loadClips(): Promise<Clips> {
   const { default: clips } = await import('@/content/voice.json');
   return clips;
 }
-
-/** iPads say they are Macs, but Macs have no touch screen. */
-const isAppleMobile = () =>
-  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** Without this, the ringer switch of an iPhone also mutes the lesson. Only Safari has it. */
 function playLikeMedia() {

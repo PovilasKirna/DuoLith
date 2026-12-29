@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { devices, expect, type Page, test } from "@playwright/test";
 import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
 
 let problems: string[];
@@ -107,4 +107,45 @@ test('every address works when opened directly', async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
   }
+});
+
+test('phones answer taps with a vibration, unless it is turned off', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Computers have nothing to vibrate');
+  await page.addInitScript(() => {
+    const felt: unknown[] = [];
+    Object.assign(window, { felt });
+    Navigator.prototype.vibrate = (pattern) => felt.push(pattern) > 0;
+  });
+  const felt = () => page.evaluate(() => (window as unknown as { felt: unknown[] }).felt.length);
+  await page.goto('/lesson/raides-1');
+  await answer(page);
+  await expect.poll(felt).toBe(2); // The option, and then right.
+
+  await page.goto('/practise');
+  await page.getByRole('switch', { name: 'Vibration' }).click();
+  await page.goto('/lesson/raides-1');
+  await answer(page);
+  expect(await felt()).toBe(0);
+});
+
+test('on an iPhone, a lesson works with the switches that make buttons tick', async ({ browser, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];
+  const page = await (await browser.newContext(iPhone)).newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: true });
+    Object.assign(window, { ticks: 0 });
+    document.addEventListener('change', (event) => {
+      if (event.isTrusted) (window as unknown as { ticks: number }).ticks++;
+    }, true);
+  });
+  await page.goto('/lesson/raides-1');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { ticks: number }).ticks)).toBeGreaterThan(8);
+
+  await page.goto('/lesson/labas-1');
+  expect(await answer(page)).toBe('What does it mean?'); // With word tiles, which move when tapped.
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+  await expect(page.getByText('Not quite')).toHaveCount(0);
 });

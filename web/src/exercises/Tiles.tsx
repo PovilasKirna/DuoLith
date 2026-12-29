@@ -3,12 +3,13 @@ import { type MouseEvent, type ReactNode, useEffect, useId, useRef, useState } f
 import { useSound } from '@/app/services';
 import { cx } from '@/lib/cx';
 import type { Verdict } from '@/types';
+import { TapTick } from '@/ui/TapTick';
 import { keyFor, useNumberKeys } from './keys';
 import { Reaction } from './Reaction';
 
 const tile =
   'flex items-center gap-2 rounded-[14px] border-2 px-[16px] text-left text-xl font-medium leading-tight max-w-full wrap-anywhere';
-const face = 'key select-none bg-panel text-ink [--key-depth:4px]';
+const face = 'key relative select-none bg-panel text-ink [--key-depth:4px]';
 const edges = {
   none: 'border-line [--key-edge:var(--color-edge)]',
   right: 'border-meadow [--key-edge:var(--color-meadow)]',
@@ -76,6 +77,7 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
                   className={cx(tile, face, edges[outcome], 'mb-1 min-h-11.5')}
                 >
                   {tiles[index]}
+                  {!verdict && <TapTick />}
                 </button>
               </Flying>
             ))}
@@ -104,6 +106,7 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
                     className={cx(tile, face, edges.none, 'min-h-12.5')}
                   >
                     <TileFace word={word} index={index} />
+                    {!verdict && <TapTick />}
                   </button>
                 </Flying>
               )}

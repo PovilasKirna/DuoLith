@@ -1,10 +1,11 @@
 import type { ComponentProps } from 'react';
 import { cx } from '@/lib/cx';
+import { TapTick } from './TapTick';
 
 export type ButtonTone = 'go' | 'good' | 'bad' | 'sound' | 'dark' | 'plain';
 
 const base =
-  'flex min-h-[54px] w-full select-none items-center justify-center gap-2 rounded-2xl px-6 text-lg font-bold leading-tight';
+  'relative flex min-h-[54px] w-full select-none items-center justify-center gap-2 rounded-2xl px-6 text-lg font-bold leading-tight';
 const tones: Record<ButtonTone, string> = {
   go: 'key bg-amber text-on-amber [--key-edge:var(--color-amber-edge)]',
   good: 'key bg-meadow text-white [--key-edge:var(--color-meadow-edge)]',
@@ -19,13 +20,16 @@ export const buttonClass = (tone: ButtonTone = 'go', className?: string) => cx(b
 
 type Props = ComponentProps<'button'> & { tone?: ButtonTone };
 
-export function Button({ tone = 'go', className, disabled, ...rest }: Props) {
+export function Button({ tone = 'go', className, disabled, children, ...rest }: Props) {
   return (
     <button
       type="button"
       disabled={disabled}
       className={disabled ? cx(base, 'bg-used text-muted', className) : buttonClass(tone, className)}
       {...rest}
-    />
+    >
+      {children}
+      {!disabled && <TapTick />}
+    </button>
   );
 }

@@ -103,6 +103,10 @@
   }
 }
 
+[data-no-haptics] .tap-tick {
+  display: none;
+}
+
 /* A solid key with a coloured lower edge that sinks when pressed. Set --key-edge and --key-depth. */
 @utility key {
   --key-depth: 5px;

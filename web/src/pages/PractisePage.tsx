@@ -6,8 +6,9 @@ import { MAX_HEARTS } from '@/engine/progress';
 import { count } from '@/layout/count';
 import { useTitle } from '@/layout/useTitle';
 import { cx } from '@/lib/cx';
+import { hasHaptics } from '@/lib/haptics';
 import { buttonClass } from '@/ui/Button';
-import { Heart, Icon } from '@/ui/Icon';
+import { Heart, Icon, type IconName } from '@/ui/Icon';
 import { Stork } from '@/ui/Stork';
 import { type PracticeKind, practiceItems } from './practiceKinds';
 
@@ -56,7 +57,24 @@ export function PractisePage() {
           ? 'Practice is free and wins one back'
           : 'Practice never costs hearts'}
       </p>
-      <SoundEffects />
+      <Setting
+        title="Sound effects"
+        detail="Taps, right and wrong"
+        icon="vol"
+        colour="bg-level-2"
+        on={store.progress.soundEffects}
+        onChange={store.setSoundEffects}
+      />
+      {hasHaptics() && (
+        <Setting
+          title="Vibration"
+          detail="Feel your taps"
+          icon="phone"
+          colour="bg-level-3"
+          on={store.progress.haptics}
+          onChange={store.setHaptics}
+        />
+      )}
     </div>
   );
 }
@@ -146,21 +164,29 @@ function RowIcon({ colour, children }: { colour: string; children: ReactNode }) 
   );
 }
 
-function SoundEffects() {
-  const { progress, setSoundEffects } = useProgress();
+type SettingProps = {
+  title: string;
+  detail: string;
+  icon: IconName;
+  colour: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+};
+
+function Setting({ title, detail, icon, colour, on, onChange }: SettingProps) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is a button, which a label can name
     <label className={cx(row, 'cursor-pointer bg-panel')}>
-      <RowIcon colour="bg-level-2">
-        <Icon name="vol" size={30} />
+      <RowIcon colour={colour}>
+        <Icon name={icon} size={30} />
       </RowIcon>
       <span className="min-w-0 flex-1">
-        <b className="block text-[1.1875rem]">Sound effects</b>
-        <span className="text-muted">Taps, right and wrong</span>
+        <b className="block text-[1.1875rem]">{title}</b>
+        <span className="text-muted">{detail}</span>
       </span>
       <Switch.Root
-        checked={progress.soundEffects}
-        onCheckedChange={setSoundEffects}
+        checked={on}
+        onCheckedChange={onChange}
         className="h-[32px] w-[56px] flex-none rounded-full border-2 border-muted bg-used p-[2px] transition-colors data-[state=checked]:border-baltic data-[state=checked]:bg-baltic"
       >
         <Switch.Thumb className="block size-[24px] rounded-full bg-muted transition-transform data-[state=checked]:translate-x-[24px] data-[state=checked]:bg-white motion-reduce:transition-none" />

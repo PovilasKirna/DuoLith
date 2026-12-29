@@ -58,6 +58,7 @@ export const blankProgress: Progress = {
   nextHeartAt: null,
   items: {},
   soundEffects: true,
+  haptics: true,
   noListeningUntil: null,
   start: null,
   updatedAt: 0,
@@ -76,6 +77,7 @@ export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore =>
   begin: vi.fn(),
   setDailyGoal: vi.fn(),
   setSoundEffects: vi.fn(),
+  setHaptics: vi.fn(),
   pauseListening: vi.fn(),
 });
 

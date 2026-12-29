@@ -36,6 +36,7 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 - Item ids never change, because progress is stored under them.
 - The grammar code goes in Domain and depends on nothing else. The C# version must pass the same UniMorph comparison before the JavaScript is removed.
 - Until there is a course editor, `course/*.yaml` stays the source, and each deployment imports and releases it. Once there is an editor, the database is the source, that import goes, and each release is exported to git as a backup.
+- Vibration uses no package. Android has `navigator.vibrate`. iPhones only tick when a finger flips a switch, so `web/src/ui/TapTick.tsx` hides one over each button (the idea is from [ios-haptics](https://github.com/tijnjh/ios-haptics)). Packages that trigger it from a script, such as web-haptics, stopped working in iOS 26.5.
 - Voice clips stay static files on the site. A new or changed line has no sound until its clip is made, so the editor must show which lines are silent.
 - Database migrations run once for each deployment, when its first request for the course arrives. We first wanted them in the release pipeline, but only the running container knows the database's address, and copying it to the pipeline would give a password a second home. So a migration must also work with the version that is still running: add first, remove in a later release.
 
