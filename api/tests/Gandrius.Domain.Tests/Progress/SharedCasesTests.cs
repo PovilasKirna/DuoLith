@@ -1,0 +1,84 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Gandrius.Domain.Course;
+using Gandrius.Domain.Progress;
+
+namespace Gandrius.Domain.Tests.Progress;
+
+/// <summary>The website has to pass the same cases: web/src/engine/progress-cases.test.ts.</summary>
+public sealed class SharedCasesTests
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
+    private static readonly SharedCases Cases = JsonSerializer.Deserialize<SharedCases>(
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "progress-cases.json")), Json)!;
+
+    private static readonly ReleasedCourse Course = new(
+        [new ReleasedLevel(1, "", [.. Cases.Topics.Select(topic => new ReleasedTopic(topic.Id, "", "", "", topic.Lessons))])],
+        []);
+
+    public static TheoryData<string> AnswerNames => [.. Cases.Answers.Select(one => one.Name)];
+
+    public static TheoryData<string> FinishedLessonNames => [.. Cases.FinishedLessons.Select(one => one.Name)];
+
+    [Theory]
+    [MemberData(nameof(AnswerNames))]
+    public void AnswersChangeProgress(string name)
+    {
+        var (_, before, answer, changes) = Cases.Answers.Single(one => one.Name == name);
+        var progress = before.ApplyTo(LearnerProgress.Blank);
+
+        AssertSame(changes.ApplyTo(progress), progress.After(answer));
+    }
+
+    [Theory]
+    [MemberData(nameof(FinishedLessonNames))]
+    public void FinishedLessonsChangeProgressAndGiveAReward(string name)
+    {
+        var (_, before, lesson, changes, expectedReward) = Cases.FinishedLessons.Single(one => one.Name == name);
+        var progress = before.ApplyTo(LearnerProgress.Blank);
+
+        var (after, reward) = progress.After(lesson, Course);
+
+        AssertSame(changes.ApplyTo(progress), after);
+        Assert.Equal(expectedReward, reward);
+    }
+
+    // Records compare dictionaries by reference, so each part is compared by itself.
+    private static void AssertSame(LearnerProgress expected, LearnerProgress actual)
+    {
+        Assert.Equal(expected.LessonsDone, actual.LessonsDone);
+        Assert.Equal(expected.XpByDay, actual.XpByDay);
+        Assert.Equal(expected.Hearts, actual.Hearts);
+        Assert.Equal(expected.Items, actual.Items);
+    }
+
+    /// <param name="TimeZone">Only for the website, which takes the learner's day from the device's clock.</param>
+    private sealed record SharedCases(
+        string TimeZone, SharedTopic[] Topics, AnswerCase[] Answers, FinishedLessonCase[] FinishedLessons);
+
+    private sealed record SharedTopic(string Id, string[][] Lessons);
+
+    private sealed record AnswerCase(string Name, Changes Before, Answer Event, Changes Changes);
+
+    private sealed record FinishedLessonCase(
+        string Name, Changes Before, FinishedLesson Event, Changes Changes, LessonReward Reward);
+
+    /// <summary>What isn't mentioned is as in blank progress, or as it was before the event.</summary>
+    private sealed record Changes(
+        ImmutableDictionary<string, int>? LessonsDone,
+        ImmutableDictionary<DateOnly, int>? XpByDay,
+        Hearts? Hearts,
+        ImmutableDictionary<string, ItemMemory>? Items)
+    {
+        public LearnerProgress ApplyTo(LearnerProgress progress) => new(
+            LessonsDone ?? progress.LessonsDone,
+            XpByDay ?? progress.XpByDay,
+            Hearts ?? progress.Hearts,
+            Items ?? progress.Items);
+    }
+}
