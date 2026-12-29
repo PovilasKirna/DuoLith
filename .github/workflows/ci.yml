@@ -27,6 +27,19 @@ jobs:
         if: failure()
         with: { name: playwright-report, path: playwright-report }
 
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: api }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: api/global.json }
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+      - run: dotnet format --verify-no-changes
+
   lessons:
     runs-on: ubuntu-latest
     timeout-minutes: 10
