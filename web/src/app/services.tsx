@@ -17,7 +17,7 @@ export interface Course extends CourseData {
   lesson(id: string): Lesson | undefined;
   /** The lessons of a topic in order, ending with its review. */
   lessonsOf(topic: Topic): Lesson[];
-  /** Lines that came with a lesson. They replace the ones that `item` knew. */
+  /** Lines that came with a lesson. They replace the ones with the same ids. */
   addItems(items: Item[]): void;
 }
 

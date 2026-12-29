@@ -24,7 +24,7 @@ function lessonsIn(topic: Topic, level: number): Lesson[] {
 }
 
 export function createCourse(data: CourseData): Course {
-  const { items } = data;
+  let { items } = data;
   const itemById = new Map<ItemId, Item>(items.map((item) => [item.id, item]));
   const byTopic = new Map<string, Lesson[]>();
   for (const level of data.levels)
@@ -32,7 +32,9 @@ export function createCourse(data: CourseData): Course {
   const lessonById = new Map([...byTopic.values()].flat().map((lesson) => [lesson.id, lesson]));
 
   return {
-    items,
+    get items() {
+      return items;
+    },
     levels: data.levels,
     item(id) {
       const item = itemById.get(id);
@@ -42,6 +44,7 @@ export function createCourse(data: CourseData): Course {
     lesson: (id) => lessonById.get(id),
     addItems(added) {
       for (const item of added) itemById.set(item.id, item);
+      items = [...itemById.values()];
     },
     lessonsOf: (topic) => byTopic.get(topic.id) ?? [],
   };
