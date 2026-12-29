@@ -2,6 +2,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  Link,
   Navigate,
   Outlet,
   type RouterHistory,
@@ -27,9 +28,10 @@ import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
-import { type LoadLesson, useCourse, useProgress, useSound } from './services';
+import { buttonClass } from '@/ui/Button';
+import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
-const rootRoute = createRootRouteWithContext<{ loadLesson: LoadLesson }>()({ component: Outlet });
+const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({ component: Outlet });
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -47,6 +49,20 @@ const homeRoute = createRoute({
     return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
   },
 });
+
+/* What a route loads belongs to one version of the course, which never changes. So it never gets stale. */
+
+/** A page that couldn't be loaded. Pages with the tabs already have a `main` around them, and pass "div". */
+function Failed({ as }: { as?: 'div' }) {
+  const router = useRouter();
+  return (
+    <ErrorPage as={as} onRetry={() => router.invalidate()}>
+      <Link to="/" className={buttonClass('plain')}>
+        Go to Learn
+      </Link>
+    </ErrorPage>
+  );
+}
 
 /* Pages with the tabs, and the side panel on wide screens. */
 
@@ -91,9 +107,13 @@ const learnRoute = createRoute({
 const topicRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/topic/$topicId',
+  loader: ({ context, params }) => context.load.topic(params.topicId),
+  staleTime: Number.POSITIVE_INFINITY,
+  pendingComponent: () => <LoadingPage as="div" />,
+  errorComponent: () => <Failed as="div" />,
   component: function TopicNotes() {
-    const found = findTopic(useCourse(), topicRoute.useParams().topicId);
-    return found && <TopicPage topic={found.topic} level={found.level.number} />;
+    const notes = topicRoute.useLoaderData();
+    return notes ? <TopicPage {...notes} /> : <NotFoundPage as="div" />;
   },
 });
 
@@ -137,8 +157,7 @@ const useVisit = () => useLocation({ select: (location) => location.state.__TSR_
 const lessonRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lesson/$lessonId',
-  loader: ({ context, params }) => context.loadLesson(params.lessonId),
-  // A version of the course never changes.
+  loader: ({ context, params }) => context.load.lesson(params.lessonId),
   staleTime: Number.POSITIVE_INFINITY,
   component: function LessonPlace() {
     const content = lessonRoute.useLoaderData();
@@ -227,21 +246,18 @@ const routeTree = rootRoute.addChildren([
   welcomeRoute,
 ]);
 
-type Options = { loadLesson: LoadLesson; history?: RouterHistory };
+type Options = { load: CourseLoader; history?: RouterHistory };
 
-export const createAppRouter = ({ loadLesson, history }: Options) =>
+export const createAppRouter = ({ load, history }: Options) =>
   createRouter({
     routeTree,
     history,
-    context: { loadLesson },
+    context: { load },
     defaultPendingComponent: LoadingPage,
     defaultPendingMs: 300,
     defaultPendingMinMs: 0,
-    defaultNotFoundComponent: NotFoundPage,
-    defaultErrorComponent: function Failed() {
-      const router = useRouter();
-      return <ErrorPage onRetry={() => router.invalidate()} />;
-    },
+    defaultNotFoundComponent: () => <NotFoundPage />,
+    defaultErrorComponent: () => <Failed />,
     // The path scrolls to the current lesson by itself.
     scrollRestoration: ({ location }) => !location.pathname.startsWith('/learn/'),
   });
