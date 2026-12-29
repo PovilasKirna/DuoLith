@@ -13,6 +13,8 @@ public sealed class LithuanianDictionaryTests
     [InlineData("nevalgau")]
     [InlineData("vilnius")]
     [InlineData("Vilniuje")]
+    [InlineData("apibėgti")]
+    [InlineData("aplankyti")]
     public void KnowsAWordInAnyForm(string word) => Assert.True(_dictionary.Has(word));
 
     [Theory]
@@ -20,5 +22,6 @@ public sealed class LithuanianDictionaryTests
     [InlineData("katėx")]
     [InlineData("coffee")]
     [InlineData("a1")]
+    [InlineData("apbėgti")]
     public void DoesNotKnowAMisspelling(string word) => Assert.False(_dictionary.Has(word));
 }

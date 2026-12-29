@@ -108,6 +108,11 @@ public abstract record GrammarError
         public override string Message => $"{Noun} is not in the sentence";
     }
 
+    public sealed record NoNumberBeforeGap(string Kind) : GrammarError
+    {
+        public override string Message => $"needs a number {Kind} before the gap, in words";
+    }
+
     public sealed record NounNotAfterGap(string Expected) : GrammarError
     {
         public override string Message => $"expected “{Expected}” after the gap";

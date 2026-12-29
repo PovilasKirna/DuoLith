@@ -52,6 +52,12 @@ internal static class CaseDrill
             case Cue.SmallNumber or Cue.LargeNumber when gap.Number is not GrammaticalNumber.Plural:
                 return new GrammarError.NeedsPlural();
 
+            case Cue.SmallNumber when !NumberWords.EndInSmall(frame.WordsBeforeGap):
+                return new GrammarError.NoNumberBeforeGap("from two to nine");
+
+            case Cue.LargeNumber when !NumberWords.EndInLarge(frame.WordsBeforeGap):
+                return new GrammarError.NoNumberBeforeGap("such as dešimt or daug");
+
             case Cue.VerbForm(var infinitive, var isNegated):
                 if (!lexicon.FindVerb(infinitive).TryGet(out Verb? verb, out GrammarError? error))
                 {

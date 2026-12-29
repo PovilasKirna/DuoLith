@@ -31,7 +31,9 @@ public sealed class CourseApi(string databaseUrl) : WebApplicationFactory<Progra
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // Both, so that a test never reaches a database that the developer's own settings point to.
         builder.UseSetting("DATABASE_URL", databaseUrl);
+        builder.UseSetting("DATABASE_URL_UNPOOLED", databaseUrl);
         builder.ConfigureTestServices(services =>
             services.ConfigureDbContext<GandriusDbContext>(options => options.AddInterceptors(_queries)));
     }

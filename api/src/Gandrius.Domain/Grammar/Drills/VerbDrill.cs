@@ -13,6 +13,11 @@ internal static class VerbDrill
             return error;
         }
 
+        if (HasOtherSubject(frame, gap.Person))
+        {
+            return new GrammarError.WrongSubject(Wording.Pronoun(gap.Person));
+        }
+
         return (rule, gap.Tense) switch
         {
             (GrammarRule.Subject, _) => PlanPerson(frame, verb, gap),
@@ -26,6 +31,30 @@ internal static class VerbDrill
             _ => new GrammarError.RuleDoesNotFit(rule.Name, gap.Tense.Code()),
         };
     }
+
+    /// <summary>
+    /// Whether the verb's own clause names someone else, as in "Aš eina". A sentence without a pronoun is fine, since
+    /// Lithuanian often leaves it out. So is "Mama ir aš einame", where the pronoun is only a part of the subject.
+    /// </summary>
+    private static bool HasOtherSubject(SentenceFrame frame, Person person)
+    {
+        Person[] named =
+        [
+            .. frame.ClauseBeforeGap.Concat(frame.ClauseAfterGap).Select(PersonOf).OfType<Person>(),
+        ];
+        return named.Length > 0 && !named.Contains(person) && !frame.ClauseBeforeGap.Contains("ir");
+    }
+
+    /// <summary>Leaves out jos, which means both "they" and "her".</summary>
+    private static Person? PersonOf(string pronoun) => pronoun switch
+    {
+        "aš" => Person.FirstSingular,
+        "tu" => Person.SecondSingular,
+        "jis" or "ji" or "jie" => Person.Third,
+        "mes" => Person.FirstPlural,
+        "jūs" => Person.SecondPlural,
+        _ => null,
+    };
 
     private static GrammarResult<DrillPlan> PlanPerson(SentenceFrame frame, Verb verb, Gap.VerbForm gap)
     {
