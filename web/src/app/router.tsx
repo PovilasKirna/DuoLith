@@ -14,16 +14,17 @@ import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
 import { useTitle } from '@/layout/useTitle';
 import { Onboarding, type OnboardingResult } from '@/onboarding/Onboarding';
+import { PlacementTest } from '@/onboarding/PlacementTest';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LearnPage } from '@/pages/LearnPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PractisePage } from '@/pages/PractisePage';
-import { isPracticeKind } from '@/pages/practiceKinds';
-import { StandIn } from '@/pages/StandIn';
+import { isPracticeKind, type PracticeKind, practiceLesson } from '@/pages/practiceKinds';
 import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
-import { useCourse, useProgress } from './services';
+import { LessonFlow } from '@/player/LessonFlow';
+import { useCourse, useProgress, useSound } from './services';
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -124,14 +125,20 @@ const welcomeRoute = createRoute({
   },
 });
 
-/* Full-screen pages built elsewhere. Put each real page where its <StandIn> is. */
+/* Lessons and tests fill the screen. */
 
 const lessonRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lesson/$lessonId',
   component: function LessonPlace() {
     const lesson = useCourse().lesson(lessonRoute.useParams().lessonId);
-    return lesson ? <StandIn name="Lesson" /> : <NotFoundPage />;
+    const topic = findTopic(useCourse(), lesson?.topicId ?? undefined);
+    const navigate = useNavigate();
+    useTitle(topic && lesson ? `${topic.topic.name}, ${lesson.name.toLowerCase()}` : 'Lesson');
+    if (!lesson) return <NotFoundPage />;
+    const toPath = () =>
+      navigate({ to: '/learn/$level', params: { level: lesson.level ?? 1 }, replace: true });
+    return <LessonFlow key={lesson.id} lesson={lesson} onLeave={toPath} onDone={toPath} />;
   },
 });
 
@@ -140,14 +147,48 @@ const practiceRoute = createRoute({
   path: '/practice/$kind',
   component: function PracticePlace() {
     const { kind } = practiceRoute.useParams();
-    return isPracticeKind(kind) ? <StandIn name="Practice" /> : <NotFoundPage />;
+    return isPracticeKind(kind) ? <Practice key={kind} kind={kind} /> : <NotFoundPage />;
   },
 });
+
+function Practice({ kind }: { kind: PracticeKind }) {
+  const course = useCourse();
+  const sound = useSound();
+  const store = useProgress();
+  const navigate = useNavigate();
+  const [lesson] = useState(() => practiceLesson(kind, { course, sound, store }));
+  useTitle('Practice');
+  if (!lesson) return <Navigate to="/practise" replace />;
+  const back = () => navigate({ to: '/practise', replace: true });
+  return <LessonFlow lesson={lesson} byEar={kind === 'listening'} onLeave={back} onDone={back} />;
+}
 
 const placementRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/placement',
-  component: () => <StandIn name="Placement test" />,
+  component: function PlacementPlace() {
+    const course = useCourse();
+    const { progress, begin } = useProgress();
+    const navigate = useNavigate();
+    useTitle('Placement test');
+    const { start, dailyGoal } = progress;
+    if (!start) return <Navigate to="/welcome" replace />;
+
+    const toPath = (level: number) => navigate({ to: '/learn/$level', params: { level }, replace: true });
+    const toFirstLesson = (number: number) => {
+      const level = course.levels.find((each) => each.number === number);
+      const [first] = level ? lessonsIn(course, level) : [];
+      if (first) navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
+    };
+    return (
+      <PlacementTest
+        onPlaced={(level) => begin({ reason: start.reason, dailyGoal, level })}
+        onStart={toFirstLesson}
+        onSeePath={toPath}
+        onQuit={() => toPath(start.level)}
+      />
+    );
+  },
 });
 
 const routeTree = rootRoute.addChildren([

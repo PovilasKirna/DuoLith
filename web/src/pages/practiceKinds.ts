@@ -1,5 +1,6 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
-import type { ItemId } from '@/types';
+import { shuffle } from '@/engine/random';
+import type { ItemId, Lesson } from '@/types';
 
 /**
  * What the last part of /practice/... can be: lines that are due, lines missed lately, endings only, typing phrases
@@ -22,4 +23,15 @@ export function practiceItems(kind: PracticeKind, { course, sound, store }: Serv
     .filter((item) => kind !== 'endings' || item.kind === 'drill')
     .filter((item) => kind !== 'listening' || (item.kind === 'phrase' && sound.canHear(item.id)))
     .map((item) => item.id);
+}
+
+const LINES = 9;
+
+/** One session of a kind of practice, or null when there is nothing to practise yet. */
+export function practiceLesson(kind: PracticeKind, services: Services): Lesson | null {
+  const items = practiceItems(kind, services);
+  if (!items.length) return null;
+  // Reviews go in the order the lines became due; for the rest, a new mix each time.
+  const itemIds = (kind === 'review' ? items : shuffle(items, Math.random)).slice(0, LINES);
+  return { id: 'practice', name: 'Practice', kind: 'practice', itemIds, topicId: null, level: null };
 }

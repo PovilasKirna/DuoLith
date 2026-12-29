@@ -10,6 +10,8 @@ export type StepContext = {
   /** Whether a line can be played, and says exactly what is written. */
   canHear(id: ItemId): boolean;
   listeningPaused: boolean;
+  /** Practice by ear: every phrase is typed as heard. It was asked for, so it goes before `listeningPaused`. */
+  byEar?: boolean;
   /** Whether the learner has met an item before. */
   isKnown(id: ItemId): boolean;
   /** The drawing of a word, for telling drawings apart. */
@@ -68,9 +70,9 @@ function letterOptions(drill: Drill, random: Random): string[] {
 
 /** Turns a lesson's lines into its exercises. */
 export function buildSteps(lesson: Lesson, context: StepContext): Step[] {
-  const { course, random, drawing } = context;
+  const { course, random, drawing, byEar } = context;
   const mix = <T>(list: readonly T[]) => shuffle(list, random);
-  const canHear = (id: ItemId) => !context.listeningPaused && context.canHear(id);
+  const canHear = (id: ItemId) => (byEar || !context.listeningPaused) && context.canHear(id);
 
   const items = lesson.itemIds.map(course.item);
   const words = items.filter((item): item is Word => item.kind === 'word');
@@ -135,7 +137,10 @@ export function buildSteps(lesson: Lesson, context: StepContext): Step[] {
   if (lesson.kind !== 'new') {
     const all = [
       ...drills.map(drillStep),
-      ...phrases.map((phrase, i) => writeStep(phrase, i % 2 === 1 && canHear(phrase.id))),
+      ...phrases.map((phrase, i): Step => {
+        const heard = (byEar || i % 2 === 1) && canHear(phrase.id);
+        return byEar ? { type: 'typing', itemId: phrase.id, heard } : writeStep(phrase, heard);
+      }),
       ...words.map((word, i) => askWord(word, i + 1)),
     ];
     const isReview = lesson.kind === 'review';

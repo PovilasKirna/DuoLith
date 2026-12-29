@@ -15,6 +15,8 @@ import { LessonPlayer } from './LessonPlayer';
 
 type Props = {
   lesson: Lesson;
+  /** Phrases are typed as heard. */
+  byEar?: boolean;
   onQuit: () => void;
   /**
    * The full-screen page for a phase without an exercise: interlude, outOfHearts or finished. `goOn` leaves the
@@ -24,7 +26,7 @@ type Props = {
 };
 
 /** Plays a lesson from its first step to its result, and saves every answer. Give it a `key` to start another. */
-export function LessonRun({ lesson, onQuit, renderPhase }: Props) {
+export function LessonRun({ lesson, byEar = false, onQuit, renderPhase }: Props) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
@@ -32,7 +34,7 @@ export function LessonRun({ lesson, onQuit, renderPhase }: Props) {
   const [session, dispatch] = useReducer(sessionReducer, null, () =>
     startSession(
       lesson,
-      buildSteps(lesson, stepContext({ course, sound, progress: store })),
+      buildSteps(lesson, { ...stepContext({ course, sound, progress: store }), byEar }),
       hearts,
       Date.now(),
     ),
