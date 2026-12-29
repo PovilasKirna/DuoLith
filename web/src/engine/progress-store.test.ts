@@ -108,6 +108,14 @@ describe('progress from the first version', () => {
   });
 });
 
+test('keeps the answers from the first visit', () => {
+  open().getSnapshot().begin({ reason: 'family', level: 3, dailyGoal: 30 });
+  expect(open().getSnapshot().progress).toMatchObject({
+    dailyGoal: 30,
+    start: { reason: 'family', level: 3 },
+  });
+});
+
 describe('damaged storage', () => {
   test.each(['', '{', 'null', '[]', '"text"', '7'])('starts afresh from %j', (text) => {
     localStorage.setItem(PROGRESS_KEY, text);
@@ -124,6 +132,7 @@ describe('damaged storage', () => {
       nextHeartAt: 'soon',
       items: { 'w-kate': { strength: 3 }, 'w-suo': { strength: 9, dueAt: 1 }, 'w-zuvis': null },
       soundEffects: 'maybe',
+      start: { reason: 'because', level: 2 },
     };
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(damaged));
     expect(open().getSnapshot().progress).toEqual({

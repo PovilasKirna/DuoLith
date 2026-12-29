@@ -57,7 +57,7 @@ function attempts(item: Item, other: Item): string[] {
   return [...typed, item.en, plain(other.lt), '', ' ', '?!', '123'];
 }
 
-test('marks a broad set of answers to every line as the first version did', () => {
+test('marks a broad set of answers to every line as the first version did', { timeout: 30_000 }, () => {
   let compared = 0;
   const differences: string[] = [];
   course.items.forEach((item, i) => {

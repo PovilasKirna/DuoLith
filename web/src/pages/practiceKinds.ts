@@ -1,0 +1,25 @@
+import type { Course, ProgressStore, Sound } from '@/app/services';
+import type { ItemId } from '@/types';
+
+/**
+ * What the last part of /practice/... can be: lines that are due, lines missed lately, endings only, typing phrases
+ * by ear, or anything learnt so far to win back a heart.
+ */
+export const practiceKinds = ['review', 'weak', 'endings', 'listening', 'hearts'] as const;
+export type PracticeKind = (typeof practiceKinds)[number];
+
+export const isPracticeKind = (kind: string): kind is PracticeKind =>
+  (practiceKinds as readonly string[]).includes(kind);
+
+type Services = { course: Course; sound: Sound; store: ProgressStore };
+
+/** Every learnt line that a kind of practice can ask for. The Practise page counts them; a session takes a few. */
+export function practiceItems(kind: PracticeKind, { course, sound, store }: Services): ItemId[] {
+  if (kind === 'review') return store.dueItems;
+  if (kind === 'weak') return store.weakItems;
+  return course.items
+    .filter((item) => store.progress.items[item.id])
+    .filter((item) => kind !== 'endings' || item.kind === 'drill')
+    .filter((item) => kind !== 'listening' || (item.kind === 'phrase' && sound.canHear(item.id)))
+    .map((item) => item.id);
+}

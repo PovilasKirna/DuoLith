@@ -3,7 +3,7 @@ import art from '@/content/art.json';
 import type { Drill, Item, ItemId, Lesson, Phrase, Step, Word } from '@/types';
 import { splitDrill } from './judge';
 import { type Random, shuffle } from './random';
-import { normalise, plain, wordsOf } from './text';
+import { englishTiles, lithuanianTiles, lithuanianWords } from './tiles';
 
 export type StepContext = {
   course: Course;
@@ -35,8 +35,6 @@ export function stepContext(
   };
 }
 
-const SPARE_LITHUANIAN = ['kaina', 'medis', 'pyragas', 'sąskaita', 'namas'];
-const SPARE_ENGLISH = ['price', 'tea', 'soup', 'card', 'tree', 'bill'];
 const REVIEW_STEPS = 10;
 const PRACTICE_STEPS = 9;
 const MATCH_PAIRS = 5;
@@ -111,30 +109,17 @@ export function buildSteps(lesson: Lesson, context: StepContext): Step[] {
     return { type: 'picture', itemId: word.id, options: optionsWith(word, wrong) };
   };
 
-  const withSpares = (tiles: string[], spares: string[], count: number) => {
-    const used = new Set(tiles.map(normalise));
-    return mix([...tiles, ...mix(spares.filter((spare) => !used.has(normalise(spare)))).slice(0, count)]);
-  };
-  const meaningStep = (phrase: Phrase): Step => {
-    const tiles = wordsOf(phrase.en).map((word, i) =>
-      i > 0 || /^I(['’]|$)/.test(word) ? word : word.toLowerCase(),
-    );
-    return {
-      type: 'meaning',
-      itemId: phrase.id,
-      tiles: withSpares(tiles, SPARE_ENGLISH, tiles.length < 3 ? 3 : 2),
-    };
-  };
+  const meaningStep = (phrase: Phrase): Step => ({
+    type: 'meaning',
+    itemId: phrase.id,
+    tiles: englishTiles(phrase, random),
+  });
   /** One or two words are typed, since tiles would give them away. */
   const writeStep = (phrase: Phrase, heard: boolean): Step => {
-    const tiles = wordsOf(plain(phrase.lt).toLowerCase());
-    if (tiles.length < 3 || (heard && random() < 0.5)) return { type: 'typing', itemId: phrase.id, heard };
-    const spares = phrase.decoys.length ? phrase.decoys.map((word) => word.toLowerCase()) : SPARE_LITHUANIAN;
-    return {
-      type: heard ? 'tapHear' : 'sentence',
-      itemId: phrase.id,
-      tiles: withSpares(tiles, spares, 2),
-    };
+    if (lithuanianWords(phrase).length < 3 || (heard && random() < 0.5))
+      return { type: 'typing', itemId: phrase.id, heard };
+    const type = heard ? 'tapHear' : 'sentence';
+    return { type, itemId: phrase.id, tiles: lithuanianTiles(phrase, random) };
   };
   const drillStep = (drill: Drill): Step =>
     isLetterDrill(drill) && canHear(drill.id)
