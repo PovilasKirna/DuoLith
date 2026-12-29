@@ -1,0 +1,55 @@
+using System.Diagnostics;
+using Gandrius.Domain.Course;
+
+namespace Gandrius.Api.Course;
+
+internal static class CourseMapping
+{
+    public static CourseOverview ToOverview(this Release release) => new(
+        release.Number,
+        [
+            .. release.Course.Levels.Select(level => new Level(
+                level.Number, level.Name, [.. level.Topics.Select(topic => ToTopic(topic, release.Course))])),
+        ]);
+
+    public static LessonContent ToLessonContent(this Release release, Domain.Course.Lesson lesson) => new(
+        release.Number,
+        ToLesson(lesson),
+        [.. release.Course.LinesOf(lesson).Select(ToItem)],
+        [.. release.Course.WrongOptionsFor(lesson).Select(ToItem)]);
+
+    public static TopicNotes ToTopicNotes(this Release release, ReleasedTopic topic) => new(
+        release.Number,
+        ToTopic(topic, release.Course),
+        [.. release.Course.LinesOf(release.Course.LessonsOf(topic).Last()).Select(ToItem)]);
+
+    private static Topic ToTopic(ReleasedTopic topic, ReleasedCourse course) => new(
+        topic.Id, topic.Name, topic.Translation, topic.Grammar, [.. course.LessonsOf(topic).Select(ToLesson)]);
+
+    private static Lesson ToLesson(Domain.Course.Lesson lesson) => new(
+        lesson.Id,
+        lesson.Name,
+        lesson.Kind switch
+        {
+            Domain.Course.LessonKind.New => LessonKind.New,
+            Domain.Course.LessonKind.Review => LessonKind.Review,
+            _ => throw new UnreachableException(),
+        },
+        lesson.LineIds,
+        lesson.TopicId,
+        lesson.LevelNumber);
+
+    private static Item ToItem(ReleasedLine line) => line.Content switch
+    {
+        Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation),
+        Domain.Course.Phrase phrase =>
+            new Phrase(line.Id, phrase.Text, phrase.Translation, phrase.Alternatives, phrase.Decoys),
+        WrittenDrill drill => new Drill(
+            line.Id,
+            drill.Text,
+            drill.Translation,
+            [.. drill.Options.Select(option => new DrillOption(option.Text, option.Name))],
+            drill.Tip),
+        _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
+    };
+}

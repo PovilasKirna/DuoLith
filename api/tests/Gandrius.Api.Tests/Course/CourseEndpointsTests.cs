@@ -1,0 +1,163 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Gandrius.Tests.Support;
+
+namespace Gandrius.Api.Tests.Course;
+
+public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixture<ReleasedCourse>
+{
+    private readonly HttpClient _client = released.Api.CreateClient();
+
+    [PostgresFact]
+    public async Task TheCourseHasEveryLevelTopicAndLesson()
+    {
+        var course = await ReadAsync("/api/course");
+
+        var topics = TopicsOf(course).ToList();
+        var lessons = topics.SelectMany(topic => topic.GetProperty("lessons").EnumerateArray()).ToList();
+        Assert.Equal(1, course.GetProperty("version").GetInt32());
+        Assert.Equal(7, course.GetProperty("levels").GetArrayLength());
+        Assert.Equal(85, topics.Count);
+        Assert.Equal(265, lessons.Count);
+        Assert.Equal(1046, lessons.SelectMany(lesson => Texts(lesson.GetProperty("itemIds"))).Distinct().Count());
+        AssertJson(
+            """
+            {
+              "id": "kambarys-1", "name": "Lesson 1", "kind": "new",
+              "itemIds": ["1w-lova", "1w-stalas", "1p-kambarys", "1d-ant-stalo", "1d-prie-lovos"],
+              "topicId": "kambarys", "level": 1
+            }
+            """,
+            lessons.Single(lesson => lesson.GetProperty("id").GetString() == "kambarys-1"));
+    }
+
+    [PostgresFact]
+    public async Task TheCourseIsOnlySentAgainWhenItChanged()
+    {
+        using var first = await _client.GetAsync("/api/course");
+        var tag = first.Headers.ETag!;
+        using var again = await GetCourseUnlessAsync(tag);
+        using var throughCdn = await GetCourseUnlessAsync(new EntityTagHeaderValue(tag.Tag, isWeak: true));
+        using var other = await GetCourseUnlessAsync(new EntityTagHeaderValue("\"other\""));
+
+        Assert.Equal("public, no-cache", first.Headers.CacheControl?.ToString());
+        Assert.Equal(HttpStatusCode.NotModified, again.StatusCode);
+        Assert.Equal(tag, again.Headers.ETag);
+        Assert.Empty(await again.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.NotModified, throughCdn.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task ALessonHasEverythingToPlayIt()
+    {
+        var lesson = await ReadAsync("/api/course/1/lessons/kambarys-1");
+
+        var items = lesson.GetProperty("items");
+        Assert.Equal(
+            Texts(lesson.GetProperty("lesson").GetProperty("itemIds")),
+            items.EnumerateArray().Select(item => item.GetProperty("id").GetString()));
+        AssertJson("""{ "kind": "word", "id": "1w-lova", "lt": "lova", "en": "bed" }""", items[0]);
+        AssertJson(
+            """
+            {
+              "kind": "phrase", "id": "1p-kambarys", "lt": "Čia mano kambarys.", "en": "This is my room.",
+              "alternatives": ["Tai mano kambarys.", "Čia yra mano kambarys."], "decoys": ["kas", "yra"]
+            }
+            """,
+            items[2]);
+        AssertJson(
+            """
+            {
+              "kind": "drill", "id": "1d-ant-stalo", "lt": "Knyga yra ant stal[o].", "en": "The book is on the table.",
+              "options": [
+                { "text": "o", "name": "genitive" }, { "text": "as", "name": "nominative" }, { "text": "ą", "name": "accusative" }
+              ],
+              "tip": "ant (on) takes the genitive: stalas becomes stalo."
+            }
+            """,
+            items[3]);
+        var wrongOptions = lesson.GetProperty("wrongOptions").EnumerateArray().ToList();
+        Assert.Equal(14, wrongOptions.Count);
+        Assert.Equal(["1w-kede", "1w-langas", "w-kate"], wrongOptions.Take(3).Select(item => item.GetProperty("id").GetString()));
+        Assert.All(wrongOptions, item => Assert.Equal("word", item.GetProperty("kind").GetString()));
+    }
+
+    [PostgresFact]
+    public async Task EveryLessonAndTopicCanBeReadAndKeptForever()
+    {
+        foreach (var topic in TopicsOf(await ReadAsync("/api/course")))
+        {
+            var notes = await ReadForeverAsync($"/api/course/1/topics/{topic.GetProperty("id")}");
+            Assert.True(JsonElement.DeepEquals(topic, notes.GetProperty("topic")));
+            foreach (var lesson in topic.GetProperty("lessons").EnumerateArray())
+            {
+                var content = await ReadForeverAsync($"/api/course/1/lessons/{lesson.GetProperty("id")}");
+                Assert.True(JsonElement.DeepEquals(lesson, content.GetProperty("lesson")));
+            }
+
+            // The last lesson is the review, which has every line of the topic.
+            Assert.Equal(
+                topic.GetProperty("lessons").EnumerateArray().Last().GetProperty("itemIds").GetArrayLength(),
+                notes.GetProperty("items").GetArrayLength());
+        }
+    }
+
+    [PostgresFact]
+    public async Task AsksTheDatabaseAsLittleAsPossible()
+    {
+        await using var fresh = released.StartAnother();
+        using var client = fresh.CreateClient();
+        Task<int> CountAsync(string path) => fresh.CountQueriesAsync(() => client.GetStringAsync(path));
+
+        Assert.Equal(0, await CountAsync("/api/health"));
+        Assert.Equal(1, await CountAsync("/api/course/1/lessons/raides-1"));
+        Assert.Equal(0, await CountAsync("/api/course/1/lessons/raides-2"));
+        Assert.Equal(0, await CountAsync("/api/course/1/topics/raides"));
+        Assert.Equal(1, await CountAsync("/api/course"));
+    }
+
+    [PostgresFact]
+    public async Task WhatDoesNotExistIsNotFoundAndNotKept()
+    {
+        foreach (var path in (string[])
+            ["2/lessons/raides-1", "1/lessons/raides-9", "1/topics/nothing", "0/topics/raides", "x/topics/raides"])
+        {
+            using var response = await _client.GetAsync($"/api/course/{path}");
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+            Assert.Null(response.Headers.CacheControl);
+        }
+    }
+
+    private async Task<JsonElement> ReadAsync(string path) => await _client.GetFromJsonAsync<JsonElement>(path);
+
+    private async Task<JsonElement> ReadForeverAsync(string path)
+    {
+        using var response = await _client.GetAsync(path);
+        Assert.Equal(TimeSpan.FromDays(365), response.Headers.CacheControl?.MaxAge);
+        Assert.Contains("immutable", response.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private async Task<HttpResponseMessage> GetCourseUnlessAsync(EntityTagHeaderValue tag)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/course");
+        request.Headers.IfNoneMatch.Add(tag);
+        return await _client.SendAsync(request);
+    }
+
+    private static IEnumerable<JsonElement> TopicsOf(JsonElement course) =>
+        course.GetProperty("levels").EnumerateArray().SelectMany(level => level.GetProperty("topics").EnumerateArray());
+
+    private static IEnumerable<string?> Texts(JsonElement list) => list.EnumerateArray().Select(text => text.GetString());
+
+    private static void AssertJson(string expected, JsonElement actual)
+    {
+        using var document = JsonDocument.Parse(expected);
+        Assert.True(JsonElement.DeepEquals(document.RootElement, actual), actual.GetRawText());
+    }
+}

@@ -9,7 +9,9 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
 | `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
 | `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
-| `app/` | The app itself. `course.js`, `voice.js` and `voice/` are generated and not in git |
+| `api/` | The C# API |
+| `web/` | The website |
+| `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
 
 ## Develop
@@ -23,27 +25,55 @@ npm run content      # checks every line against the rules and dictionary, and p
 npm run build        # content, then the website in dist/
 npm test             # compares the grammar rules with UniMorph, then builds the content
 npm run typecheck
-npm run test:e2e     # plays the built site in a browser; run `npm run build` first
+npm run lint
+npm run test:unit
+npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-After changing `course/` or `voice/`, run `npm run content`; the open page reloads.
-
-Checks that look inside the app, for every lesson and clip:
-
-```
-node test/app/play.js 0 8      # plays an eighth of all lessons from start to finish (0 to 7)
-node test/app/voice-test.js    # loads every voice clip
-node test/app/speech.js        # counts how often each exercise speaks
-node test/app/bubble.js        # checks that every line fits its speech bubble on phones
-```
-
-GitHub Actions runs all of this on every pull request.
+After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
-`vite.config.mts` joins the classic scripts in `app/` into one module. New code goes in `src/` as strict TypeScript, and each old script leaves `app/` as it's replaced. `vercel.json` holds the hosting settings and security headers.
+`web/` is a React app in strict TypeScript, built with Vite:
 
-The same `app/` files also run as a claude.ai artifact, which is where Studio works for now. Corrections, recordings and progress made there live in the artifact, **not in this repository**. On the website, progress is kept in the browser.
+| Folder in `web/src/` | What it holds |
+| --- | --- |
+| `web/` | The website |
+| `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
+| `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
+| `exercises/`, `player/`, `results/` | Playing a lesson |
+| `onboarding/`, `pages/`, `layout/` | Everything around lessons |
+| `ui/`, `styles.css` | Buttons, icons, the stork, colours and type |
+
+A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is kept in the browser until there are accounts. `vercel.json` holds the hosting settings and security headers.
+
+`app/` is the first version, which still runs as a claude.ai artifact with Studio. Corrections, recordings and progress made there live in the artifact, **not in this repository**.
+
+## The API
+
+`api/` is an ASP.NET Core solution. It needs the .NET 10 SDK and Postgres. From that folder:
+
+```
+export DATABASE_URL=postgresql://postgres@localhost:5432/gandrius
+export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
+
+dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
+dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
+dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to course/ and rules/
+dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
+dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
+dotnet test
+dotnet format --verify-no-changes                    # code style, also checked on every pull request
+docker build -t gandrius-api -f Dockerfile ..        # the image Vercel runs
+```
+
+Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
+
+`GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
+
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. The image has the course files in it. The first request for the course after a deployment updates the tables, then imports and releases those files, so git decides what is live until there is a course editor. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+
+To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
 ## Adding lines
 

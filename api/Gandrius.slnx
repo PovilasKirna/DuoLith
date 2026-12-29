@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gandrius.Api/Gandrius.Api.csproj" />
+    <Project Path="src/Gandrius.Application/Gandrius.Application.csproj" />
+    <Project Path="src/Gandrius.Domain/Gandrius.Domain.csproj" />
+    <Project Path="src/Gandrius.Infrastructure/Gandrius.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gandrius.Api.Tests/Gandrius.Api.Tests.csproj" />
+    <Project Path="tests/Gandrius.Application.Tests/Gandrius.Application.Tests.csproj" />
+    <Project Path="tests/Gandrius.Domain.Tests/Gandrius.Domain.Tests.csproj" />
+    <Project Path="tests/Gandrius.Infrastructure.Tests/Gandrius.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

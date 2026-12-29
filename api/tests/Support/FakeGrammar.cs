@@ -1,0 +1,26 @@
+using System.Text.RegularExpressions;
+using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
+
+namespace Gandrius.Tests.Support;
+
+/// <summary>Fills a frame with the word as it stands. It knows every word except the ones it's told not to.</summary>
+internal sealed partial class FakeGrammar(params string[] unknownWords) : ICourseGrammar
+{
+    public DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon)
+    {
+        var gap = Gap().Match(drill.Frame);
+        return gap.Success
+            ? DrillExpansion.Done(new WrittenDrill(
+                Gap().Replace(drill.Frame, "[${word}]"),
+                drill.Translation,
+                [new DrillOption(gap.Groups["word"].Value, "right"), new DrillOption("x", "wrong")],
+                $"Because of {drill.Rule}."))
+            : DrillExpansion.Refused("bad frame");
+    }
+
+    public bool IsWord(string word) => !unknownWords.Contains(word);
+
+    [GeneratedRegex(@"\{\^?(?<word>[^:}@]+)[^}]*\}")]
+    private static partial Regex Gap();
+}

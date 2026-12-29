@@ -5,17 +5,17 @@ import { Stork } from '@/ui/Stork';
 type Props = {
   count: number;
   /** The lesson's own top bar. */
-  header?: ReactNode;
+  bar?: ReactNode;
   onContinue: () => void;
 };
 
 /** Shown before the lines that were missed come round again. */
-export function Missed({ count, header, onContinue }: Props) {
+export function Missed({ count, bar, onContinue }: Props) {
   return (
     <Screen
       ruled
       place="bottom"
-      header={header}
+      bar={bar}
       footer={
         <MainButton aria-describedby="missed-message" onClick={onContinue}>
           Continue
