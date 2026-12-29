@@ -13,4 +13,4 @@ for(let li=0;li<LESSONS.length;li++){if(li%N!==A)continue;const l=LESSONS[li];st
  else if(st.t==='match'){for(const id of st.ids){btn('.opt',get(id).lt).click();btn('.opt',get(id).en).click();await w(5)}await w(500)}
  $('check')?.click();const miss=L.miss;if(miss){out.push(l.id+' marked wrong: '+st.t+' '+st.id);break}$('next').click()}
  if(L?.end)done++;close()}return{done,steps,types,out:out.slice(0,20)}},[A,N]);
-console.log(A,JSON.stringify(r),'page errors',errs);await b.close()})()
+console.log(A,JSON.stringify(r),'page errors',errs);if(errs||r.out.length)process.exitCode=1;await b.close()})()

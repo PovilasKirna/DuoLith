@@ -2,6 +2,7 @@ const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),pat
 const R=path.resolve(__dirname,'../../app'),T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.mp3':'audio/mpeg'};let hits=[];
 const sv=http.createServer((q,r)=>{const f=path.join(R,path.normalize(q.url.split('?')[0]));if(!f.startsWith(R)||!fs.existsSync(f)){r.writeHead(404);return r.end()}if(f.endsWith('mp3'))hits.push(path.basename(f));r.writeHead(200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(fs.readFileSync(f))}).listen(0);await new Promise(r=>sv.on('listening',r));
 const init=fs.readFileSync(__dirname+'/mock.js','utf8');
+const real=console.log;console.log=(...a)=>{real(...a);if(/^ERR|"bad":\["|"(short|long)":\[\[/.test(String(a[0]))||a[0]==='ERR')process.exitCode=1};
 const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}),p=await b.newPage({viewport:{width:390,height:780}});p.on('pageerror',e=>console.log('ERR',e.message));await p.addInitScript(init);await p.goto(`http://localhost:${sv.address().port}/index.html`);await p.waitForTimeout(500);
 console.log(JSON.stringify(await p.evaluate(async()=>{const o={};const ks=Object.keys(SPOKEN);let bad=[],secs=[];for(const k of ks){try{const c=await clipOf(SPOKEN[k]);secs.push([k,+c.duration.toFixed(2)])}catch(e){bad.push(k+' '+e.message)}}
  o.decoded=secs.length;o.bad=bad;o.short=secs.filter(x=>x[1]<.5);o.long=secs.filter(x=>x[1]>1.2+x[0].length*.13);o.lines=ITEMS.filter(i=>spoken(i.id)).length;

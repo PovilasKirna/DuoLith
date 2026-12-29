@@ -1,0 +1,19 @@
+Module:
+  Name: Level 6
+  Translation: Time, orders and wishes
+  Colour: '#b3372f'
+  Shade: '#7c211b'
+  Cover: w-medis
+Skills:
+  - cia-draugas.yaml
+  - svecius.yaml
+  - dveji-namai.yaml
+  - mano-diena6.yaml
+  - kiek-valandu6.yaml
+  - receptai.yaml
+  - gydytojas6.yaml
+  - kitu-pomegiai.yaml
+  - daiktai.yaml
+  - ekskursija.yaml
+  - orai.yaml
+  - asmenuotes.yaml

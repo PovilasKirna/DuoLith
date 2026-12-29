@@ -11,4 +11,8 @@ for(const t of ['pic','word','en','order','end','type','hear'])for(const right o
  else{const a=$('ans');a.value=right?plain(o.lt):'xxxxxx';a.dispatchEvent(new Event('input'))}
  const picked=said.length-shown;$('check').click();const ok=$('foot').className;await w(600);out[t+(right?' right':' wrong')]={shown,picked,after:said.length-shown-picked,ok,button:!!document.querySelector('#foot .spk')};close()}
 const [l,s]=find('end');P.hearts=MAXH;startLesson(l);L.q=[s,...L.q];step();document.querySelectorAll('#stage .opt')[(s.o.indexOf(gapOf(get(s.id)).end)+1)%s.o.length].click();$('check').click();return out});
-for(const k in r)console.log(k.padEnd(12),JSON.stringify(r[k]));fs.mkdirSync(__dirname+'/look',{recursive:true});await p.waitForTimeout(100);await p.screenshot({path:__dirname+'/look/ending.png'});await b.close()})()
+for(const k in r)console.log(k.padEnd(12),JSON.stringify(r[k]));
+// [when shown, when an option is tapped, after the answer]
+const want={pic:[0,1,0],'pic wrong':[0,1,1],word:[1,0,0],en:[1,0,0],order:[0,0,1],end:[0,0,0],type:[0,0,1],hear:[1,0,0]};
+for(const k in r){const w=want[k]||want[k.split(' ')[0]],g=[r[k].shown,r[k].picked,r[k].after];if(String(g)!==String(w)){console.log('WRONG',k,'spoke',g,'expected',w);process.exitCode=1}}
+fs.mkdirSync(__dirname+'/look',{recursive:true});await p.waitForTimeout(100);await p.screenshot({path:__dirname+'/look/ending.png'});await b.close()})()

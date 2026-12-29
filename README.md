@@ -1,39 +1,53 @@
 # DuoLith
 
-Gandrius is a Duolingo-style app for learning Lithuanian, led by a stork. It has seven books, one for each school year from class 1 to class 7: 85 topics, 265 lessons and 1,046 lines.
+Gandrius is a Duolingo-style app for learning Lithuanian, led by a stork. It has seven levels: 85 topics, 265 lessons and 1,046 lines. The order of topics follows Lithuanian school practice books, but the app is for anyone learning the language.
 
 The app sits on top of the content, and the content sits on top of the grammar rules:
 
 | Folder | What it holds |
 | --- | --- |
 | `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
-| `course/` | The books. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
+| `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
 | `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
-| `app/` | The app itself. `course.js`, `voice.js` and `voice/` are generated, so don't edit them by hand |
+| `app/` | The app itself. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
 
-## Build and check
+## Develop
+
+Needs Node 22 or later.
 
 ```
 npm ci
-npm run build     # checks every line against the rules and dictionary, then writes app/course.js
-npm run pack      # puts the spoken lines into app/voice.js and app/voice/
-npm test          # compares the grammar rules with UniMorph, then builds
+npm run dev          # builds the content, then starts the app with live reload
+npm run content      # checks every line against the rules and dictionary, and packs the voices
+npm run build        # content, then the website in dist/
+npm test             # compares the grammar rules with UniMorph, then builds the content
+npm run typecheck
+npm run test:e2e     # plays the built site in a browser; run `npm run build` first
 ```
 
-The app tests need [Playwright](https://playwright.dev), which isn't in `package.json`:
+After changing `course/` or `voice/`, run `npm run content`; the open page reloads.
+
+Checks that look inside the app, for every lesson and clip:
 
 ```
 node test/app/play.js 0 8      # plays an eighth of all lessons from start to finish (0 to 7)
 node test/app/voice-test.js    # loads every voice clip
+node test/app/speech.js        # counts how often each exercise speaks
 node test/app/bubble.js        # checks that every line fits its speech bubble on phones
 ```
 
-The app is hosted as a claude.ai artifact, which supplies its database, microphone and sign-in. Saved progress, corrections made in Studio and recordings live there, **not in this repository**.
+GitHub Actions runs all of this on every pull request.
+
+## How the website is put together
+
+`vite.config.mts` joins the classic scripts in `app/` into one module. New code goes in `src/` as strict TypeScript, and each old script leaves `app/` as it's replaced. `vercel.json` holds the hosting settings and security headers.
+
+The same `app/` files also run as a claude.ai artifact, which is where Studio works for now. Corrections, recordings and progress made there live in the artifact, **not in this repository**. On the website, progress is kept in the browser.
 
 ## Adding lines
 
-Edit a topic in `course/klase-N/skills/`, then run the build. **Never change an `Id`**, because corrections, recordings and progress are stored under it. In a drill, name the word and form and let the rules work out the endings:
+Edit a topic in `course/level-N/skills/`, then run the build. **Never change an `Id`**, because corrections, recordings and progress are stored under it. In a drill, name the word and form and let the rules work out the endings:
 
 ```yaml
 - Id: 1d-suo-prie-lovos
@@ -47,7 +61,7 @@ Edit a topic in `course/klase-N/skills/`, then run the build. **Never change an 
 Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt`). Books 1 to 3 are done.
 
 ```
-node tools/voice.js 4 0        # shows how many lines and credits book 4 needs, makes nothing
+node tools/voice.js 4 0        # shows how many lines and credits level 4 needs, makes nothing
 node tools/voice.js 4 3000     # makes them, using at most 3,000 credits
 python3 tools/voice-check.py   # finds clips that are oddly short, long or quiet (needs ffmpeg)
 npm run pack

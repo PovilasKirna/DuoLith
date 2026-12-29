@@ -4,3 +4,12 @@
 node_modules/
 test/app/look/
 __pycache__/
+
+# Built from course/ and voice/ by npm run content
+app/course.js
+app/voice.js
+app/voice/
+
+dist/
+test-results/
+playwright-report/

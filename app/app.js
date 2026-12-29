@@ -15,7 +15,7 @@ const due=()=>Object.keys(P.items).filter(i=>byId[i]&&P.items[i].due<=Date.now()
 const lessonDone=l=>!!P.done[l.id];
 
 /* screens */
-let view='learn',book=Math.max(0,Math.min(6,(+(location.hash.match(/^#klase-(\d)$/)||[])[1]||0)-1));
+let view='learn',book=Math.max(0,Math.min(6,(+(location.hash.match(/^#(?:level|klase)-(\d)$/)||[])[1]||0)-1));
 const svg=(s,c='span')=>{const e=h(c);e.innerHTML=s;return e.firstElementChild};
 const bcol=(e,b)=>{e.style.setProperty('--c',b.c);e.style.setProperty('--d',b.d);return e};
 const TABS=[['learn','Learn','home'],['practise','Practise','gym'],['words','Words','book'],['studio','Studio','mic']];
@@ -27,9 +27,9 @@ function render(){stats();$('tabs').replaceChildren(...TABS.filter(t=>t[0]!=='st
   hot()}
 const cover=i=>BOOKS[i].cover;
 function vLearn(){const b=BOOKS[book],out=[],W=b.t.filter(t=>t.ls),all=W.flatMap(t=>t.lessons),now=all.find(l=>!lessonDone(l)),n=all.filter(lessonDone).length;let flip=0;
-  out.push(h('div',{className:'shelf',role:'group','aria-label':'Books'},BOOKS.map((x,i)=>{const e=bcol(h('button',{type:'button',className:'book',onclick(){book=i;history.replaceState(null,'','#klase-'+(i+1));render()}},h('b',{},i+1),svg(pic(cover(i)))),x);e.setAttribute('aria-label',`Book ${i+1}, ${x.en}`);if(i===book)e.setAttribute('aria-current','true');return e})));
+  out.push(h('div',{className:'shelf',role:'group','aria-label':'Levels'},BOOKS.map((x,i)=>{const e=bcol(h('button',{type:'button',className:'book',onclick(){book=i;history.replaceState(null,'','#level-'+(i+1));render()}},h('b',{},i+1),svg(pic(cover(i)))),x);e.setAttribute('aria-label',`Level ${i+1}, ${x.en}`);if(i===book)e.setAttribute('aria-current','true');return e})));
   const bar=h('i');bar.style.width=(all.length?100*n/all.length:0)+'%';
-  out.push(bcol(h('div',{className:'bt'},h('h1',{},`${book+1} klasė`),h('p',{},b.en),all.length?h('div',{className:'prog'},h('div',{className:'bar'},bar),h('span',{},`${n} of ${all.length} lessons`)):null),b));
+  out.push(bcol(h('div',{className:'bt'},h('h1',{},`Level ${book+1}`),h('p',{},b.en),all.length?h('div',{className:'prog'},h('div',{className:'bar'},bar),h('span',{},`${n} of ${all.length} lessons`)):null),b));
   for(const t of W){
     const w=t.ids.find(i=>ART[i]);out.push(bcol(h('section',{className:'unit'},h('div',{},h('h2',{lang:'lt'},t.name),h('p',{},t.en)),svg(pic(w||cover(book)))),b));
     const path=bcol(h('div',{className:'path'}),b),s=flip++%2?-1:1;
@@ -38,7 +38,7 @@ function vLearn(){const b=BOOKS[book],out=[],W=b.t.filter(t=>t.ls),all=W.flatMap
       n.style.setProperty('--x',s*[0,52,72,52,0][i]+'px');if(l===now)n.append(h('span',{className:'bub'},'Start'));path.append(n)});
     const m=h('div',{className:'side '+(s>0?'l':'r')});m.innerHTML=t.lessons.includes(now)?stork():pic(t.ids.filter(i=>ART[i]&&i!==w)[0]||cover((flip+book)%7));path.append(m);out.push(path)}
   const plan=b.t.filter(t=>!t.ls);
-  if(plan.length)out.push(h('section',{className:'toc'},h('h2',{},W.length?'Still to come in this book':'What this book will teach'),h('ol',{},plan.map(t=>h('li',{},h('span',{className:'no'},b.t.indexOf(t)+1),h('div',{},h('b',{lang:'lt'},t.name),h('small',{},t.gr)))))));
+  if(plan.length)out.push(h('section',{className:'toc'},h('h2',{},W.length?'Still to come in this level':'What this level will teach'),h('ol',{},plan.map(t=>h('li',{},h('span',{className:'no'},b.t.indexOf(t)+1),h('div',{},h('b',{lang:'lt'},t.name),h('small',{},t.gr)))))));
   if(Object.keys(SPOKEN).length)out.push(h('p',{className:'cred'},'Computer voices by ',h('a',{href:'https://elevenlabs.io',target:'_blank',rel:'noopener'},'ElevenLabs')));
   return out}
 function vPractise(){const d=due(),k=Object.keys(P.items).filter(i=>byId[i]),weak=k.filter(i=>strength(i)<2);
@@ -153,7 +153,7 @@ function hot(){try{window.claude?.hot?.snapshot?.(()=>({view,book,L:L&&!L.end?L:
 function boot(d){sound=P.sound!==false;if(d){if(d.view)view=d.view==='studio'?'learn':d.view;if(d.book>=0&&location.hash==='')book=d.book;if(d.view==='studio')wantStudio=true}render();
   if(d?.L?.q?.every?.(s=>EX[s.t]&&(!s.id||byId[s.id]))&&d.L.l){L=d.L;frame();step()}}
 let wantStudio=false;
-addEventListener('hashchange',()=>{const m=location.hash.match(/^#klase-([1-7])$/);if(m){book=m[1]-1;view='learn';if(!L)render()}});
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#(?:level|klase)-([1-7])$/);if(m){book=m[1]-1;view='learn';if(!L)render()}});
 build();patch();
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
 setInterval(()=>{if(!L)stats()},30e3);
