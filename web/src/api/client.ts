@@ -1,0 +1,8 @@
+import createClient from 'openapi-fetch';
+import type { components, paths } from './schema';
+
+/** Shapes the API sends, such as `Schema<'LessonContent'>`. */
+export type Schema<Name extends keyof components['schemas']> = components['schemas'][Name];
+
+/** Calls the API at the site's own address. `npm run api-client` makes its types again after the API changes. */
+export const api = createClient<paths>({ baseUrl: location.origin });

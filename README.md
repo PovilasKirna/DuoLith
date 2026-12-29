@@ -40,6 +40,7 @@ After changing `course/` or `voice/`, run `npm run content`; the open page reloa
 | --- | --- |
 | `web/` | The website |
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
+| `api/` | The typed client for the API. `schema.ts` is generated |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
@@ -71,6 +72,8 @@ docker build -t gandrius-api .                       # the image Vercel runs
 Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
 
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
+
+The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
 
 Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
 

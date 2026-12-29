@@ -10,7 +10,7 @@ COPY src/Gandrius.Infrastructure/Gandrius.Infrastructure.csproj src/Gandrius.Inf
 RUN dotnet restore src/Gandrius.Api
 
 COPY src/ src/
-RUN dotnet publish src/Gandrius.Api --no-restore -c Release -o /app
+RUN dotnet publish src/Gandrius.Api --no-restore -c Release -o /app -p:OpenApiGenerateDocumentsOnBuild=false
 
 # Chiselled: no shell or package manager, and it runs as a non-root user. "extra" adds the ICU data Lithuanian text needs.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra

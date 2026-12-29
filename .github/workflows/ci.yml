@@ -18,6 +18,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm run api-client
+      - name: The API client is up to date (npm run api-client)
+        run: git diff --exit-code web/src/api
       - run: npm test
       - run: npm run typecheck
       - run: npm run lint
@@ -47,6 +50,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { global-json-file: api/global.json }
       - run: dotnet build -c Release
+      - name: The OpenAPI file is up to date (dotnet build writes it)
+        run: git diff --exit-code openapi.json
       - run: dotnet test -c Release --no-build
       - run: dotnet format --verify-no-changes
 

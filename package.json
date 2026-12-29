@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "voice": "node tools/voice.js",
     "test:unit": "vitest run",
-    "lint": "biome check web"
+    "lint": "biome check web",
+    "api-client": "npm ci --prefix tools/api-client && npm run generate --prefix tools/api-client && biome check --write web/src/api"
   },
   "license": "UNLICENSED",
   "devDependencies": {
@@ -46,6 +47,7 @@
     "motion": "^15.0.3",
     "@tanstack/react-router": "^1.172.1",
     "radix-ui": "^1.10.1",
-    "@fontsource-variable/lexend": "^6.0.1"
+    "@fontsource-variable/lexend": "^6.0.1",
+    "openapi-fetch": "^0.17.0"
   }
 }
