@@ -1,6 +1,6 @@
 // one-off: adds lines to topic files that have none yet; leaves written topics alone
 const fs=require('fs'),path=require('path'),R=path.resolve(__dirname,'..')+'/',Y=require(R+'node_modules/js-yaml');const[,,src]=process.argv;
-const files={};for(const k of [1,2,3,4,5,6,7]){const d=R+`course/klase-${k}/skills/`;for(const f of fs.readdirSync(d)){const y=Y.load(fs.readFileSync(d+f,'utf8'));files[y.Skill.Id]={p:d+f,k,y}}}
+const files={};for(const k of [1,2,3,4,5,6,7]){const d=R+`course/level-${k}/skills/`;for(const f of fs.readdirSync(d)){const y=Y.load(fs.readFileSync(d+f,'utf8'));files[y.Skill.Id]={p:d+f,k,y}}}
 const seen=new Set();for(const f of Object.values(files))for(const s of['New words','Phrases','Drills'])for(const x of f.y[s]||[])seen.add(x.Id);
 const slug=s=>s.replace(/\{\^?([^:}@]+)[^}]*\}/g,'$1').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z]+/g,' ').trim().split(' ').slice(0,4).join('-');
 let n=0,bad=0;for(const block of fs.readFileSync(src,'utf8').split(/^@/m).slice(1)){const[id,...ls]=block.trim().split('\n'),f=files[id];if(!f){console.log('no topic',id);bad++;continue}if(f.y.Lessons){console.log('already written, skipped:',id);continue}

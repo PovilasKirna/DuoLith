@@ -4,7 +4,7 @@ const queue=(id,fn)=>chain[id]=(chain[id]||Promise.resolve()).then(fn);
 function valid(o){if(!o.lt.trim())return'The Lithuanian can’t be empty.';if(o.k==='d'){const g=gapOf(o);if(!g)return'Put square brackets around the ending, like maišel[io].';if(!opts(o).some(a=>a[0]===g.end))return`Add “${g.end}” to the endings list.`}}
 let mr,active;
 let cur=0;
-function build(){const T={w:'Words',p:'Phrases',d:'Endings and letters'},seen=new Set();$('topic').append(...BOOKS.map((b,g)=>b.t.some(x=>x.ls)?h('optgroup',{label:`${g+1} klasė`},b.t.filter(x=>x.ls).map(x=>h('option',{value:TOPICS.indexOf(x)},x.name))):null).filter(Boolean));
+function build(){const T={w:'Words',p:'Phrases',d:'Endings and letters'},seen=new Set();$('topic').append(...BOOKS.map((b,g)=>b.t.some(x=>x.ls)?h('optgroup',{label:`Level ${g+1}`},b.t.filter(x=>x.ls).map(x=>h('option',{value:TOPICS.indexOf(x)},x.name))):null).filter(Boolean));
   $('topic').onchange=()=>{cur=+$('topic').value;patch()};
   TOPICS.forEach((tp,l)=>{let last;const box=h('div',{id:'box'+l});$('list').append(box);tp.own=['w','p','d'].flatMap(k=>tp.ids.filter(i=>byId[i].k===k&&!seen.has(i)));tp.own.forEach(i=>seen.add(i));for(const it of tp.own.map(i=>byId[i])){if(it.k!==last){box.append(h('h2',{},T[it.k]),...(it.k==='d'?[h('p',{},'Square brackets mark the part learners have to choose.')]:[]));last=it.k}
     const id=it.id,F={},f=h('div',{className:'f'}),add=(k,l,tag='input')=>{const e=h(tag,{id:id+'-'+k,className:k==='lt'?'lt':'',lang:k==='lt'||k==='alt'?'lt':'en',disabled:true,onchange:()=>save(true)});F[k]=e;f.append(h('label',{},l,e))};

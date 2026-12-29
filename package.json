@@ -1,17 +1,29 @@
 {
   "name": "gandrius",
   "version": "1.0.0",
-  "description": "Gandrius: a Duolingo-style app for learning Lithuanian, seven books for classes 1 to 7",
+  "description": "Gandrius: a Duolingo-style app for learning Lithuanian, in seven levels",
   "scripts": {
-    "build": "node tools/build.js",
-    "test": "node test/unimorph.js data/unimorph-lit.tsv && node tools/build.js",
-    "voice": "node tools/voice.js",
-    "pack": "node tools/pack.js"
+    "dev": "npm run content && vite",
+    "content": "node tools/build.js && node tools/pack.js",
+    "build": "npm run content && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "test": "node test/unimorph.js data/unimorph-lit.tsv && npm run content",
+    "test:e2e": "playwright test",
+    "voice": "node tools/voice.js"
   },
   "license": "UNLICENSED",
   "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
     "dictionary-lt": "^2.0.0",
-    "js-yaml": "^5.6.1"
+    "js-yaml": "^5.6.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   },
-  "private": true
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  }
 }

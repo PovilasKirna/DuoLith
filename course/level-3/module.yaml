@@ -1,0 +1,19 @@
+Module:
+  Name: Level 3
+  Translation: Describing, doing, and saying it happened
+  Colour: '#7a4fc4'
+  Shade: '#543391'
+  Cover: w-knyga
+Skills:
+  - koks.yaml
+  - giminaiciai3.yaml
+  - pareigos.yaml
+  - mokausi3.yaml
+  - kasdienis3.yaml
+  - valgykla.yaml
+  - gydytojas3.yaml
+  - laisvalaikis3.yaml
+  - drabuziai.yaml
+  - atostogos3.yaml
+  - grybai.yaml
+  - sventes3.yaml
