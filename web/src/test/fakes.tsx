@@ -59,6 +59,7 @@ export const blankProgress: Progress = {
   items: {},
   soundEffects: true,
   noListeningUntil: null,
+  start: null,
   updatedAt: 0,
 };
 
@@ -72,6 +73,7 @@ export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore =>
   weakItems: [],
   recordAnswer: vi.fn(),
   finishLesson: vi.fn(() => ({ xp: 10, firstToday: true, perfect: true, streak: 1 })),
+  begin: vi.fn(),
   setDailyGoal: vi.fn(),
   setSoundEffects: vi.fn(),
   pauseListening: vi.fn(),

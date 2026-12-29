@@ -69,6 +69,8 @@ export type VoiceClip = {
   meaning?: string;
 };
 
+export type LearningReason = 'family' | 'living' | 'work' | 'travel' | 'curious';
+
 /** What we know about one learner. Dates are local days, "2026-12-29". Times are milliseconds. */
 export type Progress = {
   version: 1;
@@ -82,5 +84,7 @@ export type Progress = {
   soundEffects: boolean;
   /** Listening exercises are skipped until this time. */
   noListeningUntil: number | null;
+  /** The answers from the first visit, or null before it. `level` is where the path opens at first. */
+  start: { reason: LearningReason; level: number } | null;
   updatedAt: number;
 };
