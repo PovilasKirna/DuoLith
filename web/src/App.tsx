@@ -1,6 +1,6 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { createLessonLoader } from './api/lessonLoader';
+import { createCourseLoader } from './api/courseLoader';
 import { createAppRouter } from './app/router';
 import { type Course, ServicesProvider, type Sound, type SoundEffect } from './app/services';
 import { createSound, loadClips } from './audio/sound';
@@ -27,7 +27,7 @@ async function load(): Promise<Loaded> {
     sound.effect(name);
     if (settings().haptics) vibrate(name);
   };
-  const router = createAppRouter({ loadLesson: createLessonLoader(course) });
+  const router = createAppRouter({ load: createCourseLoader(course) });
   return { course, store, router, sound: { ...sound, effect } };
 }
 

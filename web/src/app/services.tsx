@@ -17,7 +17,7 @@ export interface Course extends CourseData {
   lesson(id: string): Lesson | undefined;
   /** The lessons of a topic in order, ending with its review. */
   lessonsOf(topic: Topic): Lesson[];
-  /** Lines that came with a lesson. They replace the ones with the same ids. */
+  /** Lines that came from the API. They replace the ones with the same ids. */
   addItems(items: Item[]): void;
 }
 
@@ -28,8 +28,18 @@ export type LessonContent = {
   /** Words from outside the lesson, to offer as wrong answers. */
   wrongOptions: Item[];
 };
-/** Null when there is no such lesson. */
-export type LoadLesson = (lessonId: string) => Promise<LessonContent | null>;
+/** What the notes of a topic show. */
+export type TopicNotes = {
+  /** With its lessons in order, ending with the review. */
+  topic: Omit<Topic, 'lessons'> & { lessons: Lesson[] };
+  /** Every line of its lessons. */
+  items: Item[];
+};
+/** Gets parts of the course when a page needs them. Null when there is no such lesson or topic. */
+export type CourseLoader = {
+  lesson(id: string): Promise<LessonContent | null>;
+  topic(id: string): Promise<TopicNotes | null>;
+};
 
 export type SoundEffect = 'tap' | 'right' | 'wrong' | 'win';
 

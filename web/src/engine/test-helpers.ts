@@ -1,5 +1,6 @@
-import type { LoadLesson } from '@/app/services';
+import type { CourseLoader } from '@/app/services';
 import data from '@/content/course.json';
+import { findTopic } from '@/layout/coursePath';
 import type { CourseData, Drill, Phrase, Word } from '@/types';
 import { createCourse } from './course';
 import type { Random } from './random';
@@ -11,11 +12,19 @@ export const allLessons = course.levels
   .flatMap((topic) => course.lessonsOf(topic));
 
 /** What the API sends, made from the course in the file. */
-export const loadLesson: LoadLesson = async (id) => {
-  const lesson = course.lesson(id);
-  if (!lesson) return null;
-  const others = course.items.filter((item) => item.kind === 'word' && !lesson.itemIds.includes(item.id));
-  return { lesson, items: lesson.itemIds.map(course.item), wrongOptions: others.slice(0, 14) };
+export const load: CourseLoader = {
+  async lesson(id) {
+    const lesson = course.lesson(id);
+    if (!lesson) return null;
+    const others = course.items.filter((item) => item.kind === 'word' && !lesson.itemIds.includes(item.id));
+    return { lesson, items: lesson.itemIds.map(course.item), wrongOptions: others.slice(0, 14) };
+  },
+  async topic(id) {
+    const topic = findTopic(course, id)?.topic;
+    if (!topic) return null;
+    const items = [...new Set(topic.lessons.flat())].map(course.item);
+    return { topic: { ...topic, lessons: course.lessonsOf(topic) }, items };
+  },
 };
 
 /** The same numbers every time (mulberry32). */

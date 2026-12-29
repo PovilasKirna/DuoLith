@@ -31,7 +31,7 @@ npm run test:unit
 npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. Lessons come from the API. The pages around them, practice and the placement test still use the course that `npm run content` puts in the site; a test checks that both have the same one.
+The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. Lessons and topic notes come from the API. The learning path, My words, practice and the placement test still use the course that `npm run content` puts in the site; a test checks that both have the same one.
 
 After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone --project course` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
 
