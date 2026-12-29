@@ -6,7 +6,15 @@ import type { CourseData, Item, VoiceClip } from '../../web/src/types';
 
 const read = (name: string) => JSON.parse(readFileSync(`web/src/content/${name}.json`, 'utf8'));
 const { items } = read('course') as CourseData;
-const voice = Object.entries(read('voice') as Record<string, VoiceClip>);
+
+/** A number that tells clips apart. Runs in the page too, so it can't use anything outside itself. */
+const fingerprint = (bytes: Uint8Array) => bytes.reduce((sum, byte) => (Math.imul(sum, 31) + byte) | 0, 7);
+const textByClip = new Map(
+  Object.entries(read('voice') as Record<string, VoiceClip>).map(([text, { file, start, length }]) => {
+    const clip = readFileSync(`web/public/voice/${file}.mp3`).subarray(start, start + length);
+    return [fingerprint(clip), text];
+  }),
+);
 
 const plain = (text: string) => text.replace(/[[\]]/g, '');
 const wordsOf = (text: string) => plain(text).match(/[\p{L}\p{N}’'-]+/gu) ?? [];
@@ -18,21 +26,23 @@ function find(what: string, test: (item: Item) => boolean): Item {
   return item;
 }
 
-/** Notes which clip the page plays, by its size. Call it before the first page is opened. */
+/** Notes which clip the page plays, by its fingerprint. Call it before the first page is opened. */
 export async function listen(page: Page) {
+  await page.addInitScript(`window.fingerprint = ${fingerprint}`);
   await page.addInitScript(() => {
-    const sizes = new WeakMap<AudioBuffer, number>();
+    const mark = (window as unknown as { fingerprint: typeof fingerprint }).fingerprint;
+    const marks = new WeakMap<AudioBuffer, number>();
     const { decodeAudioData } = BaseAudioContext.prototype;
     BaseAudioContext.prototype.decodeAudioData = async function (bytes: ArrayBuffer) {
-      const size = bytes.byteLength; // Decoding empties the bytes.
+      const clip = mark(new Uint8Array(bytes)); // Before decoding, which empties the bytes.
       const buffer: AudioBuffer = await decodeAudioData.call(this, bytes);
-      sizes.set(buffer, size);
+      marks.set(buffer, clip);
       return buffer;
     };
     const { start } = AudioBufferSourceNode.prototype;
     AudioBufferSourceNode.prototype.start = function (...when) {
-      const size = this.buffer && sizes.get(this.buffer);
-      if (size) document.documentElement.dataset.heard = String(size);
+      const clip = this.buffer && marks.get(this.buffer);
+      if (clip) document.documentElement.dataset.heard = String(clip);
       start.apply(this, when);
     };
   });
@@ -42,11 +52,10 @@ async function hear(page: Page): Promise<string> {
   // The line may have been said a moment ago, in the exercise before, so ask for it again.
   await page.evaluate(() => delete document.documentElement.dataset.heard);
   await page.getByRole('button', { name: 'Listen', exact: true }).click();
-  const size = await page.waitForFunction(() => Number(document.documentElement.dataset.heard));
-  const length = await size.jsonValue();
-  const clip = voice.find(([, each]) => each.length === length);
-  if (!clip) throw new Error(`No clip of ${length} bytes`);
-  return clip[0];
+  const clip = await page.waitForFunction(() => Number(document.documentElement.dataset.heard));
+  const text = textByClip.get(await clip.jsonValue());
+  if (!text) throw new Error('A clip that is not in the voice index');
+  return text;
 }
 
 const main = (page: Page) => page.getByRole('main');
@@ -69,15 +78,16 @@ async function build(page: Page, words: string[]) {
   }
 }
 
-/** Finds the drill from its line with the gap. */
-async function drillOnScreen(page: Page): Promise<Item> {
+/** The ending for the gap in the line on screen. Two words can share a line, as in kat[ė] and kat[ytė]. */
+async function rightEnding(page: Page, offered: string[]): Promise<string> {
   const line = main(page).locator('p[lang=lt]').last();
   const shown = await line.evaluate((p) => {
     const copy = p.cloneNode(true) as HTMLElement;
     for (const hidden of copy.querySelectorAll('.sr-only')) hidden.remove();
     return (copy.textContent ?? '').replace('\u00a0', '_');
   });
-  return find(shown, (item) => item.kind === 'drill' && item.lt.replace(/\[.*?\]/, '_') === shown);
+  const fits = (i: Item) => i.lt.replace(/\[.*?\]/, '_') === shown && offered.includes(gapOf(i));
+  return gapOf(find(shown, (i) => i.kind === 'drill' && fits(i)));
 }
 
 /** The option that is right, for exercises with options. */
@@ -89,7 +99,7 @@ async function rightOption(page: Page, title: string): Promise<string> {
     const lt = await prompt(page, 'lt');
     return find(lt, (i) => i.kind === 'word' && i.lt === lt && shown.includes(i.en)).en;
   }
-  return gapOf(await drillOnScreen(page));
+  return rightEnding(page, shown);
 }
 
 const check = (page: Page) => page.getByRole('button', { name: 'Check', exact: true }).click();

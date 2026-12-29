@@ -34,7 +34,7 @@ export function LessonFlow({ lesson, byEar, onLeave, onDone }: Props) {
       return (
         <Missed
           count={stepsToRepeat(session)}
-          header={
+          bar={
             <TopBar
               progress={progressShare(session)}
               hearts={lesson.kind === 'practice' ? null : session.hearts}

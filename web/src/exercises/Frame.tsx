@@ -49,7 +49,7 @@ export function Prompt({ verdict, lang, text, speaker, hint }: PromptProps) {
       <div className="mb-[24px] min-w-0 grow basis-32 min-[384px]:mb-[44px] md:max-w-fit md:basis-auto">
         <div className="flex flex-wrap items-center gap-[12px] rounded-[18px] border-2 border-line px-[16px] py-3.5 text-xl font-medium leading-snug">
           {speaker}
-          <p lang={lang} className="max-w-full grow basis-min wrap-break-word">
+          <p lang={lang} className="max-w-full grow basis-[min-content] wrap-break-word">
             {text}
           </p>
         </div>

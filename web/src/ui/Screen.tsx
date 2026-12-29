@@ -6,6 +6,8 @@ import { Stork, type StorkMood } from './Stork';
 const places = { top: 'pt-1 pb-6', middle: 'my-auto py-6', bottom: 'mt-auto pt-6' };
 
 type Props = {
+  /** A header with margins of its own, over the full width. */
+  bar?: ReactNode;
   header?: ReactNode;
   /** Buttons, always in view. */
   footer: ReactNode;
@@ -18,9 +20,10 @@ type Props = {
 };
 
 /** One full screen: a header, content that scrolls when it has to, and buttons at the bottom. */
-export function Screen({ header, footer, ruled, place = 'middle', className, children }: Props) {
+export function Screen({ bar, header, footer, ruled, place = 'middle', className, children }: Props) {
   return (
     <main className={cx('relative flex h-dvh flex-col overflow-hidden', className)}>
+      {bar}
       {header && <div className="mx-auto w-full max-w-lg px-5 pt-5 pb-2">{header}</div>}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
         <div className={cx('mx-auto w-full max-w-lg px-5', places[place])}>{children}</div>
