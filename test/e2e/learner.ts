@@ -1,0 +1,164 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Page } from '@playwright/test';
+import type { CourseData, Item, VoiceClip } from '../../web/src/types';
+
+/* A learner who knows every answer. It reads the screen and listens, and never looks inside the app. */
+
+const read = (name: string) => JSON.parse(readFileSync(`web/src/content/${name}.json`, 'utf8'));
+const { items } = read('course') as CourseData;
+
+/** A number that tells clips apart. Runs in the page too, so it can't use anything outside itself. */
+const fingerprint = (bytes: Uint8Array) => bytes.reduce((sum, byte) => (Math.imul(sum, 31) + byte) | 0, 7);
+const textByClip = new Map(
+  Object.entries(read('voice') as Record<string, VoiceClip>).map(([text, { file, start, length }]) => {
+    const clip = readFileSync(`web/public/voice/${file}.mp3`).subarray(start, start + length);
+    return [fingerprint(clip), text];
+  }),
+);
+
+const plain = (text: string) => text.replace(/[[\]]/g, '');
+const wordsOf = (text: string) => plain(text).match(/[\p{L}\p{N}’'-]+/gu) ?? [];
+const gapOf = (item: Item) => /\[(.*?)\]/.exec(item.lt)?.[1] ?? '';
+
+function find(what: string, test: (item: Item) => boolean): Item {
+  const item = items.find(test);
+  if (!item) throw new Error(`No line for “${what}”`);
+  return item;
+}
+
+/** Notes which clip the page plays, by its fingerprint. Call it before the first page is opened. */
+export async function listen(page: Page) {
+  await page.addInitScript(`window.fingerprint = ${fingerprint}`);
+  await page.addInitScript(() => {
+    const mark = (window as unknown as { fingerprint: typeof fingerprint }).fingerprint;
+    const marks = new WeakMap<AudioBuffer, number>();
+    const { decodeAudioData } = BaseAudioContext.prototype;
+    BaseAudioContext.prototype.decodeAudioData = async function (bytes: ArrayBuffer) {
+      const clip = mark(new Uint8Array(bytes)); // Before decoding, which empties the bytes.
+      const buffer: AudioBuffer = await decodeAudioData.call(this, bytes);
+      marks.set(buffer, clip);
+      return buffer;
+    };
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      const clip = this.buffer && marks.get(this.buffer);
+      if (clip) document.documentElement.dataset.heard = String(clip);
+      start.apply(this, when);
+    };
+  });
+}
+
+async function hear(page: Page): Promise<string> {
+  // The line may have been said a moment ago, in the exercise before, so ask for it again.
+  await page.evaluate(() => delete document.documentElement.dataset.heard);
+  await page.getByRole('button', { name: 'Listen', exact: true }).click();
+  const clip = await page.waitForFunction(() => Number(document.documentElement.dataset.heard));
+  const text = textByClip.get(await clip.jsonValue());
+  if (!text) throw new Error('A clip that is not in the voice index');
+  return text;
+}
+
+const main = (page: Page) => page.getByRole('main');
+const titleOf = (page: Page) => main(page).getByRole('heading', { level: 1 }).innerText();
+const prompt = async (page: Page, lang: 'lt' | 'en') =>
+  (await main(page).locator(`p[lang=${lang}]`).first().innerText()).trim();
+const options = (page: Page) => main(page).locator('button[aria-pressed]');
+const option = (page: Page, text: string) =>
+  options(page).filter({ has: page.getByText(text, { exact: true }) });
+/** An option without its number key. */
+const optionTexts = (page: Page) => options(page).locator('span:not([aria-hidden]):not(:has(span))').allInnerTexts();
+const tiles = (page: Page) => main(page).getByRole('group', { name: 'Words to use' }).getByRole('button');
+
+async function build(page: Page, words: string[]) {
+  for (const word of words) {
+    const texts = await tiles(page).evaluateAll((all) => all.map((tile) => tile.firstChild?.textContent ?? ''));
+    const index = texts.findIndex((text) => text.toLowerCase() === word.toLowerCase());
+    if (index < 0) throw new Error(`No tile “${word}” in ${texts.join(', ')}`);
+    await tiles(page).nth(index).click();
+  }
+}
+
+/** The ending for the gap in the line on screen. Two words can share a line, as in kat[ė] and kat[ytė]. */
+async function rightEnding(page: Page, offered: string[]): Promise<string> {
+  const line = main(page).locator('p[lang=lt]').last();
+  const shown = await line.evaluate((p) => {
+    const copy = p.cloneNode(true) as HTMLElement;
+    for (const hidden of copy.querySelectorAll('.sr-only')) hidden.remove();
+    return (copy.textContent ?? '').replace('\u00a0', '_');
+  });
+  const fits = (i: Item) => i.lt.replace(/\[.*?\]/, '_') === shown && offered.includes(gapOf(i));
+  return gapOf(find(shown, (i) => i.kind === 'drill' && fits(i)));
+}
+
+/** The option that is right, for exercises with options. */
+async function rightOption(page: Page, title: string): Promise<string> {
+  const shown = await optionTexts(page);
+  const picture = /^Which one is “(.+)”\?$/.exec(title)?.[1];
+  if (picture) return find(picture, (i) => i.kind === 'word' && i.en === picture && shown.includes(i.lt)).lt;
+  if (title === 'What does it mean?') {
+    const lt = await prompt(page, 'lt');
+    return find(lt, (i) => i.kind === 'word' && i.lt === lt && shown.includes(i.en)).en;
+  }
+  return rightEnding(page, shown);
+}
+
+const check = (page: Page) => page.getByRole('button', { name: 'Check', exact: true }).click();
+
+/** Answers the exercise on screen and returns its title. */
+export async function answer(page: Page): Promise<string> {
+  const title = await titleOf(page);
+  if (title === 'Match the pairs') {
+    const side = (name: string) =>
+      main(page).getByRole('group', { name }).locator('button > [lang]').allInnerTexts();
+    const meanings = await side('Meanings');
+    for (const lt of await side('Lithuanian words')) {
+      await option(page, lt).click();
+      await option(page, find(lt, (i) => i.kind === 'word' && i.lt === lt && meanings.includes(i.en)).en).click();
+    }
+    return title; // It checks itself.
+  }
+  const phraseMeaning = (en: string) => find(en, (i) => i.kind === 'phrase' && i.en === en).lt;
+  if (title === 'Type what you hear') await page.getByLabel('Your answer').fill(await hear(page));
+  else if (title === 'Type it in Lithuanian')
+    await page.getByLabel('Your answer').fill(phraseMeaning(await prompt(page, 'en')));
+  else if (title === 'Tap what you hear') await build(page, wordsOf(await hear(page)));
+  else if (title === 'Say it in Lithuanian') await build(page, wordsOf(phraseMeaning(await prompt(page, 'en'))));
+  else if (await options(page).count()) await option(page, await rightOption(page, title)).click();
+  else {
+    const lt = await prompt(page, 'lt');
+    await build(page, wordsOf(find(lt, (i) => i.kind === 'phrase' && i.lt === lt).en));
+  }
+  await check(page);
+  return title;
+}
+
+/** Gives a wrong answer. Matching pairs can't be failed, so there it answers rightly. */
+export async function answerWrongly(page: Page): Promise<string> {
+  const title = await titleOf(page);
+  if (title === 'Match the pairs') return answer(page);
+  if (await tiles(page).count()) await tiles(page).first().click();
+  else if (await options(page).count()) {
+    const right = await rightOption(page, title);
+    const wrong = (await optionTexts(page)).find((text) => text !== right) ?? '';
+    await option(page, wrong).click();
+  } else await page.getByLabel('Your answer').fill('ne');
+  await check(page);
+  return title;
+}
+
+export const inLesson = async (page: Page) => (await page.getByRole('button', { name: 'Quit lesson' }).count()) > 0;
+
+/** Plays the open lesson to its results with only right answers, and returns the exercises it met. */
+export async function playLesson(page: Page): Promise<string[]> {
+  const met: string[] = [];
+  const next = page.getByRole('button', { name: 'Continue' });
+  await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+  while (await inLesson(page)) {
+    if (met.length > 40) throw new Error('The lesson does not end');
+    met.push(await answer(page));
+    await expect(next).toBeVisible();
+    await expect(page.getByText('Not quite')).toHaveCount(0);
+    await next.click();
+  }
+  return met;
+}

@@ -1,0 +1,151 @@
+import { devices, expect, type Page, test } from "@playwright/test";
+import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
+
+let problems: string[];
+test.beforeEach(async ({ page, baseURL }) => {
+  problems = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  page.on('response', (response) => {
+    if (response.url().startsWith(baseURL ?? '') && response.status() >= 400)
+      problems.push(`${response.status()} ${response.url()}`);
+  });
+  await listen(page);
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click();
+
+async function firstVisit(page: Page, start: 'Start from zero' | 'I know some already') {
+  await page.goto('/');
+  await press(page, start);
+  await press(page, 'Just curious');
+  await press(page, 'Continue');
+  await press(page, /^Regular/);
+  await press(page, 'Continue');
+}
+
+test('a new learner finishes the first lesson and keeps their progress', async ({ page }) => {
+  const clip = page.waitForResponse((response) => /\/voice\/.+\.mp3$/.test(response.url()));
+  await firstVisit(page, 'Start from zero');
+  await expect(page).toHaveURL('/lesson/raides-1');
+  const met = await playLesson(page);
+  expect(new Set(met).size).toBeGreaterThan(3);
+  expect((await clip).ok()).toBe(true);
+
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await press(page, 'Continue');
+  await expect(page.getByRole('heading', { name: '1 day streak' })).toBeVisible();
+  await press(page, 'Continue');
+  await expect(page).toHaveURL('/learn/1');
+  const next = page.getByRole('button', { name: 'Start: Letters, lesson 2' });
+  await expect(next).toBeVisible();
+  await page.reload();
+  await expect(next).toBeVisible();
+});
+
+test('out of hearts, a practice wins one back and the lesson goes on', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });
+  for (let n = 0; n < 12 && !(await outOfHearts.isVisible()); n++) {
+    await answerWrongly(page);
+    await press(page, 'Continue');
+    // Missed lines come back after a break.
+    if (!(await outOfHearts.isVisible()) && (await page.getByText('Let’s go over').isVisible()))
+      await press(page, 'Continue');
+  }
+  await expect(outOfHearts).toBeVisible();
+  await press(page, 'Practise for a heart');
+  await playLesson(page);
+  await expect(page.getByText('You have 1 heart.')).toBeVisible();
+  await press(page, 'Continue');
+  if (await page.getByRole('heading', { name: 'day streak' }).isVisible()) await press(page, 'Continue');
+  await expect(page.getByText('heart left')).toBeAttached();
+  expect(await inLesson(page)).toBe(true);
+});
+
+test('the placement test finds a level to start at', async ({ page }) => {
+  await firstVisit(page, 'I know some already');
+  await press(page, 'Start the test');
+  for (let n = 0; n < 5; n++) {
+    await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+    // Two right answers pass each of the first two levels.
+    if (n < 4) await answer(page);
+    else await answerWrongly(page);
+    await press(page, 'Continue');
+  }
+  await answerWrongly(page);
+  await press(page, 'Continue');
+  await expect(page.getByRole('heading', { name: 'You start at level 3' })).toBeVisible();
+  await press(page, 'Look around first');
+  await expect(page).toHaveURL('/learn/3');
+  await page.goto('/');
+  await expect(page).toHaveURL('/learn/3');
+});
+
+test('practice after a lesson asks for what was learnt, and listening is typed as heard', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/lesson/labas-1');
+  await playLesson(page);
+  await page.goto('/practise');
+  await page.getByRole('link', { name: /^Listening/ }).click();
+  const met = await playLesson(page);
+  expect(new Set(met)).toEqual(new Set(['Type what you hear']));
+  await press(page, 'Continue');
+  await expect(page).toHaveURL('/practise');
+});
+
+test('every address works when opened directly', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  for (const [path, heading] of [
+    ['/learn/3', /^Level 3: /],
+    ['/topic/raides', 'Raidės'],
+    ['/practise', 'Practise'],
+    ['/words', 'My words'],
+    ['/nowhere', 'Page not found'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
+  }
+});
+
+test('phones answer taps with a vibration, unless it is turned off', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Computers have nothing to vibrate');
+  await page.addInitScript(() => {
+    const felt: unknown[] = [];
+    Object.assign(window, { felt });
+    Navigator.prototype.vibrate = (pattern) => felt.push(pattern) > 0;
+  });
+  const felt = () => page.evaluate(() => (window as unknown as { felt: unknown[] }).felt.length);
+  await page.goto('/lesson/raides-1');
+  await answer(page);
+  await expect.poll(felt).toBe(2); // The option, and then right.
+
+  await page.goto('/practise');
+  await page.getByRole('switch', { name: 'Vibration' }).click();
+  await page.goto('/lesson/raides-1');
+  await answer(page);
+  expect(await felt()).toBe(0);
+});
+
+test('on an iPhone, a lesson works with the switches that make buttons tick', async ({ browser, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];
+  const page = await (await browser.newContext(iPhone)).newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: true });
+    Object.assign(window, { ticks: 0 });
+    document.addEventListener('change', (event) => {
+      if (event.isTrusted) (window as unknown as { ticks: number }).ticks++;
+    }, true);
+  });
+  await page.goto('/lesson/raides-1');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { ticks: number }).ticks)).toBeGreaterThan(8);
+
+  await page.goto('/lesson/labas-1');
+  expect(await answer(page)).toBe('What does it mean?'); // With word tiles, which move when tapped.
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+  await expect(page.getByText('Not quite')).toHaveCount(0);
+});

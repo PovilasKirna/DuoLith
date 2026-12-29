@@ -1,0 +1,91 @@
+/** Types shared by the engine, the exercises and the pages. */
+
+export type ItemId = string;
+
+type ItemBase = { id: ItemId; lt: string; en: string };
+export type Word = ItemBase & { kind: 'word' };
+export type Phrase = ItemBase & { kind: 'phrase'; alternatives: string[]; decoys: string[] };
+/** `lt` holds the answer in square brackets: "Kava be cukr[aus]." */
+export type Drill = ItemBase & { kind: 'drill'; options: DrillOption[]; tip: string };
+export type DrillOption = { text: string; name: string | null };
+export type Item = Word | Phrase | Drill;
+
+export type Topic = { id: string; name: string; translation: string; grammar: string; lessons: ItemId[][] };
+export type Level = { number: number; name: string; topics: Topic[] };
+export type CourseData = { items: Item[]; levels: Level[] };
+
+export type LessonKind = 'new' | 'review' | 'practice';
+export type Lesson = {
+  /** "raides-1", "raides-r" for the review, or "practice". Stable: progress is stored under it. */
+  id: string;
+  name: string;
+  kind: LessonKind;
+  itemIds: ItemId[];
+  topicId: string | null;
+  level: number | null;
+};
+
+/** One exercise in a lesson. */
+export type Step =
+  | { type: 'picture'; itemId: ItemId; options: ItemId[] }
+  | { type: 'word'; itemId: ItemId; options: ItemId[] }
+  | { type: 'meaning'; itemId: ItemId; tiles: string[] }
+  | { type: 'sentence'; itemId: ItemId; tiles: string[] }
+  | { type: 'tapHear'; itemId: ItemId; tiles: string[] }
+  | { type: 'typing'; itemId: ItemId; heard: boolean }
+  | { type: 'letter'; itemId: ItemId; options: string[] }
+  | { type: 'ending'; itemId: ItemId; options: string[] }
+  | { type: 'match'; itemIds: ItemId[] };
+export type StepType = Step['type'];
+export type StepOf<T extends StepType> = Extract<Step, { type: T }>;
+
+export type Verdict = {
+  ok: boolean;
+  /** One sentence of help, such as the grammar rule. */
+  note?: string;
+  /** Show the full answer even when it was right. */
+  showAnswer?: boolean;
+};
+
+/**
+ * Every exercise component takes these props. It calls `onReady` with a function that marks the current answer, or
+ * null while there is no answer; the lesson player owns the Check button and the feedback bar. `verdict` is set once
+ * the answer has been checked, and the exercise must then stop accepting input and show right and wrong.
+ * An exercise that checks itself (match) calls `onFinish` instead.
+ */
+export type ExerciseProps<T extends StepType> = {
+  step: StepOf<T>;
+  verdict: Verdict | null;
+  onReady: (mark: (() => Verdict) | null) => void;
+  onFinish: (verdict: Verdict) => void;
+};
+
+export type VoiceClip = {
+  file: string;
+  start: number;
+  length: number;
+  speaker: string;
+  says?: string;
+  meaning?: string;
+};
+
+export type LearningReason = 'family' | 'living' | 'work' | 'travel' | 'curious';
+
+/** What we know about one learner. Dates are local days, "2026-12-29". Times are milliseconds. */
+export type Progress = {
+  version: 1;
+  lessonsDone: Record<string, number>;
+  xpByDay: Record<string, number>;
+  dailyGoal: number;
+  hearts: number;
+  nextHeartAt: number | null;
+  /** Strength 0 to 5, and when the item is due again. */
+  items: Record<ItemId, { strength: number; dueAt: number }>;
+  soundEffects: boolean;
+  haptics: boolean;
+  /** Listening exercises are skipped until this time. */
+  noListeningUntil: number | null;
+  /** The answers from the first visit, or null before it. `level` is where the path opens at first. */
+  start: { reason: LearningReason; level: number } | null;
+  updatedAt: number;
+};

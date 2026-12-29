@@ -36,6 +36,7 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 - Item ids never change, because progress is stored under them.
 - The grammar code goes in Domain and depends on nothing else. The C# version must pass the same UniMorph comparison before the JavaScript is removed.
 - Until there is a course editor, `course/*.yaml` stays the source, and each deployment imports and releases it. Once there is an editor, the database is the source, that import goes, and each release is exported to git as a backup.
+- Vibration uses no package. Android has `navigator.vibrate`. iPhones only tick when a finger flips a switch, so `web/src/ui/TapTick.tsx` hides one over each button (the idea is from [ios-haptics](https://github.com/tijnjh/ios-haptics)). Packages that trigger it from a script, such as web-haptics, stopped working in iOS 26.5.
 - Voice clips stay static files on the site. A new or changed line has no sound until its clip is made, so the editor must show which lines are silent.
 - Database migrations and the course import run while Vercel builds a deployment, because the build already knows that deployment's database. The previous version keeps running until the new one is ready, so a migration must also work with that one: add first, remove in a later release.
 

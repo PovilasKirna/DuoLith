@@ -1,0 +1,245 @@
+import { MotionConfig, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { useCourse, useProgress, useSound } from '@/app/services';
+import { Exercise } from '@/exercises/Exercise';
+import { useLessonKeys } from '@/exercises/keys';
+import { isListening, lineAfterAnswer, useSayOnce, useSpeech } from '@/exercises/speech';
+import { cx } from '@/lib/cx';
+import type { Step, Verdict } from '@/types';
+import { Button } from '@/ui/Button';
+import { AnswerFeedback, PausedFeedback } from './Feedback';
+import { KeyHint } from './KeyHint';
+import { StepLabel } from './StepLabel';
+import { TopBar } from './TopBar';
+
+/** The lesson player shows one step. What comes next is decided by whoever renders it. */
+export type LessonPlayerProps = {
+  step: Step;
+  /** Counts every step shown, repeats included. A new number starts a fresh exercise, even for the same step. */
+  position: number;
+  /** The step was missed earlier in this lesson. */
+  repeat: boolean;
+  /** Share of the lesson that is done, 0 to 1. */
+  progress: number;
+  /** Null hides the hearts, as in practice. */
+  hearts: number | null;
+  /** Right answers in a row, counting the one just checked. */
+  run: number;
+  /** Null until the current answer has been checked. The player plays the right and wrong sounds itself. */
+  verdict: Verdict | null;
+  onCheck: (verdict: Verdict) => void;
+  onContinue: () => void;
+  /** Called once the learner has confirmed. */
+  onQuit: () => void;
+  /** The learner can't listen now. Change `step` to one without listening; it's shown after a short message. */
+  onPauseListening: () => void;
+};
+
+/** Another step in place of the given one, chosen by the learner. It ends when `position` moves on. */
+type Detour = { position: number; step: Step | null; paused: boolean; screen: number };
+
+export function LessonPlayer(props: LessonPlayerProps) {
+  const { position } = props;
+  const [detour, setDetour] = useState<Detour | null>(null);
+  const here = detour?.position === position ? detour : null;
+  const step = here?.step ?? props.step;
+  const screen = here?.screen ?? 0;
+
+  const pauseListening = () => {
+    // The question stays behind the message until the learner goes on.
+    setDetour({ position, step, paused: true, screen });
+    props.onPauseListening();
+  };
+  const goOn = () => {
+    if (here?.paused) setDetour({ position, step: null, paused: false, screen: screen + 1 });
+    else props.onContinue();
+  };
+  const typeInstead = () => {
+    if (step.type !== 'tapHear') return;
+    const typing: Step = { type: 'typing', itemId: step.itemId, heard: true };
+    setDetour({ position, step: typing, paused: false, screen: screen + 1 });
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-dvh flex-col overflow-hidden bg-ground text-ink">
+        <TopBar progress={props.progress} hearts={props.hearts} run={props.run} onQuit={props.onQuit} />
+        <StepScreen
+          key={`${position}.${screen}`}
+          step={step}
+          praise={position}
+          repeat={props.repeat}
+          verdict={props.verdict}
+          paused={!!here?.paused}
+          onCheck={props.onCheck}
+          onContinue={goOn}
+          onPauseListening={pauseListening}
+          onTypeInstead={typeInstead}
+        />
+      </div>
+    </MotionConfig>
+  );
+}
+
+type StepScreenProps = Pick<LessonPlayerProps, 'step' | 'repeat' | 'verdict' | 'onCheck' | 'onContinue'> & {
+  praise: number;
+  /** Shows that listening is off instead of taking an answer. */
+  paused: boolean;
+  onPauseListening: () => void;
+  onTypeInstead: () => void;
+};
+
+function StepScreen({
+  step,
+  praise,
+  repeat,
+  verdict,
+  paused,
+  onCheck,
+  onContinue,
+  onPauseListening,
+  onTypeInstead,
+}: StepScreenProps) {
+  const sound = useSound();
+  const course = useCourse();
+  const known = useProgress().progress.items;
+  const [mark, setMark] = useState<(() => Verdict) | null>(null);
+  // Decided when the step opens, because checking the answer records the word.
+  const [isNew] = useState(
+    () =>
+      (step.type === 'picture' || step.type === 'word') &&
+      course.item(step.itemId).kind === 'word' &&
+      !known[step.itemId],
+  );
+  const listening = isListening(step);
+  const over = !!verdict || paused;
+  const result = verdict?.ok;
+
+  useEffect(() => () => sound.stop(), [sound]);
+  useEffect(() => {
+    if (paused) sound.stop();
+  }, [sound, paused]);
+  useEffect(() => {
+    if (result !== undefined) sound.effect(result ? 'right' : 'wrong');
+  }, [sound, result]);
+  const speech = useSpeech();
+  // After the right or wrong sound, not over it.
+  useSayOnce(speech, verdict && lineAfterAnswer(step, verdict), verdict?.ok ? 330 : 480);
+
+  const check = () => {
+    if (!mark || over) return;
+    setMark(null);
+    onCheck(mark());
+  };
+  useLessonKeys((event) => {
+    if (event.key !== 'Enter') return;
+    if (event.repeat) {
+      event.preventDefault();
+      return;
+    }
+    if (hasOwnUseForEnter(document.activeElement)) return;
+    if (over) onContinue();
+    else if (mark) check();
+    else return;
+    event.preventDefault();
+  });
+
+  const tone = paused ? 'paused' : !verdict ? 'open' : verdict.ok ? 'right' : 'wrong';
+  return (
+    <>
+      <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="mx-auto flex min-h-full max-w-[65rem] flex-col gap-3 px-[20px] pt-3 md:justify-center md:gap-2.5 md:py-8">
+          <StepLabel repeat={repeat} isNew={isNew} />
+          <div inert={paused} className="flex flex-1 flex-col md:flex-none">
+            <Exercise
+              step={step}
+              verdict={verdict}
+              onReady={(next) => setMark(() => next)}
+              onFinish={onCheck}
+            />
+          </div>
+          {step.type === 'tapHear' && listening && !over && (
+            <button
+              type="button"
+              onClick={onTypeInstead}
+              className="min-h-11 self-center px-3 text-base font-semibold text-pick-text"
+            >
+              Type it instead
+            </button>
+          )}
+        </div>
+      </main>
+      <footer className="relative max-h-[70dvh] shrink-0 overflow-hidden md:border-t-2 md:border-line">
+        {over && (
+          <motion.div
+            aria-hidden="true"
+            className={cx('absolute inset-0', barColour[tone])}
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+          />
+        )}
+        <div className="relative mx-auto flex max-h-[70dvh] max-w-[65rem] flex-col px-[20px] pt-[14px] pb-[max(26px,env(safe-area-inset-bottom))] md:min-h-33.5 md:flex-row md:items-center md:justify-between md:gap-4 md:py-6">
+          <div role="status" className="min-h-0 overflow-y-auto md:max-h-full">
+            {paused && <PausedFeedback />}
+            {verdict && !paused && (
+              <AnswerFeedback step={step} verdict={verdict} praise={praise} speech={speech} />
+            )}
+          </div>
+          {over ? (
+            <ContinueButton tone={tone} onClick={onContinue} />
+          ) : (
+            <>
+              {listening && (
+                <button
+                  type="button"
+                  onClick={onPauseListening}
+                  className="mb-3.5 min-h-11.5 shrink-0 text-base font-semibold text-muted md:mb-0 md:px-2"
+                >
+                  Can’t listen now
+                </button>
+              )}
+              {step.type === 'match' ? (
+                <p className="grid min-h-13.5 place-items-center text-center text-[1.0625rem] text-muted md:mx-auto">
+                  Tap a Lithuanian word, then its meaning.
+                </p>
+              ) : (
+                <>
+                  <KeyHint step={step} />
+                  <Button disabled={!mark} onClick={check} className="shrink-0 md:w-auto md:min-w-45">
+                    Check
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </footer>
+    </>
+  );
+}
+
+const barColour = { open: '', right: 'bg-right', wrong: 'bg-wrong', paused: 'bg-sun' };
+const buttonTone = { open: 'go', right: 'good', wrong: 'bad', paused: 'go' } as const;
+
+function ContinueButton({ tone, onClick }: { tone: keyof typeof buttonTone; onClick: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus({ preventScroll: true }), []);
+  return (
+    <Button ref={button} tone={buttonTone[tone]} onClick={onClick} className="shrink-0 md:w-auto md:min-w-45">
+      Continue
+    </Button>
+  );
+}
+
+/**
+ * Enter presses a button that was reached with the keyboard. After a tap or click, focus is only left over on the
+ * button, and on an option that is already picked there is nothing more to press, so there Enter checks the answer.
+ */
+function hasOwnUseForEnter(element: Element | null): boolean {
+  return (
+    element instanceof HTMLButtonElement &&
+    element.matches(':focus-visible') &&
+    element.getAttribute('aria-pressed') !== 'true'
+  );
+}

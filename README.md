@@ -10,7 +10,8 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
 | `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
 | `api/` | The C# API |
-| `app/` | The app itself. `course.js`, `voice.js` and `voice/` are generated and not in git |
+| `web/` | The website |
+| `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
 
 ## Develop
@@ -24,27 +25,29 @@ npm run content      # checks every line against the rules and dictionary, and p
 npm run build        # content, then the website in dist/
 npm test             # compares the grammar rules with UniMorph, then builds the content
 npm run typecheck
-npm run test:e2e     # plays the built site in a browser; run `npm run build` first
+npm run lint
+npm run test:unit
+npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-After changing `course/` or `voice/`, run `npm run content`; the open page reloads.
-
-Checks that look inside the app, for every lesson and clip:
-
-```
-node test/app/play.js 0 8      # plays an eighth of all lessons from start to finish (0 to 7)
-node test/app/voice-test.js    # loads every voice clip
-node test/app/speech.js        # counts how often each exercise speaks
-node test/app/bubble.js        # checks that every line fits its speech bubble on phones
-```
-
-GitHub Actions runs all of this on every pull request.
+After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
-`vite.config.mts` joins the classic scripts in `app/` into one module. New code goes in `src/` as strict TypeScript, and each old script leaves `app/` as it's replaced. `vercel.json` holds the hosting settings and security headers.
+`web/` is a React app in strict TypeScript, built with Vite:
 
-The same `app/` files also run as a claude.ai artifact, which is where Studio works for now. Corrections, recordings and progress made there live in the artifact, **not in this repository**. On the website, progress is kept in the browser.
+| Folder in `web/src/` | What it holds |
+| --- | --- |
+| `web/` | The website |
+| `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
+| `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
+| `exercises/`, `player/`, `results/` | Playing a lesson |
+| `onboarding/`, `pages/`, `layout/` | Everything around lessons |
+| `ui/`, `styles.css` | Buttons, icons, the stork, colours and type |
+
+A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is kept in the browser until there are accounts. `vercel.json` holds the hosting settings and security headers.
+
+`app/` is the first version, which still runs as a claude.ai artifact with Studio. Corrections, recordings and progress made there live in the artifact, **not in this repository**.
 
 ## The API
 
