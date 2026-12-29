@@ -70,6 +70,20 @@ test('topic notes that could not be loaded can be tried again, next to the tabs'
   expect(topic).toHaveBeenCalledTimes(2);
 });
 
+test.each(['/topic/raides', '/lesson/raides-1'])(
+  'on a phone, %s has a way back when it fails',
+  async (address) => {
+    const fail = () => Promise.reject(new Error('no connection'));
+    const { path } = await renderAt(address, {
+      load: { topic: fail, lesson: fail },
+      wide: false,
+      done: ['raides-1'],
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Go to Learn' }));
+    await waitFor(() => expect(path()).toMatch(/^\/learn\//));
+  },
+);
+
 test('Learn goes back to the level that was open, and the focus follows to the new page', async () => {
   const { path } = await renderAt('/learn/5', { done: ['raides-1'] });
   await userEvent.click(await screen.findByRole('link', { name: 'Words' }));
