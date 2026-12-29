@@ -13,8 +13,10 @@
     "test:e2e": "playwright test",
     "voice": "node tools/voice.js",
     "test:unit": "vitest run",
-    "lint": "biome check web",
-    "api-client": "npm ci --prefix tools/api-client && npm run generate --prefix tools/api-client && biome check --write web/src/api"
+    "lint": "biome check .",
+    "api-client": "npm ci --prefix tools/api-client && npm run generate --prefix tools/api-client && biome check --write web/src/api",
+    "format": "biome check --write .",
+    "prepare": "husky"
   },
   "license": "UNLICENSED",
   "devDependencies": {
@@ -30,8 +32,10 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "dictionary-lt": "^2.0.0",
+    "husky": "^9.1.7",
     "js-yaml": "^5.6.1",
     "jsdom": "^31.3.0",
+    "lint-staged": "^17.7.1",
     "tailwindcss": "^4.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.6",
@@ -43,12 +47,19 @@
     "node": ">=22"
   },
   "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "motion": "^15.0.3",
-    "@tanstack/react-router": "^1.172.1",
-    "radix-ui": "^1.10.1",
     "@fontsource-variable/lexend": "^6.0.1",
-    "openapi-fetch": "^0.17.0"
+    "@tanstack/react-router": "^1.172.1",
+    "motion": "^15.0.3",
+    "openapi-fetch": "^0.17.0",
+    "radix-ui": "^1.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mts,js,json,css,html}": [
+      "biome check --write --no-errors-on-unmatched",
+      "biome check --no-errors-on-unmatched"
+    ],
+    "api/**/*.cs": "dotnet format whitespace . --folder --include"
   }
 }
