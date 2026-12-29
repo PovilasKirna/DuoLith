@@ -19,5 +19,6 @@ export const canTick = () => isAppleMobile() && 'switch' in HTMLInputElement.pro
 export const hasHaptics = () => canTick() || canVibrate();
 
 export function vibrate(name: SoundEffect) {
-  if (canVibrate()) navigator.vibrate(PATTERNS[name]);
+  // Browsers refuse, and complain, until the page has been tapped.
+  if (canVibrate() && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(PATTERNS[name]);
 }

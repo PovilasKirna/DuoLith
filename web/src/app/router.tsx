@@ -6,6 +6,7 @@ import {
   Outlet,
   type RouterHistory,
   redirect,
+  useLocation,
   useNavigate,
   useParams,
 } from '@tanstack/react-router';
@@ -24,6 +25,7 @@ import { isPracticeKind, type PracticeKind, practiceLesson } from '@/pages/pract
 import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
+import { savedLesson } from '@/player/savedLesson';
 import { useCourse, useProgress, useSound } from './services';
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -127,6 +129,9 @@ const welcomeRoute = createRoute({
 
 /* Lessons and tests fill the screen. */
 
+/** Stays the same when the page is refreshed, and is new each time the learner comes to a page. */
+const useVisit = () => useLocation({ select: (location) => location.state.__TSR_key });
+
 const lessonRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lesson/$lessonId',
@@ -134,11 +139,12 @@ const lessonRoute = createRoute({
     const lesson = useCourse().lesson(lessonRoute.useParams().lessonId);
     const topic = findTopic(useCourse(), lesson?.topicId ?? undefined);
     const navigate = useNavigate();
+    const visit = useVisit();
     useTitle(topic && lesson ? `${topic.topic.name}, ${lesson.name.toLowerCase()}` : 'Lesson');
     if (!lesson) return <NotFoundPage />;
     const toPath = () =>
       navigate({ to: '/learn/$level', params: { level: lesson.level ?? 1 }, replace: true });
-    return <LessonFlow key={lesson.id} lesson={lesson} onLeave={toPath} onDone={toPath} />;
+    return <LessonFlow key={lesson.id} lesson={lesson} visit={visit} onLeave={toPath} onDone={toPath} />;
   },
 });
 
@@ -156,11 +162,17 @@ function Practice({ kind }: { kind: PracticeKind }) {
   const sound = useSound();
   const store = useProgress();
   const navigate = useNavigate();
-  const [lesson] = useState(() => practiceLesson(kind, { course, sound, store }));
+  const visit = useVisit();
+  const [lesson] = useState(
+    () =>
+      (visit && savedLesson(visit, course)?.session.lesson) || practiceLesson(kind, { course, sound, store }),
+  );
   useTitle('Practice');
   if (!lesson) return <Navigate to="/practise" replace />;
   const back = () => navigate({ to: '/practise', replace: true });
-  return <LessonFlow lesson={lesson} byEar={kind === 'listening'} onLeave={back} onDone={back} />;
+  return (
+    <LessonFlow lesson={lesson} visit={visit} byEar={kind === 'listening'} onLeave={back} onDone={back} />
+  );
 }
 
 const placementRoute = createRoute({

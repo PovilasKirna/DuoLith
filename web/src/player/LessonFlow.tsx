@@ -1,4 +1,4 @@
-import { Activity, useEffect, useState } from 'react';
+import { Activity, useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { type LessonResult, type LessonReward, useCourse, useProgress, useSound } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { progressShare, type Session, stepsToRepeat } from '@/engine/session';
@@ -10,10 +10,15 @@ import { OutOfHearts } from '@/results/OutOfHearts';
 import { lastSevenDays, Streak } from '@/results/Streak';
 import type { Lesson } from '@/types';
 import { LessonRun } from './LessonRun';
+import { forgetLesson, HEART_KEY, savedLesson, saveLesson } from './savedLesson';
 import { TopBar } from './TopBar';
 
 type Props = {
   lesson: Lesson;
+  /** Which visit of the page this is. The lesson goes on after a refresh, which is the same visit. */
+  visit?: string;
+  /** Where it's kept for that. A practice for a heart has its own place, so that the lesson keeps its own too. */
+  saveAs?: string;
   /** Phrases are typed as heard. */
   byEar?: boolean;
   /** Left before the end. */
@@ -22,12 +27,25 @@ type Props = {
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
-export function LessonFlow({ lesson, byEar, onLeave, onDone }: Props) {
+export function LessonFlow({ lesson, visit, saveAs, byEar, onLeave, onDone }: Props) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
-  const [forHeart, setForHeart] = useState<Lesson | null>(null);
-  const backToLesson = () => setForHeart(null);
+  const [forHeart, setForHeart] = useState<Lesson | null>(() =>
+    visit && !saveAs ? (savedLesson(visit, course, HEART_KEY)?.session.lesson ?? null) : null,
+  );
+  const backToLesson = () => {
+    forgetLesson(HEART_KEY);
+    setForHeart(null);
+  };
+  const [saved] = useState(() => (visit ? savedLesson(visit, course, saveAs) : null));
+  const save = useCallback(
+    (session: Session, reward: LessonReward | null = null) => {
+      // The results are saved together with their reward, by the page that shows them.
+      if (visit && (reward || session.phase !== 'finished')) saveLesson(visit, { session, reward }, saveAs);
+    },
+    [visit, saveAs],
+  );
 
   const renderPhase = (session: Session, goOn: () => void) => {
     if (session.phase === 'interlude')
@@ -53,31 +71,69 @@ export function LessonFlow({ lesson, byEar, onLeave, onDone }: Props) {
           onLeave={onLeave}
         />
       );
-    return session.result && <Results lesson={lesson} result={session.result} onDone={onDone} />;
+    return (
+      session.result && (
+        <Results
+          lesson={lesson}
+          result={session.result}
+          counted={saved?.reward ?? null}
+          onCounted={(reward) => save(session, reward)}
+          onDone={onDone}
+        />
+      )
+    );
   };
 
   return (
     <>
       {/* The lesson keeps its place while a practice for a heart is on screen, and goes on when it comes back. */}
       <Activity mode={forHeart ? 'hidden' : 'visible'}>
-        <LessonRun lesson={lesson} byEar={byEar} onQuit={onLeave} renderPhase={renderPhase} />
+        <LessonRun
+          lesson={lesson}
+          byEar={byEar}
+          saved={saved?.session}
+          onChange={save}
+          onQuit={onLeave}
+          renderPhase={renderPhase}
+        />
       </Activity>
-      {forHeart && <LessonFlow lesson={forHeart} onLeave={backToLesson} onDone={backToLesson} />}
+      {forHeart && (
+        <LessonFlow
+          lesson={forHeart}
+          visit={visit}
+          saveAs={HEART_KEY}
+          onLeave={backToLesson}
+          onDone={backToLesson}
+        />
+      )}
     </>
   );
 }
 
-function Results({ lesson, result, onDone }: { lesson: Lesson; result: LessonResult; onDone: () => void }) {
+type ResultsProps = {
+  lesson: Lesson;
+  result: LessonResult;
+  /** The reward, when the lesson was already counted before a refresh. */
+  counted: LessonReward | null;
+  onCounted: (reward: LessonReward) => void;
+  onDone: () => void;
+};
+
+function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   const course = useCourse();
   const sound = useSound();
   const { progress, xpToday, finishLesson } = useProgress();
-  const [reward, setReward] = useState<LessonReward | null>(null);
+  const [reward, setReward] = useState(counted);
   const [showStreak, setShowStreak] = useState(false);
+  const keep = useEffectEvent(onCounted);
 
   useEffect(() => {
-    setReward(finishLesson(result));
+    if (counted) return;
+    const earned = finishLesson(result);
+    setReward(earned);
+    keep(earned);
     sound.effect('win');
-  }, [finishLesson, sound, result]);
+  }, [counted, finishLesson, sound, result]);
 
   if (!reward) return null;
   if (showStreak)

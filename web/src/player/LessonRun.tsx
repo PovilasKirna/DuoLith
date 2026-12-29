@@ -17,6 +17,10 @@ type Props = {
   lesson: Lesson;
   /** Phrases are typed as heard. */
   byEar?: boolean;
+  /** Goes on with this session instead of starting one. */
+  saved?: Session;
+  /** Called with every new state of the session. */
+  onChange?: (session: Session) => void;
   onQuit: () => void;
   /**
    * The full-screen page for a phase without an exercise: interlude, outOfHearts or finished. `goOn` leaves the
@@ -26,22 +30,27 @@ type Props = {
 };
 
 /** Plays a lesson from its first step to its result, and saves every answer. Give it a `key` to start another. */
-export function LessonRun({ lesson, byEar = false, onQuit, renderPhase }: Props) {
+export function LessonRun({ lesson, byEar = false, saved, onChange, onQuit, renderPhase }: Props) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
   const { hearts, items } = store.progress;
-  const [session, dispatch] = useReducer(sessionReducer, null, () =>
-    startSession(
-      lesson,
-      buildSteps(lesson, { ...stepContext({ course, sound, progress: store }), byEar }),
-      hearts,
-      Date.now(),
-    ),
+  const [session, dispatch] = useReducer(
+    sessionReducer,
+    null,
+    () =>
+      saved ??
+      startSession(
+        lesson,
+        buildSteps(lesson, { ...stepContext({ course, sound, progress: store }), byEar }),
+        hearts,
+        Date.now(),
+      ),
   );
 
   useEffect(() => sound.preload(lesson.itemIds), [sound, lesson]);
   useEffect(() => dispatch({ type: 'hearts', hearts }), [hearts]);
+  useEffect(() => onChange?.(session), [onChange, session]);
 
   const check = (verdict: Verdict) => {
     const action = { type: 'check', verdict } as const;

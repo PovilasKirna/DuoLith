@@ -44,6 +44,38 @@ test('a new learner finishes the first lesson and keeps their progress', async (
   await expect(next).toBeVisible();
 });
 
+test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await expect(page).toHaveURL('/lesson/raides-1');
+  const share = () => page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
+  await answer(page);
+  await press(page, 'Continue');
+  const done = await share();
+  expect(Number(done)).toBeGreaterThan(0);
+  await page.reload();
+  await expect.poll(share).toBe(done);
+
+  // The last answer is checked, but the learner hasn't gone on yet.
+  while ((await share()) !== '100') {
+    await answer(page);
+    if ((await share()) !== '100') await press(page, 'Continue');
+  }
+  await page.reload();
+  const results = page.getByRole('heading', { name: 'Puiku!' });
+  await expect(results).toBeVisible();
+  const xp = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage['gandrius-progress']).xpByDay));
+  const earned = await xp();
+  await page.reload();
+  await expect(results).toBeVisible();
+  expect(await xp()).toBe(earned);
+
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await expect(page).toHaveURL('/learn/1');
+  await page.goto('/lesson/raides-1');
+  await expect.poll(share).toBe('0');
+});
+
 test('out of hearts, a practice wins one back and the lesson goes on', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });
@@ -56,6 +88,14 @@ test('out of hearts, a practice wins one back and the lesson goes on', async ({ 
   }
   await expect(outOfHearts).toBeVisible();
   await press(page, 'Practise for a heart');
+  await answer(page);
+  await press(page, 'Continue');
+  // A refresh goes on with the practice, and later with the lesson that waits for it.
+  const share = () => page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
+  const done = await share();
+  expect(Number(done)).toBeGreaterThan(0);
+  await page.reload();
+  await expect.poll(share).toBe(done);
   await playLesson(page);
   await expect(page.getByText('You have 1 heart.')).toBeVisible();
   await press(page, 'Continue');
