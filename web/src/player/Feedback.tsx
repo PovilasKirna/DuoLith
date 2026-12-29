@@ -1,0 +1,146 @@
+import type { ReactNode } from 'react';
+import { useCourse, useSound } from '@/app/services';
+import { plain } from '@/exercises/drill';
+import { Speaker, SpeakerHint } from '@/exercises/Speaker';
+import type { Speech } from '@/exercises/speech';
+import { cx } from '@/lib/cx';
+import type { Item, Step, Verdict } from '@/types';
+import { Icon, type IconName } from '@/ui/Icon';
+
+const praises = ['Puiku!', 'Teisingai!', 'Šaunu!'];
+
+type Props = {
+  step: Step;
+  verdict: Verdict;
+  /** Any number that changes from step to step, to vary the praise. */
+  praise: number;
+  speech: Speech;
+};
+
+/** What the learner reads after checking: right or wrong, the answer, and one sentence of help. */
+export function AnswerFeedback({ step, verdict, praise, speech }: Props) {
+  const course = useCourse();
+  const sound = useSound();
+  const item = step.type === 'match' ? null : course.item(step.itemId);
+  const canHear = !!item && sound.canHear(item.id);
+  const more = canHear ? sound.saysMore(item.id) : null;
+  const refused = speech.state === 'refused';
+  return (
+    <Bar
+      icon={verdict.ok ? 'check' : 'x'}
+      className={verdict.ok ? 'text-right-ink' : 'text-wrong-ink'}
+      title={verdict.ok ? <span lang="lt">{praises[praise % praises.length]}</span> : 'Not quite'}
+      aside={
+        canHear &&
+        (step.type === 'ending' || refused) && <Speaker itemId={item.id} speech={speech} size="medium" />
+      }
+    >
+      {item ? <Answer step={step} item={item} verdict={verdict} /> : <PairsFound step={step} />}
+      {verdict.note && <> {verdict.note}</>}
+      {more && (
+        <>
+          {' '}
+          You hear “<span lang="lt">{more.says}</span>” ({more.meaning}).
+        </>
+      )}
+      {!verdict.ok && <> You’ll see it again at the end.</>}
+      {refused && <SpeakerHint speech={speech} />}
+    </Bar>
+  );
+}
+
+export function PausedFeedback() {
+  return (
+    <Bar icon="vol" className="text-sun-ink" title="No listening for an hour">
+      You’ll get reading and writing instead.
+    </Bar>
+  );
+}
+
+function Bar({
+  icon,
+  className,
+  title,
+  aside,
+  children,
+}: {
+  icon: IconName;
+  className: string;
+  title: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cx('flex items-start gap-3 pb-3.5 md:items-center md:gap-4.5 md:pb-0', className)}>
+      <span className="hidden size-19 shrink-0 place-items-center rounded-full bg-panel md:grid">
+        <Icon name={icon} size={40} weight={3.4} />
+      </span>
+      <div className="min-w-0 flex-1 text-[1.0625rem] leading-snug wrap-break-word md:text-lg">
+        <p className="text-[1.375rem] font-bold">{title}</p>
+        {children}
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+const numbers = ['no', 'one', 'two', 'three', 'four', 'five'];
+function PairsFound({ step }: { step: Step }) {
+  const count = step.type === 'match' ? step.itemIds.length : 0;
+  return <>All {numbers[count] ?? count} pairs found.</>;
+}
+
+const closed = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verdict }) {
+  const lt = plain(item.lt);
+  if (step.type === 'ending')
+    return (
+      <>
+        <b lang="lt">{closed(lt)}</b>
+        <br />
+      </>
+    );
+  if (!verdict.ok) {
+    if (step.type === 'picture')
+      return (
+        <>
+          {capital(item.en)} is <b lang="lt">{lt}</b>.
+        </>
+      );
+    if (step.type === 'word' || step.type === 'meaning')
+      return (
+        <>
+          It means <b>{closed(item.en)}</b>
+        </>
+      );
+    return (
+      <>
+        It’s <b lang="lt">{closed(lt)}</b>
+      </>
+    );
+  }
+  switch (step.type) {
+    case 'picture':
+    case 'letter':
+    case 'word':
+      return (
+        <>
+          <span lang="lt">{lt}</span> means {closed(item.en)}
+        </>
+      );
+    case 'tapHear':
+      return <>It means “{item.en}”</>;
+    case 'typing':
+      return (
+        <>
+          <span lang="lt">{closed(lt)}</span> {closed(capital(item.en))}
+        </>
+      );
+    case 'sentence':
+      return <span lang="lt">{closed(lt)}</span>;
+    default:
+      return verdict.showAnswer ? <>It means “{item.en}”</> : null;
+  }
+}

@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { useCourse, useSound } from '@/app/services';
+import { cx } from '@/lib/cx';
+import type { Drill, ExerciseProps } from '@/types';
+import { drillNote, drillParts, drillTitle } from './drill';
+import { Frame, Prompt } from './Frame';
+import { GappedLine } from './GappedLine';
+import { useNumberKeys } from './keys';
+import { Option, optionState } from './Option';
+
+/** As many columns as fit, so that a long ending or large text gets a wider tile. */
+function columns(options: string[]): string {
+  const longest = Math.max(...options.map((option) => option.length));
+  if (options.length <= 3 && longest <= 4)
+    return 'grid-cols-[repeat(auto-fit,minmax(min(100%,5.25rem),1fr))]';
+  if (options.length === 4 && longest <= 8) return 'grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]';
+  return 'grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]';
+}
+
+export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
+  const drill = useCourse().item(step.itemId) as Drill;
+  const sound = useSound();
+  const [picked, setPicked] = useState<string | null>(null);
+  const { answer } = drillParts(drill.lt);
+  const short = step.options.every((option) => option.length <= 4);
+
+  const pick = (ending: string) => {
+    sound.effect('tap');
+    setPicked(ending);
+    onReady(() => ({ ok: ending === answer, showAnswer: true, note: drillNote(drill, ending) }));
+  };
+  useNumberKeys(step.options, pick, !verdict);
+
+  return (
+    <Frame title={drillTitle(drill)}>
+      <Prompt verdict={verdict} lang="en" text={drill.en} />
+      <GappedLine drill={drill} picked={picked} verdict={verdict} className="text-[2rem] font-semibold" />
+      <div
+        className={cx(
+          'mt-auto grid gap-x-3 gap-y-4 pb-6.5 md:mx-auto md:w-full md:max-w-3xl',
+          columns(step.options),
+        )}
+      >
+        {step.options.map((ending, index) => (
+          <Option
+            key={ending}
+            index={index}
+            lang="lt"
+            state={optionState(ending === picked, ending === answer, verdict)}
+            picked={ending === picked}
+            disabled={!!verdict}
+            onPick={() => pick(ending)}
+            badge="top-1/2 right-3 -translate-y-1/2"
+            className={cx(
+              'px-1 leading-tight wrap-break-word',
+              short ? 'min-h-21 text-[1.75rem]' : 'min-h-16 text-[1.375rem]',
+            )}
+          >
+            {ending}
+          </Option>
+        ))}
+      </div>
+    </Frame>
+  );
+}
