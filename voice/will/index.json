@@ -916,5 +916,204 @@
   "text": "Sūnus.",
   "book": 5,
   "list": true
+ },
+ "matau bendraklasį": {
+  "n": 180,
+  "text": "Matau bendraklasį.",
+  "book": 6
+ },
+ "mes draugaujame nuo pirmos klasės": {
+  "n": 181,
+  "text": "Mes draugaujame nuo pirmos klasės.",
+  "book": 6
+ },
+ "draugas laukia manęs": {
+  "n": 182,
+  "text": "Draugas laukia manęs.",
+  "book": 6
+ },
+ "kviečiu tave į svečius šeštadienį": {
+  "n": 183,
+  "text": "Kviečiu tave į svečius šeštadienį.",
+  "book": 6
+ },
+ "prašom užeiti": {
+  "n": 184,
+  "text": "Prašom užeiti!",
+  "book": 6
+ },
+ "gyvename bute": {
+  "n": 185,
+  "text": "Gyvename bute.",
+  "book": 6
+ },
+ "gėlės auga balkone": {
+  "n": 186,
+  "text": "Gėlės auga balkone.",
+  "book": 6
+ },
+ "po pusryčių einu į mokyklą": {
+  "n": 187,
+  "text": "Po pusryčių einu į mokyklą.",
+  "book": 6
+ },
+ "namų darbai": {
+  "n": 188,
+  "text": "Namų darbai.",
+  "book": 6
+ },
+ "pamoka trunka keturiasdešimt penkias minutes": {
+  "n": 189,
+  "text": "Pamoka trunka keturiasdešimt penkias minutes.",
+  "book": 6
+ },
+ "kokia šiandien diena": {
+  "n": 190,
+  "text": "Kokia šiandien diena?",
+  "book": 6
+ },
+ "rytoj aš grįšiu vėlai": {
+  "n": 191,
+  "text": "Rytoj aš grįšiu vėlai.",
+  "book": 6
+ },
+ "dabar be penkių trys": {
+  "n": 192,
+  "text": "Dabar be penkių trys.",
+  "book": 6
+ },
+ "tomai maišyk tešlą": {
+  "n": 193,
+  "text": "Tomai, maišyk tešlą!",
+  "book": 6
+ },
+ "ar gali pasidalyti receptu": {
+  "n": 194,
+  "text": "Ar gali pasidalyti receptu?",
+  "book": 6
+ },
+ "ar vakar tu gėrei vaistus": {
+  "n": 195,
+  "text": "Ar vakar tu gėrei vaistus?",
+  "book": 6
+ },
+ "kiek kartų per dieną gerti vaistus": {
+  "n": 196,
+  "text": "Kiek kartų per dieną gerti vaistus?",
+  "book": 6
+ },
+ "sesei patinka šokti": {
+  "n": 197,
+  "text": "Sesei patinka šokti.",
+  "book": 6
+ },
+ "jam patinka groti būgnais": {
+  "n": 198,
+  "text": "Jam patinka groti būgnais.",
+  "book": 6
+ },
+ "kur padėjai telefoną": {
+  "n": 199,
+  "text": "Kur padėjai telefoną?",
+  "book": 6
+ },
+ "ar tu padėtum man": {
+  "n": 200,
+  "text": "Ar tu padėtum man?",
+  "book": 6
+ },
+ "ar galima čia fotografuoti": {
+  "n": 201,
+  "text": "Ar galima čia fotografuoti?",
+  "book": 6
+ },
+ "važiuojame į trakus": {
+  "n": 202,
+  "text": "Važiuojame į Trakus.",
+  "book": 6
+ },
+ "danguje nėra debesų": {
+  "n": 203,
+  "text": "Danguje nėra debesų.",
+  "book": 6
+ },
+ "vakar pūtė stiprus vėjas": {
+  "n": 204,
+  "text": "Vakar pūtė stiprus vėjas.",
+  "book": 6
+ },
+ "po audros pasirodė vaivorykštė": {
+  "n": 205,
+  "text": "Po audros pasirodė vaivorykštė.",
+  "book": 6
+ },
+ "mes rašome laišką": {
+  "n": 206,
+  "text": "Mes rašome laišką.",
+  "book": 6
+ },
+ "mes rūpinamės šunimi": {
+  "n": 207,
+  "text": "Mes rūpinamės šunimi.",
+  "book": 6
+ },
+ "man šalta": {
+  "n": 208,
+  "text": "Man šalta.",
+  "book": 6
+ },
+ "fotoaparatas": {
+  "n": 209,
+  "text": "Fotoaparatas.",
+  "book": 6,
+  "list": true
+ },
+ "skėtis": {
+  "n": 210,
+  "text": "Skėtis.",
+  "book": 6,
+  "list": true
+ },
+ "bokštas": {
+  "n": 211,
+  "text": "Bokštas.",
+  "book": 6,
+  "list": true
+ },
+ "debesis": {
+  "n": 212,
+  "text": "Debesis.",
+  "book": 6,
+  "list": true
+ },
+ "saulėlydis": {
+  "n": 213,
+  "text": "Saulėlydis.",
+  "book": 6,
+  "list": true
+ },
+ "laiptai": {
+  "n": 214,
+  "text": "Laiptai.",
+  "book": 6,
+  "list": true
+ },
+ "penktadienis": {
+  "n": 215,
+  "text": "Penktadienis.",
+  "book": 6,
+  "list": true
+ },
+ "sviestas": {
+  "n": 216,
+  "text": "Sviestas.",
+  "book": 6,
+  "list": true
+ },
+ "gerklė": {
+  "n": 217,
+  "text": "Gerklė.",
+  "book": 6,
+  "list": true
  }
 }

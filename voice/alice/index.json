@@ -1189,5 +1189,203 @@
   "text": "Naktis.",
   "book": 5,
   "list": true
+ },
+ "rašau laišką draugui": {
+  "n": 231,
+  "text": "Rašau laišką draugui.",
+  "book": 6
+ },
+ "jūs kalbate lietuviškai": {
+  "n": 232,
+  "text": "Jūs kalbate lietuviškai.",
+  "book": 6
+ },
+ "ar eisi su manimi": {
+  "n": 233,
+  "text": "Ar eisi su manimi?",
+  "book": 6
+ },
+ "ateik penktą valandą": {
+  "n": 234,
+  "text": "Ateik penktą valandą.",
+  "book": 6
+ },
+ "rankšluostis yra vonioje": {
+  "n": 235,
+  "text": "Rankšluostis yra vonioje.",
+  "book": 6
+ },
+ "jauskitės kaip namie": {
+  "n": 236,
+  "text": "Jauskitės kaip namie!",
+  "book": 6
+ },
+ "seneliai turi sodybą": {
+  "n": 237,
+  "text": "Seneliai turi sodybą.",
+  "book": 6
+ },
+ "mūsų namai mieste o senelių kaime": {
+  "n": 238,
+  "text": "Mūsų namai mieste, o senelių kaime.",
+  "book": 6
+ },
+ "geriu arbatą be pieno": {
+  "n": 239,
+  "text": "Geriu arbatą be pieno.",
+  "book": 6
+ },
+ "kada tu keliesi": {
+  "n": 240,
+  "text": "Kada tu keliesi?",
+  "book": 6
+ },
+ "trečiadienį turime muzikos pamoką": {
+  "n": 241,
+  "text": "Trečiadienį turime muzikos pamoką.",
+  "book": 6
+ },
+ "šiandien ketvirtadienis": {
+  "n": 242,
+  "text": "Šiandien ketvirtadienis.",
+  "book": 6
+ },
+ "kitą mėnesį skrisime į lietuvą": {
+  "n": 243,
+  "text": "Kitą mėnesį skrisime į Lietuvą.",
+  "book": 6
+ },
+ "vaikai įdėkite cukraus": {
+  "n": 244,
+  "text": "Vaikai, įdėkite cukraus!",
+  "book": 6
+ },
+ "blynams reikia miltų": {
+  "n": 245,
+  "text": "Blynams reikia miltų.",
+  "book": 6
+ },
+ "tomai gerk daugiau vandens": {
+  "n": 246,
+  "text": "Tomai, gerk daugiau vandens!",
+  "book": 6
+ },
+ "man skauda gerklę": {
+  "n": 247,
+  "text": "Man skauda gerklę.",
+  "book": 6
+ },
+ "greitai pasveik": {
+  "n": 248,
+  "text": "Greitai pasveik!",
+  "book": 6
+ },
+ "seneliui patinka žvejoti": {
+  "n": 249,
+  "text": "Seneliui patinka žvejoti.",
+  "book": 6
+ },
+ "tėtis fotografuoja senu fotoaparatu": {
+  "n": 250,
+  "text": "Tėtis fotografuoja senu fotoaparatu.",
+  "book": 6
+ },
+ "pamečiau raktą": {
+  "n": 251,
+  "text": "Pamečiau raktą.",
+  "book": 6
+ },
+ "mano draugė renka pašto ženklus": {
+  "n": 252,
+  "text": "Mano draugė renka pašto ženklus.",
+  "book": 6
+ },
+ "gal matei mano piniginę": {
+  "n": 253,
+  "text": "Gal matei mano piniginę?",
+  "book": 6
+ },
+ "einame per tiltą": {
+  "n": 254,
+  "text": "Einame per tiltą.",
+  "book": 6
+ },
+ "trakų pilis stovi saloje": {
+  "n": 255,
+  "text": "Trakų pilis stovi saloje.",
+  "book": 6
+ },
+ "koks šiandien oras": {
+  "n": 256,
+  "text": "Koks šiandien oras?",
+  "book": 6
+ },
+ "dabar lauke sninga": {
+  "n": 257,
+  "text": "Dabar lauke sninga.",
+  "book": 6
+ },
+ "mokausi naujų veiksmažodžių": {
+  "n": 258,
+  "text": "Mokausi naujų veiksmažodžių.",
+  "book": 6
+ },
+ "mama prausiasi": {
+  "n": 259,
+  "text": "Mama prausiasi.",
+  "book": 6
+ },
+ "man nuobodu": {
+  "n": 260,
+  "text": "Man nuobodu.",
+  "book": 6
+ },
+ "balkonas": {
+  "n": 261,
+  "text": "Balkonas.",
+  "book": 6,
+  "list": true
+ },
+ "minutė": {
+  "n": 262,
+  "text": "Minutė.",
+  "book": 6,
+  "list": true
+ },
+ "receptas": {
+  "n": 263,
+  "text": "Receptas.",
+  "book": 6,
+  "list": true
+ },
+ "temperatūra": {
+  "n": 264,
+  "text": "Temperatūra.",
+  "book": 6,
+  "list": true
+ },
+ "piniginė": {
+  "n": 265,
+  "text": "Piniginė.",
+  "book": 6,
+  "list": true
+ },
+ "muziejus": {
+  "n": 266,
+  "text": "Muziejus.",
+  "book": 6,
+  "list": true
+ },
+ "vėjas": {
+  "n": 267,
+  "text": "Vėjas.",
+  "book": 6,
+  "list": true
+ },
+ "veiksmažodis": {
+  "n": 268,
+  "text": "Veiksmažodis.",
+  "book": 6,
+  "list": true
  }
 }

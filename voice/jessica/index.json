@@ -902,5 +902,206 @@
   "text": "Akmuo.",
   "book": 5,
   "list": true
+ },
+ "tai mano geriausias draugas": {
+  "n": 180,
+  "text": "Tai mano geriausias draugas.",
+  "book": 6
+ },
+ "tu žiūri filmą": {
+  "n": 181,
+  "text": "Tu žiūri filmą.",
+  "book": 6
+ },
+ "ačiū už kvietimą": {
+  "n": 182,
+  "text": "Ačiū už kvietimą!",
+  "book": 6
+ },
+ "vaikai plaukite rankas": {
+  "n": 183,
+  "text": "Vaikai, plaukite rankas!",
+  "book": 6
+ },
+ "pas senelius visada gera": {
+  "n": 184,
+  "text": "Pas senelius visada gera.",
+  "book": 6
+ },
+ "lipame laiptais": {
+  "n": 185,
+  "text": "Lipame laiptais.",
+  "book": 6
+ },
+ "keliuosi pusę septynių": {
+  "n": 186,
+  "text": "Keliuosi pusę septynių.",
+  "book": 6
+ },
+ "turiu du brolius": {
+  "n": 187,
+  "text": "Turiu du brolius.",
+  "book": 6
+ },
+ "rytoj mes rašysime testą": {
+  "n": 188,
+  "text": "Rytoj mes rašysime testą.",
+  "book": 6
+ },
+ "dabar pusė keturių": {
+  "n": 189,
+  "text": "Dabar pusė keturių.",
+  "book": 6
+ },
+ "kepk pusę valandos": {
+  "n": 190,
+  "text": "Kepk pusę valandos.",
+  "book": 6
+ },
+ "močiutės pyragas skaniausias pasaulyje": {
+  "n": 191,
+  "text": "Močiutės pyragas skaniausias pasaulyje.",
+  "book": 6
+ },
+ "vakar mes abu sirgome": {
+  "n": 192,
+  "text": "Vakar mes abu sirgome.",
+  "book": 6
+ },
+ "prašau išsižioti": {
+  "n": 193,
+  "text": "Prašau išsižioti.",
+  "book": 6
+ },
+ "vakar jūs kalbėjote su gydytoja": {
+  "n": 194,
+  "text": "Vakar jūs kalbėjote su gydytoja.",
+  "book": 6
+ },
+ "kuo domiesi": {
+  "n": 195,
+  "text": "Kuo domiesi?",
+  "book": 6
+ },
+ "brolis žaidžia geriau už mane": {
+  "n": 196,
+  "text": "Brolis žaidžia geriau už mane.",
+  "book": 6
+ },
+ "vakar aš tvarkiau spintą": {
+  "n": 197,
+  "text": "Vakar aš tvarkiau spintą.",
+  "book": 6
+ },
+ "aš taisyčiau dviratį bet neturiu įrankių": {
+  "n": 198,
+  "text": "Aš taisyčiau dviratį, bet neturiu įrankių.",
+  "book": 6
+ },
+ "susitinkame prie katedros": {
+  "n": 199,
+  "text": "Susitinkame prie katedros.",
+  "book": 6
+ },
+ "autobusas stovi už muziejaus": {
+  "n": 200,
+  "text": "Autobusas stovi už muziejaus.",
+  "book": 6
+ },
+ "laikykitės kartu": {
+  "n": 201,
+  "text": "Laikykitės kartu!",
+  "book": 6
+ },
+ "vasarą mes eidavome prie ežero": {
+  "n": 202,
+  "text": "Vasarą mes eidavome prie ežero.",
+  "book": 6
+ },
+ "pasiimk skėtį lauke lyja": {
+  "n": 203,
+  "text": "Pasiimk skėtį, lauke lyja.",
+  "book": 6
+ },
+ "mes turime laiko": {
+  "n": 204,
+  "text": "Mes turime laiko.",
+  "book": 6
+ },
+ "aš džiaugiuosi vasara": {
+  "n": 205,
+  "text": "Aš džiaugiuosi vasara.",
+  "book": 6
+ },
+ "rytoj kalnuose snigs": {
+  "n": 206,
+  "text": "Rytoj kalnuose snigs.",
+  "book": 6
+ },
+ "bendraklasis": {
+  "n": 207,
+  "text": "Bendraklasis.",
+  "book": 6,
+  "list": true
+ },
+ "kvietimas": {
+  "n": 208,
+  "text": "Kvietimas.",
+  "book": 6,
+  "list": true
+ },
+ "sodyba": {
+  "n": 209,
+  "text": "Sodyba.",
+  "book": 6,
+  "list": true
+ },
+ "vakarienė": {
+  "n": 210,
+  "text": "Vakarienė.",
+  "book": 6,
+  "list": true
+ },
+ "trečiadienis": {
+  "n": 211,
+  "text": "Trečiadienis.",
+  "book": 6,
+  "list": true
+ },
+ "kalendorius": {
+  "n": 212,
+  "text": "Kalendorius.",
+  "book": 6,
+  "list": true
+ },
+ "druska": {
+  "n": 213,
+  "text": "Druska.",
+  "book": 6,
+  "list": true
+ },
+ "dailininkas": {
+  "n": 214,
+  "text": "Dailininkas.",
+  "book": 6,
+  "list": true
+ },
+ "telefonas": {
+  "n": 215,
+  "text": "Telefonas.",
+  "book": 6,
+  "list": true
+ },
+ "tiltas": {
+  "n": 216,
+  "text": "Tiltas.",
+  "book": 6,
+  "list": true
+ },
+ "vaivorykštė": {
+  "n": 217,
+  "text": "Vaivorykštė.",
+  "book": 6,
+  "list": true
  }
 }
