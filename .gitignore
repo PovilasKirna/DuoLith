@@ -13,3 +13,5 @@ app/voice/
 dist/
 test-results/
 playwright-report/
+web/src/content/
+web/public/voice/
