@@ -703,5 +703,217 @@
   "text": "Kaukė.",
   "book": 4,
   "list": true
+ },
+ "tai mano naujas draugas": {
+  "n": 141,
+  "text": "Tai mano naujas draugas.",
+  "book": 5
+ },
+ "agne kur tu gyveni": {
+  "n": 142,
+  "text": "Agne, kur tu gyveni?",
+  "book": 5
+ },
+ "iš kurio miesto tu esi": {
+  "n": 143,
+  "text": "Iš kurio miesto tu esi?",
+  "book": 5
+ },
+ "vakar mes ėjome į kiną": {
+  "n": 144,
+  "text": "Vakar mes ėjome į kiną.",
+  "book": 5
+ },
+ "moku plaukti": {
+  "n": 145,
+  "text": "Moku plaukti.",
+  "book": 5
+ },
+ "drabužiai yra spintoje": {
+  "n": 146,
+  "text": "Drabužiai yra spintoje.",
+  "book": 5
+ },
+ "tai jaukiausias kambarys namuose": {
+  "n": 147,
+  "text": "Tai jaukiausias kambarys namuose.",
+  "book": 5
+ },
+ "šiandien nėra tomo": {
+  "n": 148,
+  "text": "Šiandien nėra Tomo.",
+  "book": 5
+ },
+ "darbe nėra klaidų": {
+  "n": 149,
+  "text": "Darbe nėra klaidų.",
+  "book": 5
+ },
+ "kurį mėnesį tavo gimtadienis": {
+  "n": 150,
+  "text": "Kurį mėnesį tavo gimtadienis?",
+  "book": 5
+ },
+ "kitą savaitę važiuosime prie jūros": {
+  "n": 151,
+  "text": "Kitą savaitę važiuosime prie jūros.",
+  "book": 5
+ },
+ "sriubą valgome šaukštu": {
+  "n": 152,
+  "text": "Sriubą valgome šaukštu.",
+  "book": 5
+ },
+ "ar galėtumėte atnešti valgiaraštį": {
+  "n": 153,
+  "text": "Ar galėtumėte atnešti valgiaraštį?",
+  "book": 5
+ },
+ "jonui patinka tenisas": {
+  "n": 154,
+  "text": "Jonui patinka tenisas.",
+  "book": 5
+ },
+ "mūsų komanda laimėjo": {
+  "n": 155,
+  "text": "Mūsų komanda laimėjo!",
+  "book": 5
+ },
+ "draugui skauda koją": {
+  "n": 156,
+  "text": "Draugui skauda koją.",
+  "book": 5
+ },
+ "į stadioną važiuoju paspirtuku": {
+  "n": 157,
+  "text": "Į stadioną važiuoju paspirtuku.",
+  "book": 5
+ },
+ "padedu tėčiui gaminti": {
+  "n": 158,
+  "text": "Padedu tėčiui gaminti.",
+  "book": 5
+ },
+ "rytoj aš eisiu į paštą": {
+  "n": 159,
+  "text": "Rytoj aš eisiu į paštą.",
+  "book": 5
+ },
+ "rytoj biblioteka dirbs iki šešių": {
+  "n": 160,
+  "text": "Rytoj biblioteka dirbs iki šešių.",
+  "book": 5
+ },
+ "gyvenu vilniaus gatvėje": {
+  "n": 161,
+  "text": "Gyvenu Vilniaus gatvėje.",
+  "book": 5
+ },
+ "čia kauno pilis": {
+  "n": 162,
+  "text": "Čia Kauno pilis.",
+  "book": 5
+ },
+ "žaidžiu su šunimi": {
+  "n": 163,
+  "text": "Žaidžiu su šunimi.",
+  "book": 5
+ },
+ "papūga gyvena narve": {
+  "n": 164,
+  "text": "Papūga gyvena narve.",
+  "book": 5
+ },
+ "kas prižiūri tavo augintinį": {
+  "n": 165,
+  "text": "Kas prižiūri tavo augintinį?",
+  "book": 5
+ },
+ "teta turi sūnų": {
+  "n": 166,
+  "text": "Teta turi sūnų.",
+  "book": 5
+ },
+ "dienos ilgos o naktys trumpos": {
+  "n": 167,
+  "text": "Dienos ilgos, o naktys trumpos.",
+  "book": 5
+ },
+ "turiu brolį ir seserį": {
+  "n": 168,
+  "text": "Turiu brolį ir seserį.",
+  "book": 5
+ },
+ "mergaitė": {
+  "n": 169,
+  "text": "Mergaitė.",
+  "book": 5,
+  "list": true
+ },
+ "laivas": {
+  "n": 170,
+  "text": "Laivas.",
+  "book": 5,
+  "list": true
+ },
+ "kilimas": {
+  "n": 171,
+  "text": "Kilimas.",
+  "book": 5,
+  "list": true
+ },
+ "ilgas": {
+  "n": 172,
+  "text": "Ilgas.",
+  "book": 5,
+  "list": true
+ },
+ "birželis": {
+  "n": 173,
+  "text": "Birželis.",
+  "book": 5,
+  "list": true
+ },
+ "šakutė": {
+  "n": 174,
+  "text": "Šakutė.",
+  "book": 5,
+  "list": true
+ },
+ "salotos": {
+  "n": 175,
+  "text": "Salotos.",
+  "book": 5,
+  "list": true
+ },
+ "žinutė": {
+  "n": 176,
+  "text": "Žinutė.",
+  "book": 5,
+  "list": true
+ },
+ "vaistinė": {
+  "n": 177,
+  "text": "Vaistinė.",
+  "book": 5,
+  "list": true
+ },
+ "troleibusas": {
+  "n": 178,
+  "text": "Troleibusas.",
+  "book": 5,
+  "list": true
+ },
+ "žiurkėnas": {
+  "n": 179,
+  "text": "Žiurkėnas.",
+  "book": 5,
+  "list": true
+ },
+ "duktė": {
+  "n": 180,
+  "text": "Duktė.",
+  "book": 5,
+  "list": true
  }
 }

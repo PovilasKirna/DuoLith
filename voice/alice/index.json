@@ -977,5 +977,217 @@
   "text": "Koncertas.",
   "book": 4,
   "list": true
+ },
+ "tai geri berniukai": {
+  "n": 191,
+  "text": "Tai geri berniukai.",
+  "book": 5
+ },
+ "kokia tavo pavardė": {
+  "n": 192,
+  "text": "Kokia tavo pavardė?",
+  "book": 5
+ },
+ "dabar mes einame į parką": {
+  "n": 193,
+  "text": "Dabar mes einame į parką.",
+  "book": 5
+ },
+ "geras draugas visada padeda": {
+  "n": 194,
+  "text": "Geras draugas visada padeda.",
+  "book": 5
+ },
+ "vakar jonas piešė laivą": {
+  "n": 195,
+  "text": "Vakar Jonas piešė laivą.",
+  "book": 5
+ },
+ "kas kabo ant sienos": {
+  "n": 196,
+  "text": "Kas kabo ant sienos?",
+  "book": 5
+ },
+ "ši lempa gražesnė už aną": {
+  "n": 197,
+  "text": "Ši lempa gražesnė už aną.",
+  "book": 5
+ },
+ "neturiu trintuko": {
+  "n": 198,
+  "text": "Neturiu trintuko.",
+  "book": 5
+ },
+ "ateik sėsk šalia manęs": {
+  "n": 199,
+  "text": "Ateik, sėsk šalia manęs.",
+  "book": 5
+ },
+ "šeštadienį pas mus atvažiavo teta": {
+  "n": 200,
+  "text": "Šeštadienį pas mus atvažiavo teta.",
+  "book": 5
+ },
+ "pernai aš mokiausi ketvirtoje klasėje": {
+  "n": 201,
+  "text": "Pernai aš mokiausi ketvirtoje klasėje.",
+  "book": 5
+ },
+ "mano mėgstamiausias mėnuo yra birželis": {
+  "n": 202,
+  "text": "Mano mėgstamiausias mėnuo yra birželis.",
+  "book": 5
+ },
+ "valgau šakute": {
+  "n": 203,
+  "text": "Valgau šakute.",
+  "book": 5
+ },
+ "negeriu kavos": {
+  "n": 204,
+  "text": "Negeriu kavos.",
+  "book": 5
+ },
+ "sportuoti sveika": {
+  "n": 205,
+  "text": "Sportuoti sveika.",
+  "book": 5
+ },
+ "tomai mesk kamuolį": {
+  "n": 206,
+  "text": "Tomai, mesk kamuolį!",
+  "book": 5
+ },
+ "ką veiki laisvalaikiu": {
+  "n": 207,
+  "text": "Ką veiki laisvalaikiu?",
+  "book": 5
+ },
+ "domiuosi sportu": {
+  "n": 208,
+  "text": "Domiuosi sportu.",
+  "book": 5
+ },
+ "siunčiu laišką seneliui": {
+  "n": 209,
+  "text": "Siunčiu laišką seneliui.",
+  "book": 5
+ },
+ "noriu knygos apie lietuvą": {
+  "n": 210,
+  "text": "Noriu knygos apie Lietuvą.",
+  "book": 5
+ },
+ "prašom palaukti eilėje": {
+  "n": 211,
+  "text": "Prašom palaukti eilėje.",
+  "book": 5
+ },
+ "keliaujame laivu": {
+  "n": 212,
+  "text": "Keliaujame laivu.",
+  "book": 5
+ },
+ "man patinka skristi lėktuvu": {
+  "n": 213,
+  "text": "Man patinka skristi lėktuvu.",
+  "book": 5
+ },
+ "duodu ėdalo katei": {
+  "n": 214,
+  "text": "Duodu ėdalo katei.",
+  "book": 5
+ },
+ "mano šuo mėgsta bėgioti": {
+  "n": 215,
+  "text": "Mano šuo mėgsta bėgioti.",
+  "book": 5
+ },
+ "matau akmenį": {
+  "n": 216,
+  "text": "Matau akmenį.",
+  "book": 5
+ },
+ "dėdė neturi dukters": {
+  "n": 217,
+  "text": "Dėdė neturi dukters.",
+  "book": 5
+ },
+ "prie didelio akmens auga gėlė": {
+  "n": 218,
+  "text": "Prie didelio akmens auga gėlė.",
+  "book": 5
+ },
+ "berniukas": {
+  "n": 219,
+  "text": "Berniukas.",
+  "book": 5,
+  "list": true
+ },
+ "pavardė": {
+  "n": 220,
+  "text": "Pavardė.",
+  "book": 5,
+  "list": true
+ },
+ "lentyna": {
+  "n": 221,
+  "text": "Lentyna.",
+  "book": 5,
+  "list": true
+ },
+ "suolas": {
+  "n": 222,
+  "text": "Suolas.",
+  "book": 5,
+  "list": true
+ },
+ "sausis": {
+  "n": 223,
+  "text": "Sausis.",
+  "book": 5,
+  "list": true
+ },
+ "lėkštė": {
+  "n": 224,
+  "text": "Lėkštė.",
+  "book": 5,
+  "list": true
+ },
+ "stadionas": {
+  "n": 225,
+  "text": "Stadionas.",
+  "book": 5,
+  "list": true
+ },
+ "paspirtukas": {
+  "n": 226,
+  "text": "Paspirtukas.",
+  "book": 5,
+  "list": true
+ },
+ "paštas": {
+  "n": 227,
+  "text": "Paštas.",
+  "book": 5,
+  "list": true
+ },
+ "triušis": {
+  "n": 228,
+  "text": "Triušis.",
+  "book": 5,
+  "list": true
+ },
+ "narvas": {
+  "n": 229,
+  "text": "Narvas.",
+  "book": 5,
+  "list": true
+ },
+ "naktis": {
+  "n": 230,
+  "text": "Naktis.",
+  "book": 5,
+  "list": true
  }
 }
