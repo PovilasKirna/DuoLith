@@ -9,5 +9,6 @@
     <Project Path="tests/Gandrius.Api.Tests/Gandrius.Api.Tests.csproj" />
     <Project Path="tests/Gandrius.Application.Tests/Gandrius.Application.Tests.csproj" />
     <Project Path="tests/Gandrius.Domain.Tests/Gandrius.Domain.Tests.csproj" />
+    <Project Path="tests/Gandrius.Infrastructure.Tests/Gandrius.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

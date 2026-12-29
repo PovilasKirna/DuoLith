@@ -1,0 +1,94 @@
+using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
+using Gandrius.Tests.Shared;
+
+namespace Gandrius.Application.Tests.Course;
+
+public sealed class ReleaseCourseTests
+{
+    private readonly InMemoryReleaseStore _releases = new();
+
+    [Fact]
+    public async Task ReleasesTheDraftWithItsDrillsFilledIn()
+    {
+        var result = await ReleaseAsync(SmallCourse.Create());
+
+        Assert.Equal(new CourseReleased(1), result);
+        var course = (await _releases.FindAsync(1, default))!.Course;
+        Assert.Equal(["w-kava", "p-skanu", "d-kava", "d-be-cukraus"], course.Lines.Select(line => line.Id));
+        Assert.Equal("Kava be [cukrus].", Assert.IsType<WrittenDrill>(course.Lines[3].Content).Text);
+    }
+
+    [Fact]
+    public async Task LeavesOutTopicsWithoutLessons()
+    {
+        await ReleaseAsync(SmallCourse.Create());
+
+        var course = (await _releases.FindAsync(1, default))!.Course;
+        Assert.Equal(["maistas"], course.Levels.Single().Topics.Select(topic => topic.Id));
+    }
+
+    [Fact]
+    public async Task RefusesWithEveryProblemAtOnce()
+    {
+        var draft = SmallCourse.Create(
+            new Line("w-kava", "maistas", 4, new Word("kava", "coffee")),
+            new Line("d-bad", "maistas", 5, new WrittenDrill("kav[a]", "coffee", [new DrillOption("ą", null)], "")),
+            new Line("d-frame", "maistas", 6, new FramedDrill("Kava be cukraus.", "", "be", [])),
+            new Line("w-typo", "maistas", 7, new Word("kaava", "coffee")));
+        draft.Topics[0].ArrangeLessons([["w-nothing"]]);
+
+        var refused = Assert.IsType<CourseRefused>(await ReleaseAsync(draft, new FakeGrammar("kaava")));
+
+        Assert.Equal(
+            [
+                "w-kava: repeated line id",
+                "maistas: lesson 1 uses unknown line w-nothing",
+                "d-bad: answer missing from options",
+                "d-frame: bad frame",
+                "w-typo: not in the dictionary: kaava",
+            ],
+            refused.Problems.Select(problem => problem.ToString()));
+        Assert.Null(await _releases.FindLiveAsync(default));
+    }
+
+    [Fact]
+    public async Task ChecksAlternativesAndAcceptsWordsThatWereCheckedByHand()
+    {
+        // "Skanu" is an alternative answer; "skanu" is in the list of checked words.
+        var refused = Assert.IsType<CourseRefused>(
+            await ReleaseAsync(SmallCourse.Create(), new FakeGrammar("skanu", "Skanu")));
+
+        Assert.Equal(["p-skanu: not in the dictionary: Skanu"], refused.Problems.Select(problem => problem.ToString()));
+    }
+
+    [Fact]
+    public async Task MakesNoNewVersionWhenNothingChanged()
+    {
+        await ReleaseAsync(SmallCourse.Create());
+
+        Assert.Equal(new CourseUnchanged(1), await ReleaseAsync(SmallCourse.Create()));
+    }
+
+    [Fact]
+    public async Task GoingBackKeepsLaterVersionsAndTheirNumbers()
+    {
+        var draft = SmallCourse.Create();
+        await ReleaseAsync(draft);
+        draft.Lines[0].Rewrite(new Word("kava", "a coffee"));
+        await ReleaseAsync(draft);
+        var goBack = new MakeReleaseLive(_releases, TimeProvider.System);
+
+        Assert.True(await goBack.ExecuteAsync(1, default));
+        Assert.Equal(1, (await _releases.FindLiveAsync(default))!.Number);
+        Assert.NotNull(await _releases.FindAsync(2, default));
+
+        // The draft still differs from what is live now, so releasing it again is a new version.
+        Assert.Equal(new CourseReleased(3), await ReleaseAsync(draft));
+        Assert.False(await goBack.ExecuteAsync(9, default));
+    }
+
+    private Task<ReleaseResult> ReleaseAsync(CourseDraft draft, ICourseGrammar? grammar = null) =>
+        new ReleaseCourse(new InMemoryDraftStore(draft), _releases, grammar ?? new FakeGrammar(), TimeProvider.System)
+            .ExecuteAsync(default);
+}
