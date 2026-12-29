@@ -1,0 +1,73 @@
+Skill:
+  Id: proteviai
+  Name: Kur gyveno mano protėviai?
+  Translation: Where did my ancestors live?
+  Grammar: Past tense; asking questions
+  Source: kz4.2
+New words:
+  - Id: 4w-kaimas
+    Word: kaimas
+    Translation: village
+  - Id: 4w-prosenelis
+    Word: prosenelis
+    Translation: great-grandfather
+  - Id: 4w-seima
+    Word: šeima
+    Translation: family
+  - Id: 4w-laiskas
+    Word: laiškas
+    Translation: letter
+Phrases:
+  - Id: 4p-kur-gyveno-tavo-proteviai
+    Phrase: Kur gyveno tavo protėviai?
+    Translation: Where did your ancestors live?
+    Alternative versions:
+      - Kur tavo protėviai gyveno?
+  - Id: 4p-kada-jie-isvyko-is
+    Phrase: Kada jie išvyko iš Lietuvos?
+    Translation: When did they leave Lithuania?
+    Alternative versions:
+      - Kada jie išvažiavo iš Lietuvos?
+  - Id: 4p-kuo-vardu-tavo-senelis
+    Phrase: Kuo vardu tavo senelis?
+    Translation: What is your grandfather’s name?
+    Alternative versions:
+      - Kuo tavo senelis vardu?
+      - Koks tavo senelio vardas?
+  - Id: 4p-jie-kalbejo-lietuviskai
+    Phrase: Jie kalbėjo lietuviškai.
+    Translation: They spoke Lithuanian.
+Drills:
+  - Id: 4d-seniau-zmones-gyventi-kaime
+    Frame: Seniau žmonės {gyventi:pst.3} kaime.
+    Translation: In the old days people lived in villages.
+    Rule: seniau
+  - Id: 4d-mano-prosenelis-buvo-ukininkas
+    Frame: Mano prosenelis buvo {ūkininkas:ins}.
+    Translation: My great-grandfather was a farmer.
+    Rule: job
+    Avoid:
+      - nom
+  - Id: 4d-prosenele-rase-laiskas
+    Frame: Prosenelė rašė {laiškas:acc.pl}.
+    Translation: Great-grandma wrote letters.
+    Rule: rašyti
+    Avoid:
+      - gen
+  - Id: 4d-seniau-vaikai-eiti-i
+    Frame: Seniau vaikai {eiti:pst.3} į mokyklą pėsčiomis.
+    Translation: In the old days children walked to school.
+    Rule: seniau
+Lessons:
+  - - 4w-kaimas
+    - 4w-prosenelis
+    - 4d-seniau-zmones-gyventi-kaime
+    - 4d-mano-prosenelis-buvo-ukininkas
+    - 4p-kur-gyveno-tavo-proteviai
+    - 4p-kada-jie-isvyko-is
+  - - 4w-seima
+    - 4w-laiskas
+    - 4d-prosenele-rase-laiskas
+    - 4d-seniau-vaikai-eiti-i
+    - 4p-kuo-vardu-tavo-senelis
+    - 4p-jie-kalbejo-lietuviskai

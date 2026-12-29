@@ -1,0 +1,19 @@
+Module:
+  Name: 5 klasė
+  Translation: Every case has a job
+  Colour: '#17857a'
+  Shade: '#0d5b53'
+  Cover: w-saule
+Skills:
+  - nauji-draugai.yaml
+  - as-ir-draugai.yaml
+  - kambarys5.yaml
+  - naujokai.yaml
+  - mano-metai.yaml
+  - pietauju.yaml
+  - sportas.yaml
+  - laisvalaikis5.yaml
+  - istaigos.yaml
+  - transportas.yaml
+  - augintinis.yaml
+  - linksniuotes.yaml

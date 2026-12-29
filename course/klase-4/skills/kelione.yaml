@@ -1,0 +1,79 @@
+Skill:
+  Id: kelione
+  Name: Kelionė į Lietuvą
+  Translation: A trip to Lithuania
+  Grammar: 'Past tense; į- and iš-: įeiti, išeiti'
+  Source: kz4.10
+New words:
+  - Id: 4w-oro-uostas
+    Word: oro uostas
+    Translation: airport
+  - Id: 4w-lagaminas
+    Word: lagaminas
+    Translation: suitcase
+  - Id: 4w-bilietas
+    Word: bilietas
+    Translation: ticket
+Phrases:
+  - Id: 4p-kur-mano-lagaminas
+    Phrase: Kur mano lagaminas?
+    Translation: Where is my suitcase?
+    Alternative versions:
+      - Kur yra mano lagaminas?
+  - Id: 4p-sveiki-atvyke-i-lietuva
+    Phrase: Sveiki atvykę į Lietuvą!
+    Translation: Welcome to Lithuania!
+  - Id: 4p-kada-isskrenda-lektuvas
+    Phrase: Kada išskrenda lėktuvas?
+    Translation: When does the plane leave?
+    Alternative versions:
+      - Kada lėktuvas išskrenda?
+Drills:
+  - Id: 4d-pernai-as-skristi-i
+    Frame: Pernai aš {skristi:pst.1sg} į Vilnių.
+    Translation: Last year I flew to Vilnius.
+    Rule: pernai
+  - Id: 4d-mes-iejome-i-muzieju
+    Phrase: Mes [į]ėjome į muziejų.
+    Translation: We went into the museum.
+    Options:
+      - į = into
+      - iš = out of
+      - ap = around
+    Tip: 'į- is for going in: įėjome. iš- is for going out: išėjome.'
+  - Id: 4d-traukinys-isvaziavo-is-stoties
+    Phrase: Traukinys [iš]važiavo iš stoties.
+    Translation: The train left the station.
+    Options:
+      - į = into
+      - iš = out of
+      - ap = around
+    Tip: 'iš- is for going out: išvažiavo. į- is for going in: įvažiavo.'
+  - Id: 4d-pirkome-bilietas-i-kauna
+    Frame: Pirkome {bilietas:acc.pl} į Kauną.
+    Translation: We bought tickets to Kaunas.
+    Rule: pirkti
+    Avoid:
+      - gen
+  - Id: 4d-vakar-mes-aplankyti-mociute
+    Frame: Vakar mes {aplankyti:pst.1pl} močiutę.
+    Translation: Yesterday we visited grandma.
+    Rule: vakar
+  - Id: 4d-pamateme-senas-pili
+    Frame: Pamatėme {senas@pilis:acc} pilį.
+    Translation: We saw an old castle.
+    Rule: agree
+Lessons:
+  - - 4w-oro-uostas
+    - 4w-lagaminas
+    - 4d-pernai-as-skristi-i
+    - 4d-mes-iejome-i-muzieju
+    - 4d-traukinys-isvaziavo-is-stoties
+    - 4p-kur-mano-lagaminas
+    - 4p-sveiki-atvyke-i-lietuva
+  - - 4w-bilietas
+    - 3w-pilis
+    - 4d-pirkome-bilietas-i-kauna
+    - 4d-vakar-mes-aplankyti-mociute
+    - 4d-pamateme-senas-pili
+    - 4p-kada-isskrenda-lektuvas

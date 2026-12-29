@@ -1,0 +1,137 @@
+Skill:
+  Id: valgykla
+  Name: Einu į valgyklą, restoraną
+  Translation: At the café
+  Grammar: Genitive for what you want; su + instrumental
+  Source: kz3.6
+New words:
+  - Id: c-kava
+    Word: kava
+    Translation: coffee
+  - Id: c-arbata
+    Word: arbata
+    Translation: tea
+  - Id: c-pyragas
+    Word: pyragas
+    Translation: cake
+  - Id: c-saskaita
+    Word: sąskaita
+    Translation: bill
+Drills:
+  - Id: c-arbatos
+    Phrase: Norėčiau arbat[os].
+    Translation: I’d like some tea.
+    Options:
+      - a = nominative
+      - os = genitive
+      - ą = accusative
+    Tip: 'norėti (to want) takes the genitive: arbata becomes arbatos.'
+  - Id: c-citrinos
+    Phrase: Arbata be citrin[os].
+    Translation: Tea without lemon.
+    Options:
+      - os = genitive
+      - ą = accusative
+      - a = instrumental
+    Tip: 'be (without) takes the genitive: citrina becomes citrinos.'
+  - Id: c-medumi
+    Phrase: Arbata su med[umi].
+    Translation: Tea with honey.
+    Options:
+      - aus = genitive
+      - ų = accusative
+      - umi = instrumental
+    Tip: 'su (with) takes the instrumental: medus becomes medumi.'
+  - Id: c-duona
+    Phrase: Sriuba su duon[a].
+    Translation: Soup with bread.
+    Options:
+      - os = genitive
+      - ą = accusative
+      - a = instrumental
+    Tip: 'su (with) takes the instrumental. For words in -a it looks the same as the dictionary form: duona.'
+  - Id: c-saskaita-acc
+    Phrase: Tuoj atnešiu sąskait[ą].
+    Translation: I’ll bring the bill right away.
+    Options:
+      - a = nominative
+      - os = genitive
+      - ą = accusative
+    Tip: 'The thing you bring is in the accusative: sąskaita becomes sąskaitą.'
+Phrases:
+  - Id: c-ko
+    Phrase: Ko norėtumėte?
+    Translation: What would you like?
+    Decoys:
+      - sąskaita
+      - kas
+  - Id: c-dar
+    Phrase: Ar dar ko nors norėtumėte?
+    Translation: Would you like anything else?
+    Alternative versions:
+      - Ar norėtumėte dar ko nors?
+      - Ar norėtumėte ko nors dar?
+      - Ar ko nors dar norėtumėte?
+    Decoys:
+      - kas
+      - sriuba
+  - Id: c-supienu
+    Phrase: Su pienu ar be pieno?
+    Translation: With milk or without milk?
+    Alternative versions:
+      - Be pieno ar su pienu?
+    Decoys:
+      - pieną
+      - pienas
+  - Id: c-cia
+    Phrase: Čia ar išsinešti?
+    Translation: For here or to take away?
+    Alternative versions:
+      - Išsinešti ar čia?
+    Decoys:
+      - su
+      - be
+  - Id: c-stai
+    Phrase: Štai jūsų sąskaita.
+    Translation: Here is your bill.
+    Decoys:
+      - sąskaitą
+      - jūs
+  - Id: c-tuoj
+    Phrase: Tuoj atnešiu.
+    Translation: I’ll bring it right away.
+    Alternative versions:
+      - Tuoj pat atnešiu.
+      - Aš tuoj atnešiu.
+    Decoys:
+      - vanduo
+      - be
+  - Id: c-sestis
+    Phrase: Prašom sėstis.
+    Translation: Please have a seat.
+    Alternative versions:
+      - Prašau sėstis.
+      - Sėskitės, prašom.
+      - Sėskitės, prašau.
+    Decoys:
+      - sriuba
+      - su
+Lessons:
+  - - c-kava
+    - c-arbata
+    - c-arbatos
+    - c-citrinos
+    - c-ko
+    - c-dar
+  - - c-vanduo
+    - c-sriuba
+    - c-medumi
+    - c-duona
+    - c-supienu
+    - c-cia
+  - - c-pyragas
+    - c-saskaita
+    - c-saskaita-acc
+    - c-stai
+    - c-tuoj
+    - c-sestis

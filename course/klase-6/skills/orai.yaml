@@ -1,0 +1,74 @@
+Skill:
+  Id: orai
+  Name: Gamta ir oras kiekvienu metų laiku
+  Translation: Nature and weather
+  Grammar: 'used to: eidavo; all the tenses again'
+  Source: p6.11
+New words:
+  - Id: 6w-debesis
+    Word: debesis
+    Translation: cloud
+  - Id: 6w-vejas
+    Word: vėjas
+    Translation: wind
+  - Id: 6w-audra
+    Word: audra
+    Translation: storm
+  - Id: 6w-vaivorykste
+    Word: vaivorykštė
+    Translation: rainbow
+Phrases:
+  - Id: 6p-koks-siandien-oras
+    Phrase: Koks šiandien oras?
+    Translation: What is the weather like today?
+    Alternative versions:
+      - Koks oras šiandien?
+      - Koks šiandien yra oras?
+  - Id: 6p-pasiimk-sketi-lauke-lyja
+    Phrase: Pasiimk skėtį, lauke lyja.
+    Translation: Take an umbrella, it’s raining outside.
+    Alternative versions:
+      - Pasiimk skėtį, nes lauke lyja
+      - Pasiimkite skėtį, lauke lyja
+  - Id: 6p-po-audros-pasirode-vaivorykste
+    Phrase: Po audros pasirodė vaivorykštė.
+    Translation: After the storm a rainbow appeared.
+Drills:
+  - Id: 6d-seniau-ziema-daznai-snigti
+    Frame: Seniau žiemą dažnai {snigti:frq.3}.
+    Translation: In the old days it often used to snow in winter.
+    Rule: used
+  - Id: 6d-vasara-mes-eiti-prie
+    Frame: Vasarą mes {eiti:frq.1pl} prie ežero.
+    Translation: In summer we used to go to the lake.
+    Rule: used
+  - Id: 6d-danguje-nera-debesis
+    Frame: Danguje nėra {debesis:gen.pl}.
+    Translation: There are no clouds in the sky.
+    Rule: nėra
+  - Id: 6d-vakar-pusti-stiprus-vejas
+    Frame: Vakar {pūsti:pst.3} stiprus vėjas.
+    Translation: A strong wind blew yesterday.
+    Rule: vakar
+  - Id: 6d-dabar-lauke-snigti
+    Frame: Dabar lauke {snigti:prs.3}.
+    Translation: It is snowing outside now.
+    Rule: dabar
+  - Id: 6d-rytoj-lyti-visa-diena
+    Frame: Rytoj {lyti:fut.3} visą dieną.
+    Translation: Tomorrow it will rain all day.
+    Rule: rytoj
+Lessons:
+  - - 6w-debesis
+    - 6w-vejas
+    - 6d-seniau-ziema-daznai-snigti
+    - 6d-vasara-mes-eiti-prie
+    - 6d-danguje-nera-debesis
+    - 6p-koks-siandien-oras
+  - - 6w-audra
+    - 6w-vaivorykste
+    - 6d-vakar-pusti-stiprus-vejas
+    - 6d-dabar-lauke-snigti
+    - 6d-rytoj-lyti-visa-diena
+    - 6p-pasiimk-sketi-lauke-lyja
+    - 6p-po-audros-pasirode-vaivorykste

@@ -1,0 +1,26 @@
+Course:
+  Name: Gandrius
+  Language:
+    Name: Lithuanian
+    IETF BCP 47: lt
+  For speakers of:
+    Name: English
+    IETF BCP 47: en
+  Special characters:
+    - ą
+    - č
+    - ę
+    - ė
+    - į
+    - š
+    - ų
+    - ū
+    - ž
+Modules:
+  - klase-1
+  - klase-2
+  - klase-3
+  - klase-4
+  - klase-5
+  - klase-6
+  - klase-7

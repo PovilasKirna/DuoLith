@@ -1,0 +1,6 @@
+# Keys never go into the repository
+.env
+.env.*
+node_modules/
+test/app/look/
+__pycache__/

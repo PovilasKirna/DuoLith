@@ -1,0 +1,64 @@
+Skill:
+  Id: giminaiciai
+  Name: Mano giminaičiai
+  Translation: My relatives
+  Grammar: Where people live; whose; turiu + accusative, neturiu + genitive
+  Source: kz2.2
+New words:
+  - Id: 2w-teta
+    Word: teta
+    Translation: aunt
+  - Id: 2w-dede
+    Word: dėdė
+    Translation: uncle
+  - Id: 2w-pusbrolis
+    Word: pusbrolis
+    Translation: cousin (a boy)
+  - Id: 2w-pussesere
+    Word: pusseserė
+    Translation: cousin (a girl)
+Phrases:
+  - Id: 2p-teta-vilniuje
+    Phrase: Mano teta gyvena Vilniuje.
+    Translation: My aunt lives in Vilnius.
+    Alternative versions:
+      - Mano teta Vilniuje gyvena.
+    Decoys:
+      - Vilnius
+      - tetos
+  - Id: 2p-ar-turi-broli
+    Phrase: Ar turi brolį?
+    Translation: Do you have a brother?
+    Alternative versions:
+      - Ar tu turi brolį?
+    Decoys:
+      - brolis
+      - turiu
+Drills:
+  - Id: 2d-turiu-broli
+    Frame: Turiu {brolis:acc}.
+    Translation: I have a brother.
+    Rule: turėti
+  - Id: 2d-neturiu-brolio
+    Frame: Neturiu {brolis:gen}.
+    Translation: I don’t have a brother.
+    Rule: neturėti
+  - Id: 2d-kaune
+    Frame: Dėdė gyvena {Kaunas:loc}.
+    Translation: My uncle lives in Kaunas.
+    Rule: where
+  - Id: 2d-tetos-namas
+    Frame: Čia mano {teta:gen} namas.
+    Translation: This is my aunt’s house.
+    Rule: whose
+Lessons:
+  - - 2w-teta
+    - 2w-dede
+    - 2p-teta-vilniuje
+    - 2d-turiu-broli
+    - 2d-neturiu-brolio
+  - - 2w-pusbrolis
+    - 2w-pussesere
+    - 2p-ar-turi-broli
+    - 2d-kaune
+    - 2d-tetos-namas

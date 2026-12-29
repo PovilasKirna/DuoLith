@@ -1,0 +1,127 @@
+Skill:
+  Id: dalyviai
+  Name: Dalyviai, pusdalyviai, padalyviai
+  Translation: Participles
+  Grammar: Participles; pronouns and numerals in full
+  Source: bp7
+New words:
+  - Id: 7w-dalyvis
+    Word: dalyvis
+    Translation: participle
+Phrases:
+  - Id: 7p-durys-uzdarytos
+    Phrase: Durys uždarytos.
+    Translation: The door is closed.
+    Alternative versions:
+      - Durys yra uždarytos
+  - Id: 7p-eidami-per-gatve-bukite
+    Phrase: Eidami per gatvę būkite atsargūs.
+    Translation: Be careful when you cross the street.
+    Alternative versions:
+      - Būkite atsargūs eidami per gatvę
+  - Id: 7p-aciu-kad-mokaisi-lietuviskai
+    Phrase: Ačiū, kad mokaisi lietuviškai!
+    Translation: Thank you for learning Lithuanian!
+    Alternative versions:
+      - Ačiū, kad mokotės lietuviškai
+Drills:
+  - Id: 7d-skaitantis-berniukas-sedi-prie
+    Phrase: Skait[antis] berniukas sėdi prie lango.
+    Translation: The boy who is reading is sitting by the window.
+    Options:
+      - antis = masculine
+      - anti = feminine
+      - antys = masculine plural
+    Tip: 'A participle matches its noun like an adjective does: berniukas is masculine, so skaitantis.'
+  - Id: 7d-dainuojanti-mergaite-stovi-scenoje
+    Phrase: Dainuoj[anti] mergaitė stovi scenoje.
+    Translation: The girl who is singing is standing on stage.
+    Options:
+      - antis = masculine
+      - anti = feminine
+      - ančios = feminine plural
+    Tip: 'A participle matches its noun like an adjective does: mergaitė is feminine, so dainuojanti.'
+  - Id: 7d-si-knyga-jau-perskaityta
+    Phrase: Ši knyga jau perskaity[ta].
+    Translation: This book has already been read.
+    Options:
+      - tas = masculine
+      - ta = feminine
+      - ti = masculine plural
+    Tip: knyga is feminine, so perskaityta.
+  - Id: 7d-langas-atidarytas
+    Phrase: Langas atidary[tas].
+    Translation: The window is open.
+    Options:
+      - tas = masculine
+      - ta = feminine
+      - ti = masculine plural
+    Tip: langas is masculine, so atidarytas.
+  - Id: 7d-tomas-eidamas-namo-dainuoja
+    Phrase: Tomas ei[damas] namo dainuoja.
+    Translation: Tomas sings while walking home.
+    Options:
+      - damas = one boy or man
+      - dama = one girl or woman
+      - dami = several people
+    Tip: -damas means doing two things at once. Tomas is a boy, so eidamas.
+  - Id: 7d-mama-dainuodama-gamina-pietus
+    Phrase: Mama dainuo[dama] gamina pietus.
+    Translation: Mum cooks lunch while singing.
+    Options:
+      - damas = one boy or man
+      - dama = one girl or woman
+      - dami = several people
+    Tip: -dama means doing two things at once. mama is a woman, so dainuodama.
+  - Id: 7d-lyjant-liekame-namie
+    Phrase: Ly[jant] liekame namie.
+    Translation: When it rains, we stay at home.
+    Options:
+      - jant = while it happens
+      - ja = present
+      - ti = dictionary form
+    Tip: 'When someone or something else is doing it, use -ant: lyjant (while it rains).'
+  - Id: 7d-matau-tris-draugas
+    Frame: Matau tris {draugas:acc.pl}.
+    Translation: I see three friends.
+    Rule: matyti
+  - Id: 7d-einu-su-tavimi
+    Phrase: Einu su tav[imi].
+    Translation: I am going with you.
+    Options:
+      - ęs = genitive
+      - e = accusative
+      - imi = instrumental
+    Tip: 'su (with) takes the instrumental: tu becomes tavimi.'
+  - Id: 7d-susitikau-su-trimis-draugais
+    Phrase: Susitikau su tr[imis] draugais.
+    Translation: I met three friends.
+    Options:
+      - ys = nominative
+      - is = accusative
+      - imis = instrumental
+    Tip: 'su (with) takes the instrumental, and the number changes too: trys becomes trimis.'
+  - Id: 7d-klaseje-yra-dvidesimt-vienas
+    Phrase: Klasėje yra dvidešimt vien[as] mokinys.
+    Translation: There are twenty-one pupils in the class.
+    Options:
+      - as = nominative
+      - ą = accusative
+      - o = genitive
+    Tip: 'Numbers ending in vienas go with a singular noun: dvidešimt vienas mokinys.'
+Lessons:
+  - - 7w-dalyvis
+    - 7d-skaitantis-berniukas-sedi-prie
+    - 7d-dainuojanti-mergaite-stovi-scenoje
+    - 7d-si-knyga-jau-perskaityta
+    - 7d-langas-atidarytas
+    - 7p-durys-uzdarytos
+  - - 7d-tomas-eidamas-namo-dainuoja
+    - 7d-mama-dainuodama-gamina-pietus
+    - 7d-lyjant-liekame-namie
+    - 7p-eidami-per-gatve-bukite
+  - - 7d-matau-tris-draugas
+    - 7d-einu-su-tavimi
+    - 7d-susitikau-su-trimis-draugais
+    - 7d-klaseje-yra-dvidesimt-vienas
+    - 7p-aciu-kad-mokaisi-lietuviskai

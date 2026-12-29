@@ -1,0 +1,76 @@
+Skill:
+  Id: cia-draugas
+  Name: Čia yra mano draugas
+  Translation: This is my friend
+  Grammar: The full case table; full present tense
+  Source: p6.1
+New words:
+  - Id: 6w-bendraklasis
+    Word: bendraklasis
+    Translation: classmate (a boy)
+Phrases:
+  - Id: 6p-tai-mano-geriausias-draugas
+    Phrase: Tai mano geriausias draugas.
+    Translation: This is my best friend.
+    Alternative versions:
+      - Čia mano geriausias draugas
+      - Tai yra mano geriausias draugas
+      - Čia yra mano geriausias draugas
+  - Id: 6p-mes-draugaujame-nuo-pirmos
+    Phrase: Mes draugaujame nuo pirmos klasės.
+    Translation: We have been friends since first class.
+    Alternative versions:
+      - Draugaujame nuo pirmos klasės
+Drills:
+  - Id: 6d-matau-bendraklasis
+    Frame: Matau {bendraklasis:acc}.
+    Translation: I see my classmate.
+    Rule: matyti
+  - Id: 6d-rasau-laiska-draugas
+    Frame: Rašau laišką {draugas:dat}.
+    Translation: I am writing a letter to my friend.
+    Rule: to
+  - Id: 6d-einu-i-kina-su
+    Frame: Einu į kiną su {bendraklasis:ins}.
+    Translation: I am going to the cinema with my classmate.
+    Rule: su
+  - Id: 6d-jus-kalbeti-lietuviskai
+    Frame: Jūs {kalbėti:prs.2pl} lietuviškai.
+    Translation: You all speak Lithuanian.
+    Rule: person
+  - Id: 6d-mes-susitikti-po-pamoku
+    Frame: Mes {susitikti:prs.1pl} po pamokų.
+    Translation: We meet after lessons.
+    Rule: person
+  - Id: 6d-tu-ziureti-filma
+    Frame: Tu {žiūrėti:prs.2sg} filmą.
+    Translation: You are watching a film.
+    Rule: person
+  - Id: 6d-draugas-laukia-manes
+    Phrase: Draugas laukia man[ęs].
+    Translation: My friend is waiting for me.
+    Options:
+      - ęs = genitive
+      - e = accusative
+      - imi = instrumental
+    Tip: 'laukti (to wait for) takes the genitive: aš becomes manęs.'
+  - Id: 6d-ar-eisi-su-manimi
+    Phrase: Ar eisi su man[imi]?
+    Translation: Will you come with me?
+    Options:
+      - ęs = genitive
+      - e = accusative
+      - imi = instrumental
+    Tip: 'su (with) takes the instrumental: aš becomes manimi.'
+Lessons:
+  - - 6w-bendraklasis
+    - 6d-matau-bendraklasis
+    - 6d-rasau-laiska-draugas
+    - 6d-einu-i-kina-su
+    - 6p-tai-mano-geriausias-draugas
+    - 6p-mes-draugaujame-nuo-pirmos
+  - - 6d-jus-kalbeti-lietuviskai
+    - 6d-mes-susitikti-po-pamoku
+    - 6d-tu-ziureti-filma
+    - 6d-draugas-laukia-manes
+    - 6d-ar-eisi-su-manimi

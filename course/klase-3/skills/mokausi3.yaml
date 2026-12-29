@@ -1,0 +1,80 @@
+Skill:
+  Id: mokausi3
+  Name: Aš mokausi
+  Translation: I am learning
+  Grammar: per + accusative; calling people; saying no
+  Source: kz3.4
+New words:
+  - Id: 3w-pamoka
+    Word: pamoka
+    Translation: lesson
+  - Id: 3w-matematika
+    Word: matematika
+    Translation: maths
+  - Id: 3w-zodis
+    Word: žodis
+    Translation: word
+  - Id: 3w-klausimas
+    Word: klausimas
+    Translation: question
+Phrases:
+  - Id: 3p-as-mokausi-lietuviu-kalbos
+    Phrase: Aš mokausi lietuvių kalbos.
+    Translation: I am learning Lithuanian.
+    Alternative versions:
+      - Mokausi lietuvių kalbos
+      - Aš mokausi lietuviškai
+  - Id: 3p-nesuprantu-sio-zodzio
+    Phrase: Nesuprantu šio žodžio.
+    Translation: I don’t understand this word.
+    Alternative versions:
+      - Aš nesuprantu šio žodžio
+  - Id: 3p-kaip-tai-pasakyti-lietuviskai
+    Phrase: Kaip tai pasakyti lietuviškai?
+    Translation: How do you say that in Lithuanian?
+    Alternative versions:
+      - Kaip lietuviškai tai pasakyti?
+Drills:
+  - Id: 3d-per-pamoka-klausau-mokytojos
+    Frame: Per {pamoka:acc} klausau mokytojos.
+    Translation: During the lesson I listen to the teacher.
+    Rule: per
+  - Id: 3d-per-pertrauka-zaidziame-kieme
+    Frame: Per {pertrauka:acc} žaidžiame kieme.
+    Translation: At break time we play in the yard.
+    Rule: per
+  - Id: 3d-mokytojas-ar-galiu-paklausti
+    Frame: '{^mokytojas:voc}, ar galiu paklausti?'
+    Translation: Teacher, may I ask something?
+    Rule: calling
+  - Id: 3d-tomas-padek-man
+    Frame: '{^Tomas:voc}, padėk man!'
+    Translation: Tomas, help me!
+    Rule: calling
+  - Id: 3d-neturiu-klausimas
+    Frame: Neturiu {klausimas:gen.pl}.
+    Translation: I have no questions.
+    Rule: neturėti
+  - Id: 3d-as-mokytis-skaityti
+    Frame: Aš {mokytis:prs.1sg} skaityti.
+    Translation: I am learning to read.
+    Rule: person
+  - Id: 3d-tu-mokytis-rasyti
+    Frame: Tu {mokytis:prs.2sg} rašyti.
+    Translation: You are learning to write.
+    Rule: person
+Lessons:
+  - - 3w-pamoka
+    - 3w-matematika
+    - 3d-per-pamoka-klausau-mokytojos
+    - 3d-per-pertrauka-zaidziame-kieme
+    - 3p-as-mokausi-lietuviu-kalbos
+    - 3p-nesuprantu-sio-zodzio
+  - - 3w-zodis
+    - 3w-klausimas
+    - 3d-mokytojas-ar-galiu-paklausti
+    - 3d-tomas-padek-man
+    - 3d-neturiu-klausimas
+    - 3d-as-mokytis-skaityti
+    - 3d-tu-mokytis-rasyti
+    - 3p-kaip-tai-pasakyti-lietuviskai

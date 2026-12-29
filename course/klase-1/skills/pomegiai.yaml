@@ -1,0 +1,72 @@
+Skill:
+  Id: pomegiai
+  Name: Ką aš mėgstu veikti?
+  Translation: What do I like to do?
+  Grammar: Letters au; mėgstu and patinka + a verb; žaisti + accusative, su + instrumental
+  Source: kz1.8
+New words:
+  - Id: 1w-kamuolys
+    Word: kamuolys
+    Translation: ball
+  - Id: 1w-futbolas
+    Word: futbolas
+    Translation: football
+  - Id: 1w-krepsinis
+    Word: krepšinis
+    Translation: basketball
+Phrases:
+  - Id: 1p-megstu-piesti
+    Phrase: Aš mėgstu piešti.
+    Translation: I like to draw.
+    Alternative versions:
+      - Mėgstu piešti.
+      - Man patinka piešti.
+    Decoys:
+      - piešia
+      - ką
+  - Id: 1p-patinka-sokti
+    Phrase: Man patinka šokti.
+    Translation: I like to dance.
+    Alternative versions:
+      - Aš mėgstu šokti.
+      - Mėgstu šokti.
+    Decoys:
+      - aš
+      - šoka
+  - Id: 1p-ka-megsti
+    Phrase: Ką mėgsti veikti?
+    Translation: What do you like to do?
+    Alternative versions:
+      - Ką tu mėgsti veikti?
+      - Ką mėgsti daryti?
+    Decoys:
+      - kas
+      - mėgstu
+Drills:
+  - Id: 1d-futbola
+    Frame: Žaidžiu {futbolas:acc}.
+    Translation: I play football.
+    Rule: žaisti
+  - Id: 1d-su-draugais
+    Frame: Žaidžiu su {draugas:ins.pl}.
+    Translation: I play with friends.
+    Rule: su
+  - Id: 1d-krepsini
+    Frame: Žaidžiu {krepšinis:acc}.
+    Translation: I play basketball.
+    Rule: žaisti
+  - Id: 1d-su-broliu
+    Frame: Žaidžiu su {brolis:ins}.
+    Translation: I play with my brother.
+    Rule: su
+Lessons:
+  - - 1w-kamuolys
+    - 1w-futbolas
+    - 1p-megstu-piesti
+    - 1d-futbola
+    - 1d-su-draugais
+  - - 1w-krepsinis
+    - 1p-patinka-sokti
+    - 1p-ka-megsti
+    - 1d-krepsini
+    - 1d-su-broliu

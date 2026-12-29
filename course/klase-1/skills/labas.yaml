@@ -1,0 +1,73 @@
+Skill:
+  Id: labas
+  Name: Labas, mano vardas…
+  Translation: Hello, my name is…
+  Grammar: Letters a, o; greetings; esu, esi
+  Source: kz1.1
+Phrases:
+  - Id: g-labas
+    Phrase: Labas!
+    Translation: Hi!
+    Alternative versions:
+      - Sveikas!
+      - Sveika!
+  - Id: g-vardas
+    Phrase: Koks tavo vardas?
+    Translation: What is your name?
+    Alternative versions:
+      - Kuo tu vardu?
+  - Id: g-mano
+    Phrase: Mano vardas Ona.
+    Translation: My name is Ona.
+    Alternative versions:
+      - Aš esu Ona.
+      - Aš Ona.
+  - Id: p-labadiena
+    Phrase: Laba diena!
+    Translation: Good day!
+    Decoys:
+      - kaina
+      - ačiū
+  - Id: g-kaip
+    Phrase: Kaip sekasi?
+    Translation: How are you?
+    Alternative versions:
+      - Kaip tau sekasi?
+      - Kaip einasi?
+  - Id: g-gerai
+    Phrase: Ačiū, gerai.
+    Translation: Fine, thank you.
+    Alternative versions:
+      - Gerai, ačiū.
+  - Id: g-viso
+    Phrase: Viso gero!
+    Translation: Goodbye!
+    Alternative versions:
+      - Iki!
+      - Sudie!
+  - Id: p-geros
+    Phrase: Ačiū! Geros dienos!
+    Translation: Thank you! Have a nice day!
+    Decoys:
+      - laba
+      - prašau
+Drills:
+  - Id: 1d-esu
+    Frame: Aš {būti:prs.1sg} Ona.
+    Translation: I am Ona.
+    Rule: person
+  - Id: 1d-esi
+    Frame: Ar tu {būti:prs.2sg} Tomas?
+    Translation: Are you Tomas?
+    Rule: person
+Lessons:
+  - - g-labas
+    - g-vardas
+    - g-mano
+    - p-labadiena
+    - 1d-esu
+  - - g-kaip
+    - g-gerai
+    - g-viso
+    - p-geros
+    - 1d-esi

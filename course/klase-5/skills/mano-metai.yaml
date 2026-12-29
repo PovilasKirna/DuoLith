@@ -1,0 +1,84 @@
+Skill:
+  Id: mano-metai
+  Name: Mano metai
+  Translation: My year
+  Grammar: Accusative for time; at-, nu-, ap-, pa-, į-; past tense
+  Source: p5.5
+New words:
+  - Id: 5w-sausis
+    Word: sausis
+    Translation: January
+  - Id: 5w-birzelis
+    Word: birželis
+    Translation: June
+  - Id: 5w-menuo
+    Word: mėnuo
+    Translation: month
+  - Id: 5w-savaite
+    Word: savaitė
+    Translation: week
+Phrases:
+  - Id: 5p-kuri-menesi-tavo-gimtadienis
+    Phrase: Kurį mėnesį tavo gimtadienis?
+    Translation: Which month is your birthday in?
+    Alternative versions:
+      - Kurį mėnesį yra tavo gimtadienis?
+  - Id: 5p-gruodi-laukiame-kaledu
+    Phrase: Gruodį laukiame Kalėdų.
+    Translation: In December we wait for Christmas.
+    Alternative versions:
+      - Mes gruodį laukiame Kalėdų
+      - Gruodį mes laukiame Kalėdų
+  - Id: 5p-mano-megstamiausias-menuo-yra
+    Phrase: Mano mėgstamiausias mėnuo yra birželis.
+    Translation: My favourite month is June.
+    Alternative versions:
+      - Mano mėgstamiausias mėnuo – birželis
+      - Birželis yra mano mėgstamiausias mėnuo
+Drills:
+  - Id: 5d-ruduo-einame-i-mokykla
+    Frame: '{^ruduo:acc} einame į mokyklą.'
+    Translation: In autumn we go to school.
+    Rule: when
+  - Id: 5d-sestadienis-miegu-ilgai
+    Frame: '{^šeštadienis:acc} miegu ilgai.'
+    Translation: On Saturday I sleep late.
+    Rule: when
+  - Id: 5d-sestadieni-pas-mus-atvaziavo
+    Phrase: Šeštadienį pas mus [at]važiavo teta.
+    Translation: On Saturday our aunt came to visit.
+    Options:
+      - nu = going there
+      - at = coming here
+      - ap = going around
+    Tip: 'at- is for coming here: atvažiavo.'
+  - Id: 5d-pernai-as-mokytis-ketvirtoje
+    Frame: Pernai aš {mokytis:pst.1sg} ketvirtoje klasėje.
+    Translation: Last year I was in fourth class.
+    Rule: pernai
+  - Id: 5d-kita-savaite-vaziuosime-prie
+    Frame: Kitą {savaitė:acc} važiuosime prie jūros.
+    Translation: Next week we will go to the sea.
+    Rule: when
+  - Id: 5d-mes-apejome-ezera
+    Phrase: Mes [ap]ėjome ežerą.
+    Translation: We walked around the lake.
+    Options:
+      - nu = going there
+      - at = coming here
+      - ap = going around
+    Tip: 'ap- is for going around something: apėjome.'
+Lessons:
+  - - 5w-sausis
+    - 5w-birzelis
+    - 5d-ruduo-einame-i-mokykla
+    - 5d-sestadienis-miegu-ilgai
+    - 5d-sestadieni-pas-mus-atvaziavo
+    - 5p-kuri-menesi-tavo-gimtadienis
+  - - 5w-menuo
+    - 5w-savaite
+    - 5d-pernai-as-mokytis-ketvirtoje
+    - 5d-kita-savaite-vaziuosime-prie
+    - 5d-mes-apejome-ezera
+    - 5p-gruodi-laukiame-kaledu
+    - 5p-mano-megstamiausias-menuo-yra

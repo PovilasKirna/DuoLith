@@ -1,0 +1,64 @@
+Skill:
+  Id: kelias
+  Name: Mano kasdienis kelias
+  Translation: My way to school
+  Grammar: The softening i; važiuoti + instrumental; į and pas + accusative
+  Source: kz1.10
+New words:
+  - Id: 1w-autobusas
+    Word: autobusas
+    Translation: bus
+  - Id: 1w-dviratis
+    Word: dviratis
+    Translation: bicycle
+  - Id: 1w-masina
+    Word: mašina
+    Translation: car
+  - Id: 1w-parduotuve
+    Word: parduotuvė
+    Translation: shop
+Phrases:
+  - Id: 1p-kur-eini
+    Phrase: Kur tu eini?
+    Translation: Where are you going?
+    Alternative versions:
+      - Kur eini?
+    Decoys:
+      - einu
+      - kas
+  - Id: 1p-einu-namo
+    Phrase: Aš einu namo.
+    Translation: I’m going home.
+    Alternative versions:
+      - Einu namo.
+    Decoys:
+      - namas
+      - eina
+Drills:
+  - Id: 1d-autobusu
+    Frame: Važiuoju {autobusas:ins}.
+    Translation: I go by bus.
+    Rule: transport
+  - Id: 1d-i-parduotuve
+    Frame: Einu į {parduotuvė:acc}.
+    Translation: I’m going to the shop.
+    Rule: į
+  - Id: 1d-dviraciu
+    Frame: Važiuoju {dviratis:ins}.
+    Translation: I go by bicycle.
+    Rule: transport
+  - Id: 1d-pas-drauga
+    Frame: Einu pas {draugas:acc}.
+    Translation: I’m going to a friend’s place.
+    Rule: pas
+Lessons:
+  - - 1w-autobusas
+    - 1w-dviratis
+    - 1p-kur-eini
+    - 1d-autobusu
+    - 1d-i-parduotuve
+  - - 1w-masina
+    - 1w-parduotuve
+    - 1p-einu-namo
+    - 1d-dviraciu
+    - 1d-pas-drauga

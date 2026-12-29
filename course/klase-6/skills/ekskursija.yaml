@@ -1,0 +1,74 @@
+Skill:
+  Id: ekskursija
+  Name: Ekskursija į žymią vietą
+  Translation: A trip to a famous place
+  Grammar: į and per + accusative, prie and už + genitive
+  Source: p6.10
+New words:
+  - Id: 6w-tiltas
+    Word: tiltas
+    Translation: bridge
+  - Id: 6w-bokstas
+    Word: bokštas
+    Translation: tower
+  - Id: 6w-muziejus
+    Word: muziejus
+    Translation: museum
+  - Id: 6w-sala
+    Word: sala
+    Translation: island
+Phrases:
+  - Id: 6p-ar-galima-cia-fotografuoti
+    Phrase: Ar galima čia fotografuoti?
+    Translation: Can I take photos here?
+    Alternative versions:
+      - Ar čia galima fotografuoti?
+      - Ar galiu čia fotografuoti?
+      - Ar čia galiu fotografuoti?
+  - Id: 6p-kiek-kainuoja-bilietas
+    Phrase: Kiek kainuoja bilietas?
+    Translation: How much is a ticket?
+    Alternative versions:
+      - Kiek bilietas kainuoja?
+  - Id: 6p-laikykites-kartu
+    Phrase: Laikykitės kartu!
+    Translation: Stay together!
+Drills:
+  - Id: 6d-einame-per-tiltas
+    Frame: Einame per {tiltas:acc}.
+    Translation: We are walking across the bridge.
+    Rule: per
+  - Id: 6d-lipame-i-bokstas
+    Frame: Lipame į {bokštas:acc}.
+    Translation: We are climbing the tower.
+    Rule: į
+  - Id: 6d-susitinkame-prie-katedra
+    Frame: Susitinkame prie {katedra:gen}.
+    Translation: We are meeting at the cathedral.
+    Rule: prie
+  - Id: 6d-autobusas-stovi-uz-muziejus
+    Frame: Autobusas stovi už {muziejus:gen}.
+    Translation: The bus is behind the museum.
+    Rule: už
+  - Id: 6d-vaziuojame-i-trakai
+    Frame: Važiuojame į {Trakai:acc.pl}.
+    Translation: We are going to Trakai.
+    Rule: į
+  - Id: 6d-traku-pilis-stovi-sala
+    Frame: Trakų pilis stovi {sala:loc}.
+    Translation: Trakai Castle stands on an island.
+    Rule: where
+Lessons:
+  - - 6w-tiltas
+    - 6w-bokstas
+    - 6d-einame-per-tiltas
+    - 6d-lipame-i-bokstas
+    - 6d-susitinkame-prie-katedra
+    - 6p-ar-galima-cia-fotografuoti
+  - - 6w-muziejus
+    - 6w-sala
+    - 6d-autobusas-stovi-uz-muziejus
+    - 6d-vaziuojame-i-trakai
+    - 6d-traku-pilis-stovi-sala
+    - 6p-kiek-kainuoja-bilietas
+    - 6p-laikykites-kartu

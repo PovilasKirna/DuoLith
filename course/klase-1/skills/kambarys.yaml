@@ -1,0 +1,65 @@
+Skill:
+  Id: kambarys
+  Name: Mano kambarys
+  Translation: My room
+  Grammar: Letter u; prie and ant + genitive
+  Source: kz1.3
+New words:
+  - Id: 1w-lova
+    Word: lova
+    Translation: bed
+  - Id: 1w-stalas
+    Word: stalas
+    Translation: table
+  - Id: 1w-kede
+    Word: kėdė
+    Translation: chair
+  - Id: 1w-langas
+    Word: langas
+    Translation: window
+Phrases:
+  - Id: 1p-kambarys
+    Phrase: Čia mano kambarys.
+    Translation: This is my room.
+    Alternative versions:
+      - Tai mano kambarys.
+      - Čia yra mano kambarys.
+    Decoys:
+      - kas
+      - yra
+  - Id: 1p-kur-knyga
+    Phrase: Kur mano knyga?
+    Translation: Where is my book?
+    Alternative versions:
+      - Kur yra mano knyga?
+    Decoys:
+      - kas
+      - čia
+Drills:
+  - Id: 1d-ant-stalo
+    Frame: Knyga yra ant {stalas:gen}.
+    Translation: The book is on the table.
+    Rule: ant
+  - Id: 1d-prie-lovos
+    Frame: Šuo yra prie {lova:gen}.
+    Translation: The dog is next to the bed.
+    Rule: prie
+  - Id: 1d-ant-kedes
+    Frame: Katė yra ant {kėdė:gen}.
+    Translation: The cat is on the chair.
+    Rule: ant
+  - Id: 1d-prie-lango
+    Frame: Stalas yra prie {langas:gen}.
+    Translation: The table is by the window.
+    Rule: prie
+Lessons:
+  - - 1w-lova
+    - 1w-stalas
+    - 1p-kambarys
+    - 1d-ant-stalo
+    - 1d-prie-lovos
+  - - 1w-kede
+    - 1w-langas
+    - 1p-kur-knyga
+    - 1d-ant-kedes
+    - 1d-prie-lango

@@ -1,0 +1,83 @@
+Skill:
+  Id: kiek-valandu6
+  Name: Kiek valandų? Kokia savaitės diena?
+  Translation: Times and days
+  Grammar: Accusative for time; future tense
+  Source: p6.5
+New words:
+  - Id: 6w-treciadienis
+    Word: trečiadienis
+    Translation: Wednesday
+  - Id: 6w-penktadienis
+    Word: penktadienis
+    Translation: Friday
+  - Id: 6w-sekmadienis
+    Word: sekmadienis
+    Translation: Sunday
+  - Id: 6w-kalendorius
+    Word: kalendorius
+    Translation: calendar
+Phrases:
+  - Id: 6p-kokia-siandien-diena
+    Phrase: Kokia šiandien diena?
+    Translation: What day is it today?
+    Alternative versions:
+      - Kokia šiandien savaitės diena?
+      - Kokia diena šiandien?
+  - Id: 6p-siandien-ketvirtadienis
+    Phrase: Šiandien ketvirtadienis.
+    Translation: Today is Thursday.
+    Alternative versions:
+      - Šiandien yra ketvirtadienis
+  - Id: 6p-dabar-puse-keturiu
+    Phrase: Dabar pusė keturių.
+    Translation: It is half past three now.
+    Alternative versions:
+      - Pusė keturių
+      - Dabar yra pusė keturių
+  - Id: 6p-dabar-be-penkiu-trys
+    Phrase: Dabar be penkių trys.
+    Translation: It is five to three now.
+    Alternative versions:
+      - Be penkių trys
+      - Dabar yra be penkių trys
+Drills:
+  - Id: 6d-treciadienis-turime-muzikos-pamoka
+    Frame: '{^trečiadienis:acc} turime muzikos pamoką.'
+    Translation: On Wednesday we have a music lesson.
+    Rule: when
+  - Id: 6d-susitinkame-penktadienis
+    Frame: Susitinkame {penktadienis:acc}.
+    Translation: We are meeting on Friday.
+    Rule: when
+  - Id: 6d-rytoj-mes-rasyti-testa
+    Frame: Rytoj mes {rašyti:fut.1pl} testą.
+    Translation: Tomorrow we will write a test.
+    Rule: rytoj
+  - Id: 6d-rytoj-as-grizti-velai
+    Frame: Rytoj aš {grįžti:fut.1sg} vėlai.
+    Translation: Tomorrow I will come back late.
+    Rule: rytoj
+  - Id: 6d-kita-menuo-skrisime-i
+    Frame: Kitą {mėnuo:acc} skrisime į Lietuvą.
+    Translation: Next month we will fly to Lithuania.
+    Rule: when
+  - Id: 6d-rytoj-tu-susitikti-su
+    Frame: Rytoj tu {susitikti:fut.2sg} su drauge.
+    Translation: Tomorrow you will meet your friend.
+    Rule: rytoj
+Lessons:
+  - - 6w-treciadienis
+    - 6w-penktadienis
+    - 6d-treciadienis-turime-muzikos-pamoka
+    - 6d-susitinkame-penktadienis
+    - 6d-rytoj-mes-rasyti-testa
+    - 6p-kokia-siandien-diena
+    - 6p-siandien-ketvirtadienis
+  - - 6w-sekmadienis
+    - 6w-kalendorius
+    - 6d-rytoj-as-grizti-velai
+    - 6d-kita-menuo-skrisime-i
+    - 6d-rytoj-tu-susitikti-su
+    - 6p-dabar-puse-keturiu
+    - 6p-dabar-be-penkiu-trys

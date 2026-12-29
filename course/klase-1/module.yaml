@@ -1,0 +1,20 @@
+Module:
+  Name: 1 klasė
+  Translation: 'First words: me, my family, my day'
+  Colour: '#e0457f'
+  Shade: '#a92558'
+  Cover: w-ezys
+Skills:
+  - raides.yaml
+  - labas.yaml
+  - seima.yaml
+  - kambarys.yaml
+  - mokykla.yaml
+  - diena.yaml
+  - maistas.yaml
+  - kunas.yaml
+  - pomegiai.yaml
+  - darbai.yaml
+  - kelias.yaml
+  - metai.yaml
+  - gimtadienis.yaml

@@ -1,0 +1,73 @@
+Skill:
+  Id: laisvalaikis3
+  Name: Laisvalaikis su šeima
+  Translation: Free time with family
+  Grammar: 'Past tense; where: parke, sode; su mama'
+  Source: kz3.8
+New words:
+  - Id: 3w-sodas
+    Word: sodas
+    Translation: garden
+  - Id: 3w-pasaka
+    Word: pasaka
+    Translation: story
+  - Id: 3w-filmas
+    Word: filmas
+    Translation: film
+Phrases:
+  - Id: 3p-vakar-buvome-zoologijos-sode
+    Phrase: Vakar buvome zoologijos sode.
+    Translation: Yesterday we were at the zoo.
+    Alternative versions:
+      - Mes vakar buvome zoologijos sode
+      - Vakar mes buvome zoologijos sode
+  - Id: 3p-ka-veikete-savaitgali
+    Phrase: Ką veikėte savaitgalį?
+    Translation: What did you all do at the weekend?
+    Alternative versions:
+      - Ką jūs veikėte savaitgalį?
+      - Ką savaitgalį veikėte?
+      - Ką jūs savaitgalį veikėte?
+  - Id: 3p-buvo-labai-smagu
+    Phrase: Buvo labai smagu.
+    Translation: It was a lot of fun.
+    Alternative versions:
+      - Buvo labai linksma
+Drills:
+  - Id: 3d-vakar-mes-zaisti-parke
+    Frame: Vakar mes {žaisti:pst.1pl} parke.
+    Translation: Yesterday we played in the park.
+    Rule: vakar
+  - Id: 3d-sestadieni-buvome-parkas
+    Frame: Šeštadienį buvome {parkas:loc}.
+    Translation: On Saturday we were in the park.
+    Rule: where
+  - Id: 3d-einu-pasivaikscioti-su-mama
+    Frame: Einu pasivaikščioti su {mama:ins}.
+    Translation: I am going for a walk with mum.
+    Rule: su
+  - Id: 3d-vakar-senelis-pasakoti-pasaka
+    Frame: Vakar senelis {pasakoti:pst.3} pasaką.
+    Translation: Yesterday grandpa told a story.
+    Rule: vakar
+  - Id: 3d-senele-dirba-sodas
+    Frame: Senelė dirba {sodas:loc}.
+    Translation: Grandma is working in the garden.
+    Rule: where
+  - Id: 3d-su-tetis-ziurime-filma
+    Frame: Su {tėtis:ins} žiūrime filmą.
+    Translation: We are watching a film with dad.
+    Rule: su
+Lessons:
+  - - 3w-sodas
+    - 3w-pasaka
+    - 3d-vakar-mes-zaisti-parke
+    - 3d-sestadieni-buvome-parkas
+    - 3d-einu-pasivaikscioti-su-mama
+    - 3p-vakar-buvome-zoologijos-sode
+  - - 3w-filmas
+    - 3d-vakar-senelis-pasakoti-pasaka
+    - 3d-senele-dirba-sodas
+    - 3d-su-tetis-ziurime-filma
+    - 3p-ka-veikete-savaitgali
+    - 3p-buvo-labai-smagu

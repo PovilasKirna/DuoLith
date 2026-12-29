@@ -1,0 +1,85 @@
+Skill:
+  Id: kasdienis3
+  Name: Mano kasdienis gyvenimas mokykloje
+  Translation: My school day
+  Grammar: Commands; words like gerai, gražiai
+  Source: kz3.5
+New words:
+  - Id: 3w-kuprine
+    Word: kuprinė
+    Translation: backpack
+  - Id: 3w-tvarkarastis
+    Word: tvarkaraštis
+    Translation: timetable
+Phrases:
+  - Id: 3p-pasiimkite-sasiuvinius
+    Phrase: Pasiimkite sąsiuvinius.
+    Translation: Take your notebooks.
+    Alternative versions:
+      - Paimkite sąsiuvinius
+      - Pasiimkite savo sąsiuvinius
+      - Paimkite savo sąsiuvinius
+  - Id: 3p-prasau-tylos
+    Phrase: Prašau tylos!
+    Translation: Quiet, please!
+    Alternative versions:
+      - Tylos, prašau
+      - Prašom tylos
+      - Tylos, prašom
+  - Id: 3p-kas-siandien-budi
+    Phrase: Kas šiandien budi?
+    Translation: Who is on duty today?
+    Alternative versions:
+      - Kas budi šiandien?
+  - Id: 3p-po-pamoku-tvarkome-klase
+    Phrase: Po pamokų tvarkome klasę.
+    Translation: After lessons we tidy the classroom.
+    Alternative versions:
+      - Mes po pamokų tvarkome klasę
+      - Po pamokų mes tvarkome klasę
+Drills:
+  - Id: 3d-vaikai-skaityti-garsiai
+    Frame: Vaikai, {skaityti:imp.2pl} garsiai!
+    Translation: Children, read aloud!
+    Rule: command
+  - Id: 3d-tomai-rasyti-graziai
+    Frame: Tomai, {rašyti:imp.2sg} gražiai!
+    Translation: Tomas, write neatly!
+    Rule: command
+  - Id: 3d-tu-labai-gerai-skaitai
+    Phrase: Tu labai ger[ai] skaitai.
+    Translation: You read very well.
+    Options:
+      - as = masculine
+      - a = feminine
+      - ai = how you do it
+    Tip: 'How you do something ends in -ai: geras (good) becomes gerai (well).'
+  - Id: 3d-vaikai-klausyti-atidziai
+    Frame: Vaikai, {klausyti:imp.2pl} atidžiai!
+    Translation: Children, listen carefully!
+    Rule: command
+  - Id: 3d-tomai-atversti-knyga
+    Frame: Tomai, {atversti:imp.2sg} knygą!
+    Translation: Tomas, open the book!
+    Rule: command
+  - Id: 3d-ona-graziai-raso
+    Phrase: Ona graž[iai] rašo.
+    Translation: Ona writes neatly.
+    Options:
+      - us = masculine
+      - i = feminine
+      - iai = how you do it
+    Tip: 'How you do something ends in -ai or -iai: gražus (neat, beautiful) becomes gražiai.'
+Lessons:
+  - - 3w-kuprine
+    - 3w-tvarkarastis
+    - 3d-vaikai-skaityti-garsiai
+    - 3d-tomai-rasyti-graziai
+    - 3d-tu-labai-gerai-skaitai
+    - 3p-pasiimkite-sasiuvinius
+  - - 3d-vaikai-klausyti-atidziai
+    - 3d-tomai-atversti-knyga
+    - 3d-ona-graziai-raso
+    - 3p-prasau-tylos
+    - 3p-kas-siandien-budi
+    - 3p-po-pamoku-tvarkome-klase

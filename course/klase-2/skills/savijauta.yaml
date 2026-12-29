@@ -1,0 +1,80 @@
+Skill:
+  Id: savijauta
+  Name: Mano savijauta
+  Translation: How I feel
+  Grammar: skauda + accusative; calling people
+  Source: kz2.7
+New words:
+  - Id: 2w-pilvas
+    Word: pilvas
+    Translation: tummy
+  - Id: 2w-koja
+    Word: koja
+    Translation: leg
+  - Id: 2w-dantis
+    Word: dantis
+    Translation: tooth
+  - Id: 2w-gydytojas
+    Word: gydytojas
+    Translation: doctor (a man)
+Phrases:
+  - Id: 2p-ka-skauda
+    Phrase: Ką tau skauda?
+    Translation: What hurts?
+    Alternative versions:
+      - Ką skauda?
+      - Kur skauda?
+    Decoys:
+      - kas
+      - tu
+  - Id: 2p-sergu
+    Phrase: Aš sergu.
+    Translation: I am ill.
+    Alternative versions:
+      - Sergu.
+    Decoys:
+      - serga
+      - man
+  - Id: 2p-geriau
+    Phrase: Man jau geriau.
+    Translation: I feel better now.
+    Alternative versions:
+      - Jau geriau.
+      - Aš jau jaučiuosi geriau.
+    Decoys:
+      - aš
+      - gerai
+Drills:
+  - Id: 2d-galva
+    Frame: Man skauda {galva:acc}.
+    Translation: My head hurts.
+    Rule: skaudėti
+  - Id: 2d-pilva
+    Frame: Man skauda {pilvas:acc}.
+    Translation: My tummy hurts.
+    Rule: skaudėti
+  - Id: 2d-danti
+    Frame: Man skauda {dantis:acc}.
+    Translation: My tooth hurts.
+    Rule: skaudėti
+  - Id: 2d-gydytojau
+    Frame: Ačiū, {gydytojas:voc}!
+    Translation: Thank you, doctor!
+    Rule: calling
+  - Id: 2d-drauge
+    Frame: Sveikas, {draugas:voc}!
+    Translation: Hello, my friend!
+    Rule: calling
+Lessons:
+  - - 2w-pilvas
+    - 2w-koja
+    - 2p-ka-skauda
+    - 2d-galva
+    - 2d-pilva
+  - - 2w-dantis
+    - 2w-gydytojas
+    - 2p-sergu
+    - 2p-geriau
+    - 2d-danti
+    - 2d-gydytojau
+    - 2d-drauge

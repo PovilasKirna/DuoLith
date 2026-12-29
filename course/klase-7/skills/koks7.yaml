@@ -1,0 +1,81 @@
+Skill:
+  Id: koks7
+  Name: Koks aš esu?
+  Translation: What am I like?
+  Grammar: Nouns and adjectives through all the cases; opposites
+  Source: p7.1
+New words:
+  - Id: 7w-drasus
+    Word: drąsus
+    Translation: brave
+  - Id: 7w-tingus
+    Word: tingus
+    Translation: lazy
+  - Id: 7w-mokinys
+    Word: mokinys
+    Translation: pupil (a boy)
+  - Id: 7w-linksmas
+    Word: linksmas
+    Translation: cheerful
+  - Id: 7w-liudnas
+    Word: liūdnas
+    Translation: sad
+Phrases:
+  - Id: 7p-esu-drasus-bet-kartais
+    Phrase: Esu drąsus, bet kartais tingus.
+    Translation: I am brave, but sometimes lazy.
+    Alternative versions:
+      - Esu drąsi, bet kartais tingi
+      - Aš esu drąsus, bet kartais tingus
+      - Aš esu drąsi, bet kartais tingi
+  - Id: 7p-koks-tavo-budas
+    Phrase: Koks tavo būdas?
+    Translation: What are you like as a person?
+    Alternative versions:
+      - Koks yra tavo būdas?
+  - Id: 7p-kartais-bunu-liudnas
+    Phrase: Kartais būnu liūdnas.
+    Translation: Sometimes I am sad.
+    Alternative versions:
+      - Kartais būnu liūdna
+      - Kartais aš būnu liūdnas
+      - Kartais aš būnu liūdna
+Drills:
+  - Id: 7d-kalbu-su-linksmas-berniuku
+    Frame: Kalbu su {linksmas@berniukas:ins} berniuku.
+    Translation: I am talking to a cheerful boy.
+    Rule: agree
+  - Id: 7d-padedu-naujas-mokiniui
+    Frame: Padedu {naujas@mokinys:dat} mokiniui.
+    Translation: I am helping the new pupil.
+    Rule: agree
+  - Id: 7d-neturiu-geras-idejos
+    Frame: Neturiu {geras@idėja:gen} idėjos.
+    Translation: I don’t have a good idea.
+    Rule: agree
+  - Id: 7d-zaviuosi-drasus-zmonemis
+    Frame: Žaviuosi {drąsus@žmogus:ins.pl} žmonėmis.
+    Translation: I admire brave people.
+    Rule: agree
+  - Id: 7d-jis-ne-linksmas-o
+    Phrase: Jis ne linksmas, o liūdn[as].
+    Translation: He isn’t cheerful, he’s sad.
+    Options:
+      - as = masculine
+      - a = feminine
+      - i = masculine plural
+    Tip: jis (he) is masculine, so liūdnas.
+Lessons:
+  - - 7w-drasus
+    - 7w-tingus
+    - 7w-mokinys
+    - 7d-kalbu-su-linksmas-berniuku
+    - 7d-padedu-naujas-mokiniui
+    - 7d-neturiu-geras-idejos
+    - 7p-esu-drasus-bet-kartais
+  - - 7w-linksmas
+    - 7w-liudnas
+    - 7d-zaviuosi-drasus-zmonemis
+    - 7d-jis-ne-linksmas-o
+    - 7p-koks-tavo-budas
+    - 7p-kartais-bunu-liudnas

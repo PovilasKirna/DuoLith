@@ -1,0 +1,87 @@
+Skill:
+  Id: raides
+  Name: Raidės
+  Translation: Letters
+  Grammar: 'Lithuanian letters: š, ž, č, ė, y'
+  Source: intro
+New words:
+  - Id: w-kate
+    Word: katė
+    Translation: cat
+  - Id: w-suo
+    Word: šuo
+    Translation: dog
+  - Id: w-zuvis
+    Word: žuvis
+    Translation: fish
+  - Id: w-obuolys
+    Word: obuolys
+    Translation: apple
+  - Id: w-ezys
+    Word: ežys
+    Translation: hedgehog
+  - Id: w-saule
+    Word: saulė
+    Translation: sun
+Drills:
+  - Id: l-suo
+    Phrase: '[š]uo'
+    Translation: dog
+    Options:
+      - š
+      - s
+      - ž
+    Tip: š sounds like sh in “ship”.
+  - Id: l-kate
+    Phrase: kat[ė]
+    Translation: cat
+    Options:
+      - e
+      - ė
+      - ę
+    Tip: ė is a long, narrow e. Many feminine nouns end in it.
+  - Id: l-zuvis
+    Phrase: '[ž]uvis'
+    Translation: fish
+    Options:
+      - z
+      - ž
+      - š
+    Tip: ž sounds like the s in “measure”.
+  - Id: l-ezys
+    Phrase: ež[y]s
+    Translation: hedgehog
+    Options:
+      - i
+      - 'y'
+      - į
+    Tip: y is a long i, like ee in “see”.
+  - Id: l-aciu
+    Phrase: a[č]iū
+    Translation: thank you
+    Options:
+      - c
+      - č
+      - š
+    Tip: č sounds like ch in “chair”.
+  - Id: l-saule
+    Phrase: saul[ė]
+    Translation: sun
+    Options:
+      - ę
+      - ė
+      - e
+    Tip: saulė is feminine and ends in ė, like katė.
+Lessons:
+  - - w-kate
+    - w-suo
+    - w-zuvis
+    - l-suo
+    - l-kate
+    - l-zuvis
+  - - w-obuolys
+    - w-ezys
+    - w-saule
+    - l-ezys
+    - l-aciu
+    - l-saule

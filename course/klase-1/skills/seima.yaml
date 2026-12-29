@@ -1,0 +1,79 @@
+Skill:
+  Id: seima
+  Name: Mano šeima
+  Translation: My family
+  Grammar: 'Letters e, ė; endings that show gender: draugas, draugė'
+  Source: kz1.2
+New words:
+  - Id: w-mama
+    Word: mama
+    Translation: mum
+  - Id: w-tetis
+    Word: tėtis
+    Translation: dad
+  - Id: 1w-senelis
+    Word: senelis
+    Translation: grandpa
+  - Id: 1w-senele
+    Word: senelė
+    Translation: grandma
+  - Id: w-sese
+    Word: sesė
+    Translation: sister
+  - Id: w-brolis
+    Word: brolis
+    Translation: brother
+  - Id: 1w-draugas
+    Word: draugas
+    Translation: friend (a boy)
+  - Id: 1w-drauge
+    Word: draugė
+    Translation: friend (a girl)
+Phrases:
+  - Id: s-cia
+    Phrase: Čia mano mama.
+    Translation: This is my mum.
+    Alternative versions:
+      - Tai mano mama.
+  - Id: s-namie
+    Phrase: Mano tėtis namie.
+    Translation: My dad is at home.
+    Alternative versions:
+      - Mano tėtis yra namie.
+      - Mano tėtis namuose.
+  - Id: s-brolis
+    Phrase: Ar čia tavo brolis?
+    Translation: Is this your brother?
+    Alternative versions:
+      - Ar tai tavo brolis?
+  - Id: s-sese
+    Phrase: Aš turiu sesę.
+    Translation: I have a sister.
+    Alternative versions:
+      - Turiu sesę.
+      - Aš turiu seserį.
+      - Turiu seserį.
+Drills:
+  - Id: 1d-geras-draugas
+    Frame: '{geras@draugas:nom} draugas'
+    Translation: a good friend (a boy)
+    Rule: agree
+  - Id: 1d-gera-drauge
+    Frame: '{geras@draugė:nom} draugė'
+    Translation: a good friend (a girl)
+    Rule: agree
+Lessons:
+  - - w-mama
+    - w-tetis
+    - s-cia
+    - s-namie
+    - 1w-senelis
+    - 1w-senele
+  - - w-sese
+    - w-brolis
+    - s-brolis
+    - s-sese
+    - 1w-draugas
+    - 1w-drauge
+    - 1d-geras-draugas
+    - 1d-gera-drauge

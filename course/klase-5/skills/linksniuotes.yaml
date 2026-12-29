@@ -1,0 +1,88 @@
+Skill:
+  Id: linksniuotes
+  Name: Linksniuotės
+  Translation: The noun families
+  Grammar: Declensions of nouns and adjectives
+  Source: bp5
+New words:
+  - Id: 5w-akmuo
+    Word: akmuo
+    Translation: stone
+  - Id: 5w-sunus
+    Word: sūnus
+    Translation: son
+  - Id: 5w-naktis
+    Word: naktis
+    Translation: night
+  - Id: 5w-dukte
+    Word: duktė
+    Translation: daughter
+Phrases:
+  - Id: 5p-kas-tai-tai-akmuo
+    Phrase: Kas tai? Tai akmuo.
+    Translation: What is this? It is a stone.
+  - Id: 5p-dienos-ilgos-o-naktys
+    Phrase: Dienos ilgos, o naktys trumpos.
+    Translation: The days are long and the nights are short.
+    Alternative versions:
+      - Dienos yra ilgos, o naktys trumpos
+  - Id: 5p-turiu-broli-ir-seseri
+    Phrase: Turiu brolį ir seserį.
+    Translation: I have a brother and a sister.
+    Alternative versions:
+      - Aš turiu brolį ir seserį
+      - Turiu seserį ir brolį
+Drills:
+  - Id: 5d-matau-akmuo
+    Frame: Matau {akmuo:acc}.
+    Translation: I see a stone.
+    Rule: matyti
+  - Id: 5d-teta-turi-sunus
+    Frame: Teta turi {sūnus:acc}.
+    Translation: My aunt has a son.
+    Rule: turėti
+  - Id: 5d-sedziu-ant-akmuo
+    Frame: Sėdžiu ant {akmuo:gen}.
+    Translation: I am sitting on a stone.
+    Rule: ant
+  - Id: 5d-naktis-sviecia-menulis
+    Frame: '{^naktis:acc} šviečia mėnulis.'
+    Translation: At night the moon shines.
+    Rule: when
+  - Id: 5d-po-naktis-ateina-diena
+    Frame: Po {naktis:gen} ateina diena.
+    Translation: After night comes day.
+    Rule: po
+  - Id: 5d-dede-neturi-dukte
+    Frame: Dėdė neturi {duktė:gen}.
+    Translation: My uncle doesn’t have a daughter.
+    Rule: neturėti
+  - Id: 5d-geriu-saltas-vandeni
+    Frame: Geriu {šaltas@vanduo:acc} vandenį.
+    Translation: I am drinking cold water.
+    Rule: agree
+  - Id: 5d-einu-su-geras-draugu
+    Frame: Einu su {geras@draugas:ins} draugu.
+    Translation: I am walking with a good friend.
+    Rule: agree
+  - Id: 5d-prie-didelis-akmens-auga
+    Frame: Prie {didelis@akmuo:gen} akmens auga gėlė.
+    Translation: A flower grows by the big stone.
+    Rule: agree
+Lessons:
+  - - 5w-akmuo
+    - 5w-sunus
+    - 5d-matau-akmuo
+    - 5d-teta-turi-sunus
+    - 5d-sedziu-ant-akmuo
+    - 5p-kas-tai-tai-akmuo
+  - - 5w-naktis
+    - 5w-dukte
+    - 5d-naktis-sviecia-menulis
+    - 5d-po-naktis-ateina-diena
+    - 5d-dede-neturi-dukte
+    - 5p-dienos-ilgos-o-naktys
+  - - 5d-geriu-saltas-vandeni
+    - 5d-einu-su-geras-draugu
+    - 5d-prie-didelis-akmens-auga
+    - 5p-turiu-broli-ir-seseri

@@ -1,0 +1,75 @@
+Skill:
+  Id: sventes4
+  Name: Mokyklos ir kitos šventės
+  Translation: School and other holidays
+  Grammar: Future tense; linkiu + genitive
+  Source: kz4.12
+New words:
+  - Id: 4w-svente
+    Word: šventė
+    Translation: celebration
+  - Id: 4w-koncertas
+    Word: koncertas
+    Translation: concert
+  - Id: 4w-kauke
+    Word: kaukė
+    Translation: mask
+  - Id: 4w-blynas
+    Word: blynas
+    Translation: pancake
+Phrases:
+  - Id: 4p-kvieciu-i-svente
+    Phrase: Kviečiu į šventę!
+    Translation: I invite you to the party!
+    Alternative versions:
+      - Kviečiu tave į šventę
+      - Kviečiu jus į šventę
+  - Id: 4p-linkiu-tau-geru-atostogu
+    Phrase: Linkiu tau gerų atostogų!
+    Translation: I wish you a good holiday!
+    Alternative versions:
+      - Linkiu gerų atostogų
+      - Gerų atostogų
+  - Id: 4p-ziema-ziema-bek-is
+    Phrase: Žiema, žiema, bėk iš kiemo!
+    Translation: Winter, winter, run out of the yard!
+  - Id: 4p-vasario-sesioliktoji-yra-lietuvos
+    Phrase: Vasario šešioliktoji yra Lietuvos gimtadienis.
+    Translation: The sixteenth of February is Lithuania’s birthday.
+    Alternative versions:
+      - Vasario šešioliktoji – Lietuvos gimtadienis
+Drills:
+  - Id: 4d-rytoj-buti-koncertas
+    Frame: Rytoj {būti:fut.3} koncertas.
+    Translation: There will be a concert tomorrow.
+    Rule: rytoj
+  - Id: 4d-rytoj-mes-dainuoti-scenoje
+    Frame: Rytoj mes {dainuoti:fut.1pl} scenoje.
+    Translation: Tomorrow we will sing on stage.
+    Rule: rytoj
+  - Id: 4d-per-uzgavenes-valgome-blynus
+    Frame: Per {Užgavėnės:acc.pl} valgome blynus.
+    Translation: At Shrovetide we eat pancakes.
+    Rule: per
+  - Id: 4d-linkiu-sekme
+    Frame: Linkiu {sėkmė:gen}!
+    Translation: I wish you luck!
+    Rule: linkėti
+  - Id: 4d-rytoj-as-sokti-su
+    Frame: Rytoj aš {šokti:fut.1sg} su drauge.
+    Translation: Tomorrow I will dance with my friend.
+    Rule: rytoj
+Lessons:
+  - - 4w-svente
+    - 4w-koncertas
+    - 4d-rytoj-buti-koncertas
+    - 4d-rytoj-mes-dainuoti-scenoje
+    - 4p-kvieciu-i-svente
+    - 4p-linkiu-tau-geru-atostogu
+  - - 4w-kauke
+    - 4w-blynas
+    - 4d-per-uzgavenes-valgome-blynus
+    - 4d-linkiu-sekme
+    - 4d-rytoj-as-sokti-su
+    - 4p-ziema-ziema-bek-is
+    - 4p-vasario-sesioliktoji-yra-lietuvos

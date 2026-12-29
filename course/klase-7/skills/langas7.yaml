@@ -1,0 +1,90 @@
+Skill:
+  Id: langas7
+  Name: Vaizdas pro langą
+  Translation: The view from the window
+  Grammar: 'gera, gražu, ramu; comparing: arčiau'
+  Source: p7.11
+New words:
+  - Id: 7w-vaizdas
+    Word: vaizdas
+    Translation: view
+  - Id: 7w-kalnas
+    Word: kalnas
+    Translation: mountain
+  - Id: 7w-laukas
+    Word: laukas
+    Translation: field
+Phrases:
+  - Id: 7p-ka-matai-pro-langa
+    Phrase: Ką matai pro langą?
+    Translation: What can you see from the window?
+    Alternative versions:
+      - Ką tu matai pro langą?
+  - Id: 7p-koks-grazus-vaizdas
+    Phrase: Koks gražus vaizdas!
+    Translation: What a beautiful view!
+  - Id: 7p-pro-langa-matau-upe
+    Phrase: Pro langą matau upę ir tiltą.
+    Translation: From the window I can see a river and a bridge.
+    Alternative versions:
+      - Pro langą aš matau upę ir tiltą
+      - Pro langą matau tiltą ir upę
+Drills:
+  - Id: 7d-siandien-lauke-grazu
+    Phrase: Šiandien lauke graž[u].
+    Translation: It is beautiful outside today.
+    Options:
+      - us = masculine
+      - i = feminine
+      - u = how it is
+    Tip: 'When you say how it is, not who or what, the adjective has no gender: gražu.'
+  - Id: 7d-kaime-labai-ramu
+    Phrase: Kaime labai ram[u].
+    Translation: It is very calm in the country.
+    Options:
+      - us = masculine
+      - i = feminine
+      - u = how it is
+    Tip: 'When you say how it is, not who or what, the adjective has no gender: ramu.'
+  - Id: 7d-ziuriu-pro-langas
+    Frame: Žiūriu pro {langas:acc}.
+    Translation: I am looking out of the window.
+    Rule: pro
+  - Id: 7d-uz-laukas-prasideda-miskas
+    Frame: Už {laukas:gen} prasideda miškas.
+    Translation: The forest begins behind the field.
+    Rule: už
+  - Id: 7d-virs-miestas-sviecia-menulis
+    Frame: Virš {miestas:gen} šviečia mėnulis.
+    Translation: The moon is shining above the city.
+    Rule: virš
+  - Id: 7d-kalnai-jau-arciau
+    Phrase: Kalnai jau ar[čiau].
+    Translation: The mountains are closer now.
+    Options:
+      - ti = near
+      - čiau = closer
+      - čiausiai = closest
+    Tip: 'To compare how near or far, use -iau: arti (near) becomes arčiau (closer).'
+  - Id: 7d-paukstis-skrenda-vis-auksciau
+    Phrase: Paukštis skrenda vis aukš[čiau].
+    Translation: The bird is flying higher and higher.
+    Options:
+      - tai = high
+      - čiau = higher
+      - čiausiai = highest
+    Tip: 'vis goes with the comparing form: aukštai (high) becomes aukščiau (higher).'
+Lessons:
+  - - 7w-vaizdas
+    - 7w-kalnas
+    - 7d-siandien-lauke-grazu
+    - 7d-kaime-labai-ramu
+    - 7d-ziuriu-pro-langas
+    - 7p-ka-matai-pro-langa
+    - 7p-koks-grazus-vaizdas
+  - - 7w-laukas
+    - 7d-uz-laukas-prasideda-miskas
+    - 7d-virs-miestas-sviecia-menulis
+    - 7d-kalnai-jau-arciau
+    - 7d-paukstis-skrenda-vis-auksciau
+    - 7p-pro-langa-matau-upe

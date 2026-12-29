@@ -1,0 +1,492 @@
+{
+ "čia mano kambarys": {
+  "n": 1,
+  "text": "Čia mano kambarys.",
+  "book": 1
+ },
+ "langas": {
+  "n": 2,
+  "text": "Langas.",
+  "book": 1
+ },
+ "mokykla": {
+  "n": 3,
+  "text": "Mokykla.",
+  "book": 1
+ },
+ "knyga yra klasėje": {
+  "n": 4,
+  "text": "Knyga yra klasėje.",
+  "book": 1
+ },
+ "einu į biblioteką": {
+  "n": 5,
+  "text": "Einu į biblioteką.",
+  "book": 1
+ },
+ "šiandien pirmadienis": {
+  "n": 6,
+  "text": "Šiandien pirmadienis.",
+  "book": 1
+ },
+ "šeštadienis": {
+  "n": 7,
+  "text": "Šeštadienis.",
+  "book": 1
+ },
+ "duona": {
+  "n": 8,
+  "text": "Duona.",
+  "book": 1
+ },
+ "nemėgstu pieno": {
+  "n": 9,
+  "text": "Nemėgstu pieno.",
+  "book": 1
+ },
+ "man patinka duona": {
+  "n": 10,
+  "text": "Man patinka duona.",
+  "book": 1
+ },
+ "saulė geltona": {
+  "n": 11,
+  "text": "Saulė geltona.",
+  "book": 1
+ },
+ "kokia tavo mėgstamiausia spalva": {
+  "n": 12,
+  "text": "Kokia tavo mėgstamiausia spalva?",
+  "book": 1
+ },
+ "ranka": {
+  "n": 13,
+  "text": "Ranka.",
+  "book": 1
+ },
+ "trumpi plaukai": {
+  "n": 14,
+  "text": "Trumpi plaukai.",
+  "book": 1
+ },
+ "žaidžiu futbolą": {
+  "n": 15,
+  "text": "Žaidžiu futbolą.",
+  "book": 1
+ },
+ "ką mėgsti veikti": {
+  "n": 16,
+  "text": "Ką mėgsti veikti?",
+  "book": 1
+ },
+ "gydytoja": {
+  "n": 17,
+  "text": "Gydytoja.",
+  "book": 1
+ },
+ "virėjas": {
+  "n": 18,
+  "text": "Virėjas.",
+  "book": 1
+ },
+ "ar tu dirbi mokykloje": {
+  "n": 19,
+  "text": "Ar tu dirbi mokykloje?",
+  "book": 1
+ },
+ "važiuoju autobusu": {
+  "n": 20,
+  "text": "Važiuoju autobusu.",
+  "book": 1
+ },
+ "aš einu namo": {
+  "n": 21,
+  "text": "Aš einu namo.",
+  "book": 1
+ },
+ "vasara": {
+  "n": 22,
+  "text": "Vasara.",
+  "book": 1
+ },
+ "pavasaris": {
+  "n": 23,
+  "text": "Pavasaris.",
+  "book": 1
+ },
+ "rudenį lyja": {
+  "n": 24,
+  "text": "Rudenį lyja.",
+  "book": 1
+ },
+ "su gimtadieniu": {
+  "n": 25,
+  "text": "Su gimtadieniu!",
+  "book": 1
+ },
+ "man šešeri metai": {
+  "n": 26,
+  "text": "Man šešeri metai.",
+  "book": 1
+ },
+ "lietuva": {
+  "n": 27,
+  "text": "Lietuva.",
+  "book": 2
+ },
+ "jis iš vilniaus": {
+  "n": 28,
+  "text": "Jis iš Vilniaus.",
+  "book": 2
+ },
+ "kiek tau metų": {
+  "n": 29,
+  "text": "Kiek tau metų?",
+  "book": 2
+ },
+ "dėdė": {
+  "n": 30,
+  "text": "Dėdė.",
+  "book": 2
+ },
+ "pusbrolis": {
+  "n": 31,
+  "text": "Pusbrolis.",
+  "book": 2
+ },
+ "čia mano tetos namas": {
+  "n": 32,
+  "text": "Čia mano tetos namas.",
+  "book": 2
+ },
+ "trys katės": {
+  "n": 33,
+  "text": "Trys katės.",
+  "book": 2
+ },
+ "dvi žuvys": {
+  "n": 34,
+  "text": "Dvi žuvys.",
+  "book": 2
+ },
+ "virtuvėje yra stalas": {
+  "n": 35,
+  "text": "Virtuvėje yra stalas.",
+  "book": 2
+ },
+ "sąsiuvinis": {
+  "n": 36,
+  "text": "Sąsiuvinis.",
+  "book": 2
+ },
+ "neturiu pieštuko": {
+  "n": 37,
+  "text": "Neturiu pieštuko.",
+  "book": 2
+ },
+ "kerpu žirklėmis": {
+  "n": 38,
+  "text": "Kerpu žirklėmis.",
+  "book": 2
+ },
+ "kiek valandų": {
+  "n": 39,
+  "text": "Kiek valandų?",
+  "book": 2
+ },
+ "kelintą valandą pamoka": {
+  "n": 40,
+  "text": "Kelintą valandą pamoka?",
+  "book": 2
+ },
+ "kiaušinis": {
+  "n": 41,
+  "text": "Kiaušinis.",
+  "book": 2
+ },
+ "valgau košę": {
+  "n": 42,
+  "text": "Valgau košę.",
+  "book": 2
+ },
+ "ar norite vandens": {
+  "n": 43,
+  "text": "Ar norite vandens?",
+  "book": 2
+ },
+ "pilvas": {
+  "n": 44,
+  "text": "Pilvas.",
+  "book": 2
+ },
+ "man skauda pilvą": {
+  "n": 45,
+  "text": "Man skauda pilvą.",
+  "book": 2
+ },
+ "man jau geriau": {
+  "n": 46,
+  "text": "Man jau geriau.",
+  "book": 2
+ },
+ "sniegas": {
+  "n": 47,
+  "text": "Sniegas.",
+  "book": 2
+ },
+ "pavasarį sodinu gėles": {
+  "n": 48,
+  "text": "Pavasarį sodinu gėles.",
+  "book": 2
+ },
+ "per atostogas ilsiuosi": {
+  "n": 49,
+  "text": "Per atostogas ilsiuosi.",
+  "book": 2
+ },
+ "ar reikia maišelio": {
+  "n": 50,
+  "text": "Ar reikia maišelio?",
+  "book": 2
+ },
+ "ar turite kortelę": {
+  "n": 51,
+  "text": "Ar turite kortelę?",
+  "book": 2
+ },
+ "kaina": {
+  "n": 52,
+  "text": "Kaina.",
+  "book": 2
+ },
+ "trys eurai": {
+  "n": 53,
+  "text": "Trys eurai.",
+  "book": 2
+ },
+ "atsiprašau kur yra parkas": {
+  "n": 54,
+  "text": "Atsiprašau, kur yra parkas?",
+  "book": 2
+ },
+ "bankas": {
+  "n": 55,
+  "text": "Bankas.",
+  "book": 2
+ },
+ "karvė": {
+  "n": 56,
+  "text": "Karvė.",
+  "book": 2
+ },
+ "šuniukas": {
+  "n": 57,
+  "text": "Šuniukas.",
+  "book": 2
+ },
+ "turime arklį": {
+  "n": 58,
+  "text": "Turime arklį.",
+  "book": 2
+ },
+ "eglutė": {
+  "n": 59,
+  "text": "Eglutė.",
+  "book": 2
+ },
+ "velykos": {
+  "n": 60,
+  "text": "Velykos.",
+  "book": 2
+ },
+ "laukiu svečių": {
+  "n": 61,
+  "text": "Laukiu svečių.",
+  "book": 2
+ },
+ "didelis šuo": {
+  "n": 62,
+  "text": "Didelis šuo.",
+  "book": 3
+ },
+ "aš skaitau": {
+  "n": 63,
+  "text": "Aš skaitau.",
+  "book": 3
+ },
+ "mes skaitome": {
+  "n": 64,
+  "text": "Mes skaitome.",
+  "book": 3
+ },
+ "plaukai": {
+  "n": 65,
+  "text": "Plaukai.",
+  "book": 3
+ },
+ "brolis aukštesnis už mane": {
+  "n": 66,
+  "text": "Brolis aukštesnis už mane.",
+  "book": 3
+ },
+ "senelis seniausias šeimoje": {
+  "n": 67,
+  "text": "Senelis seniausias šeimoje.",
+  "book": 3
+ },
+ "aš matau katę": {
+  "n": 68,
+  "text": "Aš matau katę.",
+  "book": 3
+ },
+ "tvarkau kambarį": {
+  "n": 69,
+  "text": "Tvarkau kambarį.",
+  "book": 3
+ },
+ "matematika": {
+  "n": 70,
+  "text": "Matematika.",
+  "book": 3
+ },
+ "nesuprantu šio žodžio": {
+  "n": 71,
+  "text": "Nesuprantu šio žodžio.",
+  "book": 3
+ },
+ "tomai padėk man": {
+  "n": 72,
+  "text": "Tomai, padėk man!",
+  "book": 3
+ },
+ "kaip tai pasakyti lietuviškai": {
+  "n": 73,
+  "text": "Kaip tai pasakyti lietuviškai?",
+  "book": 3
+ },
+ "tomai rašyk gražiai": {
+  "n": 74,
+  "text": "Tomai, rašyk gražiai!",
+  "book": 3
+ },
+ "tomai atversk knygą": {
+  "n": 75,
+  "text": "Tomai, atversk knygą!",
+  "book": 3
+ },
+ "po pamokų tvarkome klasę": {
+  "n": 76,
+  "text": "Po pamokų tvarkome klasę.",
+  "book": 3
+ },
+ "arbata be citrinos": {
+  "n": 77,
+  "text": "Arbata be citrinos.",
+  "book": 3
+ },
+ "sriuba su duona": {
+  "n": 78,
+  "text": "Sriuba su duona.",
+  "book": 3
+ },
+ "sąskaita": {
+  "n": 79,
+  "text": "Sąskaita.",
+  "book": 3
+ },
+ "prašom sėstis": {
+  "n": 80,
+  "text": "Prašom sėstis.",
+  "book": 3
+ },
+ "vakar ona skaitė": {
+  "n": 81,
+  "text": "Vakar Ona skaitė.",
+  "book": 3
+ },
+ "vakar aš sirgau": {
+  "n": 82,
+  "text": "Vakar aš sirgau.",
+  "book": 3
+ },
+ "pasaka": {
+  "n": 83,
+  "text": "Pasaka.",
+  "book": 3
+ },
+ "vakar buvome zoologijos sode": {
+  "n": 84,
+  "text": "Vakar buvome zoologijos sode.",
+  "book": 3
+ },
+ "su tėčiu žiūrime filmą": {
+  "n": 85,
+  "text": "Su tėčiu žiūrime filmą.",
+  "book": 3
+ },
+ "batai": {
+  "n": 86,
+  "text": "Batai.",
+  "book": 3
+ },
+ "suknelė per maža": {
+  "n": 87,
+  "text": "Suknelė per maža.",
+  "book": 3
+ },
+ "perku striukę": {
+  "n": 88,
+  "text": "Perku striukę.",
+  "book": 3
+ },
+ "ši suknelė man tinka": {
+  "n": 89,
+  "text": "Ši suknelė man tinka.",
+  "book": 3
+ },
+ "į lietuvą skrendame lėktuvu": {
+  "n": 90,
+  "text": "Į Lietuvą skrendame lėktuvu.",
+  "book": 3
+ },
+ "traukinys": {
+  "n": 91,
+  "text": "Traukinys.",
+  "book": 3
+ },
+ "nakvojome palapinėje": {
+  "n": 92,
+  "text": "Nakvojome palapinėje.",
+  "book": 3
+ },
+ "uoga": {
+  "n": 93,
+  "text": "Uoga.",
+  "book": 3
+ },
+ "miškas": {
+  "n": 94,
+  "text": "Miškas.",
+  "book": 3
+ },
+ "dedu uogas į krepšį": {
+  "n": 95,
+  "text": "Dedu uogas į krepšį.",
+  "book": 3
+ },
+ "atvirukas": {
+  "n": 96,
+  "text": "Atvirukas.",
+  "book": 3
+ },
+ "myliu tave mama": {
+  "n": 97,
+  "text": "Myliu tave, mama!",
+  "book": 3
+ },
+ "linkiu sveikatos": {
+  "n": 98,
+  "text": "Linkiu sveikatos!",
+  "book": 3
+ }
+}

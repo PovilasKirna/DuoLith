@@ -1,0 +1,125 @@
+Skill:
+  Id: koks
+  Name: Koks aš esu?
+  Translation: What am I like?
+  Grammar: Adjectives that match the noun; present tense; personal pronouns
+  Source: kz3.1
+Drills:
+  - Id: a-namas
+    Phrase: graž[us] namas
+    Translation: a beautiful house
+    Options:
+      - us = masculine
+      - i = feminine
+      - ūs = masculine plural
+    Tip: namas is masculine, so gražus.
+  - Id: a-kate
+    Phrase: graž[i] katė
+    Translation: a beautiful cat
+    Options:
+      - us = masculine
+      - i = feminine
+      - ios = feminine plural
+    Tip: katė is feminine, so graži.
+  - Id: a-suo
+    Phrase: did[elis] šuo
+    Translation: a big dog
+    Options:
+      - elis = masculine
+      - elė = feminine
+      - eli = masculine plural
+    Tip: šuo is masculine, so didelis.
+  - Id: a-zuvis
+    Phrase: did[elė] žuvis
+    Translation: a big fish
+    Options:
+      - elis = masculine
+      - elė = feminine
+      - elės = feminine plural
+    Tip: žuvis is feminine, so didelė.
+  - Id: a-ezys
+    Phrase: maž[as] ežys
+    Translation: a small hedgehog
+    Options:
+      - as = masculine
+      - a = feminine
+      - i = masculine plural
+    Tip: ežys is masculine, so mažas.
+  - Id: v-as
+    Phrase: Aš skait[au].
+    Translation: I read.
+    Options:
+      - au = aš form
+      - ai = tu form
+      - o = jis or ji form
+    Tip: 'aš (I) goes with -au: skaitau.'
+  - Id: v-tu
+    Phrase: Tu skait[ai].
+    Translation: You read.
+    Options:
+      - au = aš form
+      - ai = tu form
+      - o = jis or ji form
+    Tip: 'tu (you) goes with -ai: skaitai.'
+  - Id: v-ona
+    Phrase: Ona skait[o].
+    Translation: Ona reads.
+    Options:
+      - ai = tu form
+      - o = jis or ji form
+      - ome = mes form
+    Tip: 'jis, ji and jie all share one form: skaito.'
+  - Id: v-mes
+    Phrase: Mes skait[ome].
+    Translation: We read.
+    Options:
+      - ome = mes form
+      - ote = jūs form
+      - o = jis or ji form
+    Tip: 'mes (we) goes with -ome: skaitome.'
+  - Id: v-jus
+    Phrase: Jūs skait[ote].
+    Translation: You all read.
+    Options:
+      - ome = mes form
+      - ote = jūs form
+      - au = aš form
+    Tip: 'jūs (you all) goes with -ote: skaitote.'
+Phrases:
+  - Id: a-koks
+    Phrase: Koks gražus namas!
+    Translation: What a beautiful house!
+  - Id: a-maza
+    Phrase: Mano katė maža.
+    Translation: My cat is small.
+    Alternative versions:
+      - Mano katė yra maža.
+  - Id: v-veiki
+    Phrase: Ką tu veiki?
+    Translation: What are you doing?
+    Alternative versions:
+      - Ką veiki?
+  - Id: v-knyga
+    Phrase: Aš skaitau knygą.
+    Translation: I am reading a book.
+    Alternative versions:
+      - Skaitau knygą.
+Lessons:
+  - - w-namas
+    - w-kate
+    - a-namas
+    - a-kate
+    - a-koks
+  - - w-ezys
+    - a-suo
+    - a-zuvis
+    - a-ezys
+    - a-maza
+  - - v-as
+    - v-tu
+    - v-ona
+    - v-veiki
+  - - w-knyga
+    - v-mes
+    - v-jus
+    - v-knyga

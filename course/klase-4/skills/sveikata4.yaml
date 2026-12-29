@@ -1,0 +1,79 @@
+Skill:
+  Id: sveikata4
+  Name: Rūpinuosi savo sveikata
+  Translation: Looking after myself
+  Grammar: 'Commands; reflexive verbs: atsigulti, stotis'
+  Source: kz4.7
+New words:
+  - Id: 4w-dantu-sepetelis
+    Word: dantų šepetėlis
+    Translation: toothbrush
+  - Id: 4w-miegas
+    Word: miegas
+    Translation: sleep
+  - Id: 4w-muilas
+    Word: muilas
+    Translation: soap
+  - Id: 4w-ranksluostis
+    Word: rankšluostis
+    Translation: towel
+Phrases:
+  - Id: 4p-plauk-rankas-pries-valgi
+    Phrase: Plauk rankas prieš valgį.
+    Translation: Wash your hands before eating.
+    Alternative versions:
+      - Prieš valgį plauk rankas
+      - Plaukite rankas prieš valgį
+      - Prieš valgį plaukite rankas
+  - Id: 4p-laikas-miegoti
+    Phrase: Laikas miegoti.
+    Translation: It’s time to sleep.
+    Alternative versions:
+      - Metas miegoti
+      - Laikas eiti miegoti
+  - Id: 4p-sportuoju-kad-buciau-sveikas
+    Phrase: Sportuoju, kad būčiau sveikas.
+    Translation: I exercise to stay healthy.
+    Alternative versions:
+      - Sportuoju, kad būčiau sveika
+      - Aš sportuoju, kad būčiau sveikas
+      - Aš sportuoju, kad būčiau sveika
+Drills:
+  - Id: 4d-vakare-valytis-dantis
+    Frame: Vakare {valytis:imp.2sg} dantis!
+    Translation: Brush your teeth in the evening!
+    Rule: command
+  - Id: 4d-as-keltis-septinta-valanda
+    Frame: Aš {keltis:prs.1sg} septintą valandą.
+    Translation: I get up at seven.
+    Rule: person
+  - Id: 4d-tu-praustis-kiekviena-ryta
+    Frame: Tu {praustis:prs.2sg} kiekvieną rytą.
+    Translation: You wash every morning.
+    Rule: person
+  - Id: 4d-rankas-plaunu-su-muilas
+    Frame: Rankas plaunu su {muilas:ins}.
+    Translation: I wash my hands with soap.
+    Rule: su
+  - Id: 4d-vakar-as-atsigulti-anksti
+    Frame: Vakar aš {atsigulti:pst.1sg} anksti.
+    Translation: I went to bed early yesterday.
+    Rule: vakar
+  - Id: 4d-vaikai-valgyti-vaisius
+    Frame: Vaikai, {valgyti:imp.2pl} vaisius!
+    Translation: Children, eat fruit!
+    Rule: command
+Lessons:
+  - - 4w-dantu-sepetelis
+    - 4w-miegas
+    - 4d-vakare-valytis-dantis
+    - 4d-as-keltis-septinta-valanda
+    - 4d-tu-praustis-kiekviena-ryta
+    - 4p-plauk-rankas-pries-valgi
+  - - 4w-muilas
+    - 4w-ranksluostis
+    - 4d-rankas-plaunu-su-muilas
+    - 4d-vakar-as-atsigulti-anksti
+    - 4d-vaikai-valgyti-vaisius
+    - 4p-laikas-miegoti
+    - 4p-sportuoju-kad-buciau-sveikas

@@ -1,0 +1,82 @@
+Skill:
+  Id: draugaukime
+  Name: Draugaukime!
+  Translation: Let’s be friends!
+  Grammar: Adjective declension; calling form; questions
+  Source: p7.2
+New words:
+  - Id: 7w-pokalbis
+    Word: pokalbis
+    Translation: conversation
+  - Id: 7w-istikimas
+    Word: ištikimas
+    Translation: loyal
+Phrases:
+  - Id: 7p-atsiprasau-as-nenorejau
+    Phrase: Atsiprašau, aš nenorėjau.
+    Translation: I’m sorry, I didn’t mean to.
+    Alternative versions:
+      - Atsiprašau, nenorėjau
+  - Id: 7p-susitaikykime
+    Phrase: Susitaikykime!
+    Translation: Let’s make up!
+  - Id: 7p-ar-nori-su-manimi
+    Phrase: Ar nori su manimi draugauti?
+    Translation: Do you want to be friends with me?
+    Alternative versions:
+      - Ar nori draugauti su manimi?
+      - Ar tu nori su manimi draugauti?
+      - Ar tu nori draugauti su manimi?
+  - Id: 7p-geriausi-draugai-sako-tiesa
+    Phrase: Geriausi draugai sako tiesą.
+    Translation: Best friends tell the truth.
+Drills:
+  - Id: 7d-matas-ar-eisi-kartu
+    Frame: '{^Matas:voc}, ar eisi kartu?'
+    Translation: Matas, will you come along?
+    Rule: calling
+  - Id: 7d-ugne-atleisk-man
+    Frame: '{^Ugnė:voc}, atleisk man!'
+    Translation: Ugnė, forgive me!
+    Rule: calling
+  - Id: 7d-draugaukime
+    Phrase: Draugau[kime]!
+    Translation: Let’s be friends!
+    Options:
+      - kime = let’s
+      - kite = you all
+      - k = you
+    Tip: '-kime means “let’s”: draugaukime.'
+  - Id: 7d-turiu-istikimas-drauge
+    Frame: Turiu {ištikimas@draugė:acc} draugę.
+    Translation: I have a loyal friend.
+    Rule: agree
+  - Id: 7d-kada-susitiksime
+    Phrase: K[ada] susitiksime?
+    Translation: When shall we meet?
+    Options:
+      - ada = when
+      - ur = where
+      - aip = how
+    Tip: kada means “when”, kur “where”, kaip “how”.
+  - Id: 7d-kodel-tu-pyksti
+    Phrase: K[odėl] tu pyksti?
+    Translation: Why are you angry?
+    Options:
+      - odėl = why
+      - ada = when
+      - aip = how
+    Tip: kodėl means “why”, kada “when”, kaip “how”.
+Lessons:
+  - - 7w-pokalbis
+    - 7w-istikimas
+    - 7d-matas-ar-eisi-kartu
+    - 7d-ugne-atleisk-man
+    - 7d-draugaukime
+    - 7p-atsiprasau-as-nenorejau
+    - 7p-susitaikykime
+  - - 7d-turiu-istikimas-drauge
+    - 7d-kada-susitiksime
+    - 7d-kodel-tu-pyksti
+    - 7p-ar-nori-su-manimi
+    - 7p-geriausi-draugai-sako-tiesa

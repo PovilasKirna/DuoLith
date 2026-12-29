@@ -1,0 +1,80 @@
+Skill:
+  Id: svecius
+  Name: Kviečiame į svečius
+  Translation: Come and visit
+  Grammar: Accusative for time; first and one; compound words; commands
+  Source: p6.2
+New words:
+  - Id: 6w-svecias
+    Word: svečias
+    Translation: guest
+  - Id: 6w-kvietimas
+    Word: kvietimas
+    Translation: invitation
+  - Id: 6w-saulelydis
+    Word: saulėlydis
+    Translation: sunset
+Phrases:
+  - Id: 6p-aciu-uz-kvietima
+    Phrase: Ačiū už kvietimą!
+    Translation: Thank you for the invitation!
+    Alternative versions:
+      - Dėkoju už kvietimą
+  - Id: 6p-prasom-uzeiti
+    Phrase: Prašom užeiti!
+    Translation: Please come in!
+    Alternative versions:
+      - Prašau užeiti
+      - Užeikite, prašom
+      - Užeikite, prašau
+  - Id: 6p-jauskites-kaip-namie
+    Phrase: Jauskitės kaip namie!
+    Translation: Make yourselves at home!
+    Alternative versions:
+      - Jauskitės kaip namuose
+Drills:
+  - Id: 6d-kvieciu-tave-i-svecius
+    Frame: Kviečiu tave į svečius {šeštadienis:acc}.
+    Translation: I am inviting you over on Saturday.
+    Rule: when
+  - Id: 6d-ateik-penktas-valanda
+    Frame: Ateik {penktas@valanda:acc} valandą.
+    Translation: Come at five o’clock.
+    Rule: agree
+  - Id: 6d-tomai-ateiti-i-svecius
+    Frame: Tomai, {ateiti:imp.2sg} į svečius!
+    Translation: Tomas, come and visit!
+    Rule: command
+  - Id: 6d-ranksluostis-yra-vonioje
+    Phrase: Rank[šluostis] yra vonioje.
+    Translation: The towel is in the bathroom.
+    Options:
+      - šluostis = something that wipes
+      - raštis = something written
+      - pinigiai = money
+    Tip: 'Two words make one: ranka (hand) and šluostyti (to wipe) make rankšluostis.'
+  - Id: 6d-siandien-saulelydis-labai-grazus
+    Phrase: Šiandien saulė[lydis] labai gražus.
+    Translation: Today’s sunset is very beautiful.
+    Options:
+      - lydis = going down
+      - tekis = coming up
+      - grąža = turning
+    Tip: 'Two words make one: saulėlydis is the sun going down, saulėtekis is the sun coming up.'
+  - Id: 6d-vaikai-plauti-rankas
+    Frame: Vaikai, {plauti:imp.2pl} rankas!
+    Translation: Children, wash your hands!
+    Rule: command
+Lessons:
+  - - 6w-svecias
+    - 6w-kvietimas
+    - 6d-kvieciu-tave-i-svecius
+    - 6d-ateik-penktas-valanda
+    - 6d-tomai-ateiti-i-svecius
+    - 6p-aciu-uz-kvietima
+  - - 6w-saulelydis
+    - 6d-ranksluostis-yra-vonioje
+    - 6d-siandien-saulelydis-labai-grazus
+    - 6d-vaikai-plauti-rankas
+    - 6p-prasom-uzeiti
+    - 6p-jauskites-kaip-namie

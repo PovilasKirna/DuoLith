@@ -1,0 +1,74 @@
+Skill:
+  Id: apsiperku
+  Name: Savarankiškai apsiperku
+  Translation: Shopping on my own
+  Grammar: 'nei… nei; polite requests: ar galite…?'
+  Source: p7.9
+New words:
+  - Id: 7w-preke
+    Word: prekė
+    Translation: item
+  - Id: 7w-nuolaida
+    Word: nuolaida
+    Translation: discount
+  - Id: 7w-eile
+    Word: eilė
+    Translation: queue
+  - Id: 7w-pirkejas
+    Word: pirkėjas
+    Translation: customer (a man)
+Phrases:
+  - Id: 7p-ar-galetumete-pasakyti-kaina
+    Phrase: Ar galėtumėte pasakyti kainą?
+    Translation: Could you tell me the price?
+    Alternative versions:
+      - Ar galite pasakyti kainą?
+  - Id: 7p-noreciau-grazinti-sia-preke
+    Phrase: Norėčiau grąžinti šią prekę.
+    Translation: I would like to return this item.
+    Alternative versions:
+      - Aš norėčiau grąžinti šią prekę
+      - Noriu grąžinti šią prekę
+  - Id: 7p-ar-siai-prekei-taikoma
+    Phrase: Ar šiai prekei taikoma nuolaida?
+    Translation: Is there a discount on this item?
+    Alternative versions:
+      - Ar šiai prekei yra nuolaida?
+  - Id: 7p-ar-turite-kitos-spalvos
+    Phrase: Ar turite kitos spalvos?
+    Translation: Do you have it in another colour?
+Drills:
+  - Id: 7d-neturiu-nei-kortele-nei
+    Frame: Neturiu nei {kortelė:gen}, nei pinigų.
+    Translation: I have neither a card nor money.
+    Rule: neturėti
+  - Id: 7d-neperku-nei-suris-nei
+    Frame: Neperku nei {sūris:gen}, nei sviesto.
+    Translation: I am buying neither cheese nor butter.
+    Rule: nepirkti
+  - Id: 7d-ieskau-dovana-draugei
+    Frame: Ieškau {dovana:gen} draugei.
+    Translation: I am looking for a present for my friend.
+    Rule: ieškoti
+  - Id: 7d-ar-jus-tureti-didesni
+    Frame: Ar jūs {turėti:cnd.2pl} didesnį dydį?
+    Translation: Would you have a bigger size?
+    Rule: would
+  - Id: 7d-stoviu-ilgas-eileje
+    Frame: Stoviu {ilgas@eilė:loc} eilėje.
+    Translation: I am standing in a long queue.
+    Rule: agree
+Lessons:
+  - - 7w-preke
+    - 7w-nuolaida
+    - 7d-neturiu-nei-kortele-nei
+    - 7d-neperku-nei-suris-nei
+    - 7p-ar-galetumete-pasakyti-kaina
+    - 7p-noreciau-grazinti-sia-preke
+  - - 7w-eile
+    - 7w-pirkejas
+    - 7d-ieskau-dovana-draugei
+    - 7d-ar-jus-tureti-didesni
+    - 7d-stoviu-ilgas-eileje
+    - 7p-ar-siai-prekei-taikoma
+    - 7p-ar-turite-kitos-spalvos

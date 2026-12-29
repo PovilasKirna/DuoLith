@@ -1,0 +1,70 @@
+Skill:
+  Id: maistas
+  Name: Ką aš mėgstu valgyti?
+  Translation: What do I like to eat?
+  Grammar: Letters ai; mėgstu + accusative, nemėgstu + genitive, patinka + nominative
+  Source: kz1.6
+New words:
+  - Id: 1w-duona
+    Word: duona
+    Translation: bread
+  - Id: 1w-pienas
+    Word: pienas
+    Translation: milk
+  - Id: 1w-suris
+    Word: sūris
+    Translation: cheese
+Phrases:
+  - Id: 1p-megstu-ledus
+    Phrase: Aš mėgstu ledus.
+    Translation: I like ice cream.
+    Alternative versions:
+      - Mėgstu ledus.
+    Decoys:
+      - ledai
+      - nori
+  - Id: 1p-patinka-obuoliai
+    Phrase: Man patinka obuoliai.
+    Translation: I like apples.
+    Alternative versions:
+      - Obuoliai man patinka.
+    Decoys:
+      - obuolius
+      - aš
+  - Id: 1p-megsti-piena
+    Phrase: Ar mėgsti pieną?
+    Translation: Do you like milk?
+    Alternative versions:
+      - Ar tu mėgsti pieną?
+    Decoys:
+      - pieno
+      - ką
+Drills:
+  - Id: 1d-megstu-suri
+    Frame: Mėgstu {sūris:acc}.
+    Translation: I like cheese.
+    Rule: mėgti
+  - Id: 1d-nemegstu-pieno
+    Frame: Nemėgstu {pienas:gen}.
+    Translation: I don’t like milk.
+    Rule: nemėgti
+  - Id: 1d-patinka-duona
+    Frame: Man patinka {duona:nom}.
+    Translation: I like bread.
+    Rule: patikti
+  - Id: 1d-nemegstu-surio
+    Frame: Nemėgstu {sūris:gen}.
+    Translation: I don’t like cheese.
+    Rule: nemėgti
+Lessons:
+  - - 1w-duona
+    - 1w-pienas
+    - 1p-megstu-ledus
+    - 1d-megstu-suri
+    - 1d-nemegstu-pieno
+  - - 1w-suris
+    - w-obuolys
+    - 1p-patinka-obuoliai
+    - 1p-megsti-piena
+    - 1d-patinka-duona
+    - 1d-nemegstu-surio

@@ -1,0 +1,109 @@
+Skill:
+  Id: daug
+  Name: Mūsų namai
+  Translation: Our home
+  Grammar: One and many; yra + nominative, nėra + genitive
+  Source: kz2.3
+New words:
+  - Id: w-namas
+    Word: namas
+    Translation: house
+  - Id: w-medis
+    Word: medis
+    Translation: tree
+  - Id: 2w-virtuve
+    Word: virtuvė
+    Translation: kitchen
+  - Id: 2w-kambarys
+    Word: kambarys
+    Translation: room
+Drills:
+  - Id: n-namai
+    Phrase: du nam[ai]
+    Translation: two houses
+    Options:
+      - as = singular
+      - ai = plural
+      - us = accusative plural
+    Tip: '-as becomes -ai when there are more: namas, namai.'
+  - Id: n-kates
+    Phrase: trys kat[ės]
+    Translation: three cats
+    Options:
+      - ė = singular
+      - ės = plural
+      - es = accusative plural
+    Tip: '-ė becomes -ės when there are more: katė, katės.'
+  - Id: n-obuoliai
+    Phrase: trys obuol[iai]
+    Translation: three apples
+    Options:
+      - ys = singular
+      - iai = plural
+      - ius = accusative plural
+    Tip: '-ys becomes -iai: obuolys, obuoliai.'
+  - Id: n-medziai
+    Phrase: du med[žiai]
+    Translation: two trees
+    Options:
+      - is = singular
+      - žiai = plural
+      - žius = accusative plural
+    Tip: '-is becomes -iai, and d changes to dž: medis, medžiai.'
+  - Id: n-zuvys
+    Phrase: dvi žuv[ys]
+    Translation: two fish
+    Options:
+      - is = singular
+      - ys = plural
+      - ies = genitive
+    Tip: 'žuvis is feminine, so it is dvi, not du: žuvis, žuvys.'
+  - Id: 2d-yra-lova
+    Frame: Kambaryje yra {lova:nom}.
+    Translation: There is a bed in the room.
+    Rule: yra
+  - Id: 2d-nera-stalo
+    Frame: Kambaryje nėra {stalas:gen}.
+    Translation: There is no table in the room.
+    Rule: nėra
+  - Id: 2d-mama-virtuveje
+    Frame: Mama yra {virtuvė:loc}.
+    Translation: Mum is in the kitchen.
+    Rule: where
+Phrases:
+  - Id: n-du
+    Phrase: Čia du namai.
+    Translation: Here are two houses.
+    Alternative versions:
+      - Čia yra du namai.
+  - Id: n-kiek
+    Phrase: Kiek čia obuolių?
+    Translation: How many apples are here?
+    Alternative versions:
+      - Kiek čia yra obuolių?
+      - Kiek obuolių čia?
+  - Id: 2p-virtuveje
+    Phrase: Virtuvėje yra stalas.
+    Translation: There is a table in the kitchen.
+    Alternative versions:
+      - Stalas yra virtuvėje.
+    Decoys:
+      - virtuvė
+      - stalo
+Lessons:
+  - - w-namas
+    - w-medis
+    - n-namai
+    - n-kates
+    - n-du
+  - - w-obuolys
+    - n-obuoliai
+    - n-medziai
+    - n-zuvys
+    - n-kiek
+  - - 2w-virtuve
+    - 2w-kambarys
+    - 2p-virtuveje
+    - 2d-yra-lova
+    - 2d-nera-stalo
+    - 2d-mama-virtuveje

@@ -1,0 +1,73 @@
+Skill:
+  Id: augintiniai7
+  Name: Mano augintiniai
+  Translation: My pets
+  Grammar: 'Accusative adjectives: gražią dieną'
+  Source: p7.5
+New words:
+  - Id: 7w-vezlys
+    Word: vėžlys
+    Translation: tortoise
+  - Id: 7w-pagalve
+    Word: pagalvė
+    Translation: pillow
+  - Id: 7w-akvariumas
+    Word: akvariumas
+    Translation: aquarium
+  - Id: 7w-veterinaras
+    Word: veterinaras
+    Translation: vet (a man)
+Phrases:
+  - Id: 7p-kuo-seri-savo-vezli
+    Phrase: Kuo šeri savo vėžlį?
+    Translation: What do you feed your tortoise?
+    Alternative versions:
+      - Kuo tu šeri savo vėžlį?
+      - Kuo maitini savo vėžlį?
+  - Id: 7p-mano-kate-nemegsta-vandens
+    Phrase: Mano katė nemėgsta vandens.
+    Translation: My cat doesn’t like water.
+  - Id: 7p-reikia-pakeisti-vandeni-akvariume
+    Phrase: Reikia pakeisti vandenį akvariume.
+    Translation: The water in the aquarium needs changing.
+    Alternative versions:
+      - Akvariume reikia pakeisti vandenį
+Drills:
+  - Id: 7d-turiu-letas-vezli
+    Frame: Turiu {lėtas@vėžlys:acc} vėžlį.
+    Translation: I have a slow tortoise.
+    Rule: agree
+  - Id: 7d-grazus-diena-einame-i
+    Frame: '{^gražus@diena:acc} dieną einame į parką.'
+    Translation: On a fine day we go to the park.
+    Rule: agree
+  - Id: 7d-mylime-senas-suni
+    Frame: Mylime {senas@šuo:acc} šunį.
+    Translation: We love our old dog.
+    Rule: agree
+  - Id: 7d-matau-spalvingas-zuvis
+    Frame: Matau {spalvingas@žuvis:acc.pl} žuvis.
+    Translation: I see colourful fish.
+    Rule: agree
+  - Id: 7d-vedame-suni-pas-veterinaras
+    Frame: Vedame šunį pas {veterinaras:acc}.
+    Translation: We are taking the dog to the vet.
+    Rule: pas
+  - Id: 7d-kate-miega-ant-minkstas
+    Frame: Katė miega ant {minkštas@pagalvė:gen} pagalvės.
+    Translation: The cat sleeps on a soft pillow.
+    Rule: agree
+Lessons:
+  - - 7w-vezlys
+    - 7w-pagalve
+    - 7d-turiu-letas-vezli
+    - 7d-grazus-diena-einame-i
+    - 7d-mylime-senas-suni
+    - 7p-kuo-seri-savo-vezli
+  - - 7w-akvariumas
+    - 7w-veterinaras
+    - 7d-matau-spalvingas-zuvis
+    - 7d-vedame-suni-pas-veterinaras
+    - 7d-kate-miega-ant-minkstas
+    - 7p-mano-kate-nemegsta-vandens
+    - 7p-reikia-pakeisti-vandeni-akvariume

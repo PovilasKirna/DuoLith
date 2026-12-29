@@ -1,0 +1,65 @@
+Skill:
+  Id: oras
+  Name: Ką veikiu skirtingu metų laiku?
+  Translation: What I do in each season
+  Grammar: per + accusative; seasons in the accusative
+  Source: kz2.8
+New words:
+  - Id: 2w-sniegas
+    Word: sniegas
+    Translation: snow
+  - Id: 2w-lietus
+    Word: lietus
+    Translation: rain
+  - Id: 2w-jura
+    Word: jūra
+    Translation: sea
+  - Id: 2w-ezeras
+    Word: ežeras
+    Translation: lake
+Phrases:
+  - Id: 2p-lyja
+    Phrase: Šiandien lyja.
+    Translation: It is raining today.
+    Alternative versions:
+      - Šiandien lietus.
+    Decoys:
+      - vakar
+      - sniegas
+  - Id: 2p-prie-juros
+    Phrase: Vasarą važiuojame prie jūros.
+    Translation: In summer we go to the sea.
+    Alternative versions:
+      - Mes vasarą važiuojame prie jūros.
+      - Vasarą mes važiuojame prie jūros.
+    Decoys:
+      - jūra
+      - žiemą
+Drills:
+  - Id: 2d-ziema-slidineju
+    Frame: '{^žiema:acc} slidinėju.'
+    Translation: In winter I ski.
+    Rule: when
+  - Id: 2d-pavasari-sodinu
+    Frame: '{^pavasaris:acc} sodinu gėles.'
+    Translation: In spring I plant flowers.
+    Rule: when
+  - Id: 2d-per-atostogas
+    Frame: Per {atostogos:acc.pl} ilsiuosi.
+    Translation: I rest during the holidays.
+    Rule: per
+  - Id: 2d-ezere
+    Frame: Maudausi {ežeras:loc}.
+    Translation: I swim in the lake.
+    Rule: where
+Lessons:
+  - - 2w-sniegas
+    - 2w-lietus
+    - 2p-lyja
+    - 2d-ziema-slidineju
+    - 2d-pavasari-sodinu
+  - - 2w-jura
+    - 2w-ezeras
+    - 2p-prie-juros
+    - 2d-per-atostogas
+    - 2d-ezere

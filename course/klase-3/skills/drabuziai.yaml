@@ -1,0 +1,89 @@
+Skill:
+  Id: drabuziai
+  Name: Drabužių parduotuvėje
+  Translation: At the clothes shop
+  Grammar: 'Reflexive verbs: rengtis, autis; per didelis'
+  Source: kz3.9
+New words:
+  - Id: 3w-suknele
+    Word: suknelė
+    Translation: dress
+  - Id: 3w-batai
+    Word: batai
+    Translation: shoes
+  - Id: 3w-kepure
+    Word: kepurė
+    Translation: hat
+  - Id: 3w-striuke
+    Word: striukė
+    Translation: jacket
+Phrases:
+  - Id: 3p-ar-galiu-pasimatuoti
+    Phrase: Ar galiu pasimatuoti?
+    Translation: Can I try it on?
+    Alternative versions:
+      - Ar galėčiau pasimatuoti?
+      - Ar galima pasimatuoti?
+  - Id: 3p-koks-jusu-dydis
+    Phrase: Koks jūsų dydis?
+    Translation: What is your size?
+    Alternative versions:
+      - Koks tavo dydis?
+      - Koks yra jūsų dydis?
+  - Id: 3p-si-suknele-man-tinka
+    Phrase: Ši suknelė man tinka.
+    Translation: This dress suits me.
+    Alternative versions:
+      - Man tinka ši suknelė
+Drills:
+  - Id: 3d-as-rengtis-siltai
+    Frame: Aš {rengtis:prs.1sg} šiltai.
+    Translation: I dress warmly.
+    Rule: person
+  - Id: 3d-tu-autis-batus
+    Frame: Tu {autis:prs.2sg} batus.
+    Translation: You are putting on your shoes.
+    Rule: person
+  - Id: 3d-batai-per-dideli
+    Phrase: Batai per did[eli].
+    Translation: The shoes are too big.
+    Options:
+      - elis = masculine
+      - eli = masculine plural
+      - elės = feminine plural
+    Tip: batai is masculine plural, so dideli. Before an adjective, per means “too”.
+  - Id: 3d-suknele-per-maza
+    Phrase: Suknelė per maž[a].
+    Translation: The dress is too small.
+    Options:
+      - as = masculine
+      - a = feminine
+      - os = feminine plural
+    Tip: suknelė is feminine, so maža. Before an adjective, per means “too”.
+  - Id: 3d-perku-striuke
+    Frame: Perku {striukė:acc}.
+    Translation: I am buying a jacket.
+    Rule: pirkti
+  - Id: 3d-ziema-deviu-siltas-kepure
+    Frame: Žiemą dėviu {šiltas@kepurė:acc} kepurę.
+    Translation: In winter I wear a warm hat.
+    Rule: agree
+  - Id: 3d-man-reikia-naujas-batu
+    Frame: Man reikia {naujas@batas:gen.pl} batų.
+    Translation: I need new shoes.
+    Rule: agree
+Lessons:
+  - - 3w-suknele
+    - 3w-batai
+    - 3d-as-rengtis-siltai
+    - 3d-tu-autis-batus
+    - 3d-batai-per-dideli
+    - 3d-suknele-per-maza
+    - 3p-ar-galiu-pasimatuoti
+  - - 3w-kepure
+    - 3w-striuke
+    - 3d-perku-striuke
+    - 3d-ziema-deviu-siltas-kepure
+    - 3d-man-reikia-naujas-batu
+    - 3p-koks-jusu-dydis
+    - 3p-si-suknele-man-tinka

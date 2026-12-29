@@ -1,0 +1,78 @@
+Skill:
+  Id: augintinis
+  Name: Mano augintinis
+  Translation: My pet
+  Grammar: All the cases together; present and past again
+  Source: p5.11
+New words:
+  - Id: 5w-triusis
+    Word: triušis
+    Translation: rabbit
+  - Id: 5w-ziurkenas
+    Word: žiurkėnas
+    Translation: hamster
+  - Id: 5w-papuga
+    Word: papūga
+    Translation: parrot
+  - Id: 5w-narvas
+    Word: narvas
+    Translation: cage
+Phrases:
+  - Id: 5p-kuo-vardu-tavo-kate
+    Phrase: Kuo vardu tavo katė?
+    Translation: What is your cat’s name?
+    Alternative versions:
+      - Kuo tavo katė vardu?
+      - Koks tavo katės vardas?
+  - Id: 5p-mano-suo-megsta-begioti
+    Phrase: Mano šuo mėgsta bėgioti.
+    Translation: My dog likes running.
+    Alternative versions:
+      - Mano šuniui patinka bėgioti
+  - Id: 5p-kas-priziuri-tavo-augintini
+    Phrase: Kas prižiūri tavo augintinį?
+    Translation: Who looks after your pet?
+Drills:
+  - Id: 5d-turiu-triusis
+    Frame: Turiu {triušis:acc}.
+    Translation: I have a rabbit.
+    Rule: turėti
+  - Id: 5d-neturiu-suo
+    Frame: Neturiu {šuo:gen}.
+    Translation: I don’t have a dog.
+    Rule: neturėti
+  - Id: 5d-duodu-edalo-kate
+    Frame: Duodu ėdalo {katė:dat}.
+    Translation: I am giving the cat some food.
+    Rule: to
+  - Id: 5d-zaidziu-su-suo
+    Frame: Žaidžiu su {šuo:ins}.
+    Translation: I am playing with the dog.
+    Rule: su
+  - Id: 5d-papuga-gyvena-narvas
+    Frame: Papūga gyvena {narvas:loc}.
+    Translation: The parrot lives in a cage.
+    Rule: where
+  - Id: 5d-kate-ateik-cia
+    Frame: '{^katė:voc}, ateik čia!'
+    Translation: Cat, come here!
+    Rule: calling
+  - Id: 5d-vakar-as-pamaitinti-triusi
+    Frame: Vakar aš {pamaitinti:pst.1sg} triušį.
+    Translation: Yesterday I fed the rabbit.
+    Rule: vakar
+Lessons:
+  - - 5w-triusis
+    - 5w-ziurkenas
+    - 5d-turiu-triusis
+    - 5d-neturiu-suo
+    - 5d-duodu-edalo-kate
+    - 5d-zaidziu-su-suo
+    - 5p-kuo-vardu-tavo-kate
+  - - 5w-papuga
+    - 5w-narvas
+    - 5d-papuga-gyvena-narvas
+    - 5d-kate-ateik-cia
+    - 5d-vakar-as-pamaitinti-triusi
+    - 5p-mano-suo-megsta-begioti
+    - 5p-kas-priziuri-tavo-augintini

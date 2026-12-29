@@ -1,0 +1,76 @@
+Skill:
+  Id: pomegiai7
+  Name: Mano pomėgiai
+  Translation: My hobbies
+  Grammar: nuo… iki…; how long; future tense
+  Source: p7.4
+New words:
+  - Id: 7w-smuikas
+    Word: smuikas
+    Translation: violin
+  - Id: 7w-repeticija
+    Word: repeticija
+    Translation: rehearsal
+  - Id: 7w-orkestras
+    Word: orkestras
+    Translation: orchestra
+Phrases:
+  - Id: 7p-kiek-laiko-trunka-repeticija
+    Phrase: Kiek laiko trunka repeticija?
+    Translation: How long does the rehearsal last?
+    Alternative versions:
+      - Kiek trunka repeticija?
+  - Id: 7p-ka-veiki-po-pamoku
+    Phrase: Ką veiki po pamokų?
+    Translation: What do you do after lessons?
+    Alternative versions:
+      - Ką tu veiki po pamokų?
+      - Kuo užsiimi po pamokų?
+  - Id: 7p-kada-nors-tapsiu-muzikantu
+    Phrase: Kada nors tapsiu muzikantu.
+    Translation: One day I will become a musician.
+    Alternative versions:
+      - Kada nors tapsiu muzikante
+      - Kada nors aš tapsiu muzikantu
+Drills:
+  - Id: 7d-mokausi-nuo-rytas-iki
+    Frame: Mokausi nuo {rytas:gen} iki vakaro.
+    Translation: I study from morning till evening.
+    Rule: nuo
+  - Id: 7d-repetuojame-iki-vakaras
+    Frame: Repetuojame iki {vakaras:gen}.
+    Translation: We rehearse until the evening.
+    Rule: iki
+  - Id: 7d-groju-smuiku-visa-valanda
+    Frame: Groju smuiku visą {valanda:acc}.
+    Translation: I play the violin for a whole hour.
+    Rule: long
+  - Id: 7d-rytoj-as-fotografuoti-paukscius
+    Frame: Rytoj aš {fotografuoti:fut.1sg} paukščius.
+    Translation: Tomorrow I will photograph birds.
+    Rule: rytoj
+  - Id: 7d-rytoj-orkestras-groti-aiksteje
+    Frame: Rytoj orkestras {groti:fut.3} aikštėje.
+    Translation: Tomorrow the orchestra will play in the square.
+    Rule: rytoj
+  - Id: 7d-lankau-bureli-jau-dvejus
+    Phrase: Lankau būrelį jau dvej[us] metus.
+    Translation: I have been going to the club for two years.
+    Options:
+      - i = nominative
+      - us = accusative
+      - ų = genitive
+    Tip: How long something lasts goes in the accusative. metai has no singular, so “two” is dveji, here dvejus.
+Lessons:
+  - - 7w-smuikas
+    - 7w-repeticija
+    - 7d-mokausi-nuo-rytas-iki
+    - 7d-repetuojame-iki-vakaras
+    - 7d-groju-smuiku-visa-valanda
+    - 7p-kiek-laiko-trunka-repeticija
+  - - 7w-orkestras
+    - 7d-rytoj-as-fotografuoti-paukscius
+    - 7d-rytoj-orkestras-groti-aiksteje
+    - 7d-lankau-bureli-jau-dvejus
+    - 7p-ka-veiki-po-pamoku
+    - 7p-kada-nors-tapsiu-muzikantu

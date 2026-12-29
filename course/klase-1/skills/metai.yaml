@@ -1,0 +1,71 @@
+Skill:
+  Id: metai
+  Name: Metų laikai
+  Translation: Seasons
+  Grammar: Letters uo; questions with kas, ką, kada, kur, kaip, ar; when something happens
+  Source: kz1.11
+New words:
+  - Id: 1w-ziema
+    Word: žiema
+    Translation: winter
+  - Id: 1w-vasara
+    Word: vasara
+    Translation: summer
+  - Id: 1w-pavasaris
+    Word: pavasaris
+    Translation: spring
+  - Id: 1w-ruduo
+    Word: ruduo
+    Translation: autumn
+Phrases:
+  - Id: 1p-salta
+    Phrase: Šiandien šalta.
+    Translation: It is cold today.
+    Alternative versions:
+      - Šiandien yra šalta.
+    Decoys:
+      - vakar
+      - žiema
+  - Id: 1p-kaip-grazu
+    Phrase: Kaip gražu!
+    Translation: How beautiful!
+    Decoys:
+      - koks
+      - graži
+  - Id: 1p-kada-ruduo
+    Phrase: Kada ateina ruduo?
+    Translation: When does autumn come?
+    Alternative versions:
+      - Kada ruduo ateina?
+    Decoys:
+      - rudenį
+      - kur
+Drills:
+  - Id: 1d-ziema-sninga
+    Frame: '{^žiema:acc} sninga.'
+    Translation: In winter it snows.
+    Rule: when
+  - Id: 1d-vasara-silta
+    Frame: '{^vasara:acc} šilta.'
+    Translation: In summer it is warm.
+    Rule: when
+  - Id: 1d-rudeni-lyja
+    Frame: '{^ruduo:acc} lyja.'
+    Translation: In autumn it rains.
+    Rule: when
+  - Id: 1d-megstu-pavasari
+    Frame: Mėgstu {pavasaris:acc}.
+    Translation: I like spring.
+    Rule: mėgti
+Lessons:
+  - - 1w-ziema
+    - 1w-vasara
+    - 1p-salta
+    - 1d-ziema-sninga
+    - 1d-vasara-silta
+  - - 1w-pavasaris
+    - 1w-ruduo
+    - 1p-kaip-grazu
+    - 1p-kada-ruduo
+    - 1d-rudeni-lyja
+    - 1d-megstu-pavasari

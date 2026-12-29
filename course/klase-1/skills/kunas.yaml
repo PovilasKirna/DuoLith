@@ -1,0 +1,85 @@
+Skill:
+  Id: kunas
+  Name: Mano kūnas
+  Translation: My body, and colours
+  Grammar: 'Letters u, ū; first adjectives that match: mėlynos akys, ilgi plaukai'
+  Source: kz1.7
+New words:
+  - Id: w-raudona
+    Word: raudona
+    Translation: red
+  - Id: w-geltona
+    Word: geltona
+    Translation: yellow
+  - Id: w-zalia
+    Word: žalia
+    Translation: green
+  - Id: w-melyna
+    Word: mėlyna
+    Translation: blue
+  - Id: 1w-akis
+    Word: akis
+    Translation: eye
+  - Id: 1w-ranka
+    Word: ranka
+    Translation: hand
+  - Id: 1w-galva
+    Word: galva
+    Translation: head
+Phrases:
+  - Id: k-saule
+    Phrase: Saulė geltona.
+    Translation: The sun is yellow.
+    Alternative versions:
+      - Saulė yra geltona.
+  - Id: k-obuolys
+    Phrase: Obuolys raudonas.
+    Translation: The apple is red.
+    Alternative versions:
+      - Obuolys yra raudonas.
+  - Id: k-kokia
+    Phrase: Kokia tavo mėgstamiausia spalva?
+    Translation: What is your favourite colour?
+    Alternative versions:
+      - Kokia tavo mėgstama spalva?
+  - Id: 1p-mano-akys
+    Phrase: Mano akys žalios.
+    Translation: My eyes are green.
+    Alternative versions:
+      - Mano akys yra žalios.
+    Decoys:
+      - žalia
+      - akis
+Drills:
+  - Id: 1d-melynos-akys
+    Frame: '{mėlynas@akis:nom.pl} akys'
+    Translation: blue eyes
+    Rule: agree
+  - Id: 1d-rudos-akys
+    Frame: '{rudas@akis:nom.pl} akys'
+    Translation: brown eyes
+    Rule: agree
+  - Id: 1d-ilgi-plaukai
+    Frame: '{ilgas@plaukai:nom.pl} plaukai'
+    Translation: long hair
+    Rule: agree
+  - Id: 1d-trumpi-plaukai
+    Frame: '{trumpas@plaukai:nom.pl} plaukai'
+    Translation: short hair
+    Rule: agree
+Lessons:
+  - - w-raudona
+    - w-geltona
+    - k-saule
+    - k-obuolys
+  - - w-zalia
+    - w-melyna
+    - k-kokia
+    - 1d-melynos-akys
+    - 1d-rudos-akys
+  - - 1w-akis
+    - 1w-ranka
+    - 1w-galva
+    - 1p-mano-akys
+    - 1d-ilgi-plaukai
+    - 1d-trumpi-plaukai

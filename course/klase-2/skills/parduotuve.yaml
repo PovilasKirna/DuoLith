@@ -1,0 +1,128 @@
+Skill:
+  Id: parduotuve
+  Name: Esu parduotuvėje
+  Translation: At the shop
+  Grammar: Prices; reikia and noriu + genitive
+  Source: kz2.9
+New words:
+  - Id: w-maiselis
+    Word: maišelis
+    Translation: bag
+  - Id: w-cekis
+    Word: čekis
+    Translation: receipt
+  - Id: w-kortele
+    Word: kortelė
+    Translation: card
+  - Id: w-graza
+    Word: grąža
+    Translation: change (money back)
+  - Id: w-kaina
+    Word: kaina
+    Translation: price
+Drills:
+  - Id: d-maiselio
+    Phrase: Ar reikia maišel[io]?
+    Translation: Do you need a bag?
+    Options:
+      - io = genitive
+      - į = accusative
+      - iu = instrumental
+    Tip: 'reikia (to need) takes the genitive: maišelis becomes maišelio.'
+  - Id: d-cukraus
+    Phrase: Kava be cukr[aus].
+    Translation: Coffee without sugar.
+    Options:
+      - ų = accusative
+      - aus = genitive
+      - umi = instrumental
+    Tip: 'be (without) takes the genitive: cukrus becomes cukraus.'
+  - Id: d-kortele-acc
+    Phrase: Ar turite kortel[ę]?
+    Translation: Do you have a card?
+    Options:
+      - ė = nominative
+      - ę = accusative
+      - e = instrumental
+    Tip: 'The thing you have is in the accusative: kortelė becomes kortelę.'
+  - Id: d-kortele-ins
+    Phrase: Mokėsiu kortel[e].
+    Translation: I’ll pay by card.
+    Options:
+      - ę = accusative
+      - ės = genitive
+      - e = instrumental
+    Tip: 'The thing you pay with is in the instrumental: kortelė becomes kortele.'
+  - Id: d-pienu
+    Phrase: Kava su pien[u].
+    Translation: Coffee with milk.
+    Options:
+      - o = genitive
+      - ą = accusative
+      - u = instrumental
+    Tip: 'su (with) takes the instrumental: pienas becomes pienu.'
+  - Id: 2d-trys-eurai
+    Frame: Trys {euras:nom.pl}.
+    Translation: Three euros.
+    Rule: many
+  - Id: 2d-desimt-euru
+    Frame: Dešimt {euras:gen.pl}.
+    Translation: Ten euros.
+    Rule: lots
+Phrases:
+  - Id: p-maiselio
+    Phrase: Ar reikia maišelio?
+    Translation: Do you need a bag?
+    Alternative versions:
+      - Ar jums reikia maišelio?
+    Decoys:
+      - kaina
+      - turite
+  - Id: p-lojalumo
+    Phrase: Ar turite lojalumo kortelę?
+    Translation: Do you have a loyalty card?
+    Decoys:
+      - maišelio
+      - be
+  - Id: p-moketi
+    Phrase: Mokėsite kortele ar grynaisiais?
+    Translation: Will you pay by card or in cash?
+    Alternative versions:
+      - Mokėsite grynaisiais ar kortele?
+    Decoys:
+      - kortelę
+      - su
+  - Id: p-isviso
+    Phrase: Iš viso penki eurai.
+    Translation: Five euros in total.
+    Alternative versions:
+      - Penki eurai iš viso.
+    Decoys:
+      - eurų
+      - kaina
+  - Id: 2p-kiek-kainuoja
+    Phrase: Kiek kainuoja?
+    Translation: How much does it cost?
+    Alternative versions:
+      - Kiek tai kainuoja?
+    Decoys:
+      - kaina
+      - kas
+Lessons:
+  - - w-maiselis
+    - w-cekis
+    - d-maiselio
+    - d-cukraus
+    - p-maiselio
+  - - w-kortele
+    - w-graza
+    - d-kortele-acc
+    - p-lojalumo
+    - d-kortele-ins
+    - p-moketi
+  - - w-kaina
+    - p-isviso
+    - d-pienu
+    - 2p-kiek-kainuoja
+    - 2d-trys-eurai
+    - 2d-desimt-euru

@@ -1,0 +1,75 @@
+Skill:
+  Id: kitu-pomegiai
+  Name: Domiuosi kitų veikla ir pomėgiais
+  Translation: Other people’s hobbies
+  Grammar: 'Dative; instrumental: piešti pieštuku; comparing'
+  Source: p6.8
+New words:
+  - Id: 6w-teptukas
+    Word: teptukas
+    Translation: paintbrush
+  - Id: 6w-dailininkas
+    Word: dailininkas
+    Translation: artist (a man)
+  - Id: 6w-fotoaparatas
+    Word: fotoaparatas
+    Translation: camera
+Phrases:
+  - Id: 6p-kuo-domiesi
+    Phrase: Kuo domiesi?
+    Translation: What are you interested in?
+    Alternative versions:
+      - Kuo tu domiesi?
+  - Id: 6p-mano-drauge-renka-pasto
+    Phrase: Mano draugė renka pašto ženklus.
+    Translation: My friend collects stamps.
+Drills:
+  - Id: 6d-sese-patinka-sokti
+    Frame: '{^sesė:dat} patinka šokti.'
+    Translation: My sister likes dancing.
+    Rule: who
+  - Id: 6d-senelis-patinka-zvejoti
+    Frame: '{^senelis:dat} patinka žvejoti.'
+    Translation: Grandpa likes fishing.
+    Rule: who
+  - Id: 6d-dailininkas-piesia-teptukas
+    Frame: Dailininkas piešia {teptukas:ins}.
+    Translation: The artist paints with a brush.
+    Rule: tool
+  - Id: 6d-tetis-fotografuoja-senas-fotoaparatu
+    Frame: Tėtis fotografuoja {senas@fotoaparatas:ins} fotoaparatu.
+    Translation: Dad takes photos with an old camera.
+    Rule: agree
+  - Id: 6d-sachmatai-idomus-uz-futbola
+    Frame: Šachmatai {įdomus@šachmatas:more.pl} už futbolą.
+    Translation: Chess is more interesting than football.
+    Rule: than
+  - Id: 6d-brolis-zaidzia-geriau-uz
+    Phrase: Brolis žaidžia ger[iau] už mane.
+    Translation: My brother plays better than me.
+    Options:
+      - ai = well
+      - iau = better
+      - iausiai = best
+    Tip: 'To compare how people do things, use -iau: gerai (well) becomes geriau (better).'
+  - Id: 6d-jam-patinka-groti-bugnais
+    Phrase: J[am] patinka groti būgnais.
+    Translation: He likes playing the drums.
+    Options:
+      - is = nominative
+      - o = genitive
+      - am = dative
+    Tip: 'With patinka, the person who likes it is in the dative: jis becomes jam.'
+Lessons:
+  - - 6w-teptukas
+    - 6w-dailininkas
+    - 6d-sese-patinka-sokti
+    - 6d-senelis-patinka-zvejoti
+    - 6d-dailininkas-piesia-teptukas
+    - 6p-kuo-domiesi
+  - - 6w-fotoaparatas
+    - 6d-tetis-fotografuoja-senas-fotoaparatu
+    - 6d-sachmatai-idomus-uz-futbola
+    - 6d-brolis-zaidzia-geriau-uz
+    - 6d-jam-patinka-groti-bugnais
+    - 6p-mano-drauge-renka-pasto

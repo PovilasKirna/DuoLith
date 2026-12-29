@@ -1,0 +1,79 @@
+Skill:
+  Id: patiekalai
+  Name: Mūsų šeimos mėgstami patiekalai
+  Translation: Family favourites
+  Grammar: 'Future tense; -iškas, -inis: šokoladinis; reikės + genitive'
+  Source: kz4.6
+New words:
+  - Id: 4w-cepelinai
+    Word: cepelinai
+    Translation: potato dumplings
+  - Id: 4w-saltibarsciai
+    Word: šaltibarščiai
+    Translation: cold beetroot soup
+  - Id: 4w-bulve
+    Word: bulvė
+    Translation: potato
+  - Id: 4w-grietine
+    Word: grietinė
+    Translation: sour cream
+Phrases:
+  - Id: 4p-koks-tavo-megstamiausias-patiekalas
+    Phrase: Koks tavo mėgstamiausias patiekalas?
+    Translation: What is your favourite dish?
+    Alternative versions:
+      - Koks yra tavo mėgstamiausias patiekalas?
+  - Id: 4p-labai-skanu-aciu
+    Phrase: Labai skanu, ačiū!
+    Translation: It’s delicious, thank you!
+    Alternative versions:
+      - Ačiū, labai skanu
+  - Id: 4p-ar-galiu-gauti-dar
+    Phrase: Ar galiu gauti dar?
+    Translation: Can I have some more?
+    Alternative versions:
+      - Ar galėčiau gauti dar?
+      - Ar galima dar?
+Drills:
+  - Id: 4d-rytoj-mama-virti-sriuba
+    Frame: Rytoj mama {virti:fut.3} sriubą.
+    Translation: Tomorrow mum will cook soup.
+    Rule: rytoj
+  - Id: 4d-cepelinams-reikes-bulve
+    Frame: Cepelinams reikės {bulvė:gen.pl}.
+    Translation: We’ll need potatoes for the dumplings.
+    Rule: reikėti
+  - Id: 4d-megstu-sokoladinis-ledus
+    Frame: Mėgstu {šokoladinis@ledai:acc.pl} ledus.
+    Translation: I like chocolate ice cream.
+    Rule: agree
+  - Id: 4d-lietuviska-duona-labai-skani
+    Phrase: Lietuv[iška] duona labai skani.
+    Translation: Lithuanian bread is very tasty.
+    Options:
+      - iškas = masculine
+      - iška = feminine
+      - iški = masculine plural
+    Tip: duona is feminine, so lietuviška. -iškas and -iška turn Lietuva into “Lithuanian”.
+  - Id: 4d-cepelinus-valgome-su-grietine
+    Frame: Cepelinus valgome su {grietinė:ins}.
+    Translation: We eat the dumplings with sour cream.
+    Rule: su
+  - Id: 4d-rytoj-mes-kepti-pyraga
+    Frame: Rytoj mes {kepti:fut.1pl} pyragą.
+    Translation: Tomorrow we will bake a cake.
+    Rule: rytoj
+Lessons:
+  - - 4w-cepelinai
+    - 4w-saltibarsciai
+    - 4d-rytoj-mama-virti-sriuba
+    - 4d-cepelinams-reikes-bulve
+    - 4d-megstu-sokoladinis-ledus
+    - 4d-lietuviska-duona-labai-skani
+    - 4p-koks-tavo-megstamiausias-patiekalas
+  - - 4w-bulve
+    - 4w-grietine
+    - 4d-cepelinus-valgome-su-grietine
+    - 4d-rytoj-mes-kepti-pyraga
+    - 4p-labai-skanu-aciu
+    - 4p-ar-galiu-gauti-dar

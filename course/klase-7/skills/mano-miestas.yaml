@@ -1,0 +1,80 @@
+Skill:
+  Id: mano-miestas
+  Name: Mano miestas
+  Translation: My city
+  Grammar: mažame mieste, siauru keliu; per, po, pro; directions
+  Source: p7.3
+New words:
+  - Id: 7w-senamiestis
+    Word: senamiestis
+    Translation: old town
+  - Id: 7w-baznycia
+    Word: bažnyčia
+    Translation: church
+  - Id: 7w-sankryza
+    Word: sankryža
+    Translation: crossroads
+  - Id: 7w-sviesoforas
+    Word: šviesoforas
+    Translation: traffic lights
+Phrases:
+  - Id: 7p-kaip-nueiti-i-senamiesti
+    Phrase: Kaip nueiti į senamiestį?
+    Translation: How do I get to the old town?
+    Alternative versions:
+      - Kaip patekti į senamiestį?
+  - Id: 7p-mano-miestas-didelis-ir
+    Phrase: Mano miestas didelis ir triukšmingas.
+    Translation: My city is big and noisy.
+    Alternative versions:
+      - Mano miestas yra didelis ir triukšmingas
+  - Id: 7p-prie-sviesoforo-sukite-i
+    Phrase: Prie šviesoforo sukite į kairę.
+    Translation: Turn left at the traffic lights.
+    Alternative versions:
+      - Prie šviesoforo pasukite į kairę
+      - Sukite į kairę prie šviesoforo
+      - Pasukite į kairę prie šviesoforo
+Drills:
+  - Id: 7d-gyvenu-mazas-mieste
+    Frame: Gyvenu {mažas@miestas:loc} mieste.
+    Translation: I live in a small town.
+    Rule: agree
+  - Id: 7d-einame-siauras-keliu
+    Frame: Einame {siauras@kelias:ins} keliu.
+    Translation: We are walking along a narrow road.
+    Rule: agree
+  - Id: 7d-einu-pro-baznycia
+    Frame: Einu pro {bažnyčia:acc}.
+    Translation: I am walking past the church.
+    Rule: pro
+  - Id: 7d-eikite-per-sankryza
+    Frame: Eikite per {sankryža:acc}.
+    Translation: Go through the crossroads.
+    Rule: per
+  - Id: 7d-einame-gatve
+    Frame: Einame {gatvė:ins}.
+    Translation: We are walking along the street.
+    Rule: path
+  - Id: 7d-pasukite-i-desine
+    Phrase: Pasukite [į] dešinę.
+    Translation: Turn right.
+    Options:
+      - į = to
+      - iš = from
+      - per = across
+    Tip: 'į (to) goes with a direction: į dešinę (to the right), į kairę (to the left).'
+Lessons:
+  - - 7w-senamiestis
+    - 7w-baznycia
+    - 7d-gyvenu-mazas-mieste
+    - 7d-einame-siauras-keliu
+    - 7d-einu-pro-baznycia
+    - 7p-kaip-nueiti-i-senamiesti
+    - 7p-mano-miestas-didelis-ir
+  - - 7w-sankryza
+    - 7w-sviesoforas
+    - 7d-eikite-per-sankryza
+    - 7d-einame-gatve
+    - 7d-pasukite-i-desine
+    - 7p-prie-sviesoforo-sukite-i

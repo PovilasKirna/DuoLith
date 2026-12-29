@@ -1,0 +1,75 @@
+Skill:
+  Id: svajones
+  Name: Kuo aš norėčiau būti?
+  Translation: What would I like to be?
+  Grammar: norėčiau + a verb; sentences with nes
+  Source: kz4.1
+New words:
+  - Id: 4w-lakunas
+    Word: lakūnas
+    Translation: pilot (a man)
+  - Id: 4w-dainininke
+    Word: dainininkė
+    Translation: singer (a woman)
+  - Id: 4w-svajone
+    Word: svajonė
+    Translation: dream
+  - Id: 4w-mokslininkas
+    Word: mokslininkas
+    Translation: scientist (a man)
+Phrases:
+  - Id: 4p-kuo-noretum-buti
+    Phrase: Kuo norėtum būti?
+    Translation: What would you like to be?
+    Alternative versions:
+      - Kuo tu norėtum būti?
+      - Kuo norėtumėte būti?
+      - Kuo jūs norėtumėte būti?
+  - Id: 4p-kodel-nes-man-idomu
+    Phrase: Kodėl? Nes man įdomu.
+    Translation: Why? Because I find it interesting.
+    Alternative versions:
+      - Kodėl? Nes man tai įdomu
+  - Id: 4p-noriu-buti-mokytoja-nes
+    Phrase: Noriu būti mokytoja, nes mėgstu vaikus.
+    Translation: I want to be a teacher because I like children.
+    Alternative versions:
+      - Aš noriu būti mokytoja, nes mėgstu vaikus
+      - Noriu būti mokytoju, nes mėgstu vaikus
+      - Aš noriu būti mokytoju, nes mėgstu vaikus
+Drills:
+  - Id: 4d-noreciau-buti-gydytoja
+    Frame: Norėčiau {būti:inf} gydytoja.
+    Translation: I would like to be a doctor.
+    Rule: infinitive
+  - Id: 4d-as-noreti-skraidyti
+    Frame: Aš {norėti:cnd.1sg} skraidyti.
+    Translation: I would like to fly.
+    Rule: would
+  - Id: 4d-noreciau-buti-lakunas
+    Frame: Norėčiau būti {lakūnas:ins}.
+    Translation: I would like to be a pilot.
+    Rule: job
+    Avoid:
+      - nom
+  - Id: 4d-jonas-nori-tapti-mokslininkas
+    Frame: Jonas nori tapti {mokslininkas:ins}.
+    Translation: Jonas wants to become a scientist.
+    Rule: job
+  - Id: 4d-ar-tu-noreti-keliauti
+    Frame: Ar tu {norėti:cnd.2sg} keliauti?
+    Translation: Would you like to travel?
+    Rule: would
+Lessons:
+  - - 4w-lakunas
+    - 4w-dainininke
+    - 4d-noreciau-buti-gydytoja
+    - 4d-as-noreti-skraidyti
+    - 4d-noreciau-buti-lakunas
+    - 4p-kuo-noretum-buti
+  - - 4w-svajone
+    - 4w-mokslininkas
+    - 4d-jonas-nori-tapti-mokslininkas
+    - 4d-ar-tu-noreti-keliauti
+    - 4p-kodel-nes-man-idomu
+    - 4p-noriu-buti-mokytoja-nes

@@ -1,0 +1,65 @@
+Skill:
+  Id: sventes
+  Name: Šventės
+  Translation: Holidays
+  Grammar: laukti + genitive; per + accusative
+  Source: kz2.12
+New words:
+  - Id: 2w-kaledos
+    Word: Kalėdos
+    Translation: Christmas
+  - Id: 2w-eglute
+    Word: eglutė
+    Translation: Christmas tree
+  - Id: 2w-velykos
+    Word: Velykos
+    Translation: Easter
+  - Id: 2w-margutis
+    Word: margutis
+    Translation: Easter egg
+Phrases:
+  - Id: 2p-linksmu-kaledu
+    Phrase: Linksmų Kalėdų!
+    Translation: Merry Christmas!
+    Alternative versions:
+      - Su Kalėdomis!
+      - Su šventomis Kalėdomis!
+    Decoys:
+      - Kalėdos
+      - linksma
+  - Id: 2p-su-sventemis
+    Phrase: Su šventėmis!
+    Translation: Happy holidays!
+    Alternative versions:
+      - Linksmų švenčių!
+    Decoys:
+      - šventė
+      - laba
+Drills:
+  - Id: 2d-laukiu-kaledu
+    Frame: Laukiu {Kalėdos:gen.pl}.
+    Translation: I am waiting for Christmas.
+    Rule: laukti
+  - Id: 2d-per-kaledas
+    Frame: Per {Kalėdos:acc.pl} puošiame eglutę.
+    Translation: At Christmas we decorate the tree.
+    Rule: per
+  - Id: 2d-per-velykas
+    Frame: Per {Velykos:acc.pl} dažome margučius.
+    Translation: At Easter we colour eggs.
+    Rule: per
+  - Id: 2d-laukiu-sveciu
+    Frame: Laukiu {svečias:gen.pl}.
+    Translation: I am waiting for guests.
+    Rule: laukti
+Lessons:
+  - - 2w-kaledos
+    - 2w-eglute
+    - 2p-linksmu-kaledu
+    - 2d-laukiu-kaledu
+    - 2d-per-kaledas
+  - - 2w-velykos
+    - 2w-margutis
+    - 2p-su-sventemis
+    - 2d-per-velykas
+    - 2d-laukiu-sveciu

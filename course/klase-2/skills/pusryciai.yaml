@@ -1,0 +1,85 @@
+Skill:
+  Id: pusryciai
+  Name: Mano pusryčiai, pietūs, vakarienė
+  Translation: My breakfast, lunch and dinner
+  Grammar: valgau + accusative, noriu + genitive
+  Source: kz2.6
+New words:
+  - Id: 2w-kiausinis
+    Word: kiaušinis
+    Translation: egg
+  - Id: 2w-kose
+    Word: košė
+    Translation: porridge
+  - Id: c-sriuba
+    Word: sriuba
+    Translation: soup
+  - Id: c-vanduo
+    Word: vanduo
+    Translation: water
+Phrases:
+  - Id: c-skanaus
+    Phrase: Skanaus!
+    Translation: Enjoy your meal!
+    Alternative versions:
+      - Gero apetito!
+    Decoys:
+      - kava
+      - be
+  - Id: 2p-ka-valgai
+    Phrase: Ką valgai pusryčiams?
+    Translation: What do you eat for breakfast?
+    Alternative versions:
+      - Ką tu valgai pusryčiams?
+      - Ką pusryčiams valgai?
+    Decoys:
+      - pusryčiai
+      - kas
+  - Id: 2p-noriu-valgyti
+    Phrase: Aš noriu valgyti.
+    Translation: I want to eat.
+    Alternative versions:
+      - Noriu valgyti.
+      - Aš alkanas.
+      - Aš alkana.
+    Decoys:
+      - valgo
+      - nori
+Drills:
+  - Id: 2d-valgau-kose
+    Frame: Valgau {košė:acc}.
+    Translation: I am eating porridge.
+    Rule: valgyti
+  - Id: 2d-geriu-piena
+    Frame: Geriu {pienas:acc}.
+    Translation: I am drinking milk.
+    Rule: gerti
+  - Id: c-vandens
+    Phrase: Ar norite vanden[s]?
+    Translation: Do you want some water?
+    Options:
+      - s = genitive
+      - į = accusative
+      - iu = instrumental
+    Tip: 'norėti (to want) takes the genitive. vanduo is irregular: it becomes vandens.'
+  - Id: 2d-noriu-duonos
+    Frame: Noriu {duona:gen}.
+    Translation: I want some bread.
+    Rule: norėti
+  - Id: 2d-noriu-sriubos
+    Frame: Noriu {sriuba:gen}.
+    Translation: I want some soup.
+    Rule: norėti
+Lessons:
+  - - 2w-kiausinis
+    - 2w-kose
+    - c-skanaus
+    - 2p-ka-valgai
+    - 2d-valgau-kose
+    - 2d-geriu-piena
+  - - c-sriuba
+    - c-vanduo
+    - c-vandens
+    - 2p-noriu-valgyti
+    - 2d-noriu-duonos
+    - 2d-noriu-sriubos

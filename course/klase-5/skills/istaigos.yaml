@@ -1,0 +1,76 @@
+Skill:
+  Id: istaigos
+  Name: Lankausi viešosiose įstaigose
+  Translation: Around the public offices
+  Grammar: Dative; genitive after reikia, noriu; future tense
+  Source: p5.9
+New words:
+  - Id: 5w-pastas
+    Word: paštas
+    Translation: post office
+  - Id: 5w-vaistine
+    Word: vaistinė
+    Translation: pharmacy
+  - Id: 5w-vokas
+    Word: vokas
+    Translation: envelope
+  - Id: 5w-ligonine
+    Word: ligoninė
+    Translation: hospital
+Phrases:
+  - Id: 5p-kur-artimiausia-vaistine
+    Phrase: Kur artimiausia vaistinė?
+    Translation: Where is the nearest pharmacy?
+    Alternative versions:
+      - Kur yra artimiausia vaistinė?
+  - Id: 5p-kada-atsidaro-biblioteka
+    Phrase: Kada atsidaro biblioteka?
+    Translation: When does the library open?
+    Alternative versions:
+      - Kada biblioteka atsidaro?
+      - Kada atidaroma biblioteka?
+  - Id: 5p-prasom-palaukti-eileje
+    Phrase: Prašom palaukti eilėje.
+    Translation: Please wait in the queue.
+    Alternative versions:
+      - Prašau palaukti eilėje
+      - Palaukite eilėje, prašom
+Drills:
+  - Id: 5d-man-reikia-vokas
+    Frame: Man reikia {vokas:gen}.
+    Translation: I need an envelope.
+    Rule: reikėti
+  - Id: 5d-siunciu-laiska-senelis
+    Frame: Siunčiu laišką {senelis:dat}.
+    Translation: I am sending a letter to grandpa.
+    Rule: to
+  - Id: 5d-rytoj-as-eiti-i
+    Frame: Rytoj aš {eiti:fut.1sg} į paštą.
+    Translation: Tomorrow I will go to the post office.
+    Rule: rytoj
+  - Id: 5d-noriu-knyga-apie-lietuva
+    Frame: Noriu {knyga:gen} apie Lietuvą.
+    Translation: I want a book about Lithuania.
+    Rule: norėti
+  - Id: 5d-rytoj-biblioteka-dirbti-iki
+    Frame: Rytoj biblioteka {dirbti:fut.3} iki šešių.
+    Translation: Tomorrow the library will be open until six.
+    Rule: rytoj
+  - Id: 5d-skambinu-gydytoja
+    Frame: Skambinu {gydytoja:dat}.
+    Translation: I am calling the doctor.
+    Rule: skambinti
+Lessons:
+  - - 5w-pastas
+    - 5w-vaistine
+    - 5w-vokas
+    - 5d-man-reikia-vokas
+    - 5d-siunciu-laiska-senelis
+    - 5d-rytoj-as-eiti-i
+    - 5p-kur-artimiausia-vaistine
+  - - 5w-ligonine
+    - 5d-noriu-knyga-apie-lietuva
+    - 5d-rytoj-biblioteka-dirbti-iki
+    - 5d-skambinu-gydytoja
+    - 5p-kada-atsidaro-biblioteka
+    - 5p-prasom-palaukti-eileje

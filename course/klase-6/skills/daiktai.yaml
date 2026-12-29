@@ -1,0 +1,74 @@
+Skill:
+  Id: daiktai
+  Name: Rūpinuosi savo daiktais
+  Translation: Taking care of my things
+  Grammar: Accusative; past tense; first look at “would”
+  Source: p6.9
+New words:
+  - Id: 6w-raktas
+    Word: raktas
+    Translation: key
+  - Id: 6w-telefonas
+    Word: telefonas
+    Translation: phone
+  - Id: 6w-sketis
+    Word: skėtis
+    Translation: umbrella
+  - Id: 6w-pinigine
+    Word: piniginė
+    Translation: wallet
+Phrases:
+  - Id: 6p-kur-padejai-telefona
+    Phrase: Kur padėjai telefoną?
+    Translation: Where did you put the phone?
+    Alternative versions:
+      - Kur tu padėjai telefoną?
+  - Id: 6p-gal-matei-mano-pinigine
+    Phrase: Gal matei mano piniginę?
+    Translation: Have you seen my wallet?
+    Alternative versions:
+      - Ar matei mano piniginę?
+      - Ar nematei mano piniginės?
+      - Gal tu matei mano piniginę?
+  - Id: 6p-tai-ne-mano-o
+    Phrase: Tai ne mano, o brolio.
+    Translation: It isn’t mine, it’s my brother’s.
+Drills:
+  - Id: 6d-pameciau-raktas
+    Frame: Pamečiau {raktas:acc}.
+    Translation: I lost my key.
+    Rule: object
+  - Id: 6d-radau-sketis
+    Frame: Radau {skėtis:acc}.
+    Translation: I found an umbrella.
+    Rule: object
+  - Id: 6d-vakar-as-tvarkyti-spinta
+    Frame: Vakar aš {tvarkyti:pst.1sg} spintą.
+    Translation: Yesterday I tidied the wardrobe.
+    Rule: vakar
+  - Id: 6d-vakar-tetis-taisyti-dvirati
+    Frame: Vakar tėtis {taisyti:pst.3} dviratį.
+    Translation: Yesterday dad fixed the bicycle.
+    Rule: vakar
+  - Id: 6d-as-taisyti-dvirati-bet
+    Frame: Aš {taisyti:cnd.1sg} dviratį, bet neturiu įrankių.
+    Translation: I would fix the bicycle, but I don’t have any tools.
+    Rule: would
+  - Id: 6d-ar-tu-padeti-man
+    Frame: Ar tu {padėti:cnd.2sg} man?
+    Translation: Would you help me?
+    Rule: would
+Lessons:
+  - - 6w-raktas
+    - 6w-telefonas
+    - 6w-sketis
+    - 6d-pameciau-raktas
+    - 6d-radau-sketis
+    - 6d-vakar-as-tvarkyti-spinta
+    - 6p-kur-padejai-telefona
+  - - 6w-pinigine
+    - 6d-vakar-tetis-taisyti-dvirati
+    - 6d-as-taisyti-dvirati-bet
+    - 6d-ar-tu-padeti-man
+    - 6p-gal-matei-mano-pinigine
+    - 6p-tai-ne-mano-o

@@ -1,0 +1,59 @@
+Skill:
+  Id: pareigos
+  Name: Mūsų pareigos ir veikla namuose
+  Translation: Jobs at home
+  Grammar: 'Accusative: what you read, tidy, pick up'
+  Source: kz3.3
+Drills:
+  - Id: q-kate
+    Phrase: Aš matau kat[ę].
+    Translation: I see a cat.
+    Options:
+      - ė = nominative
+      - ę = accusative
+      - ės = genitive
+    Tip: 'What you see is in the accusative: katė becomes katę.'
+  - Id: q-knyga
+    Phrase: Ona skaito knyg[ą].
+    Translation: Ona is reading a book.
+    Options:
+      - a = nominative
+      - ą = accusative
+      - os = genitive
+    Tip: 'What you read is in the accusative: knyga becomes knygą.'
+  - Id: 3d-tvarkau-kambari
+    Frame: Tvarkau {kambarys:acc}.
+    Translation: I am tidying the room.
+    Rule: object
+  - Id: 3d-kloju-lova
+    Frame: Kloju {lova:acc}.
+    Translation: I am making the bed.
+    Rule: object
+  - Id: 3d-renku-zaislus
+    Frame: Renku {žaislas:acc.pl}.
+    Translation: I am picking up the toys.
+    Rule: object
+New words:
+  - Id: 3w-zaislas
+    Word: žaislas
+    Translation: toy
+Phrases:
+  - Id: 3p-tvarkyti
+    Phrase: Reikia tvarkyti kambarį.
+    Translation: I need to tidy the room.
+    Alternative versions:
+      - Man reikia tvarkyti kambarį.
+      - Reikia sutvarkyti kambarį.
+    Decoys:
+      - kambarys
+      - tvarko
+Lessons:
+  - - w-knyga
+    - q-kate
+    - q-knyga
+    - v-knyga
+  - - 3w-zaislas
+    - 3p-tvarkyti
+    - 3d-tvarkau-kambari
+    - 3d-kloju-lova
+    - 3d-renku-zaislus

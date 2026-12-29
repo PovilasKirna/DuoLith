@@ -1,0 +1,77 @@
+Skill:
+  Id: knygos4
+  Name: Laisvalaikis su knyga ir kompiuteriu
+  Translation: Books and computers
+  Grammar: prie + genitive, apie + accusative
+  Source: kz4.8
+New words:
+  - Id: 4w-kompiuteris
+    Word: kompiuteris
+    Translation: computer
+  - Id: 4w-biblioteka
+    Word: biblioteka
+    Translation: library
+  - Id: 4w-ekranas
+    Word: ekranas
+    Translation: screen
+  - Id: 4w-zaidimas
+    Word: žaidimas
+    Translation: game
+Phrases:
+  - Id: 4p-apie-ka-si-knyga
+    Phrase: Apie ką ši knyga?
+    Translation: What is this book about?
+    Alternative versions:
+      - Apie ką yra ši knyga?
+  - Id: 4p-ar-galiu-pasiskolinti-sia
+    Phrase: Ar galiu pasiskolinti šią knygą?
+    Translation: Can I borrow this book?
+    Alternative versions:
+      - Ar galėčiau pasiskolinti šią knygą?
+      - Ar galima pasiskolinti šią knygą?
+  - Id: 4p-isjunk-kompiuteri-prasau
+    Phrase: Išjunk kompiuterį, prašau.
+    Translation: Turn off the computer, please.
+    Alternative versions:
+      - Prašau išjungti kompiuterį
+      - Prašau, išjunk kompiuterį
+  - Id: 4p-si-knyga-idomi
+    Phrase: Ši knyga įdomi.
+    Translation: This book is interesting.
+    Alternative versions:
+      - Ši knyga yra įdomi
+Drills:
+  - Id: 4d-sedziu-prie-kompiuteris
+    Frame: Sėdžiu prie {kompiuteris:gen}.
+    Translation: I am sitting at the computer.
+    Rule: prie
+  - Id: 4d-skaitau-knyga-apie-gyvunas
+    Frame: Skaitau knygą apie {gyvūnas:acc.pl}.
+    Translation: I am reading a book about animals.
+    Rule: apie
+  - Id: 4d-nesedek-ilgai-prie-ekranas
+    Frame: Nesėdėk ilgai prie {ekranas:gen}!
+    Translation: Don’t sit at the screen for long!
+    Rule: prie
+  - Id: 4d-zaidziu-kompiuterinis-zaidima
+    Frame: Žaidžiu {kompiuterinis@žaidimas:acc} žaidimą.
+    Translation: I am playing a computer game.
+    Rule: agree
+  - Id: 4d-grazinu-knyga-i-biblioteka
+    Frame: Grąžinu knygą į {biblioteka:acc}.
+    Translation: I am returning the book to the library.
+    Rule: į
+Lessons:
+  - - 4w-kompiuteris
+    - 4w-biblioteka
+    - 4d-sedziu-prie-kompiuteris
+    - 4d-skaitau-knyga-apie-gyvunas
+    - 4p-apie-ka-si-knyga
+    - 4p-ar-galiu-pasiskolinti-sia
+  - - 4w-ekranas
+    - 4w-zaidimas
+    - 4d-nesedek-ilgai-prie-ekranas
+    - 4d-zaidziu-kompiuterinis-zaidima
+    - 4d-grazinu-knyga-i-biblioteka
+    - 4p-isjunk-kompiuteri-prasau
+    - 4p-si-knyga-idomi

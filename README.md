@@ -1,1 +1,66 @@
 # DuoLith
+
+Gandrius is a Duolingo-style app for learning Lithuanian, led by a stork. It has seven books, one for each school year from class 1 to class 7: 85 topics, 265 lessons and 1,046 lines.
+
+The app sits on top of the content, and the content sits on top of the grammar rules:
+
+| Folder | What it holds |
+| --- | --- |
+| `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
+| `course/` | The books. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
+| `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
+| `app/` | The app itself. `course.js`, `voice.js` and `voice/` are generated, so don't edit them by hand |
+| `tools/`, `test/` | Scripts that build and check everything |
+
+## Build and check
+
+```
+npm ci
+npm run build     # checks every line against the rules and dictionary, then writes app/course.js
+npm run pack      # puts the spoken lines into app/voice.js and app/voice/
+npm test          # compares the grammar rules with UniMorph, then builds
+```
+
+The app tests need [Playwright](https://playwright.dev), which isn't in `package.json`:
+
+```
+node test/app/play.js 0 8      # plays an eighth of all lessons from start to finish (0 to 7)
+node test/app/voice-test.js    # loads every voice clip
+node test/app/bubble.js        # checks that every line fits its speech bubble on phones
+```
+
+The app is hosted as a claude.ai artifact, which supplies its database, microphone and sign-in. Saved progress, corrections made in Studio and recordings live there, **not in this repository**.
+
+## Adding lines
+
+Edit a topic in `course/klase-N/skills/`, then run the build. **Never change an `Id`**, because corrections, recordings and progress are stored under it. In a drill, name the word and form and let the rules work out the endings:
+
+```yaml
+- Id: 1d-suo-prie-lovos
+  Frame: 'Šuo yra prie {lova:gen}.'
+  Translation: 'The dog is next to the bed.'
+  Rule: prie
+```
+
+## Voices
+
+Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt`). Books 1 to 3 are done.
+
+```
+node tools/voice.js 4 0        # shows how many lines and credits book 4 needs, makes nothing
+node tools/voice.js 4 3000     # makes them, using at most 3,000 credits
+python3 tools/voice-check.py   # finds clips that are oddly short, long or quiet (needs ffmpeg)
+npm run pack
+```
+
+`tools/voice.js` holds no key. It expects the network to add the `xi-api-key` header for `api.elevenlabs.io`, as a Claude Code cloud environment does with a network secret. **Never commit a key.**
+
+To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the script again.
+
+## Sources and licences
+
+- **Voices:** made on the free ElevenLabs plan, for non-commercial use with credit to [ElevenLabs](https://elevenlabs.io).
+- **Topic order:** follows Lithuanian school programmes listed in `course/sources.yaml`. No text was copied from them.
+- **Test data:** `data/unimorph-lit.tsv` is from [UniMorph](https://github.com/unimorph/lit), CC BY-SA 3.0. It's used only for testing.
+- **Spelling check:** `dictionary-lt`, BSD-3-Clause.
+- **Course format:** inspired by [LibreLingo](https://github.com/LibreLingo/LibreLingo). None of its code is used.

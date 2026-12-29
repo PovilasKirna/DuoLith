@@ -1,0 +1,81 @@
+Skill:
+  Id: grybai
+  Name: Važiuojame grybauti ir uogauti
+  Translation: Picking mushrooms and berries
+  Grammar: 'Accusative plural: renku uogas'
+  Source: kz3.11
+New words:
+  - Id: 3w-grybas
+    Word: grybas
+    Translation: mushroom
+  - Id: 3w-uoga
+    Word: uoga
+    Translation: berry
+  - Id: 3w-miskas
+    Word: miškas
+    Translation: forest
+  - Id: 3w-krepsys
+    Word: krepšys
+    Translation: basket
+  - Id: 3w-vovere
+    Word: voverė
+    Translation: squirrel
+Phrases:
+  - Id: 3p-vaziuojame-i-miska-grybauti
+    Phrase: Važiuojame į mišką grybauti.
+    Translation: We are going to the forest to pick mushrooms.
+    Alternative versions:
+      - Mes važiuojame į mišką grybauti
+      - Važiuojame grybauti į mišką
+  - Id: 3p-sio-grybo-valgyti-negalima
+    Phrase: Šio grybo valgyti negalima.
+    Translation: You can’t eat this mushroom.
+    Alternative versions:
+      - Šio grybo negalima valgyti
+      - Negalima valgyti šio grybo
+  - Id: 3p-kiek-uogu-surinkai
+    Phrase: Kiek uogų surinkai?
+    Translation: How many berries did you pick?
+    Alternative versions:
+      - Kiek tu surinkai uogų?
+      - Kiek surinkai uogų?
+      - Kiek uogų tu surinkai?
+Drills:
+  - Id: 3d-renku-uoga
+    Frame: Renku {uoga:acc.pl}.
+    Translation: I am picking berries.
+    Rule: object
+    Avoid:
+      - gen
+  - Id: 3d-tetis-renka-grybas
+    Frame: Tėtis renka {grybas:acc.pl}.
+    Translation: Dad is picking mushrooms.
+    Rule: object
+    Avoid:
+      - gen
+  - Id: 3d-miske-yra-daug-grybas
+    Frame: Miške yra daug {grybas:gen.pl}.
+    Translation: There are lots of mushrooms in the forest.
+    Rule: lots
+  - Id: 3d-dedu-uogas-i-krepsys
+    Frame: Dedu uogas į {krepšys:acc}.
+    Translation: I am putting the berries into the basket.
+    Rule: į
+  - Id: 3d-miske-matau-vovere
+    Frame: Miške matau {voverė:acc}.
+    Translation: I see a squirrel in the forest.
+    Rule: matyti
+Lessons:
+  - - 3w-grybas
+    - 3w-uoga
+    - 3d-renku-uoga
+    - 3d-tetis-renka-grybas
+    - 3p-vaziuojame-i-miska-grybauti
+  - - 3w-miskas
+    - 3w-krepsys
+    - 3w-vovere
+    - 3d-miske-yra-daug-grybas
+    - 3d-dedu-uogas-i-krepsys
+    - 3d-miske-matau-vovere
+    - 3p-sio-grybo-valgyti-negalima
+    - 3p-kiek-uogu-surinkai

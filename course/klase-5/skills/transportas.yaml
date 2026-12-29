@@ -1,0 +1,65 @@
+Skill:
+  Id: transportas
+  Name: Mano mėgstamos transporto priemonės
+  Translation: Getting around
+  Grammar: 'Instrumental; genitive in names: Vilniaus gatvė'
+  Source: p5.10
+New words:
+  - Id: 5w-troleibusas
+    Word: troleibusas
+    Translation: trolleybus
+  - Id: 5w-stotele
+    Word: stotelė
+    Translation: bus stop
+  - Id: 5w-vairuotojas
+    Word: vairuotojas
+    Translation: driver (a man)
+Phrases:
+  - Id: 5p-kur-yra-autobusu-stotele
+    Phrase: Kur yra autobusų stotelė?
+    Translation: Where is the bus stop?
+    Alternative versions:
+      - Kur autobusų stotelė?
+  - Id: 5p-kuris-autobusas-vaziuoja-i
+    Phrase: Kuris autobusas važiuoja į centrą?
+    Translation: Which bus goes to the centre?
+    Alternative versions:
+      - Koks autobusas važiuoja į centrą?
+Drills:
+  - Id: 5d-i-darba-mama-vaziuoja
+    Frame: Į darbą mama važiuoja {troleibusas:ins}.
+    Translation: Mum goes to work by trolleybus.
+    Rule: transport
+  - Id: 5d-keliaujame-laivas
+    Frame: Keliaujame {laivas:ins}.
+    Translation: We are travelling by ship.
+    Rule: transport
+  - Id: 5d-gyvenu-vilnius-gatveje
+    Frame: Gyvenu {Vilnius:gen} gatvėje.
+    Translation: I live on Vilnius Street.
+    Rule: name
+  - Id: 5d-man-patinka-skristi-lektuvas
+    Frame: Man patinka skristi {lėktuvas:ins}.
+    Translation: I like flying by plane.
+    Rule: transport
+  - Id: 5d-cia-kaunas-pilis
+    Frame: Čia {Kaunas:gen} pilis.
+    Translation: This is Kaunas Castle.
+    Rule: name
+  - Id: 5d-islipame-is-autobusas
+    Frame: Išlipame iš {autobusas:gen}.
+    Translation: We are getting off the bus.
+    Rule: iš
+Lessons:
+  - - 5w-troleibusas
+    - 5w-stotele
+    - 5d-i-darba-mama-vaziuoja
+    - 5d-keliaujame-laivas
+    - 5d-gyvenu-vilnius-gatveje
+    - 5p-kur-yra-autobusu-stotele
+  - - 5w-vairuotojas
+    - 4w-bilietas
+    - 5d-man-patinka-skristi-lektuvas
+    - 5d-cia-kaunas-pilis
+    - 5d-islipame-is-autobusas
+    - 5p-kuris-autobusas-vaziuoja-i

@@ -1,0 +1,82 @@
+Skill:
+  Id: mano-diena6
+  Name: Mano diena
+  Translation: My day
+  Grammar: prie, ant, be, po + genitive; numbers
+  Source: p6.4
+New words:
+  - Id: 6w-pusryciai
+    Word: pusryčiai
+    Translation: breakfast
+  - Id: 6w-vakariene
+    Word: vakarienė
+    Translation: dinner
+  - Id: 6w-namu-darbai
+    Word: namų darbai
+    Translation: homework
+  - Id: 6w-minute
+    Word: minutė
+    Translation: minute
+Phrases:
+  - Id: 6p-keliuosi-puse-septyniu
+    Phrase: Keliuosi pusę septynių.
+    Translation: I get up at half past six.
+    Alternative versions:
+      - Aš keliuosi pusę septynių
+      - Pusę septynių keliuosi
+  - Id: 6p-kada-tu-keliesi
+    Phrase: Kada tu keliesi?
+    Translation: When do you get up?
+    Alternative versions:
+      - Kada keliesi?
+      - Kelintą valandą keliesi?
+      - Kelintą valandą tu keliesi?
+  - Id: 6p-einu-miegoti-desimta-valanda
+    Phrase: Einu miegoti dešimtą valandą.
+    Translation: I go to bed at ten.
+    Alternative versions:
+      - Aš einu miegoti dešimtą valandą
+      - Dešimtą valandą einu miegoti
+Drills:
+  - Id: 6d-po-pusryciai-einu-i
+    Frame: Po {pusryčiai:gen.pl} einu į mokyklą.
+    Translation: After breakfast I go to school.
+    Rule: po
+  - Id: 6d-geriu-arbata-be-pienas
+    Frame: Geriu arbatą be {pienas:gen}.
+    Translation: I drink tea without milk.
+    Rule: be
+  - Id: 6d-namu-darbus-ruosiu-prie
+    Frame: Namų darbus ruošiu prie {stalas:gen}.
+    Translation: I do my homework at the table.
+    Rule: prie
+  - Id: 6d-pamoka-prasideda-po-pertrauka
+    Frame: Pamoka prasideda po {pertrauka:gen}.
+    Translation: The lesson starts after the break.
+    Rule: po
+  - Id: 6d-turiu-du-brolis
+    Frame: Turiu du {brolis:acc.pl}.
+    Translation: I have two brothers.
+    Rule: turėti
+  - Id: 6d-pamoka-trunka-keturiasdesimt-penkias
+    Phrase: Pamoka trunka keturiasdešimt penk[ias] minutes.
+    Translation: A lesson lasts forty-five minutes.
+    Options:
+      - ios = feminine nominative
+      - ias = feminine accusative
+      - is = masculine accusative
+    Tip: 'How long something lasts goes in the accusative, and minutės is feminine: penkias minutes.'
+Lessons:
+  - - 6w-pusryciai
+    - 6w-vakariene
+    - 6d-po-pusryciai-einu-i
+    - 6d-geriu-arbata-be-pienas
+    - 6d-namu-darbus-ruosiu-prie
+    - 6p-keliuosi-puse-septyniu
+  - - 6w-namu-darbai
+    - 6w-minute
+    - 6d-pamoka-prasideda-po-pertrauka
+    - 6d-turiu-du-brolis
+    - 6d-pamoka-trunka-keturiasdesimt-penkias
+    - 6p-kada-tu-keliesi
+    - 6p-einu-miegoti-desimta-valanda

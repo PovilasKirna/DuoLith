@@ -1,0 +1,86 @@
+Skill:
+  Id: asmenuotes
+  Name: Asmenuotės
+  Translation: The verb families
+  Grammar: Conjugations; reflexive and impersonal verbs
+  Source: bp6
+New words:
+  - Id: 6w-veiksmazodis
+    Word: veiksmažodis
+    Translation: verb
+Phrases:
+  - Id: 6p-mokausi-nauju-veiksmazodziu
+    Phrase: Mokausi naujų veiksmažodžių.
+    Translation: I am learning new verbs.
+    Alternative versions:
+      - Aš mokausi naujų veiksmažodžių
+  - Id: 6p-man-nuobodu
+    Phrase: Man nuobodu.
+    Translation: I am bored.
+  - Id: 6p-man-truksta-laiko
+    Phrase: Man trūksta laiko.
+    Translation: I don’t have enough time.
+Drills:
+  - Id: 6d-jus-dainuoti-graziai
+    Frame: Jūs {dainuoti:prs.2pl} gražiai.
+    Translation: You all sing beautifully.
+    Rule: person
+  - Id: 6d-mes-tureti-laiko
+    Frame: Mes {turėti:prs.1pl} laiko.
+    Translation: We have time.
+    Rule: person
+  - Id: 6d-mes-rasyti-laiska
+    Frame: Mes {rašyti:prs.1pl} laišką.
+    Translation: We are writing a letter.
+    Rule: person
+  - Id: 6d-vaikai-maudytis-ezere
+    Frame: Vaikai {maudytis:prs.3} ežere.
+    Translation: The children are swimming in the lake.
+    Rule: person
+  - Id: 6d-as-dziaugtis-vasara
+    Frame: Aš {džiaugtis:prs.1sg} vasara.
+    Translation: I am happy that it’s summer.
+    Rule: person
+  - Id: 6d-mes-rupintis-sunimi
+    Frame: Mes {rūpintis:prs.1pl} šunimi.
+    Translation: We look after the dog.
+    Rule: person
+  - Id: 6d-mama-prausiasi
+    Phrase: Mama prausia[si].
+    Translation: Mum is having a wash.
+    Options:
+      - si = herself
+      - me = we
+      - te = you all
+    Tip: '-si means you do it to yourself: prausia is washing someone else, prausiasi is washing herself.'
+  - Id: 6d-vaikas-reikia-miego
+    Frame: '{^vaikas:dat} reikia miego.'
+    Translation: A child needs sleep.
+    Rule: needs
+  - Id: 6d-rytoj-kalnuose-snigti
+    Frame: Rytoj kalnuose {snigti:fut.3}.
+    Translation: Tomorrow it will snow in the mountains.
+    Rule: rytoj
+  - Id: 6d-man-salta
+    Phrase: M[an] šalta.
+    Translation: I am cold.
+    Options:
+      - ane = accusative
+      - an = dative
+      - anęs = genitive
+    Tip: 'The person who feels cold, hot or bored is in the dative: aš becomes man.'
+Lessons:
+  - - 6w-veiksmazodis
+    - 6d-jus-dainuoti-graziai
+    - 6d-mes-tureti-laiko
+    - 6d-mes-rasyti-laiska
+    - 6p-mokausi-nauju-veiksmazodziu
+  - - 6d-vaikai-maudytis-ezere
+    - 6d-as-dziaugtis-vasara
+    - 6d-mes-rupintis-sunimi
+    - 6d-mama-prausiasi
+  - - 6d-vaikas-reikia-miego
+    - 6d-rytoj-kalnuose-snigti
+    - 6d-man-salta
+    - 6p-man-nuobodu
+    - 6p-man-truksta-laiko

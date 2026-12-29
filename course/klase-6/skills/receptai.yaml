@@ -1,0 +1,70 @@
+Skill:
+  Id: receptai
+  Name: Mėgstami receptai
+  Translation: Favourite recipes
+  Grammar: Commands; instrumental; skanus, skanesnis, skaniausias
+  Source: p6.6
+New words:
+  - Id: 6w-receptas
+    Word: receptas
+    Translation: recipe
+  - Id: 6w-miltai
+    Word: miltai
+    Translation: flour
+  - Id: 6w-druska
+    Word: druska
+    Translation: salt
+  - Id: 6w-sviestas
+    Word: sviestas
+    Translation: butter
+Phrases:
+  - Id: 6p-kepk-puse-valandos
+    Phrase: Kepk pusę valandos.
+    Translation: Bake for half an hour.
+    Alternative versions:
+      - Kepkite pusę valandos
+  - Id: 6p-ar-gali-pasidalyti-receptu
+    Phrase: Ar gali pasidalyti receptu?
+    Translation: Can you share the recipe?
+    Alternative versions:
+      - Ar galite pasidalyti receptu?
+      - Ar gali pasidalinti receptu?
+      - Ar galite pasidalinti receptu?
+Drills:
+  - Id: 6d-tomai-maisyti-tesla
+    Frame: Tomai, {maišyti:imp.2sg} tešlą!
+    Translation: Tomas, stir the dough!
+    Rule: command
+  - Id: 6d-vaikai-ideti-cukraus
+    Frame: Vaikai, {įdėti:imp.2pl} cukraus!
+    Translation: Children, add some sugar!
+    Rule: command
+  - Id: 6d-maisau-saukstas
+    Frame: Maišau {šaukštas:ins}.
+    Translation: I am stirring with a spoon.
+    Rule: tool
+  - Id: 6d-blynams-reikia-miltai
+    Frame: Blynams reikia {miltai:gen.pl}.
+    Translation: You need flour for pancakes.
+    Rule: reikėti
+  - Id: 6d-sis-pyragas-skanus-uz
+    Frame: Šis pyragas {skanus@pyragas:more} už tortą.
+    Translation: This cake is tastier than the birthday cake.
+    Rule: than
+  - Id: 6d-mociutes-pyragas-skanus-pasaulyje
+    Frame: Močiutės pyragas {skanus@pyragas:most} pasaulyje.
+    Translation: Grandma’s cake is the tastiest in the world.
+    Rule: most
+Lessons:
+  - - 6w-receptas
+    - 6w-miltai
+    - 6w-druska
+    - 6d-tomai-maisyti-tesla
+    - 6d-vaikai-ideti-cukraus
+    - 6d-maisau-saukstas
+    - 6p-kepk-puse-valandos
+  - - 6w-sviestas
+    - 6d-blynams-reikia-miltai
+    - 6d-sis-pyragas-skanus-uz
+    - 6d-mociutes-pyragas-skanus-pasaulyje
+    - 6p-ar-gali-pasidalyti-receptu

@@ -1,0 +1,71 @@
+Skill:
+  Id: valandos
+  Name: Kiek valandų?
+  Translation: What time is it?
+  Grammar: Telling the time; days of the week in the accusative
+  Source: kz2.5
+New words:
+  - Id: 2w-laikrodis
+    Word: laikrodis
+    Translation: clock
+  - Id: 2w-savaitgalis
+    Word: savaitgalis
+    Translation: weekend
+  - Id: 2w-valanda
+    Word: valanda
+    Translation: hour
+Phrases:
+  - Id: 2p-kiek-valandu
+    Phrase: Kiek valandų?
+    Translation: What time is it?
+    Alternative versions:
+      - Kiek dabar valandų?
+      - Kelinta valanda?
+    Decoys:
+      - valanda
+      - kada
+  - Id: 2p-trecia
+    Phrase: Dabar trečia valanda.
+    Translation: It is three o’clock now.
+    Alternative versions:
+      - Dabar yra trečia valanda.
+      - Dabar trys valandos.
+    Decoys:
+      - valandą
+      - trys
+  - Id: 2p-kelinta
+    Phrase: Kelintą valandą pamoka?
+    Translation: What time is the lesson?
+    Alternative versions:
+      - Kelintą valandą yra pamoka?
+    Decoys:
+      - kelinta
+      - valanda
+Drills:
+  - Id: 2d-pirmadieni
+    Frame: Pamoka {pirmadienis:acc}.
+    Translation: The lesson is on Monday.
+    Rule: when
+  - Id: 2d-sestadieni
+    Frame: Susitinkame {šeštadienis:acc}.
+    Translation: We are meeting on Saturday.
+    Rule: when
+  - Id: 2d-pirma-valanda
+    Frame: Pietūs {pirmas@valanda:acc} valandą.
+    Translation: Lunch is at one o’clock.
+    Rule: agree
+  - Id: 2d-antra-valanda
+    Frame: Pamoka {antras@valanda:acc} valandą.
+    Translation: The lesson is at two o’clock.
+    Rule: agree
+Lessons:
+  - - 2w-laikrodis
+    - 2w-savaitgalis
+    - 2p-kiek-valandu
+    - 2p-trecia
+    - 2d-pirmadieni
+  - - 2w-valanda
+    - 2p-kelinta
+    - 2d-sestadieni
+    - 2d-pirma-valanda
+    - 2d-antra-valanda

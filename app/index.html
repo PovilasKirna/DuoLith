@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gandrius</title>
+<meta name="claude:search" content="A Duolingo-style app for learning Lithuanian. Seven colourful books, one per school year, each open into a path of short lessons with picture cards, word tiles, case endings and typing. It has hearts, streaks, XP, review and an animated stork. Editors get a studio to correct lines and record their voice. Also: Lithuanian course, language game, klasė workbook.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@800&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="app"><header class="top"><button class="stat" id="sStreak"></button><button class="stat" id="sXp"></button><button class="stat" id="sHeart"></button><div class="ext"><claude-comment></claude-comment><claude-share></claude-share></div></header>
+<main id="view"></main>
+<main id="studio" hidden><h1 class="pg">Studio</h1>
+<div class="meters"><div><b id="nOk">0</b> of <span class="tot"></span> checked<div class="bar"><i id="bOk"></i></div></div><div><b id="nRec">0</b> of <span class="tot"></span> recorded<div class="bar"><i id="bRec"></i></div></div></div>
+<p>Fix the Lithuanian first, then record it, a little slower than you would normally speak. Changes save when you leave a field.</p><p id="msg" role="status">Loading your saved corrections…</p>
+<div class="tools"><select id="topic" aria-label="Topic"></select><button class="btn alt" id="zip" hidden>Download all recordings</button></div><div id="list"></div></main>
+<nav class="tabs" id="tabs"></nav></div>
+<section id="lesson" hidden aria-label="Lesson"></section>
+<div id="modal" hidden role="dialog" aria-modal="true"></div>
+<script src="course.js"></script><script src="voice.js"></script><script src="art.js"></script><script src="core.js"></script><script src="studio.js"></script><script src="app.js"></script>
+</body></html>

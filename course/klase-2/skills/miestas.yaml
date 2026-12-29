@@ -1,0 +1,64 @@
+Skill:
+  Id: miestas
+  Name: Lankausi mieste
+  Translation: In town
+  Grammar: prie, tarp, už + genitive; prieš + accusative
+  Source: kz2.10
+New words:
+  - Id: 2w-miestas
+    Word: miestas
+    Translation: city
+  - Id: 2w-parkas
+    Word: parkas
+    Translation: park
+  - Id: 2w-gatve
+    Word: gatvė
+    Translation: street
+  - Id: 2w-bankas
+    Word: bankas
+    Translation: bank
+Phrases:
+  - Id: 2p-kur-parkas
+    Phrase: Atsiprašau, kur yra parkas?
+    Translation: Excuse me, where is the park?
+    Alternative versions:
+      - Atsiprašau, kur parkas?
+    Decoys:
+      - parke
+      - kas
+  - Id: 2p-tiesiai
+    Phrase: Eikite tiesiai.
+    Translation: Go straight on.
+    Alternative versions:
+      - Eik tiesiai.
+    Decoys:
+      - eina
+      - prie
+Drills:
+  - Id: 2d-prie-parko
+    Frame: Bankas yra prie {parkas:gen}.
+    Translation: The bank is by the park.
+    Rule: prie
+  - Id: 2d-uz-mokyklos
+    Frame: Parkas yra už {mokykla:gen}.
+    Translation: The park is behind the school.
+    Rule: už
+  - Id: 2d-pries-mokykla
+    Frame: Autobusas stovi prieš {mokykla:acc}.
+    Translation: The bus is standing in front of the school.
+    Rule: prieš
+  - Id: 2d-tarp-parko
+    Frame: Bankas yra tarp {parkas:gen} ir mokyklos.
+    Translation: The bank is between the park and the school.
+    Rule: tarp
+Lessons:
+  - - 2w-miestas
+    - 2w-parkas
+    - 2p-kur-parkas
+    - 2d-prie-parko
+    - 2d-uz-mokyklos
+  - - 2w-gatve
+    - 2w-bankas
+    - 2p-tiesiai
+    - 2d-pries-mokykla
+    - 2d-tarp-parko

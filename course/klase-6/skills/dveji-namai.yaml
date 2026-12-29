@@ -1,0 +1,68 @@
+Skill:
+  Id: dveji-namai
+  Name: Mūsų namai ir mano senelių namai
+  Translation: Our home and my grandparents’
+  Grammar: Accusative; locative; present tense
+  Source: p6.3
+New words:
+  - Id: 6w-butas
+    Word: butas
+    Translation: flat
+  - Id: 6w-sodyba
+    Word: sodyba
+    Translation: farmhouse
+  - Id: 6w-laiptai
+    Word: laiptai
+    Translation: stairs
+  - Id: 6w-balkonas
+    Word: balkonas
+    Translation: balcony
+Phrases:
+  - Id: 6p-pas-senelius-visada-gera
+    Phrase: Pas senelius visada gera.
+    Translation: It is always good at my grandparents’ place.
+    Alternative versions:
+      - Visada gera pas senelius
+  - Id: 6p-musu-namai-mieste-o
+    Phrase: Mūsų namai mieste, o senelių kaime.
+    Translation: Our home is in the city and my grandparents’ is in the country.
+    Alternative versions:
+      - Mūsų namai yra mieste, o senelių kaime
+Drills:
+  - Id: 6d-gyvename-butas
+    Frame: Gyvename {butas:loc}.
+    Translation: We live in a flat.
+    Rule: where
+  - Id: 6d-seneliai-turi-sodyba
+    Frame: Seneliai turi {sodyba:acc}.
+    Translation: My grandparents have a farmhouse.
+    Rule: turėti
+  - Id: 6d-seneliu-sodas-auga-obelys
+    Frame: Senelių {sodas:loc} auga obelys.
+    Translation: Apple trees grow in my grandparents’ garden.
+    Rule: where
+  - Id: 6d-vasara-mes-ilsetis-kaime
+    Frame: Vasarą mes {ilsėtis:prs.1pl} kaime.
+    Translation: In summer we relax in the country.
+    Rule: person
+  - Id: 6d-lipame-laiptas
+    Frame: Lipame {laiptas:ins.pl}.
+    Translation: We are going up the stairs.
+    Rule: path
+  - Id: 6d-geles-auga-balkonas
+    Frame: Gėlės auga {balkonas:loc}.
+    Translation: The flowers grow on the balcony.
+    Rule: where
+Lessons:
+  - - 6w-butas
+    - 6w-sodyba
+    - 6d-gyvename-butas
+    - 6d-seneliai-turi-sodyba
+    - 6d-seneliu-sodas-auga-obelys
+    - 6p-pas-senelius-visada-gera
+  - - 6w-laiptai
+    - 6w-balkonas
+    - 6d-vasara-mes-ilsetis-kaime
+    - 6d-lipame-laiptas
+    - 6d-geles-auga-balkonas
+    - 6p-musu-namai-mieste-o

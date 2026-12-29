@@ -1,0 +1,83 @@
+Skill:
+  Id: gamta4
+  Name: Domiuosi Lietuvos gamta
+  Translation: Nature in Lithuania
+  Grammar: 'pa- places: pajūris, paupys; apie + accusative'
+  Source: kz4.11
+New words:
+  - Id: 4w-gandras
+    Word: gandras
+    Translation: stork
+  - Id: 4w-upe
+    Word: upė
+    Translation: river
+  - Id: 4w-azuolas
+    Word: ąžuolas
+    Translation: oak
+  - Id: 4w-gintaras
+    Word: gintaras
+    Translation: amber
+Phrases:
+  - Id: 4p-gandras-yra-lietuvos-paukstis
+    Phrase: Gandras yra Lietuvos paukštis.
+    Translation: The stork is Lithuania’s bird.
+    Alternative versions:
+      - Gandras – Lietuvos paukštis
+  - Id: 4p-kokie-gyvunai-gyvena-miske
+    Phrase: Kokie gyvūnai gyvena miške?
+    Translation: Which animals live in the forest?
+    Alternative versions:
+      - Kokie gyvūnai miške gyvena?
+  - Id: 4p-nemunas-yra-ilgiausia-lietuvos
+    Phrase: Nemunas yra ilgiausia Lietuvos upė.
+    Translation: The Nemunas is the longest river in Lithuania.
+    Alternative versions:
+      - Nemunas – ilgiausia Lietuvos upė
+      - Ilgiausia Lietuvos upė yra Nemunas
+Drills:
+  - Id: 4d-vasara-ilsimes-pajuryje
+    Phrase: Vasarą ilsimės [pa]jūryje.
+    Translation: In summer we rest at the seaside.
+    Options:
+      - pa = next to
+      - po = under
+      - į = into
+    Tip: 'pa- makes a place next to something: jūra (sea) becomes pajūris (seaside).'
+  - Id: 4d-einame-paupiu
+    Phrase: Einame [pa]upiu.
+    Translation: We are walking along the river.
+    Options:
+      - pa = next to
+      - po = under
+      - į = into
+    Tip: 'pa- makes a place next to something: upė (river) becomes paupys (riverside).'
+  - Id: 4d-skaitau-apie-gandras
+    Frame: Skaitau apie {gandras:acc.pl}.
+    Translation: I am reading about storks.
+    Rule: apie
+  - Id: 4d-papasakok-apie-lietuva
+    Frame: Papasakok apie {Lietuva:acc}!
+    Translation: Tell us about Lithuania!
+    Rule: apie
+  - Id: 4d-prie-juros-ieskome-gintaras
+    Frame: Prie jūros ieškome {gintaras:gen}.
+    Translation: We look for amber by the sea.
+    Rule: ieškoti
+  - Id: 4d-gandras-stovi-prie-upe
+    Frame: Gandras stovi prie {upė:gen}.
+    Translation: The stork is standing by the river.
+    Rule: prie
+Lessons:
+  - - 4w-gandras
+    - 4w-upe
+    - 4d-vasara-ilsimes-pajuryje
+    - 4d-einame-paupiu
+    - 4d-skaitau-apie-gandras
+    - 4p-gandras-yra-lietuvos-paukstis
+  - - 4w-azuolas
+    - 4w-gintaras
+    - 4d-papasakok-apie-lietuva
+    - 4d-prie-juros-ieskome-gintaras
+    - 4d-gandras-stovi-prie-upe
+    - 4p-kokie-gyvunai-gyvena-miske
+    - 4p-nemunas-yra-ilgiausia-lietuvos

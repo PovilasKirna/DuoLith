@@ -1,0 +1,64 @@
+Skill:
+  Id: mokykla
+  Name: Mano mokykla
+  Translation: My school
+  Grammar: Letters i, y; į + accusative; where something is
+  Source: kz1.4
+New words:
+  - Id: 1w-mokykla
+    Word: mokykla
+    Translation: school
+  - Id: 1w-mokytoja
+    Word: mokytoja
+    Translation: teacher (a woman)
+  - Id: w-knyga
+    Word: knyga
+    Translation: book
+  - Id: 1w-piestukas
+    Word: pieštukas
+    Translation: pencil
+Phrases:
+  - Id: 1p-i-mokykla
+    Phrase: Aš einu į mokyklą.
+    Translation: I am going to school.
+    Alternative versions:
+      - Einu į mokyklą.
+    Decoys:
+      - mokykla
+      - iš
+  - Id: 1p-biblioteka
+    Phrase: Mokykloje yra biblioteka.
+    Translation: There is a library at school.
+    Alternative versions:
+      - Biblioteka yra mokykloje.
+    Decoys:
+      - mokykla
+      - į
+Drills:
+  - Id: 1d-i-klase
+    Frame: Einu į {klasė:acc}.
+    Translation: I’m going to the classroom.
+    Rule: į
+  - Id: 1d-klaseje
+    Frame: Knyga yra {klasė:loc}.
+    Translation: The book is in the classroom.
+    Rule: where
+  - Id: 1d-i-biblioteka
+    Frame: Einu į {biblioteka:acc}.
+    Translation: I’m going to the library.
+    Rule: į
+  - Id: 1d-mokykloje
+    Frame: Biblioteka yra {mokykla:loc}.
+    Translation: The library is in the school.
+    Rule: where
+Lessons:
+  - - 1w-mokykla
+    - 1w-mokytoja
+    - 1p-i-mokykla
+    - 1d-i-klase
+    - 1d-klaseje
+  - - w-knyga
+    - 1w-piestukas
+    - 1p-biblioteka
+    - 1d-i-biblioteka
+    - 1d-mokykloje

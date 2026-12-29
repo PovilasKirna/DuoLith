@@ -1,0 +1,78 @@
+Skill:
+  Id: sveikai
+  Name: Noriu valgyti sveikai
+  Translation: Eating well
+  Grammar: Adjectives in every case; “if” sentences; commands
+  Source: p7.6
+New words:
+  - Id: 7w-vaisius
+    Word: vaisius
+    Translation: fruit
+  - Id: 7w-gerimas
+    Word: gėrimas
+    Translation: drink
+  - Id: 7w-riesutas
+    Word: riešutas
+    Translation: nut
+  - Id: 7w-jogurtas
+    Word: jogurtas
+    Translation: yoghurt
+Phrases:
+  - Id: 7p-jei-nori-buti-sveikas
+    Phrase: Jei nori būti sveikas, valgyk daržoves.
+    Translation: If you want to be healthy, eat vegetables.
+    Alternative versions:
+      - Jeigu nori būti sveikas, valgyk daržoves
+      - Jei nori būti sveika, valgyk daržoves
+      - Jeigu nori būti sveika, valgyk daržoves
+  - Id: 7p-kas-sveikiau-obuolys-ar
+    Phrase: 'Kas sveikiau: obuolys ar saldainis?'
+    Translation: 'Which is healthier: an apple or a sweet?'
+    Alternative versions:
+      - 'Kas yra sveikiau: obuolys ar saldainis?'
+  - Id: 7p-per-daug-cukraus-kenkia
+    Phrase: Per daug cukraus kenkia dantims.
+    Translation: Too much sugar is bad for your teeth.
+Drills:
+  - Id: 7d-valgau-daug-sviezias-darzoviu
+    Frame: Valgau daug {šviežias@daržovė:gen.pl} daržovių.
+    Translation: I eat lots of fresh vegetables.
+    Rule: agree
+  - Id: 7d-negeriu-saldus-gerimu
+    Frame: Negeriu {saldus@gėrimas:gen.pl} gėrimų.
+    Translation: I don’t drink sweet drinks.
+    Rule: agree
+  - Id: 7d-vaikai-gerti-daugiau-vandens
+    Frame: Vaikai, {gerti:imp.2pl} daugiau vandens!
+    Translation: Children, drink more water!
+    Rule: command
+  - Id: 7d-pradedu-diena-sveikas-pusryciais
+    Frame: Pradedu dieną {sveikas@pusryčiai:ins.pl} pusryčiais.
+    Translation: I start the day with a healthy breakfast.
+    Rule: agree
+  - Id: 7d-jei-rytoj-tureti-laiko
+    Frame: Jei rytoj {turėti:fut.1sg} laiko, virsiu sriubą.
+    Translation: If I have time tomorrow, I will cook soup.
+    Rule: rytoj
+  - Id: 7d-jei-noresi-isvirsiu-koses
+    Phrase: J[ei] norėsi, išvirsiu košės.
+    Translation: If you like, I will make some porridge.
+    Options:
+      - ei = if
+      - au = already
+      - is = he
+    Tip: jei and jeigu both mean “if”.
+Lessons:
+  - - 7w-vaisius
+    - 7w-gerimas
+    - 7d-valgau-daug-sviezias-darzoviu
+    - 7d-negeriu-saldus-gerimu
+    - 7d-vaikai-gerti-daugiau-vandens
+    - 7p-jei-nori-buti-sveikas
+  - - 7w-riesutas
+    - 7w-jogurtas
+    - 7d-pradedu-diena-sveikas-pusryciais
+    - 7d-jei-rytoj-tureti-laiko
+    - 7d-jei-noresi-isvirsiu-koses
+    - 7p-kas-sveikiau-obuolys-ar
+    - 7p-per-daug-cukraus-kenkia

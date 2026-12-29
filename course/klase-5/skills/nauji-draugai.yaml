@@ -1,0 +1,85 @@
+Skill:
+  Id: nauji-draugai
+  Name: Smagu susipažinti su naujais draugais
+  Translation: Meeting new friends
+  Grammar: Number and gender; nominative and calling form; tai
+  Source: p5.1
+New words:
+  - Id: 5w-berniukas
+    Word: berniukas
+    Translation: boy
+  - Id: 5w-mergaite
+    Word: mergaitė
+    Translation: girl
+  - Id: 5w-vardas
+    Word: vardas
+    Translation: name
+  - Id: 5w-pavarde
+    Word: pavardė
+    Translation: surname
+Phrases:
+  - Id: 5p-tai-mano-naujas-draugas
+    Phrase: Tai mano naujas draugas.
+    Translation: This is my new friend.
+    Alternative versions:
+      - Čia mano naujas draugas
+      - Tai yra mano naujas draugas
+      - Čia yra mano naujas draugas
+  - Id: 5p-malonu-susipazinti
+    Phrase: Malonu susipažinti!
+    Translation: Nice to meet you!
+    Alternative versions:
+      - Labai malonu susipažinti
+  - Id: 5p-kokia-tavo-pavarde
+    Phrase: Kokia tavo pavardė?
+    Translation: What is your surname?
+    Alternative versions:
+      - Kokia yra tavo pavardė?
+  - Id: 5p-is-kurio-miesto-tu
+    Phrase: Iš kurio miesto tu esi?
+    Translation: Which city are you from?
+    Alternative versions:
+      - Iš kurio miesto esi?
+      - Iš kurio tu miesto?
+      - Iš kokio miesto tu esi?
+      - Iš kokio miesto esi?
+Drills:
+  - Id: 5d-lukas-eime-zaisti
+    Frame: '{^Lukas:voc}, eime žaisti!'
+    Translation: Lukas, let’s go and play!
+    Rule: calling
+  - Id: 5d-cia-mano-naujas-drauges
+    Frame: Čia mano {naujas@draugė:nom.pl} draugės.
+    Translation: These are my new friends (girls).
+    Rule: agree
+  - Id: 5d-tai-geras-berniukai
+    Frame: Tai {geras@berniukas:nom.pl} berniukai.
+    Translation: These are good boys.
+    Rule: agree
+  - Id: 5d-agne-kur-tu-gyveni
+    Frame: '{^Agnė:voc}, kur tu gyveni?'
+    Translation: Agnė, where do you live?
+    Rule: calling
+  - Id: 5d-musu-klaseje-yra-penki
+    Frame: Mūsų klasėje yra penki {berniukas:nom.pl}.
+    Translation: There are five boys in our class.
+    Rule: many
+  - Id: 5d-klaseje-yra-desimt-mergaite
+    Frame: Klasėje yra dešimt {mergaitė:gen.pl}.
+    Translation: There are ten girls in the class.
+    Rule: lots
+Lessons:
+  - - 5w-berniukas
+    - 5w-mergaite
+    - 5d-lukas-eime-zaisti
+    - 5d-cia-mano-naujas-drauges
+    - 5d-tai-geras-berniukai
+    - 5p-tai-mano-naujas-draugas
+    - 5p-malonu-susipazinti
+  - - 5w-vardas
+    - 5w-pavarde
+    - 5d-agne-kur-tu-gyveni
+    - 5d-musu-klaseje-yra-penki
+    - 5d-klaseje-yra-desimt-mergaite
+    - 5p-kokia-tavo-pavarde
+    - 5p-is-kurio-miesto-tu

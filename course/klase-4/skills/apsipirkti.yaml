@@ -1,0 +1,75 @@
+Skill:
+  Id: apsipirkti
+  Name: Važiuojame apsipirkti
+  Translation: A shopping trip
+  Grammar: Future tense; pirkti + accusative, nepirkti + genitive
+  Source: kz4.9
+New words:
+  - Id: 4w-pinigai
+    Word: pinigai
+    Translation: money
+  - Id: 4w-turgus
+    Word: turgus
+    Translation: market
+  - Id: 4w-saldainis
+    Word: saldainis
+    Translation: sweet
+  - Id: 4w-darzove
+    Word: daržovė
+    Translation: vegetable
+Phrases:
+  - Id: 4p-ka-pirksime
+    Phrase: Ką pirksime?
+    Translation: What shall we buy?
+    Alternative versions:
+      - Ką mes pirksime?
+  - Id: 4p-pirkiniu-sarasas-ant-stalo
+    Phrase: Pirkinių sąrašas ant stalo.
+    Translation: The shopping list is on the table.
+    Alternative versions:
+      - Pirkinių sąrašas yra ant stalo
+  - Id: 4p-tai-per-brangu
+    Phrase: Tai per brangu.
+    Translation: That’s too expensive.
+    Alternative versions:
+      - Per brangu
+      - Tai yra per brangu
+Drills:
+  - Id: 4d-rytoj-mes-vaziuoti-i
+    Frame: Rytoj mes {važiuoti:fut.1pl} į parduotuvę.
+    Translation: Tomorrow we will drive to the shop.
+    Rule: rytoj
+  - Id: 4d-perku-dviratis
+    Frame: Perku {dviratis:acc}.
+    Translation: I am buying a bicycle.
+    Rule: pirkti
+  - Id: 4d-neperku-saldainis
+    Frame: Neperku {saldainis:gen.pl}.
+    Translation: I am not buying sweets.
+    Rule: nepirkti
+  - Id: 4d-rytoj-as-pirkti-obuoliu
+    Frame: Rytoj aš {pirkti:fut.1sg} obuolių.
+    Translation: Tomorrow I will buy some apples.
+    Rule: rytoj
+  - Id: 4d-turguje-yra-daug-darzove
+    Frame: Turguje yra daug {daržovė:gen.pl}.
+    Translation: There are lots of vegetables at the market.
+    Rule: lots
+  - Id: 4d-neturiu-pinigas
+    Frame: Neturiu {pinigas:gen.pl}.
+    Translation: I have no money.
+    Rule: neturėti
+Lessons:
+  - - 4w-pinigai
+    - 4w-turgus
+    - 4d-rytoj-mes-vaziuoti-i
+    - 4d-perku-dviratis
+    - 4d-neperku-saldainis
+    - 4p-ka-pirksime
+  - - 4w-saldainis
+    - 4w-darzove
+    - 4d-rytoj-as-pirkti-obuoliu
+    - 4d-turguje-yra-daug-darzove
+    - 4d-neturiu-pinigas
+    - 4p-pirkiniu-sarasas-ant-stalo
+    - 4p-tai-per-brangu

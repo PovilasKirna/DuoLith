@@ -1,0 +1,91 @@
+Skill:
+  Id: as-esu
+  Name: Labas, aš esu…
+  Translation: Hello, I am…
+  Grammar: iš + genitive; calling people by name; age
+  Source: kz2.1
+New words:
+  - Id: 2w-lietuva
+    Word: Lietuva
+    Translation: Lithuania
+Phrases:
+  - Id: 2p-is-kur
+    Phrase: Iš kur tu esi?
+    Translation: Where are you from?
+    Alternative versions:
+      - Iš kur esi?
+      - Iš kur tu?
+    Decoys:
+      - kas
+      - esu
+  - Id: 2p-is-lietuvos
+    Phrase: Aš esu iš Lietuvos.
+    Translation: I am from Lithuania.
+    Alternative versions:
+      - Esu iš Lietuvos.
+      - Aš iš Lietuvos.
+    Decoys:
+      - Lietuva
+      - esi
+  - Id: p-nesuprantu
+    Phrase: Atsiprašau, nesuprantu.
+    Translation: Sorry, I don’t understand.
+    Alternative versions:
+      - Atsiprašau, aš nesuprantu.
+      - Atleiskite, nesuprantu.
+    Decoys:
+      - prašau
+      - kaina
+  - Id: p-pakartokite
+    Phrase: Pakartokite, prašau.
+    Translation: Please repeat that.
+    Alternative versions:
+      - Prašau pakartoti.
+      - Prašau pakartokite.
+      - Pakartokite, prašom.
+    Decoys:
+      - kaina
+      - ačiū
+  - Id: 2p-kalbi
+    Phrase: Ar kalbi lietuviškai?
+    Translation: Do you speak Lithuanian?
+    Alternative versions:
+      - Ar tu kalbi lietuviškai?
+    Decoys:
+      - kalbu
+      - lietuvis
+  - Id: 2p-kiek-metu
+    Phrase: Kiek tau metų?
+    Translation: How old are you?
+    Decoys:
+      - metai
+      - tu
+Drills:
+  - Id: 2d-is-amerikos
+    Frame: Esu iš {Amerika:gen}.
+    Translation: I am from America.
+    Rule: iš
+  - Id: 2d-is-vilniaus
+    Frame: Jis iš {Vilnius:gen}.
+    Translation: He is from Vilnius.
+    Rule: iš
+  - Id: 2d-jonai
+    Frame: Labas, {Jonas:voc}!
+    Translation: Hi, Jonas!
+    Rule: calling
+  - Id: 2d-egle
+    Frame: Labas, {Eglė:voc}!
+    Translation: Hi, Eglė!
+    Rule: calling
+Lessons:
+  - - 2w-lietuva
+    - 2p-is-kur
+    - 2p-is-lietuvos
+    - 2d-is-amerikos
+    - 2d-is-vilniaus
+  - - p-nesuprantu
+    - p-pakartokite
+    - 2p-kalbi
+    - 2p-kiek-metu
+    - 2d-jonai
+    - 2d-egle

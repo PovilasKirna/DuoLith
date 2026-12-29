@@ -1,0 +1,82 @@
+Skill:
+  Id: gydytojas6
+  Name: Lankausi pas gydytoją
+  Translation: Seeing the doctor
+  Grammar: Commands; full past tense
+  Source: p6.7
+New words:
+  - Id: 6w-temperatura
+    Word: temperatūra
+    Translation: temperature
+  - Id: 6w-slaugytoja
+    Word: slaugytoja
+    Translation: nurse (a woman)
+  - Id: 6w-gerkle
+    Word: gerklė
+    Translation: throat
+Phrases:
+  - Id: 6p-ar-turi-temperaturos
+    Phrase: Ar turi temperatūros?
+    Translation: Do you have a temperature?
+    Alternative versions:
+      - Ar tu turi temperatūros?
+      - Ar turite temperatūros?
+  - Id: 6p-prasau-issizioti
+    Phrase: Prašau išsižioti.
+    Translation: Open your mouth, please.
+    Alternative versions:
+      - Prašom išsižioti
+      - Išsižiokite, prašau
+      - Išsižiok, prašau
+  - Id: 6p-kiek-kartu-per-diena
+    Phrase: Kiek kartų per dieną gerti vaistus?
+    Translation: How many times a day should I take the medicine?
+    Alternative versions:
+      - Kiek kartų per dieną reikia gerti vaistus?
+  - Id: 6p-greitai-pasveik
+    Phrase: Greitai pasveik!
+    Translation: Get well soon!
+    Alternative versions:
+      - Pasveik greitai
+      - Greičiau pasveik
+      - Pasveik greičiau
+      - Sveik greičiau
+Drills:
+  - Id: 6d-vakar-mes-abu-sirgti
+    Frame: Vakar mes abu {sirgti:pst.1pl}.
+    Translation: We were both ill yesterday.
+    Rule: vakar
+  - Id: 6d-ar-vakar-tu-gerti
+    Frame: Ar vakar tu {gerti:pst.2sg} vaistus?
+    Translation: Did you take your medicine yesterday?
+    Rule: vakar
+  - Id: 6d-tomai-gerti-daugiau-vandens
+    Frame: Tomai, {gerti:imp.2sg} daugiau vandens!
+    Translation: Tomas, drink more water!
+    Rule: command
+  - Id: 6d-man-skauda-gerkle
+    Frame: Man skauda {gerklė:acc}.
+    Translation: My throat hurts.
+    Rule: skaudėti
+  - Id: 6d-tomai-ilsetis-namie
+    Frame: Tomai, {ilsėtis:imp.2sg} namie!
+    Translation: Tomas, rest at home!
+    Rule: command
+  - Id: 6d-vakar-jus-kalbeti-su
+    Frame: Vakar jūs {kalbėti:pst.2pl} su gydytoja.
+    Translation: Yesterday you all talked to the doctor.
+    Rule: vakar
+Lessons:
+  - - 6w-temperatura
+    - 6w-slaugytoja
+    - 6d-vakar-mes-abu-sirgti
+    - 6d-ar-vakar-tu-gerti
+    - 6d-tomai-gerti-daugiau-vandens
+    - 6p-ar-turi-temperaturos
+    - 6p-prasau-issizioti
+  - - 6w-gerkle
+    - 6d-man-skauda-gerkle
+    - 6d-tomai-ilsetis-namie
+    - 6d-vakar-jus-kalbeti-su
+    - 6p-kiek-kartu-per-diena
+    - 6p-greitai-pasveik

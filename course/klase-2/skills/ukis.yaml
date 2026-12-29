@@ -1,0 +1,75 @@
+Skill:
+  Id: ukis
+  Name: Kas gyvena ūkyje
+  Translation: On the farm
+  Grammar: 'Little ones: -ukas, -ytė; auginti and turėti + accusative'
+  Source: kz2.11
+New words:
+  - Id: 2w-karve
+    Word: karvė
+    Translation: cow
+  - Id: 2w-kiaule
+    Word: kiaulė
+    Translation: pig
+  - Id: 2w-arklys
+    Word: arklys
+    Translation: horse
+  - Id: 2w-vista
+    Word: višta
+    Translation: hen
+Phrases:
+  - Id: 2p-kas-gyvena
+    Phrase: Kas gyvena ūkyje?
+    Translation: Who lives on the farm?
+    Decoys:
+      - ūkis
+      - ką
+  - Id: 2p-karve-duoda
+    Phrase: Karvė duoda pieną.
+    Translation: The cow gives milk.
+    Alternative versions:
+      - Karvė duoda pieno.
+    Decoys:
+      - pienas
+      - karvės
+Drills:
+  - Id: 2d-augina-karves
+    Frame: Ūkininkas augina {karvė:acc.pl}.
+    Translation: The farmer keeps cows.
+    Rule: auginti
+  - Id: 2d-suniukas
+    Phrase: šun[iukas]
+    Translation: puppy
+    Options:
+      - iukas = little and masculine
+      - ytė = little and feminine
+      - ys = plural
+    Tip: '-ukas or -iukas makes a masculine word small and sweet: šuo, šuniukas.'
+  - Id: 2d-turime-arkli
+    Frame: Turime {arklys:acc}.
+    Translation: We have a horse.
+    Rule: turėti
+  - Id: 2d-augina-vistas
+    Frame: Senelis augina {višta:acc.pl}.
+    Translation: Grandpa keeps hens.
+    Rule: auginti
+  - Id: 2d-katyte
+    Phrase: kat[ytė]
+    Translation: kitten
+    Options:
+      - ytė = little and feminine
+      - iukas = little and masculine
+      - ės = plural
+    Tip: '-ytė makes a feminine word small and sweet: katė, katytė.'
+Lessons:
+  - - 2w-karve
+    - 2w-kiaule
+    - 2p-kas-gyvena
+    - 2d-augina-karves
+    - 2d-suniukas
+  - - 2w-arklys
+    - 2w-vista
+    - 2p-karve-duoda
+    - 2d-turime-arkli
+    - 2d-augina-vistas
+    - 2d-katyte

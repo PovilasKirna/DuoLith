@@ -1,0 +1,75 @@
+Skill:
+  Id: mokyklos4
+  Name: Mano dvi mokyklos
+  Translation: My two schools
+  Grammar: 'Locative; comparing: didesnė, mažiau'
+  Source: kz4.4
+New words:
+  - Id: 4w-klase
+    Word: klasė
+    Translation: class
+  - Id: 4w-direktorius
+    Word: direktorius
+    Translation: headteacher (a man)
+  - Id: 4w-sale
+    Word: salė
+    Translation: hall
+  - Id: 4w-dalykas
+    Word: dalykas
+    Translation: subject
+Phrases:
+  - Id: 4p-lankau-dvi-mokyklas
+    Phrase: Lankau dvi mokyklas.
+    Translation: I go to two schools.
+    Alternative versions:
+      - Aš lankau dvi mokyklas
+  - Id: 4p-kurioje-klaseje-mokaisi
+    Phrase: Kurioje klasėje mokaisi?
+    Translation: Which class are you in?
+    Alternative versions:
+      - Kurioje klasėje tu mokaisi?
+      - Kurioje tu klasėje mokaisi?
+  - Id: 4p-mano-megstamiausias-dalykas-yra
+    Phrase: Mano mėgstamiausias dalykas yra muzika.
+    Translation: My favourite subject is music.
+    Alternative versions:
+      - Mano mėgstamiausias dalykas – muzika
+      - Muzika yra mano mėgstamiausias dalykas
+Drills:
+  - Id: 4d-sestadieniais-mokausi-lietuviu-mokykla
+    Frame: Šeštadieniais mokausi lietuvių {mokykla:loc}.
+    Translation: On Saturdays I study at the Lithuanian school.
+    Rule: where
+  - Id: 4d-si-mokykla-didelis-uz
+    Frame: Ši mokykla {didelis@mokykla:more} už aną.
+    Translation: This school is bigger than that one.
+    Rule: than
+  - Id: 4d-sportuojame-sale
+    Frame: Sportuojame {salė:loc}.
+    Translation: We do sport in the hall.
+    Rule: where
+  - Id: 4d-matematika-lengvas-uz-istorija
+    Frame: Matematika {lengvas@matematika:more} už istoriją.
+    Translation: Maths is easier than history.
+    Rule: than
+  - Id: 4d-cia-mokiniu-maziau-negu
+    Phrase: Čia mokinių maž[iau] negu ten.
+    Translation: There are fewer pupils here than there.
+    Options:
+      - ai = few
+      - iau = fewer
+      - iausiai = fewest
+    Tip: 'To compare amounts, use -iau: mažai (few) becomes mažiau (fewer).'
+Lessons:
+  - - 4w-klase
+    - 4w-direktorius
+    - 4d-sestadieniais-mokausi-lietuviu-mokykla
+    - 4d-si-mokykla-didelis-uz
+    - 4p-lankau-dvi-mokyklas
+    - 4p-kurioje-klaseje-mokaisi
+  - - 4w-sale
+    - 4w-dalykas
+    - 4d-sportuojame-sale
+    - 4d-matematika-lengvas-uz-istorija
+    - 4d-cia-mokiniu-maziau-negu
+    - 4p-mano-megstamiausias-dalykas-yra

@@ -1,0 +1,75 @@
+Skill:
+  Id: prisiminimai
+  Name: Atostogų prisiminimai
+  Translation: Holiday memories
+  Grammar: 'Past, and used to: eidavome, stebėdavome'
+  Source: p7.10
+New words:
+  - Id: 7w-prisiminimas
+    Word: prisiminimas
+    Translation: memory
+  - Id: 7w-zvaigzde
+    Word: žvaigždė
+    Translation: star
+  - Id: 7w-lauzas
+    Word: laužas
+    Translation: campfire
+  - Id: 7w-kriaukle
+    Word: kriauklė
+    Translation: seashell
+Phrases:
+  - Id: 7p-kur-praleidai-vasara
+    Phrase: Kur praleidai vasarą?
+    Translation: Where did you spend the summer?
+    Alternative versions:
+      - Kur tu praleidai vasarą?
+      - Kur vasarą praleidai?
+  - Id: 7p-ilgiuosi-vasaros
+    Phrase: Ilgiuosi vasaros.
+    Translation: I miss the summer.
+    Alternative versions:
+      - Aš ilgiuosi vasaros
+  - Id: 7p-tai-buvo-geriausios-atostogos
+    Phrase: Tai buvo geriausios atostogos!
+    Translation: Those were the best holidays!
+    Alternative versions:
+      - Tai buvo pačios geriausios atostogos
+Drills:
+  - Id: 7d-kiekviena-vakara-mes-stebeti
+    Frame: Kiekvieną vakarą mes {stebėti:frq.1pl} žvaigždes.
+    Translation: Every evening we used to watch the stars.
+    Rule: used
+  - Id: 7d-rytais-as-maudytis-juroje
+    Frame: Rytais aš {maudytis:frq.1sg} jūroje.
+    Translation: In the mornings I used to swim in the sea.
+    Rule: used
+  - Id: 7d-vakarais-tetis-pasakoti-istorijas
+    Frame: Vakarais tėtis {pasakoti:frq.3} istorijas.
+    Translation: In the evenings dad used to tell stories.
+    Rule: used
+  - Id: 7d-papludimyje-mes-rinkti-kriaukles
+    Frame: Paplūdimyje mes {rinkti:frq.1pl} kriaukles.
+    Translation: On the beach we used to collect seashells.
+    Rule: used
+  - Id: 7d-pernai-mes-ilsetis-palangoje
+    Frame: Pernai mes {ilsėtis:pst.1pl} Palangoje.
+    Translation: Last year we had a holiday in Palanga.
+    Rule: pernai
+  - Id: 7d-sedejome-prie-lauzas
+    Frame: Sėdėjome prie {laužas:gen}.
+    Translation: We sat by the campfire.
+    Rule: prie
+Lessons:
+  - - 7w-prisiminimas
+    - 7w-zvaigzde
+    - 7d-kiekviena-vakara-mes-stebeti
+    - 7d-rytais-as-maudytis-juroje
+    - 7d-vakarais-tetis-pasakoti-istorijas
+    - 7p-kur-praleidai-vasara
+  - - 7w-lauzas
+    - 7w-kriaukle
+    - 7d-papludimyje-mes-rinkti-kriaukles
+    - 7d-pernai-mes-ilsetis-palangoje
+    - 7d-sedejome-prie-lauzas
+    - 7p-ilgiuosi-vasaros
+    - 7p-tai-buvo-geriausios-atostogos

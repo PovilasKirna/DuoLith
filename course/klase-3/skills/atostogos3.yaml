@@ -1,0 +1,86 @@
+Skill:
+  Id: atostogos3
+  Name: Per atostogas mes keliaujame
+  Translation: Holiday trips
+  Grammar: 'Past tense; nu- and at-: nueiti, ateiti'
+  Source: kz3.10
+New words:
+  - Id: 3w-kelione
+    Word: kelionė
+    Translation: trip
+  - Id: 3w-lektuvas
+    Word: lėktuvas
+    Translation: plane
+  - Id: 3w-palapine
+    Word: palapinė
+    Translation: tent
+  - Id: 3w-traukinys
+    Word: traukinys
+    Translation: train
+  - Id: 3w-pilis
+    Word: pilis
+    Translation: castle
+Phrases:
+  - Id: 3p-kur-keliavai-per-atostogas
+    Phrase: Kur keliavai per atostogas?
+    Translation: Where did you travel in the holidays?
+    Alternative versions:
+      - Kur tu keliavai per atostogas?
+      - Kur per atostogas keliavai?
+  - Id: 3p-man-patiko-pilis
+    Phrase: Man patiko pilis.
+    Translation: I liked the castle.
+    Alternative versions:
+      - Pilis man patiko
+Drills:
+  - Id: 3d-vakar-mes-skristi-lektuvu
+    Frame: Vakar mes {skristi:pst.1pl} lėktuvu.
+    Translation: Yesterday we flew by plane.
+    Rule: vakar
+  - Id: 3d-i-lietuva-skrendame-lektuvas
+    Frame: Į Lietuvą skrendame {lėktuvas:ins}.
+    Translation: We are going to Lithuania by plane.
+    Rule: transport
+  - Id: 3d-mes-nuejome-prie-juros
+    Phrase: Mes [nu]ėjome prie jūros.
+    Translation: We walked to the sea.
+    Options:
+      - nu = going there
+      - at = coming here
+      - į = going in
+    Tip: 'nu- is for going there: nuėjome. at- is for coming here: atėjome.'
+  - Id: 3d-pas-mus-atejo-sveciai
+    Phrase: Pas mus [at]ėjo svečiai.
+    Translation: Guests came to our place.
+    Options:
+      - nu = going there
+      - at = coming here
+      - ap = going around
+    Tip: 'at- is for coming here: atėjo. nu- is for going there: nuėjo.'
+  - Id: 3d-pernai-mes-keliauti-po
+    Frame: Pernai mes {keliauti:pst.1pl} po Lietuvą.
+    Translation: Last year we travelled around Lithuania.
+    Rule: pernai
+  - Id: 3d-vaziavome-traukinys
+    Frame: Važiavome {traukinys:ins}.
+    Translation: We went by train.
+    Rule: transport
+  - Id: 3d-nakvojome-palapine
+    Frame: Nakvojome {palapinė:loc}.
+    Translation: We slept in a tent.
+    Rule: where
+Lessons:
+  - - 3w-kelione
+    - 3w-lektuvas
+    - 3d-vakar-mes-skristi-lektuvu
+    - 3d-i-lietuva-skrendame-lektuvas
+    - 3d-mes-nuejome-prie-juros
+    - 3d-pas-mus-atejo-sveciai
+  - - 3w-palapine
+    - 3w-traukinys
+    - 3w-pilis
+    - 3d-pernai-mes-keliauti-po
+    - 3d-vaziavome-traukinys
+    - 3d-nakvojome-palapine
+    - 3p-kur-keliavai-per-atostogas
+    - 3p-man-patiko-pilis

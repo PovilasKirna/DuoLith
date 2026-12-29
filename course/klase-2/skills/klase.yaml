@@ -1,0 +1,66 @@
+Skill:
+  Id: klase
+  Name: Aš klasėje
+  Translation: In the classroom
+  Grammar: What you do and what you use; neturiu + genitive
+  Source: kz2.4
+New words:
+  - Id: 2w-sasiuvinis
+    Word: sąsiuvinis
+    Translation: notebook
+  - Id: 2w-lenta
+    Word: lenta
+    Translation: board
+  - Id: 2w-zirkles
+    Word: žirklės
+    Translation: scissors
+Phrases:
+  - Id: 2p-rasau-zodi
+    Phrase: Aš rašau žodį.
+    Translation: I am writing a word.
+    Alternative versions:
+      - Rašau žodį.
+    Decoys:
+      - žodis
+      - rašo
+  - Id: 2p-ar-galiu
+    Phrase: Ar galiu išeiti?
+    Translation: May I go out?
+    Alternative versions:
+      - Ar aš galiu išeiti?
+    Decoys:
+      - gali
+      - eina
+Drills:
+  - Id: 2d-turiu-sasiuvini
+    Frame: Turiu {sąsiuvinis:acc}.
+    Translation: I have a notebook.
+    Rule: turėti
+  - Id: 2d-neturiu-piestuko
+    Frame: Neturiu {pieštukas:gen}.
+    Translation: I don’t have a pencil.
+    Rule: neturėti
+  - Id: 2d-piestuku
+    Frame: Rašau {pieštukas:ins}.
+    Translation: I write with a pencil.
+    Rule: tool
+  - Id: 2d-zirklemis
+    Frame: Kerpu {žirklės:ins.pl}.
+    Translation: I cut with scissors.
+    Rule: tool
+  - Id: 2d-piesiu-nama
+    Frame: Piešiu {namas:acc}.
+    Translation: I am drawing a house.
+    Rule: piešti
+Lessons:
+  - - 2w-sasiuvinis
+    - 2w-lenta
+    - 2p-rasau-zodi
+    - 2d-turiu-sasiuvini
+    - 2d-neturiu-piestuko
+  - - 2w-zirkles
+    - w-knyga
+    - 2p-ar-galiu
+    - 2d-piestuku
+    - 2d-zirklemis
+    - 2d-piesiu-nama

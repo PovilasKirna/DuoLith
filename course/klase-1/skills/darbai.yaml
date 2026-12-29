@@ -1,0 +1,64 @@
+Skill:
+  Id: darbai
+  Name: Kas kur ką dirba?
+  Translation: Who works where?
+  Grammar: Letter j; mokytojas, mokytoja; present tense
+  Source: kz1.9
+New words:
+  - Id: 1w-mokytojas
+    Word: mokytojas
+    Translation: teacher (a man)
+  - Id: 1w-gydytoja
+    Word: gydytoja
+    Translation: doctor (a woman)
+  - Id: 1w-virejas
+    Word: virėjas
+    Translation: cook (a man)
+  - Id: 1w-darbas
+    Word: darbas
+    Translation: work
+Phrases:
+  - Id: 1p-mama-gydytoja
+    Phrase: Mano mama gydytoja.
+    Translation: My mum is a doctor.
+    Alternative versions:
+      - Mano mama yra gydytoja.
+    Decoys:
+      - gydytojas
+      - dirba
+  - Id: 1p-kur-dirba
+    Phrase: Kur dirba tavo tėtis?
+    Translation: Where does your dad work?
+    Alternative versions:
+      - Kur tavo tėtis dirba?
+    Decoys:
+      - dirbu
+      - mano
+Drills:
+  - Id: 1d-dirbu
+    Frame: Aš {dirbti:prs.1sg}.
+    Translation: I work.
+    Rule: person
+  - Id: 1d-mama-dirba
+    Frame: Mama {dirbti:prs.3} ligoninėje.
+    Translation: Mum works in a hospital.
+    Rule: person
+  - Id: 1d-dirbame
+    Frame: Mes {dirbti:prs.1pl} kartu.
+    Translation: We work together.
+    Rule: person
+  - Id: 1d-dirbi
+    Frame: Ar tu {dirbti:prs.2sg} mokykloje?
+    Translation: Do you work in a school?
+    Rule: person
+Lessons:
+  - - 1w-mokytojas
+    - 1w-gydytoja
+    - 1p-mama-gydytoja
+    - 1d-dirbu
+    - 1d-mama-dirba
+  - - 1w-virejas
+    - 1w-darbas
+    - 1p-kur-dirba
+    - 1d-dirbame
+    - 1d-dirbi

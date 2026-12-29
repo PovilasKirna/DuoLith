@@ -1,0 +1,70 @@
+Skill:
+  Id: pramogos
+  Name: Pramogos su draugais
+  Translation: Fun with friends
+  Grammar: Dative, instrumental and locative with adjectives; future
+  Source: p7.8
+New words:
+  - Id: 7w-cirkas
+    Word: cirkas
+    Translation: circus
+  - Id: 7w-teatras
+    Word: teatras
+    Translation: theatre
+  - Id: 7w-spektaklis
+    Word: spektaklis
+    Translation: play
+Phrases:
+  - Id: 7p-eime-i-kina
+    Phrase: Eime į kiną!
+    Translation: Let’s go to the cinema!
+    Alternative versions:
+      - Einam į kiną
+      - Einame į kiną
+  - Id: 7p-koki-filma-ziuresime
+    Phrase: Kokį filmą žiūrėsime?
+    Translation: Which film shall we watch?
+    Alternative versions:
+      - Kurį filmą žiūrėsime?
+      - Kokį filmą mes žiūrėsime?
+  - Id: 7p-buvo-taip-juokinga
+    Phrase: Buvo taip juokinga!
+    Translation: It was so funny!
+Drills:
+  - Id: 7d-buvome-didelis-cirke
+    Frame: Buvome {didelis@cirkas:loc} cirke.
+    Translation: We were at a big circus.
+    Rule: agree
+  - Id: 7d-perku-bilieta-mazas-sesei
+    Frame: Perku bilietą {mažas@sesė:dat} sesei.
+    Translation: I am buying a ticket for my little sister.
+    Rule: agree
+  - Id: 7d-einu-i-teatra-su
+    Frame: Einu į teatrą su {senas@draugas:ins} draugu.
+    Translation: I am going to the theatre with an old friend.
+    Rule: agree
+  - Id: 7d-rytoj-mes-ziureti-spektakli
+    Frame: Rytoj mes {žiūrėti:fut.1pl} spektaklį.
+    Translation: Tomorrow we will watch a play.
+    Rule: rytoj
+  - Id: 7d-kita-sestadienis-ciuosime-ledo
+    Frame: Kitą {šeštadienis:acc} čiuošime ledo arenoje.
+    Translation: Next Saturday we will skate at the ice rink.
+    Rule: when
+  - Id: 7d-susitinkame-naujas-teatre
+    Frame: Susitinkame {naujas@teatras:loc} teatre.
+    Translation: We are meeting at the new theatre.
+    Rule: agree
+Lessons:
+  - - 7w-cirkas
+    - 7w-teatras
+    - 7d-buvome-didelis-cirke
+    - 7d-perku-bilieta-mazas-sesei
+    - 7d-einu-i-teatra-su
+    - 7p-eime-i-kina
+  - - 7w-spektaklis
+    - 7d-rytoj-mes-ziureti-spektakli
+    - 7d-kita-sestadienis-ciuosime-ledo
+    - 7d-susitinkame-naujas-teatre
+    - 7p-koki-filma-ziuresime
+    - 7p-buvo-taip-juokinga

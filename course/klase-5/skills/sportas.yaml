@@ -1,0 +1,66 @@
+Skill:
+  Id: sportas
+  Name: Sportuoti sveika
+  Translation: Sport is healthy
+  Grammar: 'Dative: Jonui patinka, broliui reikia; commands'
+  Source: p5.7
+New words:
+  - Id: 5w-komanda
+    Word: komanda
+    Translation: team
+  - Id: 5w-stadionas
+    Word: stadionas
+    Translation: stadium
+  - Id: 5w-varzybos
+    Word: varžybos
+    Translation: competition
+Phrases:
+  - Id: 5p-sportuoti-sveika
+    Phrase: Sportuoti sveika.
+    Translation: Sport is healthy.
+    Alternative versions:
+      - Sportuoti yra sveika
+  - Id: 5p-musu-komanda-laimejo
+    Phrase: Mūsų komanda laimėjo!
+    Translation: Our team won!
+  - Id: 5p-kas-laimejo-rungtynes
+    Phrase: Kas laimėjo rungtynes?
+    Translation: Who won the match?
+Drills:
+  - Id: 5d-jonas-patinka-tenisas
+    Frame: '{^Jonas:dat} patinka tenisas.'
+    Translation: Jonas likes tennis.
+    Rule: who
+  - Id: 5d-brolis-reikia-naujo-kamuolio
+    Frame: '{^brolis:dat} reikia naujo kamuolio.'
+    Translation: My brother needs a new ball.
+    Rule: needs
+  - Id: 5d-vaikai-begti-greiciau
+    Frame: Vaikai, {bėgti:imp.2pl} greičiau!
+    Translation: Children, run faster!
+    Rule: command
+  - Id: 5d-sesuo-patinka-plaukioti
+    Frame: '{^sesuo:dat} patinka plaukioti.'
+    Translation: My sister likes swimming.
+    Rule: who
+  - Id: 5d-tomai-mesti-kamuoli
+    Frame: Tomai, {mesti:imp.2sg} kamuolį!
+    Translation: Tomas, throw the ball!
+    Rule: command
+  - Id: 5d-draugas-skauda-koja
+    Frame: '{^draugas:dat} skauda koją.'
+    Translation: My friend’s leg hurts.
+    Rule: hurts
+Lessons:
+  - - 5w-komanda
+    - 5w-stadionas
+    - 5d-jonas-patinka-tenisas
+    - 5d-brolis-reikia-naujo-kamuolio
+    - 5d-vaikai-begti-greiciau
+    - 5p-sportuoti-sveika
+    - 5p-musu-komanda-laimejo
+  - - 5w-varzybos
+    - 5d-sesuo-patinka-plaukioti
+    - 5d-tomai-mesti-kamuoli
+    - 5d-draugas-skauda-koja
+    - 5p-kas-laimejo-rungtynes

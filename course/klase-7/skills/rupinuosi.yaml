@@ -1,0 +1,74 @@
+Skill:
+  Id: rupinuosi
+  Name: Rūpinuosi savimi
+  Translation: Taking care of myself
+  Grammar: 'If: jei, jeigu; past tense'
+  Source: p7.7
+New words:
+  - Id: 7w-manksta
+    Word: mankšta
+    Translation: exercises
+  - Id: 7w-poilsis
+    Word: poilsis
+    Translation: rest
+  - Id: 7w-vitaminas
+    Word: vitaminas
+    Translation: vitamin
+Phrases:
+  - Id: 7p-jei-skauda-galva-pailsek
+    Phrase: Jei skauda galvą, pailsėk.
+    Translation: If your head hurts, have a rest.
+    Alternative versions:
+      - Jeigu skauda galvą, pailsėk
+      - Jei tau skauda galvą, pailsėk
+      - Jeigu tau skauda galvą, pailsėk
+  - Id: 7p-jauciuosi-daug-geriau
+    Phrase: Jaučiuosi daug geriau.
+    Translation: I feel much better.
+    Alternative versions:
+      - Aš jaučiuosi daug geriau
+  - Id: 7p-jeigu-pavargsi-sakyk
+    Phrase: Jeigu pavargsi, sakyk.
+    Translation: If you get tired, tell me.
+    Alternative versions:
+      - Jei pavargsi, sakyk
+      - Jeigu pavargsi, pasakyk
+      - Jei pavargsi, pasakyk
+Drills:
+  - Id: 7d-ryta-darau-manksta
+    Frame: Rytą darau {mankšta:acc}.
+    Translation: In the morning I do my exercises.
+    Rule: object
+  - Id: 7d-vakar-as-miegoti-desimt
+    Frame: Vakar aš {miegoti:pst.1sg} dešimt valandų.
+    Translation: I slept for ten hours yesterday.
+    Rule: vakar
+  - Id: 7d-as-rupintis-savimi
+    Frame: Aš {rūpintis:prs.1sg} savimi.
+    Translation: I take care of myself.
+    Rule: person
+  - Id: 7d-vakar-mes-sportuoti-lauke
+    Frame: Vakar mes {sportuoti:pst.1pl} lauke.
+    Translation: Yesterday we exercised outside.
+    Rule: vakar
+  - Id: 7d-po-treniruote-geriu-vandeni
+    Frame: Po {treniruotė:gen} geriu vandenį.
+    Translation: After training I drink water.
+    Rule: po
+  - Id: 7d-jei-tureciau-laiko-daugiau
+    Frame: Jei turėčiau laiko, daugiau {sportuoti:cnd.1sg}.
+    Translation: If I had time, I would exercise more.
+    Rule: would
+Lessons:
+  - - 7w-manksta
+    - 7w-poilsis
+    - 7d-ryta-darau-manksta
+    - 7d-vakar-as-miegoti-desimt
+    - 7d-as-rupintis-savimi
+    - 7p-jei-skauda-galva-pailsek
+  - - 7w-vitaminas
+    - 7d-vakar-mes-sportuoti-lauke
+    - 7d-po-treniruote-geriu-vandeni
+    - 7d-jei-tureciau-laiko-daugiau
+    - 7p-jauciuosi-daug-geriau
+    - 7p-jeigu-pavargsi-sakyk

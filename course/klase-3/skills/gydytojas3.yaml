@@ -1,0 +1,86 @@
+Skill:
+  Id: gydytojas3
+  Name: Aš pas gydytoją
+  Translation: At the doctor’s
+  Grammar: Past tense; vakar, šiandien; reikia + genitive
+  Source: kz3.7
+Drills:
+  - Id: b-as
+    Phrase: Vakar aš skai[čiau].
+    Translation: I read yesterday.
+    Options:
+      - tau = present
+      - čiau = past
+      - tysiu = future
+    Tip: 'vakar (yesterday) needs the past. For aš, t changes to č: skaičiau.'
+  - Id: b-tu
+    Phrase: Vakar tu skait[ei].
+    Translation: You read yesterday.
+    Options:
+      - ai = present
+      - ei = past
+      - ysi = future
+    Tip: 'vakar (yesterday) needs the past: tu skaitei.'
+  - Id: b-ona
+    Phrase: Vakar Ona skait[ė].
+    Translation: Ona read yesterday.
+    Options:
+      - o = present
+      - ė = past
+      - ys = future
+    Tip: 'vakar (yesterday) needs the past: Ona skaitė.'
+  - Id: b-mes
+    Phrase: Vakar mes skait[ėme].
+    Translation: We read yesterday.
+    Options:
+      - ome = present
+      - ėme = past
+      - ysime = future
+    Tip: 'vakar (yesterday) needs the past: mes skaitėme.'
+  - Id: 3d-skaudejo
+    Frame: Vakar man {skaudėti:pst.3} galvą.
+    Translation: My head hurt yesterday.
+    Rule: vakar
+  - Id: 3d-reikia-vaistu
+    Frame: Man reikia {vaistas:gen.pl}.
+    Translation: I need medicine.
+    Rule: reikėti
+Phrases:
+  - Id: b-namie
+    Phrase: Vakar buvau namie.
+    Translation: I was at home yesterday.
+    Alternative versions:
+      - Vakar aš buvau namie.
+      - Aš vakar buvau namie.
+      - Buvau namie vakar.
+  - Id: b-ka
+    Phrase: Ką veikei vakar?
+    Translation: What did you do yesterday?
+    Alternative versions:
+      - Ką tu veikei vakar?
+      - Ką vakar veikei?
+      - Ką tu vakar veikei?
+  - Id: 3p-sirgau
+    Phrase: Vakar aš sirgau.
+    Translation: I was ill yesterday.
+    Alternative versions:
+      - Aš vakar sirgau.
+      - Vakar sirgau.
+    Decoys:
+      - serga
+      - šiandien
+New words:
+  - Id: 3w-vaistai
+    Word: vaistai
+    Translation: medicine
+Lessons:
+  - - b-as
+    - b-tu
+    - b-namie
+  - - b-ona
+    - b-mes
+    - b-ka
+  - - 3w-vaistai
+    - 3p-sirgau
+    - 3d-skaudejo
+    - 3d-reikia-vaistu

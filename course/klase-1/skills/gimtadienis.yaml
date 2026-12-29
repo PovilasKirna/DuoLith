@@ -1,0 +1,67 @@
+Skill:
+  Id: gimtadienis
+  Name: Mano gimimo diena
+  Translation: My birthday
+  Grammar: Numbers; dates
+  Source: kz1.12
+New words:
+  - Id: 1w-dovana
+    Word: dovana
+    Translation: present
+  - Id: 1w-tortas
+    Word: tortas
+    Translation: birthday cake
+  - Id: 1w-gele
+    Word: gėlė
+    Translation: flower
+Phrases:
+  - Id: 1p-su-gimtadieniu
+    Phrase: Su gimtadieniu!
+    Translation: Happy birthday!
+    Alternative versions:
+      - Su gimimo diena!
+    Decoys:
+      - gimtadienis
+      - laba
+  - Id: 1p-kada-gimtadienis
+    Phrase: Kada tavo gimtadienis?
+    Translation: When is your birthday?
+    Alternative versions:
+      - Kada yra tavo gimtadienis?
+    Decoys:
+      - kur
+      - mano
+  - Id: 1p-seseri
+    Phrase: Man šešeri metai.
+    Translation: I am six years old.
+    Decoys:
+      - aš
+      - šeši
+Drills:
+  - Id: 1d-trys-dovanos
+    Frame: Čia trys {dovana:nom.pl}.
+    Translation: Here are three presents.
+    Rule: many
+  - Id: 1d-sausio
+    Frame: Šiandien {sausis:gen} pirma.
+    Translation: Today is the first of January.
+    Rule: date
+  - Id: 1d-geguzes
+    Frame: Šiandien {gegužė:gen} antra.
+    Translation: Today is the second of May.
+    Rule: date
+  - Id: 1d-du-tortai
+    Frame: Čia du {tortas:nom.pl}.
+    Translation: Here are two birthday cakes.
+    Rule: many
+Lessons:
+  - - 1w-dovana
+    - 1w-tortas
+    - 1p-su-gimtadieniu
+    - 1p-kada-gimtadienis
+    - 1d-trys-dovanos
+  - - 1w-gele
+    - 1p-seseri
+    - 1d-sausio
+    - 1d-geguzes
+    - 1d-du-tortai

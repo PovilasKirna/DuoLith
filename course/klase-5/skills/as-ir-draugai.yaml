@@ -1,0 +1,74 @@
+Skill:
+  Id: as-ir-draugai
+  Name: Aš ir mano draugai
+  Translation: My friends and I
+  Grammar: 'The three main verb forms: eiti, eina, ėjo'
+  Source: p5.2
+New words:
+  - Id: 5w-draugyste
+    Word: draugystė
+    Translation: friendship
+  - Id: 5w-paslaptis
+    Word: paslaptis
+    Translation: secret
+  - Id: 5w-laivas
+    Word: laivas
+    Translation: ship
+  - Id: 5w-sachmatai
+    Word: šachmatai
+    Translation: chess
+Phrases:
+  - Id: 5p-palauk-manes
+    Phrase: Palauk manęs!
+    Translation: Wait for me!
+  - Id: 5p-geras-draugas-visada-padeda
+    Phrase: Geras draugas visada padeda.
+    Translation: A good friend always helps.
+    Alternative versions:
+      - Geras draugas padeda visada
+  - Id: 5p-mes-kartu-einame-i
+    Phrase: Mes kartu einame į mokyklą.
+    Translation: We walk to school together.
+    Alternative versions:
+      - Mes einame į mokyklą kartu
+      - Kartu einame į mokyklą
+      - Mes einame kartu į mokyklą
+Drills:
+  - Id: 5d-dabar-mes-eiti-i
+    Frame: Dabar mes {eiti:prs.1pl} į parką.
+    Translation: We are going to the park now.
+    Rule: dabar
+  - Id: 5d-vakar-mes-eiti-i
+    Frame: Vakar mes {eiti:pst.1pl} į kiną.
+    Translation: Yesterday we went to the cinema.
+    Rule: vakar
+  - Id: 5d-norime-eiti-namo
+    Frame: Norime {eiti:inf} namo.
+    Translation: We want to go home.
+    Rule: infinitive
+  - Id: 5d-dabar-jonas-zaisti-kieme
+    Frame: Dabar Jonas {žaisti:prs.3} kieme.
+    Translation: Jonas is playing in the yard now.
+    Rule: dabar
+  - Id: 5d-vakar-jonas-piesti-laiva
+    Frame: Vakar Jonas {piešti:pst.3} laivą.
+    Translation: Yesterday Jonas drew a ship.
+    Rule: vakar
+  - Id: 5d-moku-plaukti
+    Frame: Moku {plaukti:inf}.
+    Translation: I can swim.
+    Rule: infinitive
+Lessons:
+  - - 5w-draugyste
+    - 5w-paslaptis
+    - 5d-dabar-mes-eiti-i
+    - 5d-vakar-mes-eiti-i
+    - 5d-norime-eiti-namo
+    - 5p-palauk-manes
+    - 5p-geras-draugas-visada-padeda
+  - - 5w-laivas
+    - 5w-sachmatai
+    - 5d-dabar-jonas-zaisti-kieme
+    - 5d-vakar-jonas-piesti-laiva
+    - 5d-moku-plaukti
+    - 5p-mes-kartu-einame-i

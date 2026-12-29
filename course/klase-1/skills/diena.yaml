@@ -1,0 +1,69 @@
+Skill:
+  Id: diena
+  Name: Mano diena ir savaitė
+  Translation: My day and week
+  Grammar: Letters ie; questions with kas, ką, kada; prieš + accusative, po + genitive
+  Source: kz1.5
+New words:
+  - Id: 1w-rytas
+    Word: rytas
+    Translation: morning
+  - Id: 1w-vakaras
+    Word: vakaras
+    Translation: evening
+  - Id: 1w-pirmadienis
+    Word: pirmadienis
+    Translation: Monday
+  - Id: 1w-sestadienis
+    Word: šeštadienis
+    Translation: Saturday
+Phrases:
+  - Id: 1p-siandien
+    Phrase: Šiandien pirmadienis.
+    Translation: Today is Monday.
+    Alternative versions:
+      - Šiandien yra pirmadienis.
+    Decoys:
+      - vakar
+      - rytas
+  - Id: 1p-veiki-vakare
+    Phrase: Ką veiki vakare?
+    Translation: What are you doing in the evening?
+    Alternative versions:
+      - Ką tu veiki vakare?
+      - Ką vakare veiki?
+    Decoys:
+      - vakaras
+      - kas
+  - Id: 1p-kada-pietus
+    Phrase: Kada pietūs?
+    Translation: When is lunch?
+    Alternative versions:
+      - Kada bus pietūs?
+    Decoys:
+      - kur
+      - vakaras
+Drills:
+  - Id: 1d-po-pamoku
+    Frame: Po {pamoka:gen.pl} einu namo.
+    Translation: After lessons I go home.
+    Rule: po
+  - Id: 1d-pries-vakariene
+    Frame: Prieš {vakarienė:acc} plaunu rankas.
+    Translation: Before dinner I wash my hands.
+    Rule: prieš
+  - Id: 1d-po-mokyklos
+    Frame: Po {mokykla:gen} žaidžiu.
+    Translation: After school I play.
+    Rule: po
+Lessons:
+  - - 1w-rytas
+    - 1w-vakaras
+    - 1p-siandien
+    - 1p-veiki-vakare
+    - 1d-po-pamoku
+  - - 1w-pirmadienis
+    - 1w-sestadienis
+    - 1p-kada-pietus
+    - 1d-pries-vakariene
+    - 1d-po-mokyklos

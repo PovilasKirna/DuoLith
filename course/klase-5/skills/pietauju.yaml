@@ -1,0 +1,83 @@
+Skill:
+  Id: pietauju
+  Name: Pietauju namuose arba restorane
+  Translation: Eating at home and out
+  Grammar: 'Accusative, genitive after ne-, instrumental: valgau šakute'
+  Source: p5.6
+New words:
+  - Id: 5w-sakute
+    Word: šakutė
+    Translation: fork
+  - Id: 5w-saukstas
+    Word: šaukštas
+    Translation: spoon
+  - Id: 5w-peilis
+    Word: peilis
+    Translation: knife
+  - Id: 5w-lekste
+    Word: lėkštė
+    Translation: plate
+  - Id: 5w-salotos
+    Word: salotos
+    Translation: salad
+Phrases:
+  - Id: 5p-kvieciu-prie-stalo
+    Phrase: Kviečiu prie stalo!
+    Translation: Come to the table!
+    Alternative versions:
+      - Prašom prie stalo
+      - Prašau prie stalo
+  - Id: 5p-ar-galetumete-atnesti-valgiarasti
+    Phrase: Ar galėtumėte atnešti valgiaraštį?
+    Translation: Could you bring the menu?
+    Alternative versions:
+      - Ar galite atnešti valgiaraštį?
+      - Ar galėtumėte atnešti meniu?
+      - Ar galite atnešti meniu?
+  - Id: 5p-viskas-buvo-labai-skanu
+    Phrase: Viskas buvo labai skanu.
+    Translation: Everything was delicious.
+    Alternative versions:
+      - Buvo labai skanu
+Drills:
+  - Id: 5d-valgau-sakute
+    Frame: Valgau {šakutė:ins}.
+    Translation: I eat with a fork.
+    Rule: tool
+  - Id: 5d-sriuba-valgome-saukstas
+    Frame: Sriubą valgome {šaukštas:ins}.
+    Translation: We eat soup with a spoon.
+    Rule: tool
+  - Id: 5d-nevalgau-mesa
+    Frame: Nevalgau {mėsa:gen}.
+    Translation: I don’t eat meat.
+    Rule: nevalgyti
+  - Id: 5d-pjaustau-duona-peilis
+    Frame: Pjaustau duoną {peilis:ins}.
+    Translation: I slice bread with a knife.
+    Rule: tool
+  - Id: 5d-uzsisakau-salotos
+    Frame: Užsisakau {salotos:acc.pl}.
+    Translation: I am ordering a salad.
+    Rule: object
+    Avoid:
+      - gen
+  - Id: 5d-negeriu-kava
+    Frame: Negeriu {kava:gen}.
+    Translation: I don’t drink coffee.
+    Rule: negerti
+Lessons:
+  - - 5w-sakute
+    - 5w-saukstas
+    - 5w-peilis
+    - 5d-valgau-sakute
+    - 5d-sriuba-valgome-saukstas
+    - 5d-nevalgau-mesa
+    - 5p-kvieciu-prie-stalo
+  - - 5w-lekste
+    - 5w-salotos
+    - 5d-pjaustau-duona-peilis
+    - 5d-uzsisakau-salotos
+    - 5d-negeriu-kava
+    - 5p-ar-galetumete-atnesti-valgiarasti
+    - 5p-viskas-buvo-labai-skanu

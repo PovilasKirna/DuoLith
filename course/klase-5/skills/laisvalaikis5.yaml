@@ -1,0 +1,77 @@
+Skill:
+  Id: laisvalaikis5
+  Name: Mano laisvalaikis ir pomėgiai
+  Translation: My free time
+  Grammar: 'Dative; instrumental: važiuoju dviračiu'
+  Source: p5.8
+New words:
+  - Id: 5w-pomegis
+    Word: pomėgis
+    Translation: hobby
+  - Id: 5w-paspirtukas
+    Word: paspirtukas
+    Translation: scooter
+  - Id: 5w-zinute
+    Word: žinutė
+    Translation: message
+  - Id: 5w-nuotrauka
+    Word: nuotrauka
+    Translation: photo
+Phrases:
+  - Id: 5p-ka-veiki-laisvalaikiu
+    Phrase: Ką veiki laisvalaikiu?
+    Translation: What do you do in your free time?
+    Alternative versions:
+      - Ką tu veiki laisvalaikiu?
+      - Ką veiki laisvu laiku?
+      - Ką tu veiki laisvu laiku?
+  - Id: 5p-mano-pomegis-yra-fotografuoti
+    Phrase: Mano pomėgis yra fotografuoti.
+    Translation: My hobby is taking photos.
+    Alternative versions:
+      - Mano pomėgis – fotografuoti
+  - Id: 5p-laisvalaikiu-skaitau-ir-piesiu
+    Phrase: Laisvalaikiu skaitau ir piešiu.
+    Translation: In my free time I read and draw.
+    Alternative versions:
+      - Laisvalaikiu aš skaitau ir piešiu
+      - Laisvalaikiu piešiu ir skaitau
+Drills:
+  - Id: 5d-i-stadiona-vaziuoju-paspirtukas
+    Frame: Į stadioną važiuoju {paspirtukas:ins}.
+    Translation: I go to the stadium by scooter.
+    Rule: transport
+  - Id: 5d-piesiu-kreidele
+    Frame: Piešiu {kreidelė:ins.pl}.
+    Translation: I draw with crayons.
+    Rule: tool
+  - Id: 5d-rasau-zinute-drauge
+    Frame: Rašau žinutę {draugė:dat}.
+    Translation: I am writing a message to my friend.
+    Rule: to
+  - Id: 5d-as-dometis-muzika
+    Frame: Aš {domėtis:prs.1sg} muzika.
+    Translation: I am interested in music.
+    Rule: person
+  - Id: 5d-domiuosi-sportas
+    Frame: Domiuosi {sportas:ins}.
+    Translation: I am interested in sport.
+    Rule: domėtis
+  - Id: 5d-padedu-tetis-gaminti
+    Frame: Padedu {tėtis:dat} gaminti.
+    Translation: I help dad cook.
+    Rule: padėti
+Lessons:
+  - - 5w-pomegis
+    - 5w-paspirtukas
+    - 5d-i-stadiona-vaziuoju-paspirtukas
+    - 5d-piesiu-kreidele
+    - 5d-rasau-zinute-drauge
+    - 5p-ka-veiki-laisvalaikiu
+  - - 5w-zinute
+    - 5w-nuotrauka
+    - 5d-as-dometis-muzika
+    - 5d-domiuosi-sportas
+    - 5d-padedu-tetis-gaminti
+    - 5p-mano-pomegis-yra-fotografuoti
+    - 5p-laisvalaikiu-skaitau-ir-piesiu

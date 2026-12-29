@@ -1,0 +1,79 @@
+Skill:
+  Id: bureliai
+  Name: Mano užklasinė veikla
+  Translation: After-school clubs
+  Grammar: Present and past; accusative
+  Source: kz4.5
+New words:
+  - Id: 4w-burelis
+    Word: būrelis
+    Translation: club
+  - Id: 4w-gitara
+    Word: gitara
+    Translation: guitar
+  - Id: 4w-treniruote
+    Word: treniruotė
+    Translation: training
+  - Id: 4w-baseinas
+    Word: baseinas
+    Translation: swimming pool
+Phrases:
+  - Id: 4p-koki-bureli-lankai
+    Phrase: Kokį būrelį lankai?
+    Translation: Which club do you go to?
+    Alternative versions:
+      - Kokį būrelį tu lankai?
+      - Kurį būrelį lankai?
+  - Id: 4p-man-patinka-dainuoti-chore
+    Phrase: Man patinka dainuoti chore.
+    Translation: I like singing in the choir.
+    Alternative versions:
+      - Man patinka chore dainuoti
+      - Mėgstu dainuoti chore
+      - Aš mėgstu dainuoti chore
+  - Id: 4p-po-treniruotes-esu-pavarges
+    Phrase: Po treniruotės esu pavargęs.
+    Translation: After training I am tired.
+    Alternative versions:
+      - Po treniruotės esu pavargusi
+      - Po treniruotės aš esu pavargęs
+      - Po treniruotės aš esu pavargusi
+Drills:
+  - Id: 4d-lankau-burelis
+    Frame: Lankau {būrelis:acc}.
+    Translation: I go to a club.
+    Rule: lankyti
+  - Id: 4d-vakar-as-groti-gitara
+    Frame: Vakar aš {groti:pst.1sg} gitara.
+    Translation: Yesterday I played the guitar.
+    Rule: vakar
+  - Id: 4d-groju-pianinas
+    Frame: Groju {pianinas:ins}.
+    Translation: I play the piano.
+    Rule: groti
+  - Id: 4d-treciadieni-turiu-treniruote
+    Frame: Trečiadienį turiu {treniruotė:acc}.
+    Translation: On Wednesday I have training.
+    Rule: turėti
+  - Id: 4d-dabar-mes-dainuoti-chore
+    Frame: Dabar mes {dainuoti:prs.1pl} chore.
+    Translation: Now we are singing in the choir.
+    Rule: dabar
+  - Id: 4d-einu-i-baseinas-plaukioti
+    Frame: Einu į {baseinas:acc} plaukioti.
+    Translation: I am going to the pool to swim.
+    Rule: į
+Lessons:
+  - - 4w-burelis
+    - 4w-gitara
+    - 4d-lankau-burelis
+    - 4d-vakar-as-groti-gitara
+    - 4d-groju-pianinas
+    - 4p-koki-bureli-lankai
+  - - 4w-treniruote
+    - 4w-baseinas
+    - 4d-treciadieni-turiu-treniruote
+    - 4d-dabar-mes-dainuoti-chore
+    - 4d-einu-i-baseinas-plaukioti
+    - 4p-man-patinka-dainuoti-chore
+    - 4p-po-treniruotes-esu-pavarges

@@ -1,0 +1,79 @@
+Skill:
+  Id: giminaiciai3
+  Name: Į ką aš panašus?
+  Translation: Who do I look like?
+  Grammar: 'Comparing: aukštas, aukštesnis'
+  Source: kz3.2
+New words:
+  - Id: 3w-aukstas
+    Word: aukštas
+    Translation: tall
+  - Id: 3w-plaukai
+    Word: plaukai
+    Translation: hair
+  - Id: 3w-jaunas
+    Word: jaunas
+    Translation: young
+  - Id: 3w-senas
+    Word: senas
+    Translation: old
+Phrases:
+  - Id: 3p-i-ka-tu-panasus
+    Phrase: Į ką tu panašus?
+    Translation: Who do you look like?
+    Alternative versions:
+      - Į ką panašus?
+      - Į ką tu panaši?
+      - Į ką panaši?
+  - Id: 3p-as-panasus-i-teti
+    Phrase: Aš panašus į tėtį.
+    Translation: I look like my dad.
+    Alternative versions:
+      - Aš panaši į tėtį
+      - Esu panašus į tėtį
+      - Esu panaši į tėtį
+  - Id: 3p-mano-plaukai-ilgi-o
+    Phrase: Mano plaukai ilgi, o tavo trumpi.
+    Translation: My hair is long and yours is short.
+  - Id: 3p-mes-abu-megstame-krepsini
+    Phrase: Mes abu mėgstame krepšinį.
+    Translation: We both like basketball.
+    Alternative versions:
+      - Mes abi mėgstame krepšinį
+      - Mes abudu mėgstame krepšinį
+      - Abu mėgstame krepšinį
+Drills:
+  - Id: 3d-as-panasi-i-mama
+    Frame: Aš panaši į {mama:acc}.
+    Translation: I look like my mum.
+    Rule: į
+  - Id: 3d-brolis-aukstas-uz-mane
+    Frame: Brolis {aukštas@brolis:more} už mane.
+    Translation: My brother is taller than me.
+    Rule: than
+  - Id: 3d-sese-jaunas-uz-mane
+    Frame: Sesė {jaunas@sesė:more} už mane.
+    Translation: My sister is younger than me.
+    Rule: than
+  - Id: 3d-senelis-senas-seimoje
+    Frame: Senelis {senas@senelis:most} šeimoje.
+    Translation: Grandpa is the oldest in the family.
+    Rule: most
+  - Id: 3d-mociute-turi-zilas-plaukus
+    Frame: Močiutė turi {žilas@plaukai:acc.pl} plaukus.
+    Translation: Grandma has grey hair.
+    Rule: agree
+Lessons:
+  - - 3w-aukstas
+    - 3w-plaukai
+    - 3p-i-ka-tu-panasus
+    - 3p-as-panasus-i-teti
+    - 3d-as-panasi-i-mama
+    - 3d-brolis-aukstas-uz-mane
+  - - 3w-jaunas
+    - 3w-senas
+    - 3d-sese-jaunas-uz-mane
+    - 3d-senelis-senas-seimoje
+    - 3d-mociute-turi-zilas-plaukus
+    - 3p-mano-plaukai-ilgi-o
+    - 3p-mes-abu-megstame-krepsini

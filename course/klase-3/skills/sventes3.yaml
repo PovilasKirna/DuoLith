@@ -1,0 +1,72 @@
+Skill:
+  Id: sventes3
+  Name: Mamos diena, Tėvo diena
+  Translation: Mother’s Day and Father’s Day
+  Grammar: 'Dative: mamai, tėčiui; linkiu + genitive'
+  Source: kz3.12
+New words:
+  - Id: 3w-atvirukas
+    Word: atvirukas
+    Translation: card
+  - Id: 3w-laime
+    Word: laimė
+    Translation: happiness
+  - Id: 3w-sveikata
+    Word: sveikata
+    Translation: health
+Phrases:
+  - Id: 3p-su-mamos-diena
+    Phrase: Su Mamos diena!
+    Translation: Happy Mother’s Day!
+  - Id: 3p-myliu-tave-mama
+    Phrase: Myliu tave, mama!
+    Translation: I love you, mum!
+    Alternative versions:
+      - Mama, aš tave myliu
+      - Aš tave myliu, mama
+      - Aš myliu tave, mama
+      - Myliu tave, mamyte
+  - Id: 3p-aciu-tau-uz-viska
+    Phrase: Ačiū tau už viską!
+    Translation: Thank you for everything!
+    Alternative versions:
+      - Ačiū už viską
+      - Dėkoju už viską
+  - Id: 3p-su-tevo-diena-teti
+    Phrase: Su Tėvo diena, tėti!
+    Translation: Happy Father’s Day, dad!
+Drills:
+  - Id: 3d-dovanoju-gele-mama
+    Frame: Dovanoju gėlę {mama:dat}.
+    Translation: I am giving mum a flower.
+    Rule: to
+  - Id: 3d-piesiu-atviruka-tetis
+    Frame: Piešiu atviruką {tėtis:dat}.
+    Translation: I am drawing a card for dad.
+    Rule: to
+  - Id: 3d-linkiu-tau-laime
+    Frame: Linkiu tau {laimė:gen}.
+    Translation: I wish you happiness.
+    Rule: linkėti
+  - Id: 3d-linkiu-sveikata
+    Frame: Linkiu {sveikata:gen}!
+    Translation: I wish you good health!
+    Rule: linkėti
+  - Id: 3d-nupirkau-dovana-mociute
+    Frame: Nupirkau dovaną {močiutė:dat}.
+    Translation: I bought a present for grandma.
+    Rule: to
+Lessons:
+  - - 3w-atvirukas
+    - 1w-gele
+    - 3d-dovanoju-gele-mama
+    - 3d-piesiu-atviruka-tetis
+    - 3p-su-mamos-diena
+    - 3p-myliu-tave-mama
+  - - 3w-laime
+    - 3w-sveikata
+    - 3d-linkiu-tau-laime
+    - 3d-linkiu-sveikata
+    - 3d-nupirkau-dovana-mociute
+    - 3p-aciu-tau-uz-viska
+    - 3p-su-tevo-diena-teti

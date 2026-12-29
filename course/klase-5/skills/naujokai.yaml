@@ -1,0 +1,74 @@
+Skill:
+  Id: naujokai
+  Name: 'Mano mokykla: ar yra naujokų?'
+  Translation: Who is new at school?
+  Grammar: Genitive for someone missing; opposites
+  Source: p5.4
+New words:
+  - Id: 5w-naujokas
+    Word: naujokas
+    Translation: new pupil (a boy)
+  - Id: 5w-suolas
+    Word: suolas
+    Translation: school desk
+  - Id: 5w-ilgas
+    Word: ilgas
+    Translation: long
+  - Id: 5w-trumpas
+    Word: trumpas
+    Translation: short
+  - Id: 5w-trintukas
+    Word: trintukas
+    Translation: eraser
+Phrases:
+  - Id: 5p-kodel-nera-jono
+    Phrase: Kodėl nėra Jono?
+    Translation: Why isn’t Jonas here?
+    Alternative versions:
+      - Kodėl Jono nėra?
+  - Id: 5p-ateik-sesk-salia-manes
+    Phrase: Ateik, sėsk šalia manęs.
+    Translation: Come and sit next to me.
+    Alternative versions:
+      - Sėsk šalia manęs
+  - Id: 5p-suolas-ne-naujas-o
+    Phrase: Suolas ne naujas, o senas.
+    Translation: The desk isn’t new, it’s old.
+    Alternative versions:
+      - Suolas yra ne naujas, o senas
+  - Id: 5p-ar-cia-laisva
+    Phrase: Ar čia laisva?
+    Translation: Is this seat free?
+    Alternative versions:
+      - Ar čia laisva vieta?
+Drills:
+  - Id: 5d-siandien-nera-tomas
+    Frame: Šiandien nėra {Tomas:gen}.
+    Translation: Tomas isn’t here today.
+    Rule: nėra
+  - Id: 5d-klaseje-nera-mokytojas
+    Frame: Klasėje nėra {mokytojas:gen}.
+    Translation: The teacher isn’t in the classroom.
+    Rule: nėra
+  - Id: 5d-neturiu-trintukas
+    Frame: Neturiu {trintukas:gen}.
+    Translation: I don’t have an eraser.
+    Rule: neturėti
+  - Id: 5d-darbe-nera-klaida
+    Frame: Darbe nėra {klaida:gen.pl}.
+    Translation: There are no mistakes in the work.
+    Rule: nėra
+Lessons:
+  - - 5w-naujokas
+    - 5w-suolas
+    - 5d-siandien-nera-tomas
+    - 5d-klaseje-nera-mokytojas
+    - 5p-kodel-nera-jono
+    - 5p-ateik-sesk-salia-manes
+  - - 5w-ilgas
+    - 5w-trumpas
+    - 5w-trintukas
+    - 5d-neturiu-trintukas
+    - 5d-darbe-nera-klaida
+    - 5p-suolas-ne-naujas-o
+    - 5p-ar-cia-laisva

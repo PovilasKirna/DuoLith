@@ -1,0 +1,72 @@
+Skill:
+  Id: kiemas
+  Name: Mūsų kiemas
+  Translation: Our yard
+  Grammar: Accusative; adjectives that match; mes dirbame
+  Source: kz4.3
+New words:
+  - Id: 4w-kiemas
+    Word: kiemas
+    Translation: yard
+  - Id: 4w-tvora
+    Word: tvora
+    Translation: fence
+  - Id: 4w-zole
+    Word: žolė
+    Translation: grass
+  - Id: 4w-kaimynas
+    Word: kaimynas
+    Translation: neighbour (a man)
+Phrases:
+  - Id: 4p-sodiname-geles-prie-namo
+    Phrase: Sodiname gėles prie namo.
+    Translation: We are planting flowers by the house.
+    Alternative versions:
+      - Mes sodiname gėles prie namo
+      - Prie namo sodiname gėles
+  - Id: 4p-musu-kiemas-zalias-ir
+    Phrase: Mūsų kiemas žalias ir gražus.
+    Translation: Our yard is green and beautiful.
+    Alternative versions:
+      - Mūsų kiemas yra žalias ir gražus
+  - Id: 4p-ar-gali-man-padeti
+    Phrase: Ar gali man padėti?
+    Translation: Can you help me?
+    Alternative versions:
+      - Ar tu gali man padėti?
+      - Gal gali man padėti?
+      - Ar galite man padėti?
+Drills:
+  - Id: 4d-dazome-tvora
+    Frame: Dažome {tvora:acc}.
+    Translation: We are painting the fence.
+    Rule: object
+  - Id: 4d-mes-dirbti-kieme
+    Frame: Mes {dirbti:prs.1pl} kieme.
+    Translation: We are working in the yard.
+    Rule: person
+  - Id: 4d-musu-kieme-auga-didelis
+    Frame: Mūsų kieme auga {didelis@medis:nom} medis.
+    Translation: A big tree grows in our yard.
+    Rule: agree
+  - Id: 4d-tetis-pjauna-zole
+    Frame: Tėtis pjauna {žolė:acc}.
+    Translation: Dad is cutting the grass.
+    Rule: object
+  - Id: 4d-turime-naujas-kaimyna
+    Frame: Turime {naujas@kaimynas:acc} kaimyną.
+    Translation: We have a new neighbour.
+    Rule: agree
+Lessons:
+  - - 4w-kiemas
+    - 4w-tvora
+    - 4d-dazome-tvora
+    - 4d-mes-dirbti-kieme
+    - 4d-musu-kieme-auga-didelis
+    - 4p-sodiname-geles-prie-namo
+  - - 4w-zole
+    - 4w-kaimynas
+    - 4d-tetis-pjauna-zole
+    - 4d-turime-naujas-kaimyna
+    - 4p-musu-kiemas-zalias-ir
+    - 4p-ar-gali-man-padeti

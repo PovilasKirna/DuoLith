@@ -1,0 +1,69 @@
+Skill:
+  Id: kambarys5
+  Name: Koks yra tavo kambarys?
+  Translation: What is your room like?
+  Grammar: 'Locative; comparing: gražus, gražesnis'
+  Source: p5.3
+New words:
+  - Id: 5w-spinta
+    Word: spinta
+    Translation: wardrobe
+  - Id: 5w-lentyna
+    Word: lentyna
+    Translation: shelf
+  - Id: 5w-kilimas
+    Word: kilimas
+    Translation: carpet
+  - Id: 5w-lempa
+    Word: lempa
+    Translation: lamp
+Phrases:
+  - Id: 5p-kas-kabo-ant-sienos
+    Phrase: Kas kabo ant sienos?
+    Translation: What is hanging on the wall?
+    Alternative versions:
+      - Kas ant sienos kabo?
+  - Id: 5p-mano-kambarys-tvarkingas
+    Phrase: Mano kambarys tvarkingas.
+    Translation: My room is tidy.
+    Alternative versions:
+      - Mano kambarys yra tvarkingas
+      - Mano kambaryje tvarkinga
+Drills:
+  - Id: 5d-drabuziai-yra-spinta
+    Frame: Drabužiai yra {spinta:loc}.
+    Translation: The clothes are in the wardrobe.
+    Rule: where
+  - Id: 5d-knygos-yra-lentyna
+    Frame: Knygos yra {lentyna:loc}.
+    Translation: The books are on the shelf.
+    Rule: where
+  - Id: 5d-mano-kambarys-sviesus-uz
+    Frame: Mano kambarys {šviesus@kambarys:more} už tavo.
+    Translation: My room is brighter than yours.
+    Rule: than
+  - Id: 5d-kilimas-guli-ant-grindys
+    Frame: Kilimas guli ant {grindys:gen.pl}.
+    Translation: The carpet is on the floor.
+    Rule: ant
+  - Id: 5d-si-lempa-grazus-uz
+    Frame: Ši lempa {gražus@lempa:more} už aną.
+    Translation: This lamp is nicer than that one.
+    Rule: than
+  - Id: 5d-tai-jaukus-kambarys-namuose
+    Frame: Tai {jaukus@kambarys:most} kambarys namuose.
+    Translation: This is the cosiest room in the house.
+    Rule: most
+Lessons:
+  - - 5w-spinta
+    - 5w-lentyna
+    - 5d-drabuziai-yra-spinta
+    - 5d-knygos-yra-lentyna
+    - 5d-mano-kambarys-sviesus-uz
+    - 5p-kas-kabo-ant-sienos
+  - - 5w-kilimas
+    - 5w-lempa
+    - 5d-kilimas-guli-ant-grindys
+    - 5d-si-lempa-grazus-uz
+    - 5d-tai-jaukus-kambarys-namuose
+    - 5p-mano-kambarys-tvarkingas
