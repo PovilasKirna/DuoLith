@@ -1,15 +1,13 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { Services } from '@/app/services';
 import { judge } from '@/engine/judge';
 import { withoutListening } from '@/engine/steps';
 import { fakeSound, renderWith } from '@/test/fakes';
 import type { Step, Verdict } from '@/types';
 import { LessonPlayer, type LessonPlayerProps } from './LessonPlayer';
-
-afterEach(cleanup);
 
 const letter: Step = { type: 'letter', itemId: 'l-suo', options: ['s', 'š', 'z', 'ž'] };
 const ending: Step = { type: 'ending', itemId: 'd-cukraus', options: ['ų', 'aus', 'umi'] };
