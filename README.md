@@ -9,6 +9,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
 | `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
 | `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
+| `api/` | The C# API |
 | `app/` | The app itself. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
 
@@ -44,6 +45,21 @@ GitHub Actions runs all of this on every pull request.
 `vite.config.mts` joins the classic scripts in `app/` into one module. New code goes in `src/` as strict TypeScript, and each old script leaves `app/` as it's replaced. `vercel.json` holds the hosting settings and security headers.
 
 The same `app/` files also run as a claude.ai artifact, which is where Studio works for now. Corrections, recordings and progress made there live in the artifact, **not in this repository**. On the website, progress is kept in the browser.
+
+## The API
+
+`api/` is an ASP.NET Core solution. It needs the .NET 10 SDK. From that folder:
+
+```
+dotnet run --project src/Gandrius.Api      # http://localhost:5104/api/health
+dotnet test
+dotnet format --verify-no-changes          # code style, also checked on every pull request
+docker build -t gandrius-api .             # the image Vercel runs
+```
+
+`GET /api/health` shows the version and commit that are running, and `/api/openapi/v1.json` describes every endpoint.
+
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. The container listens on the port in `PORT`, so it can run on another host unchanged.
 
 ## Adding lines
 
