@@ -16,7 +16,7 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 | Backend structure | Clean Architecture: Domain, Application, Infrastructure, Api | Many .NET teams expect it. The cost is that small changes touch several projects |
 | API | REST. TypeScript types and calls are generated from the OpenAPI file | The build fails when the app and the API don't match |
 | Database | Postgres on Neon | Standard Postgres with a free plan |
-| Hosting | One Vercel project: the site, and the API as a Docker container under `/api` | One web address keeps sign-in cookies simple. The container can move to another host |
+| Hosting | One Vercel project: the site, and the API as a Docker container under `/api`, in Frankfurt next to the database | One web address keeps sign-in cookies simple. The container can move to another host |
 | Connection loss | A lesson that has started can be finished. Starting one needs a connection | Avoids a service worker, downloads and harder syncing |
 | Accounts | Start as a guest. Save progress later with Google or an emailed link | Anyone can try a lesson at once, and we store no passwords |
 | Course content | Lives in Postgres, edited online as drafts and released as numbered versions | A release can be undone, and nobody's lesson changes halfway through |
@@ -35,9 +35,9 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 - Each submitted answer has its own id, so sending it twice after a dropped connection counts once.
 - Item ids never change, because progress is stored under them.
 - The grammar code goes in Domain and depends on nothing else. The C# version must pass the same UniMorph comparison before the JavaScript is removed.
-- `course/*.yaml` is imported into Postgres once. After that the database is the source, and each release is exported to git as a backup.
+- Until there is a course editor, `course/*.yaml` stays the source, and each deployment imports and releases it. Once there is an editor, the database is the source, that import goes, and each release is exported to git as a backup.
 - Voice clips stay static files on the site. A new or changed line has no sound until its clip is made, so the editor must show which lines are silent.
-- Database migrations run in the release pipeline, not when the API starts.
+- Database migrations and the course import run while Vercel builds a deployment, because the build already knows that deployment's database. The previous version keeps running until the new one is ready, so a migration must also work with that one: add first, remove in a later release.
 
 ## Order of work
 
@@ -50,8 +50,8 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 
 ## Still to check
 
-- **Vercel containers are in beta**, and we haven't confirmed that the free plan includes them. If the test in step 1 fails, the API goes to Azure Container Apps.
-- **First request after a quiet period:** the container and the database may both need to wake up. Measure it in step 1.
+- **Vercel containers are in beta.** They run on the free plan (tested on 29 December 2026). If that changes, the image can go to Azure Container Apps.
+- **First request after a quiet period:** the container took about 0.7 seconds to start. It stops about half a minute after its last request, so this will be common. The database's wake-up time comes on top.
 - **Email service** for sign-in links: not chosen yet.
 - **Public or private repository:** it's private now, so employers can't read the code.
 

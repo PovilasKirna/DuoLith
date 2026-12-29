@@ -1,0 +1,121 @@
+using System.Security.Cryptography;
+using System.Text;
+using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
+using Gandrius.Tests.Support;
+using Npgsql;
+
+namespace Gandrius.Infrastructure.Tests.Course;
+
+public sealed class ReleaseStoreTests : DatabaseTest
+{
+    private static readonly Word NewCoffee = new("kava", "a coffee");
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await RunAsync<ICourseDraftStore>(drafts => drafts.ReplaceAsync(SmallCourse.Create(), default));
+    }
+
+    [PostgresFact]
+    public async Task NothingIsLiveBeforeTheFirstRelease()
+    {
+        Assert.Null(await FindLiveAsync());
+        Assert.Null(await FindAsync(1));
+        Assert.False(await MakeLiveAsync(1));
+    }
+
+    [PostgresFact]
+    public async Task KeepsAReleaseAsItWasWhenTheDraftChanges()
+    {
+        Assert.Equal(new CourseReleased(1), await ReleaseAsync());
+        await RunAsync<EditCourse>(edit => edit.RewriteLineAsync("w-kava", NewCoffee, default));
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync());
+
+        Assert.Equal(2, (await FindLiveAsync())!.Number);
+        Assert.Equal(new Word("kava", "coffee"), (await FindAsync(1))!.Course.Lines[0].Content);
+        Assert.Equal(NewCoffee, (await FindAsync(2))!.Course.Lines[0].Content);
+    }
+
+    [PostgresFact]
+    public async Task ReleasingSeveralTimesAtOnceMakesOneVersion()
+    {
+        var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ReleaseAsync()));
+
+        Assert.Single(results, new CourseReleased(1));
+        Assert.Equal(4, results.Count(result => result == new CourseUnchanged(1)));
+    }
+
+    [PostgresFact]
+    public async Task TheHashCanBeCheckedAgainstTheStoredText()
+    {
+        await ReleaseAsync();
+
+        var stored = await Database.QueryAsync<string>("SELECT content::text FROM course.releases");
+        Assert.Equal(
+            (await FindLiveAsync())!.ContentHash, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(stored))));
+    }
+
+    [PostgresFact]
+    public async Task GoingBackAddsToTheHistory()
+    {
+        await ReleaseAsync();
+        await RunAsync<EditCourse>(edit => edit.RewriteLineAsync("w-kava", NewCoffee, default));
+        await ReleaseAsync();
+
+        Assert.True(await MakeLiveAsync(1));
+
+        Assert.Equal(1, (await FindLiveAsync())!.Number);
+        Assert.NotNull(await FindAsync(2));
+        Assert.Equal("1,2,1", await Database.QueryAsync<string>(
+            "SELECT string_agg(release_number::text, ',' ORDER BY id) FROM course.release_activations"));
+    }
+
+    [PostgresFact]
+    public async Task GoingBackWaitsForAReleaseThatIsBeingMade()
+    {
+        await ReleaseAsync();
+        await using var source = NpgsqlDataSource.Create(Database.ConnectionString);
+        await using var other = await source.OpenConnectionAsync();
+        await using var release = await other.BeginTransactionAsync();
+        await using var takeLock = new NpgsqlCommand("SELECT pg_advisory_xact_lock(7201002)", other);
+        await takeLock.ExecuteNonQueryAsync();
+
+        var goingBack = MakeLiveAsync(1);
+        await Task.Delay(500);
+        Assert.False(goingBack.IsCompleted);
+
+        await release.CommitAsync();
+        Assert.True(await goingBack);
+    }
+
+    [PostgresFact]
+    public async Task TheDatabaseRefusesToChangeHistory()
+    {
+        await ReleaseAsync();
+
+        foreach (var sql in (string[])
+            [
+                "UPDATE course.releases SET content = '{}'",
+                "DELETE FROM course.release_activations",
+                "TRUNCATE course.releases CASCADE",
+                "UPDATE course.release_activations SET activated_at = now()",
+            ])
+        {
+            var refused = await Assert.ThrowsAsync<PostgresException>(() => Database.ExecuteAsync(sql));
+            Assert.Equal(PostgresErrorCodes.IntegrityConstraintViolation, refused.SqlState);
+        }
+    }
+
+    private Task<ReleaseResult> ReleaseAsync() =>
+        RunAsync<ReleaseCourse, ReleaseResult>(release => release.ExecuteAsync(default));
+
+    private Task<bool> MakeLiveAsync(int number) =>
+        RunAsync<MakeReleaseLive, bool>(make => make.ExecuteAsync(number, default));
+
+    private Task<LiveRelease?> FindLiveAsync() =>
+        RunAsync<IReleaseStore, LiveRelease?>(releases => releases.FindLiveAsync(default));
+
+    private Task<Release?> FindAsync(int number) =>
+        RunAsync<IReleaseStore, Release?>(releases => releases.FindAsync(number, default));
+}

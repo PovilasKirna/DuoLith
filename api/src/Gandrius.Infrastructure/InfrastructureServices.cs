@@ -1,0 +1,34 @@
+using Gandrius.Application.Course;
+using Gandrius.Infrastructure.Course;
+using Gandrius.Infrastructure.Database;
+using Gandrius.Infrastructure.Grammar;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Gandrius.Infrastructure;
+
+public static class InfrastructureServices
+{
+    /// <summary>
+    /// The database address is read when it's first needed, so the API can start without one. DATABASE_URL can lead
+    /// through a connection pooler. DATABASE_URL_UNPOOLED, when set, leads straight to the database.
+    /// </summary>
+    /// <param name="direct">Go round the pooler, for commands that change the whole database.</param>
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, bool direct = false) => services
+        .AddDbContext<GandriusDbContext>((provider, options) =>
+            GandriusDbContext.Configure(options, ConnectionFrom(provider.GetRequiredService<IConfiguration>(), direct)))
+        .AddScoped(provider => new DatabaseMigrator(provider.GetRequiredService<GandriusDbContext>()))
+        .AddScoped(provider => new DeploymentTurn(provider.GetRequiredService<GandriusDbContext>()))
+        .AddScoped<ICourseDraftStore, CourseDraftStore>()
+        .AddScoped<IReleaseStore, ReleaseStore>()
+        .AddSingleton<ReleaseCache>()
+        .AddSingleton<LithuanianDictionary>()
+        .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
+
+    private static string ConnectionFrom(IConfiguration configuration, bool direct)
+    {
+        var url = (direct ? configuration["DATABASE_URL_UNPOOLED"] : null) ?? configuration["DATABASE_URL"]
+            ?? throw new InvalidOperationException("The environment variable DATABASE_URL isn't set.");
+        return DatabaseUrl.ToConnectionString(url);
+    }
+}

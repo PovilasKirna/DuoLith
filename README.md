@@ -9,6 +9,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
 | `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
 | `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
+| `api/` | The C# API |
 | `app/` | The app itself. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
 
@@ -44,6 +45,33 @@ GitHub Actions runs all of this on every pull request.
 `vite.config.mts` joins the classic scripts in `app/` into one module. New code goes in `src/` as strict TypeScript, and each old script leaves `app/` as it's replaced. `vercel.json` holds the hosting settings and security headers.
 
 The same `app/` files also run as a claude.ai artifact, which is where Studio works for now. Corrections, recordings and progress made there live in the artifact, **not in this repository**. On the website, progress is kept in the browser.
+
+## The API
+
+`api/` is an ASP.NET Core solution. It needs the .NET 10 SDK and Postgres. From that folder:
+
+```
+export DATABASE_URL=postgresql://postgres@localhost:5432/gandrius
+export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
+
+dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
+dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
+dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to course/ and rules/
+dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
+dotnet run --project src/Gandrius.Api -- deploy ..   # those three together, while other deployments wait
+dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
+dotnet test
+dotnet format --verify-no-changes                    # code style, also checked on every pull request
+docker build -t gandrius-api .                       # the image Vercel runs
+```
+
+Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
+
+`GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
+
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+
+To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
 ## Adding lines
 
