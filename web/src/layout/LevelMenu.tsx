@@ -14,7 +14,7 @@ export function LevelMenu({ level: shown, trigger }: { level: number; trigger: R
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <>
+        <div>
           {/* Shows that the page behind waits until the menu is closed. */}
           <div aria-hidden="true" className="fixed inset-0 z-10 bg-black/50" />
           <DropdownMenu.Content
@@ -53,7 +53,7 @@ export function LevelMenu({ level: shown, trigger }: { level: number; trigger: R
               );
             })}
           </DropdownMenu.Content>
-        </>
+        </div>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
   );
