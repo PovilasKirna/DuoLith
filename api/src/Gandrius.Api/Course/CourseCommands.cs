@@ -14,6 +14,7 @@ internal static class CourseCommands
 {
     private const string Usage = """
         Commands:
+          deploy <folder>     migrate, import and release, while other deployments wait
           migrate             bring the database up to date
           import <folder>     make the draft equal to the course in <folder>/course and <folder>/rules
           release             check the draft and make it the live version
@@ -29,6 +30,7 @@ internal static class CourseCommands
         await using var scope = services.CreateAsyncScope();
         return args switch
         {
+            ["deploy", var folder] => await DeployAsync(scope.ServiceProvider, folder, output),
             ["migrate"] => await MigrateAsync(scope.ServiceProvider, output),
             ["import", var folder] => await ImportAsync(scope.ServiceProvider, folder, output),
             ["release"] => await ReleaseAsync(scope.ServiceProvider, output),
@@ -37,6 +39,16 @@ internal static class CourseCommands
             _ => await FailAsync(output, Usage),
         };
     }
+
+    private static Task<int> DeployAsync(IServiceProvider services, string folder, TextWriter output) =>
+        services.GetRequiredService<DeploymentTurn>().RunAsync(
+            async () =>
+            {
+                var exitCode = await MigrateAsync(services, output);
+                exitCode = exitCode == 0 ? await ImportAsync(services, folder, output) : exitCode;
+                return exitCode == 0 ? await ReleaseAsync(services, output) : exitCode;
+            },
+            CancellationToken.None);
 
     private static async Task<int> MigrateAsync(IServiceProvider services, TextWriter output)
     {

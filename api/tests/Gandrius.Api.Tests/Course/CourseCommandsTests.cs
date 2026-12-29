@@ -73,6 +73,45 @@ public sealed class CourseCommandsTests : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task EachDeploymentReleasesTheCourseItImported()
+    {
+        // The same course with one line in another wording, as in a second commit.
+        var other = Directory.CreateTempSubdirectory("gandrius-").FullName;
+        try
+        {
+            CopyCourse(other);
+            var file = Directory.EnumerateFiles(Path.Combine(other, "course"), "*.yaml", SearchOption.AllDirectories)
+                .First(path => File.ReadAllText(path).Contains("Id: w-kate\n", StringComparison.Ordinal));
+            var text = await File.ReadAllTextAsync(file);
+            Assert.Contains("cat", text, StringComparison.Ordinal);
+            await File.WriteAllTextAsync(file, text.Replace("cat", "kitty", StringComparison.Ordinal));
+
+            var results = await Task.WhenAll(
+                Enumerable.Range(0, 6).Select(i => Api.RunAsync("deploy", i % 2 == 0 ? RealCourse.Root : other)));
+
+            Assert.All(results, result => Assert.Equal(0, result.ExitCode));
+
+            // Taking turns, a deployment either changes the draft and releases it, or finds its own course live already.
+            Assert.All(results, result => Assert.Equal(
+                result.Output.Contains("Added 0, changed 0, removed 0.", StringComparison.Ordinal),
+                result.Output.Contains("Nothing has changed.", StringComparison.Ordinal)));
+        }
+        finally
+        {
+            Directory.Delete(other, recursive: true);
+        }
+    }
+
+    [PostgresFact]
+    public async Task ADeploymentWithoutACourseReleasesNothing()
+    {
+        var (exitCode, output) = await Api.RunAsync("deploy", "nowhere");
+
+        Assert.Equal(1, exitCode);
+        Assert.EndsWith("Nothing was imported." + Environment.NewLine, output, StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
     public async Task ARefusedReleaseNamesTheLineAndTheProblem()
     {
         await Api.RunAsync("migrate");
@@ -85,6 +124,20 @@ public sealed class CourseCommandsTests : IAsyncLifetime
         Assert.Equal(
             ["1d-ant-stalo: su takes the ins, the frame says gen", "Nothing was released."],
             output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private static void CopyCourse(string target)
+    {
+        foreach (var folder in new[] { "course", "rules" })
+        {
+            var source = Path.Combine(RealCourse.Root, folder);
+            foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+            {
+                var copy = Path.Combine(target, folder, Path.GetRelativePath(source, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy);
+            }
+        }
     }
 
     private async Task AssertRunsAsync(string expected, params string[] command) =>

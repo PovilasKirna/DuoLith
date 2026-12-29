@@ -14,7 +14,4 @@ fi
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
 dotnet publish src/Gandrius.Api -c Release -o /tmp/gandrius -v quiet
-for command in migrate "import .." release; do
-  # shellcheck disable=SC2086 -- "import .." is two words
-  dotnet /tmp/gandrius/Gandrius.Api.dll $command
-done
+dotnet /tmp/gandrius/Gandrius.Api.dll deploy ..
