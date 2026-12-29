@@ -1,0 +1,9 @@
+# Only what the API's image is built from
+*
+!api/global.json
+!api/Directory.Build.props
+!api/src/
+!course/
+!rules/lexicon.yaml
+**/bin/
+**/obj/

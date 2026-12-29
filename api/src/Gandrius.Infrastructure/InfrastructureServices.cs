@@ -18,6 +18,8 @@ public static class InfrastructureServices
         .AddDbContext<GandriusDbContext>((provider, options) =>
             GandriusDbContext.Configure(options, ConnectionFrom(provider.GetRequiredService<IConfiguration>(), direct)))
         .AddScoped(provider => new DatabaseMigrator(provider.GetRequiredService<GandriusDbContext>()))
+        .AddScoped(provider => new SetUpDeployments(
+            provider.GetRequiredService<GandriusDbContext>(), provider.GetRequiredService<TimeProvider>()))
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()

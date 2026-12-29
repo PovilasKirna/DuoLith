@@ -16,6 +16,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand);
+builder.Services.AddSingleton<CourseSetup>();
 
 var app = builder.Build();
 if (isCommand)

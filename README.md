@@ -48,18 +48,29 @@ The same `app/` files also run as a claude.ai artifact, which is where Studio wo
 
 ## The API
 
-`api/` is an ASP.NET Core solution. It needs the .NET 10 SDK. From that folder:
+`api/` is an ASP.NET Core solution. It needs the .NET 10 SDK and Postgres. From that folder:
 
 ```
-dotnet run --project src/Gandrius.Api      # http://localhost:5104/api/health
+export DATABASE_URL=postgresql://postgres@localhost:5432/gandrius
+export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
+
+dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
+dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
+dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to course/ and rules/
+dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
+dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
 dotnet test
-dotnet format --verify-no-changes          # code style, also checked on every pull request
-docker build -t gandrius-api .             # the image Vercel runs
+dotnet format --verify-no-changes                    # code style, also checked on every pull request
+docker build -t gandrius-api -f Dockerfile ..        # the image Vercel runs
 ```
 
-`GET /api/health` shows the version and commit that are running, and `/api/openapi/v1.json` describes every endpoint.
+Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
 
-Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. The container listens on the port in `PORT`, so it can run on another host unchanged.
+`GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
+
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. The image has the course files in it. The first request for the course after a deployment updates the tables, then imports and releases those files, so git decides what is live until there is a course editor. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+
+To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
 ## Adding lines
 

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gandrius.Infrastructure.Database;
 
-/// <summary>Brings the database up to date. Run by command, never when the API starts.</summary>
+/// <summary>Brings the database up to date.</summary>
 public sealed class DatabaseMigrator
 {
     private readonly GandriusDbContext _database;
