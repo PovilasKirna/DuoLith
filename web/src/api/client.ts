@@ -5,4 +5,8 @@ import type { components, paths } from './schema';
 export type Schema<Name extends keyof components['schemas']> = components['schemas'][Name];
 
 /** Calls the API at the site's own address. `npm run api-client` makes its types again after the API changes. */
-export const api = createClient<paths>({ baseUrl: location.origin });
+export const api = createClient<paths>({
+  baseUrl: location.origin,
+  // Looked up at each call, so that tests can replace it.
+  fetch: (request) => fetch(request),
+});

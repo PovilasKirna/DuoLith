@@ -76,6 +76,28 @@ test('a refresh goes on with the lesson, and counts it once', async ({ page }) =
   await expect.poll(share).toBe('0');
 });
 
+test('a lesson that has started can be finished without a connection', async ({ page, context }) => {
+  await firstVisit(page, 'Start from zero');
+  await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  expect(problems).toEqual([]);
+
+  // The next one can't start, until the connection is back.
+  await press(page, 'Start: Letters, lesson 2');
+  await page.getByRole('link', { name: 'Start +10 XP' }).click();
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await context.setOffline(false);
+  await press(page, 'Try again');
+  await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+  // Only the request that failed is reported.
+  problems = problems.filter((problem) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(problem));
+});
+
 test('out of hearts, a practice wins one back and the lesson goes on', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });

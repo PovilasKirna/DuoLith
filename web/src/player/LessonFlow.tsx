@@ -8,13 +8,15 @@ import { Complete } from '@/results/Complete';
 import { Missed } from '@/results/Missed';
 import { OutOfHearts } from '@/results/OutOfHearts';
 import { lastSevenDays, Streak } from '@/results/Streak';
-import type { Lesson } from '@/types';
+import type { Item, Lesson } from '@/types';
 import { LessonRun } from './LessonRun';
 import { forgetLesson, HEART_KEY, savedLesson, saveLesson } from './savedLesson';
 import { TopBar } from './TopBar';
 
 type Props = {
   lesson: Lesson;
+  /** What came with the lesson as wrong answers. */
+  wrongOptions?: Item[];
   /** Which visit of the page this is. The lesson goes on after a refresh, which is the same visit. */
   visit?: string;
   /** Where it's kept for that. A practice for a heart has its own place, so that the lesson keeps its own too. */
@@ -27,7 +29,7 @@ type Props = {
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
-export function LessonFlow({ lesson, visit, saveAs, byEar, onLeave, onDone }: Props) {
+export function LessonFlow({ lesson, wrongOptions, visit, saveAs, byEar, onLeave, onDone }: Props) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
@@ -90,6 +92,7 @@ export function LessonFlow({ lesson, visit, saveAs, byEar, onLeave, onDone }: Pr
       <Activity mode={forHeart ? 'hidden' : 'visible'}>
         <LessonRun
           lesson={lesson}
+          wrongOptions={wrongOptions}
           byEar={byEar}
           saved={saved?.session}
           onChange={save}

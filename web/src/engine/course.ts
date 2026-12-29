@@ -40,6 +40,9 @@ export function createCourse(data: CourseData): Course {
       return item;
     },
     lesson: (id) => lessonById.get(id),
+    addItems(added) {
+      for (const item of added) itemById.set(item.id, item);
+    },
     lessonsOf: (topic) => byTopic.get(topic.id) ?? [],
   };
 }

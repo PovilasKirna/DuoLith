@@ -1,5 +1,6 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { createLessonLoader } from './api/lessonLoader';
 import { createAppRouter } from './app/router';
 import { type Course, ServicesProvider, type Sound, type SoundEffect } from './app/services';
 import { createSound, loadClips } from './audio/sound';
@@ -10,7 +11,12 @@ import { vibrate } from './lib/haptics';
 import { ErrorPage } from './pages/ErrorPage';
 import { LoadingPage } from './pages/LoadingPage';
 
-type Loaded = { course: Course; sound: Sound; store: ProgressSource };
+type Loaded = {
+  course: Course;
+  sound: Sound;
+  store: ProgressSource;
+  router: ReturnType<typeof createAppRouter>;
+};
 
 async function load(): Promise<Loaded> {
   const [course, clips] = await Promise.all([loadCourse(), loadClips()]);
@@ -21,12 +27,12 @@ async function load(): Promise<Loaded> {
     sound.effect(name);
     if (settings().haptics) vibrate(name);
   };
-  return { course, store, sound: { ...sound, effect } };
+  const router = createAppRouter({ loadLesson: createLessonLoader(course) });
+  return { course, store, router, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
 const loading = load();
-const router = createAppRouter();
 
 export function App() {
   const [loaded, setLoaded] = useState<Loaded | 'failed' | null>(null);
@@ -38,7 +44,7 @@ export function App() {
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, store }: Loaded) {
+function Pages({ course, sound, store, router }: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.

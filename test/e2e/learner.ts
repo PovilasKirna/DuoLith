@@ -59,7 +59,11 @@ async function hear(page: Page): Promise<string> {
 }
 
 const main = (page: Page) => page.getByRole('main');
-const titleOf = (page: Page) => main(page).getByRole('heading', { level: 1 }).innerText();
+/** The title of the exercise. A lesson takes a moment to load, and the page before it has a title too. */
+async function titleOf(page: Page) {
+  await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+  return main(page).getByRole('heading', { level: 1 }).innerText();
+}
 const prompt = async (page: Page, lang: 'lt' | 'en') =>
   (await main(page).locator(`p[lang=${lang}]`).first().innerText()).trim();
 const options = (page: Page) => main(page).locator('button[aria-pressed]');

@@ -2,7 +2,7 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createAppRouter } from '@/app/router';
-import { ServicesProvider, type Sound } from '@/app/services';
+import { type LoadLesson, ServicesProvider, type Sound } from '@/app/services';
 import { judge } from '@/engine/judge';
 import { blankProgress } from '@/engine/progress';
 import {
@@ -11,7 +11,7 @@ import {
   type ProgressSource,
   useProgressStore,
 } from '@/engine/progress-store';
-import { course } from '@/engine/test-helpers';
+import { course, loadLesson as loadFromFile } from '@/engine/test-helpers';
 import { fakeSound } from '@/test/fakes';
 import type { Progress } from '@/types';
 
@@ -20,6 +20,7 @@ type Options = {
   done?: string[];
   progress?: Partial<Progress>;
   sound?: Partial<Sound>;
+  loadLesson?: LoadLesson;
   wide?: boolean;
 };
 
@@ -34,7 +35,10 @@ function App({ router, store, sound }: AppProps) {
 }
 
 /** The real pages, course and progress at an address. Only the sound and the screen are faked. */
-export async function renderAt(path: string, { done = [], progress, sound, wide = false }: Options = {}) {
+export async function renderAt(
+  path: string,
+  { done = [], progress, sound, loadLesson = loadFromFile, wide = false }: Options = {},
+) {
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('scrollTo', vi.fn());
   Element.prototype.scrollIntoView = vi.fn();
@@ -49,7 +53,7 @@ export async function renderAt(path: string, { done = [], progress, sound, wide 
   };
   localStorage.setItem(PROGRESS_KEY, JSON.stringify(saved));
   const store = createProgressStore({ course });
-  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+  const router = createAppRouter({ loadLesson, history: createMemoryHistory({ initialEntries: [path] }) });
   const voice = { ...fakeSound(), ...sound };
 
   await router.load();

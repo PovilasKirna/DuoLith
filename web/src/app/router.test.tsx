@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { loadLesson } from '@/engine/test-helpers';
 import { renderAt } from '@/pages/renderAt';
 
 test.each(['/#level-3', '/#klase-3'])('the old link %s opens level 3', async (link) => {
@@ -49,6 +50,14 @@ test.each(['/nowhere', '/learn/8', '/learn/one', '/topic/nothing', '/lesson/noth
     expect(screen.getAllByRole('main')).toHaveLength(1);
   },
 );
+
+test('a lesson that could not be loaded can be tried again', async () => {
+  const load = vi.fn(loadLesson).mockRejectedValueOnce(new Error('no connection'));
+  await renderAt('/lesson/raides-1', { loadLesson: load });
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('progressbar', { name: 'Lesson progress' })).toBeInTheDocument();
+  expect(load).toHaveBeenCalledTimes(2);
+});
 
 test('Learn goes back to the level that was open, and the focus follows to the new page', async () => {
   const { path } = await renderAt('/learn/5', { done: ['raides-1'] });
