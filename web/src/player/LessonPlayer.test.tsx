@@ -154,6 +154,7 @@ test('quitting asks first', async () => {
   expect(screen.getByRole('dialog', { name: 'Leave now?' })).toBeInTheDocument();
   await click(button('Keep learning'));
   expect(screen.queryByRole('dialog')).toBeNull();
+  await waitFor(() => expect(button('Quit lesson')).toHaveFocus());
   expect(onQuit).not.toHaveBeenCalled();
   await click(button('Quit lesson'));
   await click(button('Leave'));

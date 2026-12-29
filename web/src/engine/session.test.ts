@@ -142,6 +142,10 @@ test('what to save after a check', () => {
     { itemId: 'item-0', ok: false, repeat: false },
   ]);
 
+  const twice = startSession(lessonOf('new'), [typing('a'), typing('b'), typing('a')], 5, 0);
+  const second = run(twice, mark(false), next, mark(true), next, mark(true));
+  expect(checkedAnswers(second, nothing)).toEqual([{ itemId: 'a', ok: true, repeat: true }]);
+
   const match = startSession(lessonOf('new'), [{ type: 'match', itemIds: ['a', 'b'] }], 5, 0);
   const checked = run(match, mark(true));
   expect(checkedAnswers(checked, (id) => id === 'a')).toEqual([{ itemId: 'b', ok: true, repeat: false }]);

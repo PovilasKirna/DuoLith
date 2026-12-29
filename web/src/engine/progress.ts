@@ -140,8 +140,12 @@ const metItems = (progress: Progress, course: Course) =>
     return memory ? [{ id, ...memory }] : [];
   });
 
+/** The lines that have waited longest come first. */
 export const dueItems = (progress: Progress, course: Course, now: number): ItemId[] =>
-  metItems(progress, course).flatMap(({ id, dueAt }) => (dueAt <= now ? [id] : []));
+  metItems(progress, course)
+    .filter(({ dueAt }) => dueAt <= now)
+    .sort((a, b) => a.dueAt - b.dueAt)
+    .map(({ id }) => id);
 
 export const weakItems = (progress: Progress, course: Course): ItemId[] =>
   metItems(progress, course).flatMap(({ id, strength }) => (strength < WEAK_BELOW ? [id] : []));

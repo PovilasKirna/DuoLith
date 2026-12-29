@@ -144,12 +144,17 @@ export const stepsToRepeat = (session: Session) =>
 
 export type CheckedAnswer = { itemId: ItemId; ok: boolean; repeat: boolean };
 
-/** What to save after a check. Matching pairs only counts for words the learner hasn't met before. */
+/**
+ * What to save after a check. Another question about a line that was already asked is a repeat too. Matching pairs
+ * only counts for words the learner hasn't met before.
+ */
 export function checkedAnswers(session: Session, isKnown: (id: ItemId) => boolean): CheckedAnswer[] {
   const current = currentStep(session);
   if (session.phase !== 'checked' || !session.verdict || !current) return [];
   const { step, repeat } = current;
   const { ok } = session.verdict;
-  if (step.type !== 'match') return [{ itemId: step.itemId, ok, repeat }];
-  return ok ? step.itemIds.filter((id) => !isKnown(id)).map((itemId) => ({ itemId, ok, repeat })) : [];
+  if (step.type === 'match')
+    return ok ? step.itemIds.filter((id) => !isKnown(id)).map((itemId) => ({ itemId, ok, repeat })) : [];
+  const timesAsked = session.answers.filter((answer) => answer.itemId === step.itemId).length;
+  return [{ itemId: step.itemId, ok, repeat: repeat || timesAsked > 1 }];
 }

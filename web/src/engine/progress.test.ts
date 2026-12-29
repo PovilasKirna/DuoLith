@@ -141,6 +141,15 @@ describe('spaced repetition', () => {
     expect(say(say(progress, false), false).items['w-kate']?.strength).toBe(0);
   });
 
+  test('the lines that have waited longest come first', () => {
+    const items = {
+      'w-kate': { strength: 1, dueAt: NOW - HOUR },
+      'w-suo': { strength: 1, dueAt: NOW - DAY },
+      'w-zuvis': { strength: 1, dueAt: NOW + HOUR },
+    };
+    expect(dueItems({ ...blankProgress(), items }, course, NOW)).toEqual(['w-suo', 'w-kate']);
+  });
+
   test('a repeat in the same lesson only costs a heart', () => {
     const progress = say(blankProgress(), false);
     const repeated = say(progress, false, true);
