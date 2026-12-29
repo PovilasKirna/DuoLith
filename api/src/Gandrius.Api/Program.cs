@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Gandrius.Api.Course;
 using Gandrius.Api.Health;
 using Gandrius.Api.Hosting;
@@ -7,7 +8,11 @@ using Gandrius.Infrastructure;
 var isCommand = CourseCommands.IsCommand(args);
 var builder = WebApplication.CreateBuilder(args);
 builder.AddContainerHosting();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.RequireItemKind());
+
+// Numbers are only numbers. By default they can also be sent as text, and the generated client would allow for that.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddProblemDetails();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand);

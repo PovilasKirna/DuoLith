@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Npgsql;
 
 namespace Gandrius.Infrastructure.Database;
@@ -50,7 +49,6 @@ internal static class DatabaseUrl
         return settings.ConnectionString;
     }
 
-    [SuppressMessage("Usage", "CA2208", Justification = "The setting is part of the address, not a parameter")]
     private static T Parse<T>(string value, string setting)
         where T : struct, Enum =>
         Enum.TryParse<T>(value.Replace("-", ""), ignoreCase: true, out var parsed)
