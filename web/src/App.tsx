@@ -32,12 +32,12 @@ async function load(): Promise<Loaded> {
 }
 
 // Once for the whole app, so not inside a component.
-const loading = load();
+const loading = load().catch(() => 'failed' as const);
 
 export function App() {
   const [loaded, setLoaded] = useState<Loaded | 'failed' | null>(null);
   useEffect(() => {
-    loading.then(setLoaded, () => setLoaded('failed'));
+    void loading.then(setLoaded);
   }, []);
   if (!loaded) return <LoadingPage />;
   if (loaded === 'failed') return <ErrorPage onRetry={() => location.reload()} />;
