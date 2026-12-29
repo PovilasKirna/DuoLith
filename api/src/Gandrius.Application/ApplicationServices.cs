@@ -1,0 +1,18 @@
+using Gandrius.Application.Course;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Gandrius.Application;
+
+public static class ApplicationServices
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        return services
+            .AddScoped<EditCourse>()
+            .AddScoped<ImportCourse>()
+            .AddScoped<ReleaseCourse>()
+            .AddScoped<MakeReleaseLive>();
+    }
+}

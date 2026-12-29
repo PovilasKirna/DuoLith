@@ -1,0 +1,55 @@
+using System.Security.Cryptography;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using Gandrius.Domain.Course;
+
+namespace Gandrius.Application.Course;
+
+/// <summary>The form in which course content is stored. Changing it makes stored releases unreadable.</summary>
+public static class CourseJson
+{
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        // Postgres puts the keys of a jsonb value in an order of its own.
+        AllowOutOfOrderMetadataProperties = true,
+        // Escaping would make every Lithuanian letter three times as long. This text is never put in a web page.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, LeaveOutComputed } },
+    };
+
+    public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
+
+    public static T Read<T>(string json) => JsonSerializer.Deserialize<T>(json, Options)!;
+
+    public static string HashOf(ReleasedCourse course) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(course, Options)));
+
+    private static void NameLineKinds(JsonTypeInfo type)
+    {
+        if (type.Type == typeof(LineContent))
+        {
+            type.PolymorphismOptions = new JsonPolymorphismOptions
+            {
+                TypeDiscriminatorPropertyName = "kind",
+                DerivedTypes =
+                {
+                    new JsonDerivedType(typeof(Word), "word"),
+                    new JsonDerivedType(typeof(Phrase), "phrase"),
+                    new JsonDerivedType(typeof(WrittenDrill), "drill"),
+                    new JsonDerivedType(typeof(FramedDrill), "frame"),
+                },
+            };
+        }
+    }
+
+    private static void LeaveOutComputed(JsonTypeInfo type)
+    {
+        if (type.Type.IsAssignableTo(typeof(LineContent)) && type.Kind == JsonTypeInfoKind.Object)
+        {
+            type.Properties.Remove(type.Properties.Single(property => property.Name == "lithuanian"));
+        }
+    }
+}
