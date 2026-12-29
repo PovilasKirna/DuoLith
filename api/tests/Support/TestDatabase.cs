@@ -62,7 +62,7 @@ public sealed class TestDatabase : IAsyncLifetime
     private static string ConnectionStringOf(string database)
     {
         var url = new Uri(Server!);
-        var login = url.UserInfo.Split(':');
+        var login = url.UserInfo.Split(':', 2).Select(Uri.UnescapeDataString).ToArray();
         return new NpgsqlConnectionStringBuilder
         {
             Host = url.Host,

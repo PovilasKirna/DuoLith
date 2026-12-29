@@ -57,7 +57,9 @@ internal sealed class LithuanianDictionary
         public bool Has(string word) =>
             HasStem(word, null)
             || _prefixes.Any(prefix =>
-                word.StartsWith(prefix.Add, StringComparison.Ordinal) && HasStem(word[prefix.Add.Length..], prefix.Flag));
+                word.StartsWith(prefix.Add, StringComparison.Ordinal)
+                && prefix.Condition.IsMatch(word[prefix.Add.Length..])
+                && HasStem(word[prefix.Add.Length..], prefix.Flag));
 
         /// <param name="prefix">When set, the stem has to accept this prefix too.</param>
         private bool HasStem(string word, char? prefix) =>

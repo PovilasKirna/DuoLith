@@ -99,6 +99,15 @@ public class DrillRejectionTests
         AssertRejected(frame, rule, new GrammarError.NeedsPlural(), "needs a plural");
 
     [Theory]
+    [InlineData("Dešimt {katė:nom.pl}.", "many", "from two to nine")]
+    [InlineData("Čia {katė:nom.pl}.", "many", "from two to nine")]
+    [InlineData("Dvidešimt dvi {katė:gen.pl}.", "lots", "such as dešimt or daug")]
+    [InlineData("{katė:gen.pl} yra daug.", "lots", "such as dešimt or daug")]
+    public void NumberThatTakesAnotherCase(string frame, string rule, string kind) => AssertRejected(
+        frame, rule, new GrammarError.NoNumberBeforeGap(kind), $"needs a number {kind} before the gap, in words");
+
+    [Theory]
+    [InlineData("{geras@katė:nom} katės", "katė")]
     [InlineData("{geras@draugas:nom} draugė", "draugas")]
     [InlineData("Matau {geras@draugas:acc} draugas.", "draugą")]
     [InlineData("{geras@draugas:nom.pl} draugas", "draugai")]
@@ -136,6 +145,16 @@ public class DrillRejectionTests
     [InlineData("{eiti:prs.2pl} namo.", "jūs")]
     public void WrongSubject(string frame, string subject) =>
         AssertRejected(frame, "person", new GrammarError.WrongSubject(subject), $"subject should be {subject}");
+
+    [Theory]
+    [InlineData("Aš {eiti:prs.3} namo.", "person", "jis, ji and jie")]
+    [InlineData("Vakar mes {eiti:pst.1sg} namo.", "vakar", "aš")]
+    [InlineData("Vakar {eiti:pst.1sg} mes namo.", "vakar", "aš")]
+    [InlineData("Vaikystėje jis {eiti:frq.1pl} pėsčiomis.", "used", "mes")]
+    [InlineData("Tu {eiti:cnd.1sg} namo.", "would", "aš")]
+    [InlineData("Mama sako, kad aš {eiti:prs.3} namo.", "person", "jis, ji and jie")]
+    public void SubjectThatDoesNotGoWithTheVerb(string frame, string rule, string subject) =>
+        AssertRejected(frame, rule, new GrammarError.WrongSubject(subject), $"subject should be {subject}");
 
     [Theory]
     [InlineData("command", Tense.Imperative, "command needs imp")]

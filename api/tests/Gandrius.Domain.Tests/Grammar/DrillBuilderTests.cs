@@ -50,6 +50,17 @@ public class DrillBuilderTests
         Assert.Equal(["accusative plural", "plural", "singular"], drill.Options.Select(option => option.Name).Order(StringComparer.Ordinal));
     }
 
+    [Theory]
+    [InlineData("Čia dvi mažos {katė:nom.pl}.", "many")]
+    [InlineData("Čia dvidešimt dvi {katė:nom.pl}.", "many")]
+    [InlineData("Kiek {katė:gen.pl} čia yra?", "lots")]
+    [InlineData("Mama {eiti:prs.3} namo.", "person")]
+    [InlineData("Aš žinau, kad vakar jis {eiti:pst.3} namo.", "vakar")]
+    [InlineData("Vakar mama ir aš {eiti:pst.1pl} namo.", "vakar")]
+    [InlineData("Vakar jos brolis ir tu {eiti:pst.2pl} namo.", "vakar")]
+    [InlineData("Jei turėčiau laiko, {eiti:cnd.1sg} namo.", "would")]
+    public void AcceptsSentencesThatGiveAReasonForTheForm(string frame, string rule) => Build(frame, rule);
+
     [Fact]
     public void AcceptsLettersTypedWithSeparateAccents()
     {

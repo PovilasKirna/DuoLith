@@ -25,7 +25,7 @@ internal static class AgreementDrill
             return new GrammarError.MissingNumber(noun.Lemma, gap.Number);
         }
 
-        if (!frame.After.TrimStart().StartsWith(nounForm, StringComparison.OrdinalIgnoreCase))
+        if (!frame.Continues(nounForm))
         {
             return new GrammarError.NounNotAfterGap(nounForm);
         }
