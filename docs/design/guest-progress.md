@@ -1,6 +1,6 @@
 # Saving a guest's progress
 
-Draft, 29 December 2026. Step 4 of the [plan](../plan.md). Nothing here is built yet.
+Agreed, 29 December 2026. Step 4 of the [plan](../plan.md). Nothing here is built yet.
 
 ## Why
 
@@ -77,11 +77,11 @@ XP, hearts, streaks and reviews are in `web/src/engine/progress.ts`. The API nee
 - **Send the whole progress and save it as it is.** Much less work. But two tabs overwrite each other, there's no history to learn from, and the API would accept any total, which [the plan](../plan.md) rules out.
 - **Ask the API after every answer.** One copy of the rules, but each exercise would wait for the network, and a dropped connection would end the lesson.
 
-## Questions to settle
+## Settled
 
-1. **Do we trust the browser on whether an answer was right?** Exercises are put together in the browser, so checking again means moving that to C# too. *Suggestion:* trust it. Cheating only fools the cheater while there are no leaderboards.
-2. **How long do we keep a guest who doesn't come back?** *Suggestion:* delete after 12 months.
-3. **Do we keep every answer, or only the totals?** *Suggestion:* keep them. They show which lines people get wrong, and allow better review timing later.
+- **The API trusts the browser on whether an answer was right.** Exercises are put together in the browser, so checking again would mean moving that to C# too. Cheating only fools the cheater while there are no leaderboards.
+- **A guest who doesn't come back for 12 months is deleted**, with everything saved for them.
+- **Every answer is kept**, not only the totals. They show which lines people get wrong, and allow better review timing later.
 
 ## Steps, one pull request each
 
@@ -90,3 +90,4 @@ XP, hearts, streaks and reviews are in `web/src/engine/progress.ts`. The API nee
 3. Saving events and settings.
 4. The outbox in the browser, and taking over the server's progress.
 5. The import, tested with progress saved by today's version.
+6. Deleting guests who haven't come back for 12 months.
