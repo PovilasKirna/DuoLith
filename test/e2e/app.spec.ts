@@ -1,4 +1,4 @@
-import { devices, expect, type Page, test } from "@playwright/test";
+import { devices, expect, type Page, test } from '@playwright/test';
 import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
 
 let problems: string[];
@@ -47,7 +47,8 @@ test('a new learner finishes the first lesson and keeps their progress', async (
 test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');
-  const share = () => page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
+  const share = () =>
+    page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
   await answer(page);
   await press(page, 'Continue');
   const done = await share();
@@ -113,7 +114,8 @@ test('out of hearts, a practice wins one back and the lesson goes on', async ({ 
   await answer(page);
   await press(page, 'Continue');
   // A refresh goes on with the practice, and later with the lesson that waits for it.
-  const share = () => page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
+  const share = () =>
+    page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
   const done = await share();
   expect(Number(done)).toBeGreaterThan(0);
   await page.reload();
@@ -145,7 +147,9 @@ test('the placement test finds a level to start at', async ({ page }) => {
   await expect(page).toHaveURL('/learn/3');
 });
 
-test('practice after a lesson asks for what was learnt, and listening is typed as heard', async ({ page }) => {
+test('practice after a lesson asks for what was learnt, and listening is typed as heard', async ({
+  page,
+}) => {
   await firstVisit(page, 'Start from zero');
   await page.goto('/lesson/labas-1');
   await playLesson(page);
@@ -171,7 +175,10 @@ test('every address works when opened directly', async ({ page }) => {
   }
 });
 
-test('the page behind the level menu stays still, and scrolls again on the chosen level', async ({ page, isMobile }) => {
+test('the page behind the level menu stays still, and scrolls again on the chosen level', async ({
+  page,
+  isMobile,
+}) => {
   test.skip(!isMobile, 'Wide screens list the levels at the side');
   await firstVisit(page, 'Start from zero');
   await page.goto('/learn/1');
@@ -240,16 +247,23 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   expect(met.size).toBeGreaterThan(7);
 });
 
-test('on an iPhone, a lesson works with the switches that make buttons tick', async ({ browser, isMobile }) => {
+test('on an iPhone, a lesson works with the switches that make buttons tick', async ({
+  browser,
+  isMobile,
+}) => {
   test.skip(!isMobile, 'Only for phones');
   const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];
   const page = await (await browser.newContext(iPhone)).newPage();
   await page.addInitScript(() => {
     Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: true });
     Object.assign(window, { ticks: 0 });
-    document.addEventListener('change', (event) => {
-      if (event.isTrusted) (window as unknown as { ticks: number }).ticks++;
-    }, true);
+    document.addEventListener(
+      'change',
+      (event) => {
+        if (event.isTrusted) (window as unknown as { ticks: number }).ticks++;
+      },
+      true,
+    );
   });
   await page.goto('/lesson/raides-1');
   await playLesson(page);

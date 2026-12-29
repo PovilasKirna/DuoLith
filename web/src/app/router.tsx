@@ -121,8 +121,9 @@ const welcomeRoute = createRoute({
     function done({ reason, dailyGoal, start }: OnboardingResult) {
       begin({ reason, dailyGoal, level: 1 });
       const [first] = course.levels.flatMap((level) => lessonsIn(course, level));
-      if (start === 'placement') navigate({ to: '/placement', replace: true });
-      else if (first) navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
+      if (start === 'placement') void navigate({ to: '/placement', replace: true });
+      else if (first)
+        void navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
     }
     return <Onboarding onDone={done} />;
   },
@@ -204,7 +205,7 @@ const placementRoute = createRoute({
     const toFirstLesson = (number: number) => {
       const level = course.levels.find((each) => each.number === number);
       const [first] = level ? lessonsIn(course, level) : [];
-      if (first) navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
+      if (first) void navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
     };
     return (
       <PlacementTest
