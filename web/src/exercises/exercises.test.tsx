@@ -1,13 +1,11 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { Services } from '@/app/services';
 import { judge } from '@/engine/judge';
 import { fakeSound, renderWith } from '@/test/fakes';
 import type { Step, Verdict } from '@/types';
 import { Exercise } from './Exercise';
-
-afterEach(cleanup);
 
 /** Shows an exercise by itself. `mark` gives the verdict on the current answer, or null while there is none. */
 function show(step: Step, services: Partial<Services> = {}) {

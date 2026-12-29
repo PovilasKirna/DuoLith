@@ -1,12 +1,10 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { judge } from '@/engine/judge';
 import { fakeCourse, renderWith } from '@/test/fakes';
 import type { Lesson } from '@/types';
 import { LessonRun } from './LessonRun';
-
-afterEach(cleanup);
 
 const letters = (kind: Lesson['kind']): Lesson => ({
   id: 'letters',
