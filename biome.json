@@ -1,7 +1,25 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
-    "includes": ["web/src/**", "!web/src/content"]
+    "includes": [
+      "**",
+      "!api",
+      "!app",
+      "!course",
+      "!data",
+      "!rules",
+      "!test/app",
+      "!test/unimorph.js",
+      "!tools",
+      "!voice",
+      "!**/*.md",
+      "!**/package-lock.json"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
@@ -18,8 +36,19 @@
     }
   },
   "linter": {
+    "domains": {
+      "react": "recommended",
+      "test": "recommended"
+    },
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "suspicious": {
+        "noImportCycles": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      }
     }
   }
 }
