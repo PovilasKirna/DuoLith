@@ -1,5 +1,6 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
 import { shuffle } from '@/engine/random';
+import { isLetterDrill } from '@/engine/steps';
 import type { ItemId, Lesson } from '@/types';
 
 /**
@@ -20,7 +21,7 @@ export function practiceItems(kind: PracticeKind, { course, sound, store }: Serv
   if (kind === 'weak') return store.weakItems;
   return course.items
     .filter((item) => store.progress.items[item.id])
-    .filter((item) => kind !== 'endings' || item.kind === 'drill')
+    .filter((item) => kind !== 'endings' || (item.kind === 'drill' && !isLetterDrill(item)))
     .filter((item) => kind !== 'listening' || (item.kind === 'phrase' && sound.canHear(item.id)))
     .map((item) => item.id);
 }

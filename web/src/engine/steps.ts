@@ -48,7 +48,7 @@ const SAME_SOUND = ['įy', 'ųū', 'eę', 'aą'].map((letters) => [...letters]);
 const VOWELS = new Set('aąeėęiįyouųū');
 
 /** Letter drills name none of their options; endings always have the name of their form. */
-const isLetterDrill = (drill: Drill) => drill.options.every((option) => !option.name);
+export const isLetterDrill = (drill: Drill) => drill.options.every((option) => !option.name);
 
 /**
  * Four letters: the drill's own, then ones that look like the answer, like the other options, or are the same sort.

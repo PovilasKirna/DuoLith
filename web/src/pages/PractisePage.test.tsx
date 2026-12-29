@@ -21,9 +21,16 @@ test('counts the lines for each kind of practice', async () => {
 });
 
 test('a kind without lines can’t be opened', async () => {
-  await renderAt('/practise', { done: ['raides-1'], sound: { canHear: () => false } });
+  const items = { 'd-pienu': { strength: 1, dueAt: 1 }, '2p-kiek-kainuoja': { strength: 1, dueAt: 1 } };
+  await renderAt('/practise', { progress: { items }, sound: { canHear: () => false } });
   expect(await screen.findByRole('link', { name: /Endings only/ })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Listening/ })).not.toBeInTheDocument();
+});
+
+test('letters are not endings', async () => {
+  await renderAt('/practise', { progress: { items: { 'l-suo': { strength: 1, dueAt: 1 } } } });
+  expect(await screen.findByRole('heading', { name: '1 line to review' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Endings only/ })).not.toBeInTheDocument();
 });
 
 test('a new learner is sent to the lessons', async () => {
