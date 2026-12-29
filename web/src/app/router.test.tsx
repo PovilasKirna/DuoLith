@@ -79,3 +79,10 @@ test('Learn goes back to the level that was open, and the focus follows to the n
   await userEvent.click(screen.getByRole('link', { name: 'Learn' }));
   await waitFor(() => expect(path()).toBe('/learn/5'));
 });
+
+test('a topic that the API no longer has leads back to Learn', async () => {
+  await renderAt('/topic/raides', { load: { topic: async () => null } });
+  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Go to Learn' })).toBeInTheDocument();
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+});

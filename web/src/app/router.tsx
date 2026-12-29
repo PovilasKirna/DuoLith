@@ -105,7 +105,7 @@ const topicRoute = createRoute({
   errorComponent: () => <Failed as="div" />,
   component: function TopicNotes() {
     const notes = topicRoute.useLoaderData();
-    return notes && <TopicPage {...notes} />;
+    return notes ? <TopicPage {...notes} /> : <NotFoundPage as="div" />;
   },
 });
 
@@ -247,7 +247,7 @@ export const createAppRouter = ({ load, history }: Options) =>
     defaultPendingComponent: LoadingPage,
     defaultPendingMs: 300,
     defaultPendingMinMs: 0,
-    defaultNotFoundComponent: NotFoundPage,
+    defaultNotFoundComponent: () => <NotFoundPage />,
     defaultErrorComponent: () => <Failed />,
     // The path scrolls to the current lesson by itself.
     scrollRestoration: ({ location }) => !location.pathname.startsWith('/learn/'),
