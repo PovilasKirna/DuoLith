@@ -2,12 +2,12 @@ using System.Text.RegularExpressions;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 
-namespace Gandrius.Tests.Shared;
+namespace Gandrius.Tests.Support;
 
 /// <summary>Fills a frame with the word as it stands. It knows every word except the ones it's told not to.</summary>
 internal sealed partial class FakeGrammar(params string[] unknownWords) : ICourseGrammar
 {
-    public DrillExpansion Expand(string lineId, FramedDrill drill, Lexicon lexicon)
+    public DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon)
     {
         var gap = Gap().Match(drill.Frame);
         return gap.Success

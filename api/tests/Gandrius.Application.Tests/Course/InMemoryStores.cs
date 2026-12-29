@@ -51,12 +51,17 @@ internal sealed class InMemoryReleaseStore : IReleaseStore
     public Task<Release?> FindAsync(int number, CancellationToken cancellationToken) =>
         Task.FromResult(_releases.ElementAtOrDefault(number - 1));
 
-    public Task<int> AddLiveAsync(
+    public async Task<ReleaseResult> ReleaseAsync(
         ReleasedCourse course, string contentHash, DateTimeOffset releasedAt, CancellationToken cancellationToken)
     {
+        if (await FindLiveAsync(cancellationToken) is { } live && live.ContentHash == contentHash)
+        {
+            return new CourseUnchanged(live.Number);
+        }
+
         _releases.Add(new Release(_releases.Count + 1, releasedAt, contentHash, course));
         _live = _releases.Count;
-        return Task.FromResult(_releases.Count);
+        return new CourseReleased(_releases.Count);
     }
 
     public Task<bool> MakeLiveAsync(int number, DateTimeOffset at, CancellationToken cancellationToken)

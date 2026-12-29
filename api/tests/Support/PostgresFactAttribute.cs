@@ -1,4 +1,4 @@
-namespace Gandrius.Tests.Shared;
+namespace Gandrius.Tests.Support;
 
 /// <summary>
 /// A test that needs Postgres. Without TEST_DATABASE_URL it's skipped on a developer's machine and fails on CI.

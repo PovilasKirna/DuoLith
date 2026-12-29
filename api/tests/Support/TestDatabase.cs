@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Gandrius.Tests.Shared;
+namespace Gandrius.Tests.Support;
 
 /// <summary>A database of its own for one test class, on the server that TEST_DATABASE_URL points to.</summary>
 public sealed class TestDatabase : IAsyncLifetime

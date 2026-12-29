@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
-using Gandrius.Tests.Shared;
+using Gandrius.Tests.Support;
 
 namespace Gandrius.Application.Tests.Course;
 

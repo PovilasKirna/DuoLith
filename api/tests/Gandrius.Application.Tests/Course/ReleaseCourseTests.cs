@@ -1,6 +1,6 @@
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
-using Gandrius.Tests.Shared;
+using Gandrius.Tests.Support;
 
 namespace Gandrius.Application.Tests.Course;
 
@@ -89,6 +89,6 @@ public sealed class ReleaseCourseTests
     }
 
     private Task<ReleaseResult> ReleaseAsync(CourseDraft draft, ICourseGrammar? grammar = null) =>
-        new ReleaseCourse(new InMemoryDraftStore(draft), _releases, grammar ?? new FakeGrammar(), TimeProvider.System)
+        new ReleaseCourse(new InMemoryDraftStore(draft), _releases, new CourseChecker(grammar ?? new FakeGrammar()), TimeProvider.System)
             .ExecuteAsync(default);
 }

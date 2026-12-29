@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../Shared/*.cs" LinkBase="Shared" />
+    <Compile Include="../Support/*.cs" LinkBase="Support" />
   </ItemGroup>
 
   <ItemGroup>

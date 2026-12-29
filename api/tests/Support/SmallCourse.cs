@@ -1,6 +1,8 @@
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar;
+using Gandrius.Domain.Grammar.Verbs;
 
-namespace Gandrius.Tests.Shared;
+namespace Gandrius.Tests.Support;
 
 /// <summary>One topic with a line of every sort, and one topic that has no lessons yet.</summary>
 internal static class SmallCourse
@@ -25,8 +27,8 @@ internal static class SmallCourse
                 "Kava be {cukrus:gen}.", "Coffee without sugar.", "be", ["dat"])),
             .. extraLines,
         ],
-        new Lexicon(
-            new Dictionary<string, VerbForms> { ["gerti"] = new("geria", "gėrė") },
-            new Dictionary<string, string> { ["dėdė"] = "m" },
+        new CourseLexicon(
+            [new PrincipalParts("gerti", "geria", "gėrė")],
+            new Dictionary<string, Gender> { ["dėdė"] = Gender.Masculine },
             ["skanu"]));
 }

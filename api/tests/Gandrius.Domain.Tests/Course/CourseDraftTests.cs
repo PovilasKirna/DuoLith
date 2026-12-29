@@ -18,7 +18,7 @@ public sealed class CourseDraftTests
 
     [Fact]
     public void FindsAnEmptyLesson() =>
-        Assert.Equal(["a: lesson 1 is empty"], Problems([Topic("a", [])], ["w-1"]));
+        Assert.Equal(["a: lesson 2 is empty"], Problems([Topic("a", ["w-1"], [])], ["w-1"]));
 
     [Fact]
     public void FindsRepeatedIds() =>
@@ -29,7 +29,7 @@ public sealed class CourseDraftTests
     private static IEnumerable<string> Problems(IReadOnlyList<Topic> topics, string[] lineIds)
     {
         Line[] lines = [.. lineIds.Select((id, i) => new Line(id, "a", i, new Word(id, id)))];
-        return new CourseDraft([new Level(1, "One")], topics, lines, Lexicon.Empty)
+        return new CourseDraft([new Level(1, "One")], topics, lines, CourseLexicon.Empty)
             .FindProblems().Select(problem => problem.ToString());
     }
 

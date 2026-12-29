@@ -1,4 +1,4 @@
-namespace Gandrius.Tests.Shared;
+namespace Gandrius.Tests.Support;
 
 /// <summary>Finds the repository's own course/ and rules/ folders.</summary>
 internal static class RealCourse

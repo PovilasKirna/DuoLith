@@ -1,0 +1,24 @@
+using Gandrius.Infrastructure.Grammar;
+
+namespace Gandrius.Infrastructure.Tests.Grammar;
+
+public sealed class LithuanianDictionaryTests
+{
+    private readonly LithuanianDictionary _dictionary = new();
+
+    [Theory]
+    [InlineData("katė")]
+    [InlineData("kates")]
+    [InlineData("Šuo")]
+    [InlineData("nevalgau")]
+    [InlineData("vilnius")]
+    [InlineData("Vilniuje")]
+    public void KnowsAWordInAnyForm(string word) => Assert.True(_dictionary.Has(word));
+
+    [Theory]
+    [InlineData("kaate")]
+    [InlineData("katėx")]
+    [InlineData("coffee")]
+    [InlineData("a1")]
+    public void DoesNotKnowAMisspelling(string word) => Assert.False(_dictionary.Has(word));
+}
