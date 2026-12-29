@@ -1,0 +1,177 @@
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, expect, test, vi } from 'vitest';
+import type { Services } from '@/app/services';
+import { judge } from '@/engine/judge';
+import { withoutListening } from '@/engine/steps';
+import { fakeSound, renderWith } from '@/test/fakes';
+import type { Step, Verdict } from '@/types';
+import { LessonPlayer, type LessonPlayerProps } from './LessonPlayer';
+
+afterEach(cleanup);
+
+const letter: Step = { type: 'letter', itemId: 'l-suo', options: ['s', 'š', 'z', 'ž'] };
+const ending: Step = { type: 'ending', itemId: 'd-cukraus', options: ['ų', 'aus', 'umi'] };
+const picture: Step = { type: 'picture', itemId: 'c-kava', options: ['w-obuolys', 'c-kava'] };
+const typing: Step = { type: 'typing', itemId: 'g-labas', heard: false };
+
+const watched = () => ({ onCheck: vi.fn(), onContinue: vi.fn(), onQuit: vi.fn(), onPauseListening: vi.fn() });
+
+/** Stands in for the lesson: keeps the verdict, and turns listening off when asked. */
+function Host({ step, calls, ...rest }: Partial<LessonPlayerProps> & { step: Step; calls: Calls }) {
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [current, setCurrent] = useState(step);
+  return (
+    <LessonPlayer
+      step={current}
+      position={0}
+      repeat={false}
+      progress={0.4}
+      hearts={5}
+      run={0}
+      verdict={verdict}
+      onCheck={(next) => {
+        calls.onCheck(next);
+        setVerdict(next);
+      }}
+      onContinue={calls.onContinue}
+      onQuit={calls.onQuit}
+      onPauseListening={() => {
+        calls.onPauseListening();
+        setCurrent(withoutListening(current));
+      }}
+      {...rest}
+    />
+  );
+}
+type Calls = ReturnType<typeof watched>;
+
+function show(step: Step, props: Partial<LessonPlayerProps> = {}, services: Partial<Services> = {}) {
+  const calls = watched();
+  const { services: all } = renderWith(<Host step={step} calls={calls} {...props} />, { judge, ...services });
+  return { ...calls, sound: all.sound };
+}
+const button = (name: string) => screen.getByRole('button', { name });
+const { keyboard, click } = userEvent;
+
+test('Check waits for an answer, then Continue takes its place and the focus', async () => {
+  const { onCheck, onContinue, sound } = show(letter);
+  expect(button('Check')).toBeDisabled();
+  await click(button('š'));
+  await click(button('Check'));
+  expect(onCheck).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ok: true }));
+  expect(sound.effect).toHaveBeenCalledWith('right');
+  expect(screen.getByText('means dog.', { exact: false })).toBeInTheDocument();
+  expect(button('Continue')).toHaveFocus();
+  await click(button('Continue'));
+  expect(onContinue).toHaveBeenCalledOnce();
+});
+
+test('a wrong ending shows the answer, the rule, a speaker and what happens next', async () => {
+  const { sound } = show(ending);
+  await keyboard('1{Enter}');
+  const message = screen.getByText('Not quite').parentElement;
+  expect(message).toHaveTextContent('Kava be cukraus.');
+  expect(message).toHaveTextContent('cukrų is the accusative.');
+  expect(message).toHaveTextContent('You’ll see it again at the end.');
+  expect(sound.say).not.toHaveBeenCalled();
+  await click(button('Listen'));
+  expect(sound.say).toHaveBeenCalledExactlyOnceWith('d-cukraus');
+});
+
+test('number keys pick, Enter checks and then continues', async () => {
+  const { onCheck, onContinue } = show(letter);
+  await keyboard('{Enter}');
+  expect(onCheck).not.toHaveBeenCalled();
+  await keyboard('2{Enter}');
+  expect(onCheck).toHaveBeenCalledOnce();
+  await keyboard('{Enter}');
+  expect(onContinue).toHaveBeenCalledOnce();
+});
+
+test('Enter presses an option reached with Tab, and checks once it is picked', async () => {
+  const { onCheck } = show(letter);
+  button('š').focus();
+  await keyboard('{Enter}');
+  expect(button('š')).toHaveAttribute('aria-pressed', 'true');
+  expect(onCheck).not.toHaveBeenCalled();
+  await keyboard('{Enter}');
+  expect(onCheck).toHaveBeenCalledOnce();
+});
+
+test('Enter in the text field checks, and the typed line is said once afterwards', async () => {
+  const { onCheck, sound } = show(typing);
+  await userEvent.type(screen.getByLabelText('Your answer'), 'labas{Enter}');
+  expect(onCheck).toHaveBeenCalledOnce();
+  expect(sound.say).not.toHaveBeenCalled();
+  await waitFor(() => expect(sound.say).toHaveBeenCalledExactlyOnceWith('g-labas'));
+});
+
+test('a wrong picture is followed by the right word', async () => {
+  const { sound } = show(picture);
+  await keyboard('1{Enter}');
+  await waitFor(() => expect(vi.mocked(sound.say).mock.calls).toEqual([['w-obuolys'], ['c-kava']]));
+});
+
+test('when the device refuses the line after the answer, the bar offers a speaker', async () => {
+  show(typing, {}, { sound: { ...fakeSound(), say: vi.fn(async () => false) } });
+  await userEvent.type(screen.getByLabelText('Your answer'), 'labas{Enter}');
+  expect(await screen.findByText('Tap the speaker to listen.')).toBeInTheDocument();
+  expect(button('Listen')).toBeInTheDocument();
+});
+
+test('says what was heard when a clip says more than its line', async () => {
+  const more = { says: 'Čia yra kava', meaning: 'Here is coffee' };
+  show(picture, {}, { sound: { ...fakeSound(), saysMore: () => more } });
+  await keyboard('2{Enter}');
+  expect(screen.getByText('Puiku!').closest('[role=status]')).toHaveTextContent(
+    'You hear “Čia yra kava” (Here is coffee).',
+  );
+});
+
+test('Can’t listen now ends the question, and Continue shows it without sound', async () => {
+  const { onPauseListening, onContinue } = show(letter);
+  await click(button('Can’t listen now'));
+  expect(onPauseListening).toHaveBeenCalledOnce();
+  expect(screen.getByText('No listening for an hour')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Which letter do you hear?' })).toBeInTheDocument();
+  await click(button('Continue'));
+  expect(screen.getByRole('heading', { name: 'Choose the letter' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Can’t listen now' })).toBeNull();
+  expect(onContinue).not.toHaveBeenCalled();
+});
+
+test('Type it instead swaps the tiles for a text field', async () => {
+  const { onCheck } = show({ type: 'tapHear', itemId: 'g-labas', tiles: ['labas', 'namas'] });
+  await click(button('Type it instead'));
+  await userEvent.type(screen.getByLabelText('Your answer'), 'labas{Enter}');
+  expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ ok: true }));
+});
+
+test('quitting asks first', async () => {
+  const { onQuit, onCheck } = show(letter);
+  await click(button('š'));
+  await click(button('Quit lesson'));
+  expect(screen.getByRole('dialog', { name: 'Leave now?' })).toBeInTheDocument();
+  await click(button('Keep learning'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(onQuit).not.toHaveBeenCalled();
+  await click(button('Quit lesson'));
+  await click(button('Leave'));
+  expect(onQuit).toHaveBeenCalledOnce();
+  expect(onCheck).not.toHaveBeenCalled();
+});
+
+test('labels a new word, a repeat and a run of five', () => {
+  show(picture, { run: 5 });
+  expect(screen.getByText('New word')).toBeInTheDocument();
+  expect(screen.getByText('5 in a row')).toBeInTheDocument();
+});
+
+test('a repeat is labelled, and practice shows no hearts', () => {
+  show(picture, { repeat: true, hearts: null });
+  expect(screen.getByText('One you missed')).toBeInTheDocument();
+  expect(screen.queryByText('New word')).toBeNull();
+  expect(screen.queryByText(/hearts? left/)).toBeNull();
+});

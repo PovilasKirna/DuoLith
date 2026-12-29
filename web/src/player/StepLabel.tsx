@@ -6,7 +6,7 @@ export function StepLabel({ repeat, isNew }: { repeat: boolean; isNew: boolean }
   return (
     <p
       className={cx(
-        'flex items-center gap-2 text-base font-bold',
+        'flex items-center gap-2 text-base font-bold leading-tight',
         repeat ? 'text-sun-ink' : 'text-level-1 dark:text-ink',
       )}
     >
