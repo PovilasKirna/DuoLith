@@ -1387,5 +1387,201 @@
   "text": "Veiksmažodis.",
   "book": 6,
   "list": true
+ },
+ "jis ne linksmas o liūdnas": {
+  "n": 269,
+  "text": "Jis ne linksmas, o liūdnas.",
+  "book": 7
+ },
+ "atsiprašau aš nenorėjau": {
+  "n": 270,
+  "text": "Atsiprašau, aš nenorėjau.",
+  "book": 7
+ },
+ "kodėl tu pyksti": {
+  "n": 271,
+  "text": "Kodėl tu pyksti?",
+  "book": 7
+ },
+ "kaip nueiti į senamiestį": {
+  "n": 272,
+  "text": "Kaip nueiti į senamiestį?",
+  "book": 7
+ },
+ "eikite per sankryžą": {
+  "n": 273,
+  "text": "Eikite per sankryžą.",
+  "book": 7
+ },
+ "groju smuiku visą valandą": {
+  "n": 274,
+  "text": "Groju smuiku visą valandą.",
+  "book": 7
+ },
+ "rytoj orkestras gros aikštėje": {
+  "n": 275,
+  "text": "Rytoj orkestras gros aikštėje.",
+  "book": 7
+ },
+ "mylime seną šunį": {
+  "n": 276,
+  "text": "Mylime seną šunį.",
+  "book": 7
+ },
+ "matau spalvingas žuvis": {
+  "n": 277,
+  "text": "Matau spalvingas žuvis.",
+  "book": 7
+ },
+ "reikia pakeisti vandenį akvariume": {
+  "n": 278,
+  "text": "Reikia pakeisti vandenį akvariume.",
+  "book": 7
+ },
+ "negeriu saldžių gėrimų": {
+  "n": 279,
+  "text": "Negeriu saldžių gėrimų.",
+  "book": 7
+ },
+ "kas sveikiau obuolys ar saldainis": {
+  "n": 280,
+  "text": "Kas sveikiau: obuolys ar saldainis?",
+  "book": 7
+ },
+ "rytą darau mankštą": {
+  "n": 281,
+  "text": "Rytą darau mankštą.",
+  "book": 7
+ },
+ "jaučiuosi daug geriau": {
+  "n": 282,
+  "text": "Jaučiuosi daug geriau.",
+  "book": 7
+ },
+ "buvome dideliame cirke": {
+  "n": 283,
+  "text": "Buvome dideliame cirke.",
+  "book": 7
+ },
+ "kokį filmą žiūrėsime": {
+  "n": 284,
+  "text": "Kokį filmą žiūrėsime?",
+  "book": 7
+ },
+ "neturiu nei kortelės nei pinigų": {
+  "n": 285,
+  "text": "Neturiu nei kortelės, nei pinigų.",
+  "book": 7
+ },
+ "stoviu ilgoje eilėje": {
+  "n": 286,
+  "text": "Stoviu ilgoje eilėje.",
+  "book": 7
+ },
+ "kur praleidai vasarą": {
+  "n": 287,
+  "text": "Kur praleidai vasarą?",
+  "book": 7
+ },
+ "pernai mes ilsėjomės palangoje": {
+  "n": 288,
+  "text": "Pernai mes ilsėjomės Palangoje.",
+  "book": 7
+ },
+ "žiūriu pro langą": {
+  "n": 289,
+  "text": "Žiūriu pro langą.",
+  "book": 7
+ },
+ "už lauko prasideda miškas": {
+  "n": 290,
+  "text": "Už lauko prasideda miškas.",
+  "book": 7
+ },
+ "pro langą matau upę ir tiltą": {
+  "n": 291,
+  "text": "Pro langą matau upę ir tiltą.",
+  "book": 7
+ },
+ "ši knyga jau perskaityta": {
+  "n": 292,
+  "text": "Ši knyga jau perskaityta.",
+  "book": 7
+ },
+ "mama dainuodama gamina pietus": {
+  "n": 293,
+  "text": "Mama dainuodama gamina pietus.",
+  "book": 7
+ },
+ "einu su tavimi": {
+  "n": 294,
+  "text": "Einu su tavimi.",
+  "book": 7
+ },
+ "vitaminas": {
+  "n": 295,
+  "text": "Vitaminas.",
+  "book": 7,
+  "list": true
+ },
+ "spektaklis": {
+  "n": 296,
+  "text": "Spektaklis.",
+  "book": 7,
+  "list": true
+ },
+ "eilė": {
+  "n": 297,
+  "text": "Eilė.",
+  "book": 7,
+  "list": true
+ },
+ "žvaigždė": {
+  "n": 298,
+  "text": "Žvaigždė.",
+  "book": 7,
+  "list": true
+ },
+ "vaizdas": {
+  "n": 299,
+  "text": "Vaizdas.",
+  "book": 7,
+  "list": true
+ },
+ "mokinys": {
+  "n": 300,
+  "text": "Mokinys.",
+  "book": 7,
+  "list": true
+ },
+ "ištikimas": {
+  "n": 301,
+  "text": "Ištikimas.",
+  "book": 7,
+  "list": true
+ },
+ "bažnyčia": {
+  "n": 302,
+  "text": "Bažnyčia.",
+  "book": 7,
+  "list": true
+ },
+ "smuikas": {
+  "n": 303,
+  "text": "Smuikas.",
+  "book": 7,
+  "list": true
+ },
+ "vėžlys": {
+  "n": 304,
+  "text": "Vėžlys.",
+  "book": 7,
+  "list": true
+ },
+ "jogurtas": {
+  "n": 305,
+  "text": "Jogurtas.",
+  "book": 7,
+  "list": true
  }
 }

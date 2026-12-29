@@ -1115,5 +1115,217 @@
   "text": "Gerklė.",
   "book": 6,
   "list": true
+ },
+ "neturiu geros idėjos": {
+  "n": 218,
+  "text": "Neturiu geros idėjos.",
+  "book": 7
+ },
+ "žaviuosi drąsiais žmonėmis": {
+  "n": 219,
+  "text": "Žaviuosi drąsiais žmonėmis.",
+  "book": 7
+ },
+ "kartais būnu liūdnas": {
+  "n": 220,
+  "text": "Kartais būnu liūdnas.",
+  "book": 7
+ },
+ "kada susitiksime": {
+  "n": 221,
+  "text": "Kada susitiksime?",
+  "book": 7
+ },
+ "einu pro bažnyčią": {
+  "n": 222,
+  "text": "Einu pro bažnyčią.",
+  "book": 7
+ },
+ "prie šviesoforo sukite į kairę": {
+  "n": 223,
+  "text": "Prie šviesoforo sukite į kairę.",
+  "book": 7
+ },
+ "repetuojame iki vakaro": {
+  "n": 224,
+  "text": "Repetuojame iki vakaro.",
+  "book": 7
+ },
+ "rytoj aš fotografuosiu paukščius": {
+  "n": 225,
+  "text": "Rytoj aš fotografuosiu paukščius.",
+  "book": 7
+ },
+ "kada nors tapsiu muzikantu": {
+  "n": 226,
+  "text": "Kada nors tapsiu muzikantu.",
+  "book": 7
+ },
+ "gražią dieną einame į parką": {
+  "n": 227,
+  "text": "Gražią dieną einame į parką.",
+  "book": 7
+ },
+ "mano katė nemėgsta vandens": {
+  "n": 228,
+  "text": "Mano katė nemėgsta vandens.",
+  "book": 7
+ },
+ "valgau daug šviežių daržovių": {
+  "n": 229,
+  "text": "Valgau daug šviežių daržovių.",
+  "book": 7
+ },
+ "jei norėsi išvirsiu košės": {
+  "n": 230,
+  "text": "Jei norėsi, išvirsiu košės.",
+  "book": 7
+ },
+ "jei skauda galvą pailsėk": {
+  "n": 231,
+  "text": "Jei skauda galvą, pailsėk.",
+  "book": 7
+ },
+ "jei turėčiau laiko daugiau sportuočiau": {
+  "n": 232,
+  "text": "Jei turėčiau laiko, daugiau sportuočiau.",
+  "book": 7
+ },
+ "eime į kiną": {
+  "n": 233,
+  "text": "Eime į kiną!",
+  "book": 7
+ },
+ "susitinkame naujame teatre": {
+  "n": 234,
+  "text": "Susitinkame naujame teatre.",
+  "book": 7
+ },
+ "norėčiau grąžinti šią prekę": {
+  "n": 235,
+  "text": "Norėčiau grąžinti šią prekę.",
+  "book": 7
+ },
+ "ar jūs turėtumėte didesnį dydį": {
+  "n": 236,
+  "text": "Ar jūs turėtumėte didesnį dydį?",
+  "book": 7
+ },
+ "vakarais tėtis pasakodavo istorijas": {
+  "n": 237,
+  "text": "Vakarais tėtis pasakodavo istorijas.",
+  "book": 7
+ },
+ "paplūdimyje mes rinkdavome kriaukles": {
+  "n": 238,
+  "text": "Paplūdimyje mes rinkdavome kriaukles.",
+  "book": 7
+ },
+ "tai buvo geriausios atostogos": {
+  "n": 239,
+  "text": "Tai buvo geriausios atostogos!",
+  "book": 7
+ },
+ "kaime labai ramu": {
+  "n": 240,
+  "text": "Kaime labai ramu.",
+  "book": 7
+ },
+ "paukštis skrenda vis aukščiau": {
+  "n": 241,
+  "text": "Paukštis skrenda vis aukščiau.",
+  "book": 7
+ },
+ "dainuojanti mergaitė stovi scenoje": {
+  "n": 242,
+  "text": "Dainuojanti mergaitė stovi scenoje.",
+  "book": 7
+ },
+ "tomas eidamas namo dainuoja": {
+  "n": 243,
+  "text": "Tomas eidamas namo dainuoja.",
+  "book": 7
+ },
+ "matau tris draugus": {
+  "n": 244,
+  "text": "Matau tris draugus.",
+  "book": 7
+ },
+ "ačiū kad mokaisi lietuviškai": {
+  "n": 245,
+  "text": "Ačiū, kad mokaisi lietuviškai!",
+  "book": 7
+ },
+ "tingus": {
+  "n": 246,
+  "text": "Tingus.",
+  "book": 7,
+  "list": true
+ },
+ "pokalbis": {
+  "n": 247,
+  "text": "Pokalbis.",
+  "book": 7,
+  "list": true
+ },
+ "draugaukime": {
+  "n": 248,
+  "text": "Draugaukime!",
+  "book": 7,
+  "list": true
+ },
+ "senamiestis": {
+  "n": 249,
+  "text": "Senamiestis.",
+  "book": 7,
+  "list": true
+ },
+ "šviesoforas": {
+  "n": 250,
+  "text": "Šviesoforas.",
+  "book": 7,
+  "list": true
+ },
+ "veterinaras": {
+  "n": 251,
+  "text": "Veterinaras.",
+  "book": 7,
+  "list": true
+ },
+ "riešutas": {
+  "n": 252,
+  "text": "Riešutas.",
+  "book": 7,
+  "list": true
+ },
+ "poilsis": {
+  "n": 253,
+  "text": "Poilsis.",
+  "book": 7,
+  "list": true
+ },
+ "teatras": {
+  "n": 254,
+  "text": "Teatras.",
+  "book": 7,
+  "list": true
+ },
+ "nuolaida": {
+  "n": 255,
+  "text": "Nuolaida.",
+  "book": 7,
+  "list": true
+ },
+ "prisiminimas": {
+  "n": 256,
+  "text": "Prisiminimas.",
+  "book": 7,
+  "list": true
+ },
+ "laukas": {
+  "n": 257,
+  "text": "Laukas.",
+  "book": 7,
+  "list": true
  }
 }
