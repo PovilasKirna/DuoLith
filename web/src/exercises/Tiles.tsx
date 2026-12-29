@@ -1,5 +1,5 @@
 import { LayoutGroup, motion } from 'motion/react';
-import { type MouseEvent, useEffect, useId, useRef, useState } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useSound } from '@/app/services';
 import { cx } from '@/lib/cx';
 import type { Verdict } from '@/types';
@@ -8,8 +8,12 @@ import { Reaction } from './Reaction';
 
 const tile =
   'flex items-center gap-2 rounded-[14px] border-2 px-[16px] text-left text-xl font-medium leading-tight max-w-full wrap-anywhere';
-const face = 'key select-none border-line bg-panel text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]';
-const flight = { duration: 0.2, ease: 'easeOut' } as const;
+const face = 'key select-none bg-panel text-ink [--key-depth:4px]';
+const edges = {
+  none: 'border-line [--key-edge:var(--color-edge)]',
+  right: 'border-meadow [--key-edge:var(--color-meadow)]',
+  wrong: 'border-brick [--key-edge:var(--color-brick)]',
+};
 
 type Props = {
   tiles: string[];
@@ -53,28 +57,27 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
   };
   useNumberKeys([...tiles.keys()], (i) => (placed.includes(i) ? takeOut(i) : put(i)), !verdict);
 
-  const edge = !verdict ? '' : verdict.ok ? 'border-meadow!' : 'border-brick!';
+  const outcome = !verdict ? 'none' : verdict.ok ? 'right' : 'wrong';
   return (
     <LayoutGroup id={group}>
       <div className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-2xl">
-        <Reaction kind={!verdict ? 'none' : verdict.ok ? 'right' : 'wrong'}>
+        <Reaction kind={outcome}>
           <fieldset
             aria-label="Your answer"
             className="flex min-h-30.5 min-w-0 flex-wrap content-start gap-x-2 gap-y-2.5 bg-[repeating-linear-gradient(transparent_0_3.625rem,var(--line)_3.625rem_3.75rem)] pt-1.5"
           >
             {placed.map((index) => (
-              <motion.button
-                key={index}
-                type="button"
-                layoutId={String(index)}
-                transition={flight}
-                lang={lang}
-                disabled={!!verdict}
-                onClick={(event) => takeOut(index, event)}
-                className={cx(tile, face, 'mb-1 min-h-11.5', edge)}
-              >
-                {tiles[index]}
-              </motion.button>
+              <Flying key={index} index={index}>
+                <button
+                  type="button"
+                  lang={lang}
+                  disabled={!!verdict}
+                  onClick={(event) => takeOut(index, event)}
+                  className={cx(tile, face, edges[outcome], 'mb-1 min-h-11.5')}
+                >
+                  {tiles[index]}
+                </button>
+              </Flying>
             ))}
           </fieldset>
         </Reaction>
@@ -91,24 +94,37 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
                   <TileFace word={word} index={index} />
                 </span>
               ) : (
-                <motion.button
-                  type="button"
-                  layoutId={String(index)}
-                  transition={flight}
-                  lang={lang}
-                  data-tile={index}
-                  disabled={!!verdict}
-                  onClick={(event) => put(index, event)}
-                  className={cx(tile, face, 'min-h-12.5')}
-                >
-                  <TileFace word={word} index={index} />
-                </motion.button>
+                <Flying index={index}>
+                  <button
+                    type="button"
+                    lang={lang}
+                    data-tile={index}
+                    disabled={!!verdict}
+                    onClick={(event) => put(index, event)}
+                    className={cx(tile, face, edges.none, 'min-h-12.5')}
+                  >
+                    <TileFace word={word} index={index} />
+                  </button>
+                </Flying>
               )}
             </div>
           ))}
         </fieldset>
       </div>
     </LayoutGroup>
+  );
+}
+
+/** Moves its tile between the bank and the line. Around the button, whose own press effect also uses transforms. */
+function Flying({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <motion.div
+      layoutId={String(index)}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="grid max-w-full"
+    >
+      {children}
+    </motion.div>
   );
 }
 
