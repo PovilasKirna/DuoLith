@@ -16,7 +16,7 @@ test('hearts: says when the next one comes and offers practice', async () => {
   expect(dialog.getByRole('heading', { name: '2 hearts left' })).toBeInTheDocument();
   expect(dialog.getByText(/comes in 24 minutes/)).toBeInTheDocument();
   await userEvent.click(dialog.getByRole('link', { name: 'Practise for a heart' }));
-  await screen.findByRole('heading', { name: 'Practice' });
+  await screen.findByRole('button', { name: 'Quit lesson' });
   expect(path()).toBe('/practice/hearts');
 });
 
