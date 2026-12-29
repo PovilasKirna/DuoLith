@@ -1,0 +1,95 @@
+using System.Globalization;
+using Gandrius.Application.Course;
+using Gandrius.Infrastructure.Course.Import;
+using Gandrius.Infrastructure.Database;
+
+namespace Gandrius.Api.Course;
+
+/// <summary>
+/// What a deployment or a developer runs instead of the website, as in "Gandrius.Api migrate". Each command can be
+/// repeated, and "migrate" and "import" can also run twice at the same time.
+/// </summary>
+internal static class CourseCommands
+{
+    private const string Usage = """
+        Commands:
+          migrate             bring the database up to date
+          import <folder>     make the draft equal to the course in <folder>/course and <folder>/rules
+          release             check the draft and make it the live version
+          make-live <number>  go back to an earlier version, or forward again
+        """;
+
+    /// <summary>A first argument that isn't an option is a command. Without one, the API starts.</summary>
+    public static bool IsCommand(string[] args) => args is [var first, ..] && !first.StartsWith('-');
+
+    /// <summary>Runs the command and returns the exit code.</summary>
+    public static async Task<int> RunAsync(IServiceProvider services, string[] args, TextWriter output)
+    {
+        await using var scope = services.CreateAsyncScope();
+        return args switch
+        {
+            ["migrate"] => await MigrateAsync(scope.ServiceProvider, output),
+            ["import", var folder] => await ImportAsync(scope.ServiceProvider, folder, output),
+            ["release"] => await ReleaseAsync(scope.ServiceProvider, output),
+            ["make-live", var number] when int.TryParse(number, CultureInfo.InvariantCulture, out var parsed) =>
+                await MakeLiveAsync(scope.ServiceProvider, parsed, output),
+            _ => await FailAsync(output, Usage),
+        };
+    }
+
+    private static async Task<int> MigrateAsync(IServiceProvider services, TextWriter output)
+    {
+        await services.GetRequiredService<DatabaseMigrator>().MigrateAsync(CancellationToken.None);
+        await output.WriteLineAsync("The database is up to date.");
+        return 0;
+    }
+
+    private static async Task<int> ImportAsync(IServiceProvider services, string folder, TextWriter output)
+    {
+        var course = CourseFiles.Read(folder);
+        var result = await services.GetRequiredService<ImportCourse>().ExecuteAsync(course, CancellationToken.None);
+        if (result.Changes is not { } changes)
+        {
+            return await FailAsync(output, [.. result.Problems, "Nothing was imported."]);
+        }
+
+        await output.WriteLineAsync(
+            $"{course.Lines.Count} lines in {course.Topics.Count} topics. "
+            + $"Added {changes.Added}, changed {changes.Changed}, removed {changes.Removed}.");
+        return 0;
+    }
+
+    private static async Task<int> ReleaseAsync(IServiceProvider services, TextWriter output)
+    {
+        switch (await services.GetRequiredService<ReleaseCourse>().ExecuteAsync(CancellationToken.None))
+        {
+            case CourseReleased released:
+                await output.WriteLineAsync($"Version {released.Number} is live.");
+                return 0;
+            case CourseUnchanged unchanged:
+                await output.WriteLineAsync($"Nothing has changed. Version {unchanged.Number} stays live.");
+                return 0;
+            case CourseRefused refused:
+                return await FailAsync(output, [.. refused.Problems, $"{refused.Problems.Count} problems. Nothing was released."]);
+            default:
+                throw new InvalidOperationException("Unknown release result");
+        }
+    }
+
+    private static async Task<int> MakeLiveAsync(IServiceProvider services, int number, TextWriter output)
+    {
+        if (!await services.GetRequiredService<MakeReleaseLive>().ExecuteAsync(number, CancellationToken.None))
+        {
+            return await FailAsync(output, $"There is no version {number}.");
+        }
+
+        await output.WriteLineAsync($"Version {number} is live.");
+        return 0;
+    }
+
+    private static async Task<int> FailAsync(TextWriter output, params object[] lines)
+    {
+        await output.WriteLineAsync(string.Join(Environment.NewLine, lines));
+        return 1;
+    }
+}
