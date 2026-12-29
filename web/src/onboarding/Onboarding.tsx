@@ -1,0 +1,61 @@
+import { useEffect, useRef, useState } from 'react';
+import { PlacementIntro } from './PlacementIntro';
+import { GoalQuestion, type Reason, ReasonQuestion } from './questions';
+import { Welcome } from './Welcome';
+
+export type OnboardingResult = { reason: Reason; dailyGoal: number; start: 'beginning' | 'placement' };
+
+type Page = 'welcome' | 'reason' | 'goal' | 'placement';
+
+/** The first visit: why you're learning and your daily goal, then the first lesson or the placement test. */
+export function Onboarding({ onDone }: { onDone: (result: OnboardingResult) => void }) {
+  const [page, setPage] = useState<Page>('welcome');
+  const [knowsSome, setKnowsSome] = useState(false);
+  const [reason, setReason] = useState<Reason | null>(null);
+  const [dailyGoal, setDailyGoal] = useState(20);
+
+  const root = useRef<HTMLDivElement>(null);
+  const shown = useRef(page);
+  useEffect(() => {
+    if (shown.current === page) return;
+    shown.current = page;
+    root.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [page]);
+
+  const begin = (knows: boolean) => {
+    setKnowsSome(knows);
+    setPage('reason');
+  };
+  const finish = (start: OnboardingResult['start']) => {
+    if (reason) onDone({ reason, dailyGoal, start });
+  };
+
+  return (
+    <div ref={root}>
+      {page === 'welcome' && <Welcome onNew={() => begin(false)} onKnowsSome={() => begin(true)} />}
+      {page === 'reason' && (
+        <ReasonQuestion
+          value={reason}
+          onChange={setReason}
+          onBack={() => setPage('welcome')}
+          onContinue={() => setPage('goal')}
+        />
+      )}
+      {page === 'goal' && (
+        <GoalQuestion
+          value={dailyGoal}
+          onChange={setDailyGoal}
+          onBack={() => setPage('reason')}
+          onContinue={() => (knowsSome ? setPage('placement') : finish('beginning'))}
+        />
+      )}
+      {page === 'placement' && (
+        <PlacementIntro
+          onBack={() => setPage('goal')}
+          onTest={() => finish('placement')}
+          onBeginning={() => finish('beginning')}
+        />
+      )}
+    </div>
+  );
+}
