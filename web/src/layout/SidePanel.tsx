@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useCourse, useProgress } from '@/app/services';
+import { plain } from '@/engine/text';
 import { cx } from '@/lib/cx';
 import { buttonClass } from '@/ui/Button';
 import { count } from './count';
@@ -8,7 +9,6 @@ import { GoalProgress } from './GoalDialog';
 import { LevelMenu } from './LevelMenu';
 import { levelColour } from './levelColour';
 import { Stats } from './Stats';
-import { plainText } from './text';
 
 /** The right-hand column on wide screens. */
 export function SidePanel({ level }: { level: number }) {
@@ -75,7 +75,7 @@ function DueCard() {
   return (
     <Card title="Words to review">
       <p className="leading-normal text-muted">
-        <span lang="lt">{named.map(plainText).join(', ')}</span>
+        <span lang="lt">{named.map((word) => plain(word.lt)).join(', ')}</span>
         {named.length > 0 && others > 0 && ' and '}
         {others > 0 && (named.length ? `${others} more` : count(others, noun))}
       </p>

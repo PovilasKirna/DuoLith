@@ -1,10 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { useProgress } from '@/app/services';
+import { MAX_HEARTS } from '@/engine/progress';
 import { cx } from '@/lib/cx';
 import { Bolt, Flame, Heart } from '@/ui/Icon';
 import { count } from './count';
 import { GoalDialog } from './GoalDialog';
-import { HeartsDialog, MAX_HEARTS } from './HeartsDialog';
+import { HeartsDialog } from './HeartsDialog';
 import { StreakDialog } from './StreakDialog';
 
 /** Streak, XP today and hearts. Each opens a dialog. `long` spells out the streak where there's room. */
@@ -15,7 +16,7 @@ export function Stats({ long = false }: { long?: boolean }) {
     <>
       <StreakDialog
         trigger={
-          <Stat icon={<Flame />} off={!xpToday} label={`${streak} day streak`}>
+          <Stat icon={<Flame />} off={!xpToday} label={`Streak: ${count(streak, 'day')}`}>
             {long ? count(streak, 'day') : streak}
           </Stat>
         }

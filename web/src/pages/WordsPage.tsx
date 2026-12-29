@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
+import { fold, plain } from '@/engine/text';
 import { Speaker } from '@/layout/Speaker';
-import { fold, plainText } from '@/layout/text';
 import { useTitle } from '@/layout/useTitle';
 import { cx } from '@/lib/cx';
 import type { Item, Phrase, Word } from '@/types';
@@ -108,7 +108,7 @@ function Filter({ on, onPress, children }: { on: boolean; onPress: () => void; c
 function Row({ item, strength }: { item: Item; strength: number }) {
   const [played, setPlayed] = useState(false);
   const more = useSound().saysMore(item.id);
-  const text = plainText(item);
+  const text = plain(item.lt);
   return (
     <li className="flex items-center gap-3.5 border-b-2 border-line py-[11px] [contain-intrinsic-size:auto_84px] [content-visibility:auto]">
       {item.kind === 'word' && (

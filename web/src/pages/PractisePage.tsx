@@ -1,20 +1,21 @@
 import { Link } from '@tanstack/react-router';
 import { Switch } from 'radix-ui';
 import type { ReactNode } from 'react';
-import { useCourse, useProgress } from '@/app/services';
+import { useCourse, useProgress, useSound } from '@/app/services';
+import { MAX_HEARTS } from '@/engine/progress';
 import { count } from '@/layout/count';
-import { MAX_HEARTS } from '@/layout/HeartsDialog';
 import { useTitle } from '@/layout/useTitle';
 import { cx } from '@/lib/cx';
 import { buttonClass } from '@/ui/Button';
 import { Heart, Icon } from '@/ui/Icon';
 import { Stork } from '@/ui/Stork';
-import type { PracticeKind } from './practiceKinds';
+import { type PracticeKind, practiceItems } from './practiceKinds';
 
 export function PractisePage() {
   const course = useCourse();
-  const { progress, weakItems } = useProgress();
-  const endings = course.items.filter((item) => item.kind === 'drill' && progress.items[item.id]);
+  const sound = useSound();
+  const store = useProgress();
+  const linesFor = (kind: PracticeKind) => practiceItems(kind, { course, sound, store }).length;
   useTitle('Practise');
 
   return (
@@ -25,7 +26,7 @@ export function PractisePage() {
         kind="weak"
         title="Weak spots"
         detail="Lines you missed lately"
-        lines={weakItems.length}
+        lines={linesFor('weak')}
         icon={<Icon name="x" size={30} weight={3.6} />}
         colour="bg-level-3"
       />
@@ -33,17 +34,27 @@ export function PractisePage() {
         kind="endings"
         title="Endings only"
         detail="Cases and verb forms"
-        lines={endings.length}
+        lines={linesFor('endings')}
         icon={
-          <b lang="lt" className="text-[1.4375rem]">
+          <b lang="lt" className="text-[23px]">
             -ą
           </b>
         }
         colour="bg-level-1"
       />
+      <Kind
+        kind="listening"
+        title="Listening"
+        detail="Type what you hear"
+        lines={linesFor('listening')}
+        icon={<Icon name="vol" size={30} />}
+        colour="bg-baltic"
+      />
       <p className="flex items-center justify-center gap-2 text-center text-muted">
         <Heart size={22} />
-        {progress.hearts < MAX_HEARTS ? 'Practice is free and wins one back' : 'Practice never costs hearts'}
+        {store.progress.hearts < MAX_HEARTS
+          ? 'Practice is free and wins one back'
+          : 'Practice never costs hearts'}
       </p>
       <SoundEffects />
     </div>
@@ -105,8 +116,7 @@ function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
         <span className="text-muted">{detail}</span>
       </span>
       <b className="text-xl">
-        {lines}
-        <span className="sr-only"> {lines === 1 ? 'line' : 'lines'}</span>
+        {lines} <span className="sr-only">{lines === 1 ? 'line' : 'lines'}</span>
       </b>
     </>
   );
@@ -141,7 +151,7 @@ function SoundEffects() {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is a button, which a label can name
     <label className={cx(row, 'cursor-pointer bg-panel')}>
-      <RowIcon colour="bg-baltic">
+      <RowIcon colour="bg-level-2">
         <Icon name="vol" size={30} />
       </RowIcon>
       <span className="min-w-0 flex-1">

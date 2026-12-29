@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { useCourse, useProgress } from '@/app/services';
+import { splitDrill } from '@/engine/judge';
+import { plain } from '@/engine/text';
 import { currentLesson } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
-import { plainText } from '@/layout/text';
 import { useTitle } from '@/layout/useTitle';
 import { cx } from '@/lib/cx';
 import type { Drill, Phrase, Topic } from '@/types';
@@ -102,7 +103,7 @@ function TipCard({ group }: { group: TipGroup }) {
             className="flex flex-col gap-2 border-(--level-line) not-first:border-t-2 not-first:pt-4"
           >
             <div className="flex items-center gap-[12px]">
-              <Speaker itemId={drill.id} text={plainText(drill)} />
+              <Speaker itemId={drill.id} text={plain(drill.lt)} />
               <div className="min-w-0 wrap-anywhere text-lg leading-[1.3]">
                 <p lang="lt" className="font-semibold">
                   <Line drill={drill} />
@@ -111,7 +112,7 @@ function TipCard({ group }: { group: TipGroup }) {
               </div>
             </div>
             <p className="text-[1.0625rem] leading-normal wrap-anywhere">
-              {splitTip(drill.tip, plainText(drill)).map(({ at, text, lithuanian }) => (
+              {splitTip(drill.tip, plain(drill.lt)).map(({ at, text, lithuanian }) => (
                 <span key={at} lang={lithuanian ? 'lt' : undefined}>
                   {text}
                 </span>
@@ -126,10 +127,11 @@ function TipCard({ group }: { group: TipGroup }) {
 
 /** The line with the part the drill asks for underlined. */
 function Line({ drill }: { drill: Drill }) {
-  const [before, answer, after] = drill.lt.split(/[[\]]/);
+  const { before, stem, answer, after } = splitDrill(drill);
   return (
     <>
       {before}
+      {stem}
       <span className="text-(--level-ink) underline decoration-2 underline-offset-4">{answer}</span>
       {after}
     </>

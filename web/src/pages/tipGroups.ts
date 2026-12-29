@@ -1,3 +1,4 @@
+import { splitDrill } from '@/engine/judge';
 import type { Drill } from '@/types';
 
 /* The course names the form each drill asks for, such as "genitive plural". Forms of one kind share a heading. */
@@ -20,7 +21,7 @@ export type TipGroup = { heading: string; drills: Drill[] };
 
 /** The form that is right for this drill, such as "genitive", or null when the drill is about a letter. */
 function formOf(drill: Drill): string | null {
-  const answer = drill.lt.match(/\[(.+?)\]/)?.[1];
+  const { answer } = splitDrill(drill);
   return drill.options.find((option) => option.text === answer)?.name ?? null;
 }
 

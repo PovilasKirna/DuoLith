@@ -19,7 +19,7 @@ export const levelColour = (level: number) =>
   cx(
     hues[level - 1],
     '[--level-edge:color-mix(in_srgb,var(--level),black_28%)]',
-    '[--level-ink:light-dark(var(--level),color-mix(in_srgb,var(--level)_45%,var(--ink)))]',
+    '[--level-ink:light-dark(color-mix(in_srgb,var(--level),black_12%),color-mix(in_srgb,var(--level)_45%,var(--ink)))]',
     '[--level-tint:color-mix(in_srgb,var(--level)_12%,var(--panel))]',
     '[--level-line:color-mix(in_srgb,var(--level)_30%,var(--panel))]',
   );

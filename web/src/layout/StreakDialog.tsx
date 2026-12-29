@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react';
 import { useProgress } from '@/app/services';
+import { dayOf } from '@/engine/progress';
 import { cx } from '@/lib/cx';
 import { Button } from '@/ui/Button';
 import { Flame, Icon } from '@/ui/Icon';
 import { Dialog, DialogClose, DialogTitle } from './Dialog';
-import { lastSevenDays } from './days';
 
 export function StreakDialog({ trigger }: { trigger: ReactElement }) {
   const { streak, xpToday } = useProgress();
@@ -25,7 +25,7 @@ export function StreakDialog({ trigger }: { trigger: ReactElement }) {
             </b>
           </div>
           <DialogTitle>
-            <span className="sr-only">{streak} </span>day streak
+            <span className="sr-only">{streak}</span> day streak
           </DialogTitle>
         </>
       }
@@ -37,6 +37,22 @@ export function StreakDialog({ trigger }: { trigger: ReactElement }) {
       </DialogClose>
     </Dialog>
   );
+}
+
+const weekday = (time: number, style: 'narrow' | 'long') =>
+  new Intl.DateTimeFormat('en-GB', { weekday: style }).format(time);
+
+/** Today and the six days before it, oldest first. */
+function lastSevenDays() {
+  const today = new Date().setHours(12, 0, 0, 0);
+  return [6, 5, 4, 3, 2, 1, 0].map((back) => {
+    const day = new Date(today).setDate(new Date(today).getDate() - back);
+    return {
+      key: dayOf(day),
+      initial: weekday(day, 'narrow'),
+      name: back === 0 ? 'Today' : weekday(day, 'long'),
+    };
+  });
 }
 
 function Week() {

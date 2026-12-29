@@ -11,7 +11,7 @@ export function LevelMenu({ level: shown, trigger }: { level: number; trigger: R
   const course = useCourse();
   const { isDone } = useProgress();
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -37,8 +37,7 @@ export function LevelMenu({ level: shown, trigger }: { level: number; trigger: R
                   )}
                 >
                   <span className="grid size-11 flex-none place-items-center rounded-xl bg-(--level) text-lg font-bold text-white">
-                    <span className="sr-only">Level </span>
-                    {level.number}
+                    <span className="sr-only">Level</span> {level.number}
                   </span>
                   <span className="min-w-0 flex-1 leading-snug">
                     <span className="block font-semibold">{level.name}</span>

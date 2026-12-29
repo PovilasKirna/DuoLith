@@ -1,13 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { type ReactElement, useEffect, useState } from 'react';
 import { useProgress } from '@/app/services';
+import { MAX_HEARTS } from '@/engine/progress';
 import { cx } from '@/lib/cx';
 import { Button, buttonClass } from '@/ui/Button';
 import { Heart } from '@/ui/Icon';
 import { count } from './count';
 import { Dialog, DialogClose, DialogTitle } from './Dialog';
-
-export const MAX_HEARTS = 5;
 
 export function HeartsDialog({ trigger }: { trigger: ReactElement }) {
   const { hearts } = useProgress().progress;
