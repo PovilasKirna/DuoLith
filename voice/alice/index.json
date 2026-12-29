@@ -316,7 +316,9 @@
   "text": "Valanda.",
   "book": 2,
   "list": true,
-  "pair": "Pirma valanda"
+  "pair": "Pirma valanda",
+  "use": "pair",
+  "en": "the first hour"
  },
  "pamoka antrą valandą": {
   "n": 73,
@@ -636,7 +638,9 @@
   "text": "Žalia.",
   "book": 1,
   "list": true,
-  "pair": "Žalia žolė"
+  "pair": "Žalia žolė",
+  "use": "pair",
+  "en": "green grass"
  },
  "ranka": {
   "n": 133,
@@ -664,7 +668,9 @@
   "text": "Mašina.",
   "book": 1,
   "list": true,
-  "pair": "Greita mašina"
+  "pair": "Greita mašina",
+  "use": "pair",
+  "en": "fast car"
  },
  "pavasaris": {
   "n": 137,
@@ -678,7 +684,9 @@
   "text": "Sriuba.",
   "book": 2,
   "list": true,
-  "pair": "Karšta sriuba"
+  "pair": "Karšta sriuba",
+  "use": "pair",
+  "en": "hot soup"
  },
  "dantis": {
   "n": 139,
@@ -706,7 +714,9 @@
   "text": "Arklys.",
   "book": 2,
   "list": true,
-  "pair": "Greitas arklys"
+  "pair": "Greitas arklys",
+  "use": "pair",
+  "en": "fast horse"
  },
  "eglutė": {
   "n": 143,
@@ -734,7 +744,9 @@
   "text": "Kava.",
   "book": 3,
   "list": true,
-  "pair": "Karšta kava"
+  "pair": "Karšta kava",
+  "use": "pair",
+  "en": "hot coffee"
  },
  "pasaka": {
   "n": 147,
