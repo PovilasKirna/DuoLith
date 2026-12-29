@@ -1,6 +1,8 @@
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Gandrius.Infrastructure.Database;
 
@@ -21,7 +23,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public static void Configure(DbContextOptionsBuilder options, string? connection) =>
         options
             .UseNpgsql(connection, postgres => postgres.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null))
-            .UseSnakeCaseNamingConvention();
+            .UseSnakeCaseNamingConvention()
+
+            // Otherwise every query is in the log, which hides everything else.
+            .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)));
 
     /// <summary>
     /// Runs the work in one transaction, and again from the start when the connection drops. While it runs, no other work

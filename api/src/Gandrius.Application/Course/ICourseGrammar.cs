@@ -2,12 +2,12 @@ using Gandrius.Domain.Course;
 
 namespace Gandrius.Application.Course;
 
-/// <summary>What releasing the course needs from the grammar rules and the dictionary.</summary>
+/// <summary>What checking the course needs from the grammar rules and the dictionary.</summary>
 public interface ICourseGrammar
 {
     /// <summary>Works out the answer, the wrong options and the tip of a drill, or says what's wrong with it.</summary>
     /// <param name="lineId">Decides the order of the options, so that it stays the same in every release.</param>
-    DrillExpansion Expand(string lineId, FramedDrill drill, Lexicon lexicon);
+    DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon);
 
     /// <summary>Whether the dictionary has this word, in any form. Capitals don't matter.</summary>
     bool IsWord(string word);

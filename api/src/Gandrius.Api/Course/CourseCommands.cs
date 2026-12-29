@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course.Import;
 using Gandrius.Infrastructure.Database;
 
@@ -7,7 +8,7 @@ namespace Gandrius.Api.Course;
 
 /// <summary>
 /// What a deployment or a developer runs instead of the website, as in "Gandrius.Api migrate". Each command can be
-/// repeated, and "migrate" and "import" can also run twice at the same time.
+/// repeated, and also run twice at the same time.
 /// </summary>
 internal static class CourseCommands
 {
@@ -46,7 +47,16 @@ internal static class CourseCommands
 
     private static async Task<int> ImportAsync(IServiceProvider services, string folder, TextWriter output)
     {
-        var course = CourseFiles.Read(folder);
+        CourseDraft course;
+        try
+        {
+            course = CourseFiles.Read(folder);
+        }
+        catch (Exception problem) when (problem is InvalidDataException or IOException)
+        {
+            return await FailAsync(output, problem.Message, "Nothing was imported.");
+        }
+
         var result = await services.GetRequiredService<ImportCourse>().ExecuteAsync(course, CancellationToken.None);
         if (result.Changes is not { } changes)
         {
@@ -70,7 +80,7 @@ internal static class CourseCommands
                 await output.WriteLineAsync($"Nothing has changed. Version {unchanged.Number} stays live.");
                 return 0;
             case CourseRefused refused:
-                return await FailAsync(output, [.. refused.Problems, $"{refused.Problems.Count} problems. Nothing was released."]);
+                return await FailAsync(output, [.. refused.Problems, "Nothing was released."]);
             default:
                 throw new InvalidOperationException("Unknown release result");
         }

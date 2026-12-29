@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Gandrius.Domain.Course;
 
@@ -14,6 +15,7 @@ public static class CourseJson
         // Postgres puts the keys of a jsonb value in an order of its own.
         AllowOutOfOrderMetadataProperties = true,
         // Escaping would make every Lithuanian letter three times as long. This text is never put in a web page.
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,

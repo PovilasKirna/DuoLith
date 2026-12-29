@@ -34,7 +34,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                 columns: table => new
                 {
                     id = table.Column<int>(type: "integer", nullable: false),
-                    content = table.Column<string>(type: "jsonb", nullable: false)
+                    content = table.Column<string>(type: "json", nullable: false)
                 },
                 constraints: table =>
                 {

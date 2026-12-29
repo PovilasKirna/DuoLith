@@ -6,7 +6,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Gandrius.Api.Tests" />
     <InternalsVisibleTo Include="Gandrius.Infrastructure.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- From the npm package dictionary-lt 2.0.0, which tools/words.js uses. See LICENSE next to them. -->
+    <EmbeddedResource Include="Grammar/Dictionary/lt.*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

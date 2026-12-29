@@ -5,7 +5,7 @@ public sealed record CourseDraft(
     IReadOnlyList<Level> Levels,
     IReadOnlyList<Topic> Topics,
     IReadOnlyList<Line> Lines,
-    Lexicon Lexicon)
+    CourseLexicon Lexicon)
 {
     /// <summary>Finds repeated ids and lessons that can't be played.</summary>
     public IEnumerable<CourseProblem> FindProblems()

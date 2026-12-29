@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar;
+using Gandrius.Domain.Grammar.Verbs;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
@@ -76,16 +78,21 @@ public static partial class CourseFiles
             ? new DrillOption(text, name)
             : new DrillOption(option, null);
 
-    private static Lexicon ReadLexicon(string path)
+    private static CourseLexicon ReadLexicon(string path)
     {
         var file = Load<LexiconFile>(path);
-        return new Lexicon(
-            file.Verbs.ToDictionary(
-                verb => verb.Key,
-                verb => verb.Value is [var present, var past]
-                    ? new VerbForms(present, past)
+        return new CourseLexicon(
+            [
+                .. file.Verbs.Select(verb => verb.Value is [var present, var past]
+                    ? new PrincipalParts(verb.Key, present, past)
                     : throw new InvalidDataException($"{path}: {verb.Key} needs its present and past forms")),
-            file.Gender,
+            ],
+            file.Gender.ToDictionary(noun => noun.Key, noun => noun.Value switch
+            {
+                "m" => Gender.Masculine,
+                "f" => Gender.Feminine,
+                _ => throw new InvalidDataException($"{path}: {noun.Key} needs the gender m or f"),
+            }),
             file.CheckedByHand);
     }
 

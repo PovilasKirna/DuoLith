@@ -54,7 +54,7 @@ internal sealed class CourseDraftStore(GandriusDbContext database) : ICourseDraf
                 join topic in database.Topics on line.TopicId equals topic.Id
                 orderby topic.LevelNumber, topic.Position, topic.Id, line.Position, line.Id
                 select line).ToListAsync(cancellationToken),
-            lexicon?.Lexicon ?? Lexicon.Empty);
+            lexicon?.Lexicon ?? CourseLexicon.Empty);
     }
 
     private async Task<DraftChanges> SyncAsync(CourseDraft draft, CancellationToken cancellationToken)

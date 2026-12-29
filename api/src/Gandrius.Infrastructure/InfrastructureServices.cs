@@ -21,6 +21,7 @@ public static class InfrastructureServices
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()
+        .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
 
     private static string ConnectionFrom(IConfiguration configuration, bool direct)

@@ -1,18 +1,36 @@
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar;
+using Gandrius.Domain.Grammar.Drills;
 
 namespace Gandrius.Infrastructure.Grammar;
 
-/// <summary>
-/// Joins the course to the grammar rules in Gandrius.Domain.Grammar. Those rules aren't in this branch yet, so for now
-/// it refuses to work rather than let an unchecked course through.
-/// </summary>
-internal sealed class GrammarRulesAdapter : ICourseGrammar
+/// <summary>Joins the course to the grammar rules and the dictionary.</summary>
+internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICourseGrammar
 {
-    private const string NotConnected = "The grammar rules aren't connected yet, so the course can't be released.";
+    public DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon)
+    {
+        List<GrammaticalCase> avoid = [];
+        foreach (var code in drill.Avoid)
+        {
+            if (GrammarCodes.ParseCase(code) is not { } grammaticalCase)
+            {
+                return DrillExpansion.Refused($"unknown case “{code}” to avoid");
+            }
 
-    public DrillExpansion Expand(string lineId, FramedDrill drill, Lexicon lexicon) =>
-        throw new NotSupportedException(NotConnected);
+            avoid.Add(grammaticalCase);
+        }
 
-    public bool IsWord(string word) => throw new NotSupportedException(NotConnected);
+        var result = new DrillBuilder(new Lexicon(lexicon.Verbs, lexicon.Genders))
+            .Build(new DrillTemplate(lineId, drill.Frame, drill.Rule, avoid));
+        return result.TryGet(out var built, out var error)
+            ? DrillExpansion.Done(new WrittenDrill(
+                built.Text,
+                drill.Translation,
+                [.. built.Options.Select(option => new Domain.Course.DrillOption(option.Ending, option.Name))],
+                built.Tip))
+            : DrillExpansion.Refused(error.Message);
+    }
+
+    public bool IsWord(string word) => dictionary.Has(word);
 }

@@ -54,7 +54,9 @@ internal sealed class CourseTables :
     {
         builder.ToTable("lexicon", Schema, table => table.HasCheckConstraint("ck_lexicon_one_row", "id = 1"));
         builder.Property(row => row.Id).ValueGeneratedNever();
-        StoreAsJson(builder.Property(row => row.Lexicon), "jsonb").HasColumnName("content");
+
+        // Unlike jsonb, json keeps the order of the words.
+        StoreAsJson(builder.Property(row => row.Lexicon), "json").HasColumnName("content");
     }
 
     public void Configure(EntityTypeBuilder<Release> builder)

@@ -7,6 +7,9 @@ namespace Gandrius.Infrastructure.Course;
 
 internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cache) : IReleaseStore
 {
+    // Any number will do, as long as nothing else in this database locks it.
+    private const long ReleaseLock = 7_201_002;
+
     public Task<LiveRelease?> FindLiveAsync(CancellationToken cancellationToken) => (
         from activation in database.Activations
         join release in database.Releases on activation.ReleaseNumber equals release.Number
@@ -30,17 +33,26 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
         return release;
     }
 
-    public async Task<int> AddLiveAsync(
-        ReleasedCourse course, string contentHash, DateTimeOffset releasedAt, CancellationToken cancellationToken)
-    {
-        // Two releases at the same moment want the same number. The primary key lets only one of them through.
-        var last = await database.Releases.MaxAsync(release => (int?)release.Number, cancellationToken) ?? 0;
-        var release = new Release(last + 1, releasedAt, contentHash, course);
-        database.Add(release);
-        database.Add(new ReleaseActivation(release.Number, releasedAt));
-        await database.SaveChangesAsync(cancellationToken);
-        return release.Number;
-    }
+    public Task<ReleaseResult> ReleaseAsync(
+        ReleasedCourse course, string contentHash, DateTimeOffset releasedAt, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync<ReleaseResult>(
+            ReleaseLock,
+            async cancellation =>
+            {
+                var live = await FindLiveAsync(cancellation);
+                if (live?.ContentHash == contentHash)
+                {
+                    return new CourseUnchanged(live.Number);
+                }
+
+                var last = await database.Releases.MaxAsync(release => (int?)release.Number, cancellation) ?? 0;
+                var release = new Release(last + 1, releasedAt, contentHash, course);
+                database.Add(release);
+                database.Add(new ReleaseActivation(release.Number, releasedAt));
+                await database.SaveChangesAsync(cancellation);
+                return new CourseReleased(release.Number);
+            },
+            cancellationToken);
 
     public async Task<bool> MakeLiveAsync(int number, DateTimeOffset at, CancellationToken cancellationToken)
     {

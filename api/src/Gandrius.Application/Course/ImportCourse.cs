@@ -3,12 +3,12 @@ using Gandrius.Domain.Course;
 namespace Gandrius.Application.Course;
 
 /// <summary>Makes the draft equal to a course that was written elsewhere. Doing it twice changes nothing.</summary>
-public sealed class ImportCourse(ICourseDraftStore drafts)
+public sealed class ImportCourse(ICourseDraftStore drafts, CourseChecker checker)
 {
     public async Task<ImportResult> ExecuteAsync(CourseDraft course, CancellationToken cancellationToken)
     {
-        CourseProblem[] problems = [.. course.FindProblems()];
-        return problems.Length > 0
+        var problems = checker.Check(course).Problems;
+        return problems.Count > 0
             ? new ImportResult(null, problems)
             : new ImportResult(await drafts.ReplaceAsync(course, cancellationToken), []);
     }

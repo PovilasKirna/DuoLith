@@ -10,6 +10,7 @@ public static class ApplicationServices
     {
         services.TryAddSingleton(TimeProvider.System);
         return services
+            .AddSingleton<CourseChecker>()
             .AddScoped<EditCourse>()
             .AddScoped<ImportCourse>()
             .AddScoped<ReleaseCourse>()

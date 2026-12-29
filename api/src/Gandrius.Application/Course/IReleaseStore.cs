@@ -8,8 +8,10 @@ public interface IReleaseStore
 
     Task<Release?> FindAsync(int number, CancellationToken cancellationToken);
 
-    /// <summary>Stores the course under the next number and makes it live. Returns the number.</summary>
-    Task<int> AddLiveAsync(
+    /// <summary>
+    /// Stores the course under the next number and makes it live, unless the live release already has this content.
+    /// </summary>
+    Task<ReleaseResult> ReleaseAsync(
         ReleasedCourse course, string contentHash, DateTimeOffset releasedAt, CancellationToken cancellationToken);
 
     /// <summary>Returns false when there is no such release.</summary>
