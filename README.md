@@ -57,6 +57,8 @@ npm run pack
 
 Single words sound wrong when they're generated alone, so the script reads them in lists of about six and cuts them apart at the pauses. That needs ffmpeg.
 
+If a word still sounds wrong, add it to `voice/pairs.json` with an adjective and run `node tools/voice-pairs.js 100`. Alice then says "Greita mašina. Mašina.", and the second part goes into the course.
+
 To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the script again.
 
 ## Sources and licences

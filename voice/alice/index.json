@@ -9,7 +9,8 @@
   "n": 5,
   "text": "Ežys.",
   "book": 1,
-  "list": true
+  "list": true,
+  "pair": "Mažas ežys"
  },
  "koks tavo vardas": {
   "n": 9,
@@ -210,7 +211,8 @@
   "n": 53,
   "text": "Parduotuvė.",
   "book": 1,
-  "list": true
+  "list": true,
+  "pair": "Nauja parduotuvė"
  },
  "žiema": {
   "n": 54,
@@ -306,13 +308,15 @@
   "n": 71,
   "text": "Savaitgalis.",
   "book": 2,
-  "list": true
+  "list": true,
+  "pair": "Ilgas savaitgalis"
  },
  "valanda": {
   "n": 72,
   "text": "Valanda.",
   "book": 2,
-  "list": true
+  "list": true,
+  "pair": "Pirma valanda"
  },
  "pamoka antrą valandą": {
   "n": 73,
@@ -328,7 +332,8 @@
   "n": 75,
   "text": "Vanduo.",
   "book": 2,
-  "list": true
+  "list": true,
+  "pair": "Šaltas vanduo"
  },
  "noriu sriubos": {
   "n": 76,
@@ -370,7 +375,8 @@
   "n": 83,
   "text": "Grąža.",
   "book": 2,
-  "list": true
+  "list": true,
+  "pair": "Jūsų grąža"
  },
  "mokėsite kortele ar grynaisiais": {
   "n": 84,
@@ -386,7 +392,8 @@
   "n": 86,
   "text": "Parkas.",
   "book": 2,
-  "list": true
+  "list": true,
+  "pair": "Gražus parkas"
  },
  "gatvė": {
   "n": 87,
@@ -623,5 +630,152 @@
   "n": 131,
   "text": "Su Tėvo diena, tėti!",
   "book": 3
+ },
+ "žalia": {
+  "n": 132,
+  "text": "Žalia.",
+  "book": 1,
+  "list": true,
+  "pair": "Žalia žolė"
+ },
+ "ranka": {
+  "n": 133,
+  "text": "Ranka.",
+  "book": 1,
+  "list": true,
+  "pair": "Dešinė ranka"
+ },
+ "galva": {
+  "n": 134,
+  "text": "Galva.",
+  "book": 1,
+  "list": true,
+  "pair": "Didelė galva"
+ },
+ "autobusas": {
+  "n": 135,
+  "text": "Autobusas.",
+  "book": 1,
+  "list": true,
+  "pair": "Didelis autobusas"
+ },
+ "mašina": {
+  "n": 136,
+  "text": "Mašina.",
+  "book": 1,
+  "list": true,
+  "pair": "Greita mašina"
+ },
+ "pavasaris": {
+  "n": 137,
+  "text": "Pavasaris.",
+  "book": 1,
+  "list": true,
+  "pair": "Šiltas pavasaris"
+ },
+ "sriuba": {
+  "n": 138,
+  "text": "Sriuba.",
+  "book": 2,
+  "list": true,
+  "pair": "Karšta sriuba"
+ },
+ "dantis": {
+  "n": 139,
+  "text": "Dantis.",
+  "book": 2,
+  "list": true,
+  "pair": "Baltas dantis"
+ },
+ "gydytojas": {
+  "n": 140,
+  "text": "Gydytojas.",
+  "book": 2,
+  "list": true,
+  "pair": "Geras gydytojas"
+ },
+ "šuniukas": {
+  "n": 141,
+  "text": "Šuniukas.",
+  "book": 2,
+  "list": true,
+  "pair": "Mažas šuniukas"
+ },
+ "arklys": {
+  "n": 142,
+  "text": "Arklys.",
+  "book": 2,
+  "list": true,
+  "pair": "Greitas arklys"
+ },
+ "eglutė": {
+  "n": 143,
+  "text": "Eglutė.",
+  "book": 2,
+  "list": true,
+  "pair": "Žalia eglutė"
+ },
+ "margutis": {
+  "n": 144,
+  "text": "Margutis.",
+  "book": 2,
+  "list": true,
+  "pair": "Gražus margutis"
+ },
+ "tvarkaraštis": {
+  "n": 145,
+  "text": "Tvarkaraštis.",
+  "book": 3,
+  "list": true,
+  "pair": "Naujas tvarkaraštis"
+ },
+ "kava": {
+  "n": 146,
+  "text": "Kava.",
+  "book": 3,
+  "list": true,
+  "pair": "Karšta kava"
+ },
+ "pasaka": {
+  "n": 147,
+  "text": "Pasaka.",
+  "book": 3,
+  "list": true,
+  "pair": "Įdomi pasaka"
+ },
+ "batai": {
+  "n": 148,
+  "text": "Batai.",
+  "book": 3,
+  "list": true,
+  "pair": "Nauji batai"
+ },
+ "kelionė": {
+  "n": 149,
+  "text": "Kelionė.",
+  "book": 3,
+  "list": true,
+  "pair": "Ilga kelionė"
+ },
+ "traukinys": {
+  "n": 150,
+  "text": "Traukinys.",
+  "book": 3,
+  "list": true,
+  "pair": "Greitas traukinys"
+ },
+ "žuvis": {
+  "n": 151,
+  "text": "Žuvis.",
+  "book": 1,
+  "list": true,
+  "pair": "Greita žuvis"
+ },
+ "obuolys": {
+  "n": 152,
+  "text": "Obuolys.",
+  "book": 1,
+  "list": true,
+  "pair": "Raudonas obuolys"
  }
 }

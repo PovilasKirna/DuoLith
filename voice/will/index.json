@@ -58,12 +58,6 @@
   "book": 1,
   "list": true
  },
- "žalia": {
-  "n": 12,
-  "text": "Žalia.",
-  "book": 1,
-  "list": true
- },
  "rudos akys": {
   "n": 13,
   "text": "Rudos akys.",
@@ -104,12 +98,6 @@
  "dviratis": {
   "n": 20,
   "text": "Dviratis.",
-  "book": 1,
-  "list": true
- },
- "mašina": {
-  "n": 21,
-  "text": "Mašina.",
   "book": 1,
   "list": true
  },
@@ -223,12 +211,6 @@
   "book": 2,
   "list": true
  },
- "sriuba": {
-  "n": 43,
-  "text": "Sriuba.",
-  "book": 2,
-  "list": true
- },
  "noriu duonos": {
   "n": 44,
   "text": "Noriu duonos.",
@@ -238,12 +220,6 @@
   "n": 45,
   "text": "Ką tau skauda?",
   "book": 2
- },
- "gydytojas": {
-  "n": 46,
-  "text": "Gydytojas.",
-  "book": 2,
-  "list": true
  },
  "ačiū gydytojau": {
   "n": 47,
@@ -389,12 +365,6 @@
   "text": "Aš mokausi skaityti.",
   "book": 3
  },
- "tvarkaraštis": {
-  "n": 74,
-  "text": "Tvarkaraštis.",
-  "book": 3,
-  "list": true
- },
  "pasiimkite sąsiuvinius": {
   "n": 75,
   "text": "Pasiimkite sąsiuvinius.",
@@ -524,12 +494,6 @@
   "n": 99,
   "text": "Ačiū tau už viską!",
   "book": 3
- },
- "obuolys": {
-  "n": 100,
-  "text": "Obuolys.",
-  "book": 1,
-  "list": true
  },
  "labas": {
   "n": 101,

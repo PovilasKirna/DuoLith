@@ -63,12 +63,6 @@
   "text": "Kokia tavo mėgstamiausia spalva?",
   "book": 1
  },
- "ranka": {
-  "n": 13,
-  "text": "Ranka.",
-  "book": 1,
-  "list": true
- },
  "trumpi plaukai": {
   "n": 14,
   "text": "Trumpi plaukai.",
@@ -114,12 +108,6 @@
  "vasara": {
   "n": 22,
   "text": "Vasara.",
-  "book": 1,
-  "list": true
- },
- "pavasaris": {
-  "n": 23,
-  "text": "Pavasaris.",
   "book": 1,
   "list": true
  },
@@ -298,22 +286,10 @@
   "book": 2,
   "list": true
  },
- "šuniukas": {
-  "n": 57,
-  "text": "Šuniukas.",
-  "book": 2,
-  "list": true
- },
  "turime arklį": {
   "n": 58,
   "text": "Turime arklį.",
   "book": 2
- },
- "eglutė": {
-  "n": 59,
-  "text": "Eglutė.",
-  "book": 2,
-  "list": true
  },
  "velykos": {
   "n": 60,
@@ -434,12 +410,6 @@
   "text": "Vakar aš sirgau.",
   "book": 3
  },
- "pasaka": {
-  "n": 83,
-  "text": "Pasaka.",
-  "book": 3,
-  "list": true
- },
  "vakar buvome zoologijos sode": {
   "n": 84,
   "text": "Vakar buvome zoologijos sode.",
@@ -449,12 +419,6 @@
   "n": 85,
   "text": "Su tėčiu žiūrime filmą.",
   "book": 3
- },
- "batai": {
-  "n": 86,
-  "text": "Batai.",
-  "book": 3,
-  "list": true
  },
  "suknelė per maža": {
   "n": 87,
@@ -475,12 +439,6 @@
   "n": 90,
   "text": "Į Lietuvą skrendame lėktuvu.",
   "book": 3
- },
- "traukinys": {
-  "n": 91,
-  "text": "Traukinys.",
-  "book": 3,
-  "list": true
  },
  "nakvojome palapinėje": {
   "n": 92,

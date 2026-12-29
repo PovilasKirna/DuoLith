@@ -63,12 +63,6 @@
   "text": "Mėlynos akys.",
   "book": 1
  },
- "galva": {
-  "n": 13,
-  "text": "Galva.",
-  "book": 1,
-  "list": true
- },
  "kamuolys": {
   "n": 14,
   "text": "Kamuolys.",
@@ -93,12 +87,6 @@
  "darbas": {
   "n": 18,
   "text": "Darbas.",
-  "book": 1,
-  "list": true
- },
- "autobusas": {
-  "n": 19,
-  "text": "Autobusas.",
   "book": 1,
   "list": true
  },
@@ -234,12 +222,6 @@
   "book": 2,
   "list": true
  },
- "dantis": {
-  "n": 45,
-  "text": "Dantis.",
-  "book": 2,
-  "list": true
- },
  "man skauda dantį": {
   "n": 46,
   "text": "Man skauda dantį.",
@@ -298,12 +280,6 @@
   "book": 2,
   "list": true
  },
- "arklys": {
-  "n": 57,
-  "text": "Arklys.",
-  "book": 2,
-  "list": true
- },
  "senelis augina vištas": {
   "n": 58,
   "text": "Senelis augina vištas.",
@@ -313,12 +289,6 @@
   "n": 59,
   "text": "Linksmų Kalėdų!",
   "book": 2
- },
- "margutis": {
-  "n": 60,
-  "text": "Margutis.",
-  "book": 2,
-  "list": true
  },
  "gražus namas": {
   "n": 61,
@@ -398,12 +368,6 @@
   "text": "Ona gražiai rašo.",
   "book": 3
  },
- "kava": {
-  "n": 76,
-  "text": "Kava.",
-  "book": 3,
-  "list": true
- },
  "ko norėtumėte": {
   "n": 77,
   "text": "Ko norėtumėte?",
@@ -465,12 +429,6 @@
   "text": "Žiemą dėviu šiltą kepurę.",
   "book": 3
  },
- "kelionė": {
-  "n": 89,
-  "text": "Kelionė.",
-  "book": 3,
-  "list": true
- },
  "mes nuėjome prie jūros": {
   "n": 90,
   "text": "Mes nuėjome prie jūros.",
@@ -518,12 +476,6 @@
   "n": 98,
   "text": "Nupirkau dovaną močiutei.",
   "book": 3
- },
- "žuvis": {
-  "n": 99,
-  "text": "Žuvis.",
-  "book": 1,
-  "list": true
  },
  "ačiū": {
   "n": 100,
