@@ -4,7 +4,7 @@ import type { Schema } from '../../web/src/api/client';
 import { createCourse } from '../../web/src/engine/course';
 import type { CourseData } from '../../web/src/types';
 
-/* The site still plays the course from a file. This proves that the API serves the same one, so it can take over. */
+/* Lessons come from the API, and the pages around them from a file. This proves that both have the same course. */
 
 const course = createCourse(JSON.parse(readFileSync('web/src/content/course.json', 'utf8')) as CourseData);
 

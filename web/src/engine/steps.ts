@@ -7,6 +7,8 @@ import { englishTiles, lithuanianTiles, lithuanianWords } from './tiles';
 
 export type StepContext = {
   course: Course;
+  /** What came with the lesson as wrong answers. Without it, as in practice, they come from the whole course. */
+  wrongOptions?: Item[];
   /** Whether a line can be played, and says exactly what is written. */
   canHear(id: ItemId): boolean;
   listeningPaused: boolean;
@@ -79,10 +81,9 @@ export function buildSteps(lesson: Lesson, context: StepContext): Step[] {
   const phrases = items.filter((item): item is Phrase => item.kind === 'phrase');
   const drills = items.filter((item): item is Drill => item.kind === 'drill');
 
-  // Wrong options come from the lesson's own topic before the rest of the course.
-  const topic = course.levels.flatMap((level) => level.topics).find(({ id }) => id === lesson.topicId);
-  const nearby: Item[] = (topic ? topic.lessons.flat() : lesson.itemIds).map(course.item);
-  const nearWords = [...new Set([...nearby, ...course.items])].filter((item) => item.kind === 'word');
+  const nearWords = [...new Set([...items, ...(context.wrongOptions ?? course.items)])].filter(
+    (item) => item.kind === 'word',
+  );
   const nearDrawn = nearWords.filter((word) => drawing(word.id));
 
   /** Up to `count` words from the list, none meaning the same as another or as `word`. */

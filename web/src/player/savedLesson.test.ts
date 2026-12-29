@@ -1,7 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { createCourse } from '@/engine/course';
 import { type Session, sessionReducer, startSession } from '@/engine/session';
+import { wordItem } from '@/engine/test-helpers';
 import { fakeCourse } from '@/test/fakes';
-import type { Lesson, Step } from '@/types';
+import type { Lesson, Step, Word } from '@/types';
 import { forgetLesson, HEART_KEY, LESSON_KEY, savedLesson, saveLesson } from './savedLesson';
 
 const course = fakeCourse();
@@ -23,13 +25,13 @@ beforeEach(() => sessionStorage.clear());
 
 test('an open question comes back as it was, but only on the same visit', () => {
   const second = goOn(answered(started, true));
-  saveLesson('a', { session: second, reward: null });
+  saveLesson('a', course, { session: second, reward: null });
   expect(savedLesson('a', course)).toEqual({ session: second, reward: null });
   expect(savedLesson('b', course)).toBeNull();
 });
 
 test('after a marked answer the next step comes up, and a miss still comes back', () => {
-  saveLesson('a', { session: answered(started, false), reward: null });
+  saveLesson('a', course, { session: answered(started, false), reward: null });
   const session = savedLesson('a', course)?.session;
   expect(session).toMatchObject({ phase: 'answering', index: 1, mistakes: 1, verdict: null });
   expect(session?.queue).toHaveLength(3);
@@ -37,7 +39,7 @@ test('after a marked answer the next step comes up, and a miss still comes back'
 
 test('after the last answer the results come up', () => {
   const last = answered(goOn(answered(started, true)), true);
-  saveLesson('a', { session: last, reward: null });
+  saveLesson('a', course, { session: last, reward: null });
   expect(savedLesson('a', course)?.session).toMatchObject({ phase: 'finished', result: { mistakes: 0 } });
 });
 
@@ -48,28 +50,48 @@ test('starts again when what was saved can’t be used', () => {
     { type: 'picture', itemId: 'w-kate', options: ['w-kate', 'w-gone'] },
     { type: 'word', itemId: 'w-kate', options: ['w-kate', 'w-gone'] },
   ];
+  const before = createCourse({
+    levels: [],
+    items: [...course.items, wordItem('w-gone', 'nieko', 'nothing')],
+  });
   for (const step of gone) {
-    saveLesson('a', { session: { ...started, queue: [{ step, repeat: false }] }, reward: null });
+    saveLesson('a', before, { session: { ...started, queue: [{ step, repeat: false }] }, reward: null });
     expect(savedLesson('a', course), step.type).toBeNull();
   }
   for (const index of [2, -1, undefined]) {
-    saveLesson('a', { session: { ...started, index } as Session, reward: null });
+    saveLesson('a', course, { session: { ...started, index } as Session, reward: null });
     expect(savedLesson('a', course), `index ${index}`).toBeNull();
   }
   for (const phase of ['unknown', undefined, 'finished']) {
-    saveLesson('a', { session: { ...started, phase } as Session, reward: null });
+    saveLesson('a', course, { session: { ...started, phase } as Session, reward: null });
     expect(savedLesson('a', course), `phase ${phase}`).toBeNull();
   }
-  sessionStorage.setItem(LESSON_KEY, '{"version":1,"visit":"a"}');
+  sessionStorage.setItem(LESSON_KEY, '{"version":2,"visit":"a"}');
   expect(savedLesson('a', course)).toBeNull();
   sessionStorage.setItem(LESSON_KEY, 'broken');
   expect(savedLesson('a', course)).toBeNull();
 });
 
+test('starts again when a line has changed, unless only the results are left', () => {
+  const changed = (changes: Partial<Word>) => {
+    const own = createCourse({ levels: [], items: course.items });
+    own.addItems([{ ...(course.item('w-suo') as Word), ...changes }]);
+    return own;
+  };
+  saveLesson('a', course, { session: started, reward: null });
+  expect(savedLesson('a', changed({}))?.session).toEqual(started);
+  expect(savedLesson('a', changed({ lt: 'šunelis' }))).toBeNull();
+  expect(savedLesson('a', changed({ en: 'doggy' }))).toBeNull();
+
+  const finished = goOn(answered(goOn(answered(started, true)), true));
+  saveLesson('a', course, { session: finished, reward: null });
+  expect(savedLesson('a', changed({ en: 'doggy' }))?.session).toEqual(finished);
+});
+
 test('a practice for a heart is kept next to the lesson it interrupts', () => {
   const second = goOn(answered(started, true));
-  saveLesson('a', { session: started, reward: null });
-  saveLesson('a', { session: second, reward: null }, HEART_KEY);
+  saveLesson('a', course, { session: started, reward: null });
+  saveLesson('a', course, { session: second, reward: null }, HEART_KEY);
   expect(savedLesson('a', course)?.session).toEqual(started);
   expect(savedLesson('a', course, HEART_KEY)?.session).toEqual(second);
   forgetLesson(HEART_KEY);
@@ -78,11 +100,11 @@ test('a practice for a heart is kept next to the lesson it interrupts', () => {
 });
 
 test('a full or blocked storage only loses the refresh, and keeps no older state', () => {
-  saveLesson('a', { session: started, reward: null });
+  saveLesson('a', course, { session: started, reward: null });
   const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('blocked');
   });
-  expect(() => saveLesson('a', { session: started, reward: null })).not.toThrow();
+  expect(() => saveLesson('a', course, { session: started, reward: null })).not.toThrow();
   expect(savedLesson('a', course)).toBeNull();
   blocked.mockRestore();
 });

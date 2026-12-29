@@ -36,6 +36,7 @@ export function fakeCourse(): Course {
       return item;
     },
     lesson: (id) => lessons.get(id),
+    addItems: vi.fn(),
     lessonsOf: (topic) => [...lessons.values()].filter((lesson) => lesson.topicId === topic.id),
   };
 }

@@ -11,13 +11,25 @@ import type {
   Verdict,
 } from '@/types';
 
-/** The course, with lookups. Loading it is async, because it will come from the API. */
+/** The course, with lookups. */
 export interface Course extends CourseData {
   item(id: ItemId): Item;
   lesson(id: string): Lesson | undefined;
   /** The lessons of a topic in order, ending with its review. */
   lessonsOf(topic: Topic): Lesson[];
+  /** Lines that came with a lesson. They replace the ones with the same ids. */
+  addItems(items: Item[]): void;
 }
+
+/** Everything a lesson needs, apart from its sound. */
+export type LessonContent = {
+  lesson: Lesson;
+  items: Item[];
+  /** Words from outside the lesson, to offer as wrong answers. */
+  wrongOptions: Item[];
+};
+/** Null when there is no such lesson. */
+export type LoadLesson = (lessonId: string) => Promise<LessonContent | null>;
 
 export type SoundEffect = 'tap' | 'right' | 'wrong' | 'win';
 

@@ -1,5 +1,5 @@
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   Navigate,
@@ -9,6 +9,7 @@ import {
   useLocation,
   useNavigate,
   useParams,
+  useRouter,
 } from '@tanstack/react-router';
 import { useState } from 'react';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
@@ -26,9 +27,9 @@ import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
-import { useCourse, useProgress, useSound } from './services';
+import { type LoadLesson, useCourse, useProgress, useSound } from './services';
 
-const rootRoute = createRootRoute({ component: Outlet });
+const rootRoute = createRootRouteWithContext<{ loadLesson: LoadLesson }>()({ component: Outlet });
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -135,8 +136,12 @@ const useVisit = () => useLocation({ select: (location) => location.state.__TSR_
 const lessonRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lesson/$lessonId',
+  loader: ({ context, params }) => context.loadLesson(params.lessonId),
+  // A version of the course never changes.
+  staleTime: Number.POSITIVE_INFINITY,
   component: function LessonPlace() {
-    const lesson = useCourse().lesson(lessonRoute.useParams().lessonId);
+    const content = lessonRoute.useLoaderData();
+    const lesson = content?.lesson;
     const topic = findTopic(useCourse(), lesson?.topicId ?? undefined);
     const navigate = useNavigate();
     const visit = useVisit();
@@ -144,7 +149,16 @@ const lessonRoute = createRoute({
     if (!lesson) return <NotFoundPage />;
     const toPath = () =>
       navigate({ to: '/learn/$level', params: { level: lesson.level ?? 1 }, replace: true });
-    return <LessonFlow key={lesson.id} lesson={lesson} visit={visit} onLeave={toPath} onDone={toPath} />;
+    return (
+      <LessonFlow
+        key={lesson.id}
+        lesson={lesson}
+        wrongOptions={content.wrongOptions}
+        visit={visit}
+        onLeave={toPath}
+        onDone={toPath}
+      />
+    );
   },
 });
 
@@ -212,13 +226,21 @@ const routeTree = rootRoute.addChildren([
   welcomeRoute,
 ]);
 
-export const createAppRouter = (history?: RouterHistory) =>
+type Options = { loadLesson: LoadLesson; history?: RouterHistory };
+
+export const createAppRouter = ({ loadLesson, history }: Options) =>
   createRouter({
     routeTree,
     history,
+    context: { loadLesson },
     defaultPendingComponent: LoadingPage,
+    defaultPendingMs: 300,
+    defaultPendingMinMs: 0,
     defaultNotFoundComponent: NotFoundPage,
-    defaultErrorComponent: ({ reset }) => <ErrorPage onRetry={reset} />,
+    defaultErrorComponent: function Failed() {
+      const router = useRouter();
+      return <ErrorPage onRetry={() => router.invalidate()} />;
+    },
     // The path scrolls to the current lesson by itself.
     scrollRestoration: ({ location }) => !location.pathname.startsWith('/learn/'),
   });
