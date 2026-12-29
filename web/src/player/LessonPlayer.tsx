@@ -148,7 +148,7 @@ function StepScreen({
   return (
     <>
       <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-full max-w-[65rem] flex-col gap-3 px-[20px] pt-3 md:justify-center md:gap-2.5 md:py-8">
+        <div className="mx-auto flex min-h-full max-w-[65rem] flex-col gap-3 px-[20px] pt-3 short:gap-1.5 short:pt-1.5 md:justify-center md:gap-2.5 md:py-8">
           <StepLabel repeat={repeat} isNew={isNew} />
           <div inert={paused} className="flex flex-1 flex-col md:flex-none">
             <Exercise
@@ -158,15 +158,6 @@ function StepScreen({
               onFinish={onCheck}
             />
           </div>
-          {step.type === 'tapHear' && listening && !over && (
-            <button
-              type="button"
-              onClick={onTypeInstead}
-              className="min-h-11 self-center px-3 text-base font-semibold text-pick-text"
-            >
-              Type it instead
-            </button>
-          )}
         </div>
       </main>
       <footer className="relative max-h-[70dvh] shrink-0 overflow-hidden md:border-t-2 md:border-line">
@@ -179,7 +170,7 @@ function StepScreen({
             transition={{ duration: 0.2, ease: 'easeOut' }}
           />
         )}
-        <div className="relative mx-auto flex max-h-[70dvh] max-w-[65rem] flex-col px-[20px] pt-[14px] pb-[max(26px,env(safe-area-inset-bottom))] md:min-h-33.5 md:flex-row md:items-center md:justify-between md:gap-4 md:py-6">
+        <div className="relative mx-auto flex max-h-[70dvh] max-w-[65rem] flex-col px-[20px] pt-[14px] pb-[max(26px,env(safe-area-inset-bottom))] short:pt-2 short:pb-[max(16px,env(safe-area-inset-bottom))] md:min-h-33.5 md:flex-row md:items-center md:justify-between md:gap-4 md:py-6">
           <div role="status" className="min-h-0 overflow-y-auto md:max-h-full">
             {paused && <PausedFeedback />}
             {verdict && !paused && (
@@ -191,13 +182,16 @@ function StepScreen({
           ) : (
             <>
               {listening && (
-                <button
-                  type="button"
-                  onClick={onPauseListening}
-                  className="mb-3.5 min-h-11.5 shrink-0 text-base font-semibold text-muted md:mb-0 md:px-2"
-                >
-                  Can’t listen now
-                </button>
+                <div className="mb-3.5 flex shrink-0 justify-center gap-x-4 text-base font-semibold short:mb-1 md:mb-0">
+                  <button type="button" onClick={onPauseListening} className="min-h-11.5 px-2 text-muted">
+                    Can’t listen now
+                  </button>
+                  {step.type === 'tapHear' && (
+                    <button type="button" onClick={onTypeInstead} className="min-h-11.5 px-2 text-pick-text">
+                      Type it instead
+                    </button>
+                  )}
+                </div>
               )}
               {step.type === 'match' ? (
                 <p className="grid min-h-13.5 place-items-center text-center text-[1.0625rem] text-muted md:mx-auto">

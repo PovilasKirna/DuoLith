@@ -41,10 +41,15 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
   return (
     <Frame title={titleFor(drill)}>
       <Prompt verdict={verdict} lang="en" text={drill.en} />
-      <GappedLine drill={drill} picked={picked} verdict={verdict} className="text-[2rem] font-semibold" />
+      <GappedLine
+        drill={drill}
+        picked={picked}
+        verdict={verdict}
+        className="text-[2rem] font-semibold short:text-[1.75rem] tiny:text-[1.375rem]"
+      />
       <div
         className={cx(
-          'mt-auto grid gap-x-3 gap-y-4 pb-6.5 md:mx-auto md:w-full md:max-w-3xl',
+          'mt-auto grid gap-x-3 gap-y-4 pb-6.5 short:gap-y-3 short:pb-2 tiny:gap-y-2.5 md:mx-auto md:w-full md:max-w-3xl',
           columns(step.options),
         )}
       >
@@ -60,7 +65,9 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
             badge="top-1/2 right-3 -translate-y-1/2"
             className={cx(
               'px-1 leading-tight wrap-break-word',
-              short ? 'min-h-21 text-[1.75rem]' : 'min-h-16 text-[1.375rem]',
+              short
+                ? 'min-h-21 text-[1.75rem] short:min-h-16 tiny:min-h-13'
+                : 'min-h-16 text-[1.375rem] short:min-h-14 tiny:min-h-12 tiny:text-xl',
             )}
           >
             {ending}

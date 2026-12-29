@@ -7,8 +7,12 @@ import type { Speech } from './speech';
 
 const sizes = {
   small: { button: 'size-[44px] rounded-[13px] [--key-depth:4px]', icon: 24 },
-  medium: { button: 'h-[54px] w-[56px] rounded-[16px]', icon: 30 },
-  large: { button: 'h-[108px] w-[112px] rounded-[25px] [--key-depth:7px]', icon: 60 },
+  medium: { button: 'h-[54px] w-[56px] rounded-[16px] tiny:h-[46px] tiny:w-[48px]', icon: 30 },
+  large: {
+    button:
+      'h-[108px] w-[112px] rounded-[25px] short:h-[88px] short:w-[92px] tiny:h-[72px] tiny:w-[76px] [--key-depth:7px]',
+    icon: 60,
+  },
 };
 
 type Props = {
@@ -67,7 +71,12 @@ export function Speakers({
 }) {
   return (
     <div>
-      <div className={cx('flex gap-[14px]', stacked ? 'flex-col items-start' : 'items-end justify-center')}>
+      <div
+        className={cx(
+          'flex gap-[14px]',
+          stacked ? 'flex-col items-start tiny:flex-row tiny:items-end' : 'items-end justify-center',
+        )}
+      >
         <Speaker itemId={itemId} speech={speech} size="large" />
         <Speaker itemId={itemId} speech={speech} size="medium" slow />
       </div>

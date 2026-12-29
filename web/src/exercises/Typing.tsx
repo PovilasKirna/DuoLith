@@ -42,13 +42,16 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
     <Frame title={heard ? 'Type what you hear' : 'Type it in Lithuanian'}>
       {heard ? (
         <div className="flex flex-1 flex-wrap items-center justify-center gap-[14px]">
-          <LessonStork verdict={verdict} className="w-[100px] min-[352px]:w-[150px]" />
+          <LessonStork
+            verdict={verdict}
+            className="w-[100px] min-[352px]:w-[150px] short:w-[112px] tiny:hidden"
+          />
           <Speakers itemId={item.id} speech={speech} stacked />
         </div>
       ) : (
         <Prompt verdict={verdict} lang="en" text={item.en} />
       )}
-      <div className="mt-auto flex flex-col gap-3.5 md:mx-auto md:w-full md:max-w-2xl">
+      <div className="mt-auto flex flex-col gap-3.5 short:gap-2.5 tiny:gap-2 md:mx-auto md:w-full md:max-w-2xl">
         <label htmlFor={fieldId} className="text-base font-semibold">
           Your answer
         </label>
@@ -67,14 +70,14 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
             aria-invalid={verdict ? !verdict.ok : undefined}
             onChange={(event) => change(event.target.value)}
             className={cx(
-              'h-16 w-full rounded-[18px] border-3 bg-soft px-[18px] text-[1.375rem] font-medium text-ink',
+              'h-16 short:h-14 tiny:h-12 w-full rounded-[18px] border-3 bg-soft px-[18px] text-[1.375rem] font-medium text-ink',
               border,
             )}
           />
         </Reaction>
         <fieldset
           aria-label="Lithuanian letters"
-          className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 sm:grid-cols-9"
+          className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 tiny:gap-y-2.5 sm:grid-cols-9"
         >
           {letters.map((letter) => (
             <button
@@ -86,7 +89,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
               onPointerDown={(event) => event.preventDefault()}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => insert(letter)}
-              className="key relative h-12 select-none rounded-[13px] border-2 border-line bg-panel text-[1.3125rem] font-semibold leading-none text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]"
+              className="key relative h-12 short:h-11 select-none rounded-[13px] border-2 border-line bg-panel text-[1.3125rem] font-semibold leading-none text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]"
             >
               {letter}
               {!verdict && <TapTick />}

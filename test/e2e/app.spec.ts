@@ -128,6 +128,28 @@ test('phones answer taps with a vibration, unless it is turned off', async ({ pa
   expect(await felt()).toBe(0);
 });
 
+test('every exercise fits an iPhone without scrolling', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  test.slow();
+  // What Safari leaves of the screen under its bars.
+  await page.setViewportSize(devices['iPhone 15'].viewport);
+  const tooTall: string[] = [];
+  const met = new Set<string>();
+  for (const lesson of ['raides-1', 'labas-1', 'valgykla-2']) {
+    await page.goto(`/lesson/${lesson}`);
+    await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+    while (await inLesson(page)) {
+      const hidden = await page.getByRole('main').evaluate((main) => main.scrollHeight - main.clientHeight);
+      const title = await answer(page);
+      met.add(title.replace(/“.+”/, '…'));
+      if (hidden > 0) tooTall.push(`${title} (${lesson}): ${hidden}px`);
+      await press(page, 'Continue');
+    }
+  }
+  expect(tooTall).toEqual([]);
+  expect(met.size).toBeGreaterThan(7);
+});
+
 test('on an iPhone, a lesson works with the switches that make buttons tick', async ({ browser, isMobile }) => {
   test.skip(!isMobile, 'Only for phones');
   const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];

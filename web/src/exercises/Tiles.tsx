@@ -8,7 +8,7 @@ import { keyFor, useNumberKeys } from './keys';
 import { Reaction } from './Reaction';
 
 const tile =
-  'flex items-center gap-2 rounded-[14px] border-2 px-[16px] text-left text-xl font-medium leading-tight max-w-full wrap-anywhere';
+  'flex items-center gap-2 rounded-[14px] border-2 px-[16px] text-left text-xl font-medium leading-tight max-w-full wrap-anywhere short:px-[14px] short:text-lg';
 const face = 'key relative select-none bg-panel text-ink [--key-depth:4px]';
 const edges = {
   none: 'border-line [--key-edge:var(--color-edge)]',
@@ -61,11 +61,11 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
   const outcome = !verdict ? 'none' : verdict.ok ? 'right' : 'wrong';
   return (
     <LayoutGroup id={group}>
-      <div className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-2xl">
+      <div className="flex flex-col gap-5 short:gap-2 md:mx-auto md:w-full md:max-w-2xl">
         <Reaction kind={outcome}>
           <fieldset
             aria-label="Your answer"
-            className="flex min-h-30.5 min-w-0 flex-wrap content-start gap-x-2 gap-y-2.5 bg-[repeating-linear-gradient(transparent_0_3.625rem,var(--line)_3.625rem_3.75rem)] pt-1.5"
+            className="flex min-h-[calc(2*var(--row)+2px)] min-w-0 flex-wrap content-start gap-x-2 gap-y-2.5 bg-[repeating-linear-gradient(transparent_0_calc(var(--row)-2px),var(--line)_calc(var(--row)-2px)_var(--row))] pt-1.5 [--row:3.75rem] short:gap-y-1.5 short:pt-1 short:[--row:3.375rem] tiny:[--row:3.125rem]"
           >
             {placed.map((index) => (
               <Flying key={index} index={index}>
@@ -74,7 +74,7 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
                   lang={lang}
                   disabled={!!verdict}
                   onClick={(event) => takeOut(index, event)}
-                  className={cx(tile, face, edges[outcome], 'mb-1 min-h-11.5')}
+                  className={cx(tile, face, edges[outcome], 'mb-1 min-h-11.5 short:min-h-11 tiny:min-h-10')}
                 >
                   {tiles[index]}
                   {!verdict && <TapTick />}
@@ -86,13 +86,13 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
         <fieldset
           ref={bank}
           aria-label="Words to use"
-          className="flex min-w-0 flex-wrap justify-center gap-x-2.5 gap-y-3.5 pt-3.5 pb-2"
+          className="flex min-w-0 flex-wrap justify-center gap-x-2.5 gap-y-3.5 pt-3.5 pb-2 short:gap-x-2 short:gap-y-2.5 short:pt-2 tiny:gap-y-2 tiny:pt-1 tiny:pb-1.5"
         >
           {tiles.map((word, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a word can come twice, and the tiles never move
             <div key={index} className="grid max-w-full rounded-[14px] bg-used">
               {placed.includes(index) ? (
-                <span aria-hidden="true" className={cx(tile, 'invisible min-h-12.5')}>
+                <span aria-hidden="true" className={cx(tile, 'invisible min-h-12.5 short:min-h-11')}>
                   <TileFace word={word} index={index} />
                 </span>
               ) : (
@@ -103,7 +103,7 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
                     data-tile={index}
                     disabled={!!verdict}
                     onClick={(event) => put(index, event)}
-                    className={cx(tile, face, edges.none, 'min-h-12.5')}
+                    className={cx(tile, face, edges.none, 'min-h-12.5 short:min-h-11')}
                   >
                     <TileFace word={word} index={index} />
                     {!verdict && <TapTick />}

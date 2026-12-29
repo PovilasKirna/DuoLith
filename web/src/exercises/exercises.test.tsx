@@ -157,6 +157,18 @@ test('ending: stays silent and explains a wrong form', async () => {
   expect(say).not.toHaveBeenCalled();
 });
 
+test('match: a tapped card looks picked, and a found pair turns green at once and stays green', async () => {
+  const { button } = show({ type: 'match', itemIds: ['w-kate', 'w-suo', 'w-zuvis'] });
+  await click(button('katė'));
+  expect(button('katė')).toHaveAttribute('aria-pressed', 'true');
+  expect(button('katė')).toHaveClass('border-pick-line');
+  await click(button('cat'));
+  for (const word of ['katė, right', 'cat, right']) expect(button(word)).toHaveClass('border-meadow');
+  await click(button('šuo'));
+  for (const word of ['katė, right', 'cat, right']) expect(button(word)).toHaveClass('border-meadow');
+  expect(button('dog')).toHaveClass('border-line');
+});
+
 test('match: finishes when every pair is found, and counts the wrong tries', async () => {
   const { onFinish, button } = show({ type: 'match', itemIds: ['w-kate', 'w-suo', 'w-zuvis'] });
   await click(button('katė'));

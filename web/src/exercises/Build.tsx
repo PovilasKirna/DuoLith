@@ -58,7 +58,7 @@ export function TapHear({ step, verdict, onReady }: ExerciseProps<'tapHear'>) {
   useSayOnce(speech, item.id);
   return (
     <Frame title="Tap what you hear">
-      <div className="pt-3.5 pb-5.5">
+      <div className="pt-3.5 pb-5.5 short:pt-1 short:pb-1">
         <Speakers itemId={item.id} speech={speech} />
       </div>
       <Tiles
