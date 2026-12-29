@@ -33,7 +33,7 @@ npm run test:unit
 npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. Lessons come from the API. The pages around them, practice and the placement test still use the course that `npm run content` puts in the site; a test checks that both have the same one.
+The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. Lessons and topic notes come from the API. The learning path, My words, practice and the placement test still use the course that `npm run content` puts in the site; a test checks that both have the same one.
 
 `npm ci` also sets up two git hooks. A commit formats and lints the files in it: Biome for TypeScript, CSS and JSON, `dotnet format` for C#. A push runs the type check and the unit tests. Lint rules are in `biome.json`, editor settings and C# style in `.editorconfig`. `--no-verify` skips a hook; a pull request checks the same things.
 

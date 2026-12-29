@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useCourse, useProgress } from '@/app/services';
+import { type TopicNotes, useProgress } from '@/app/services';
 import { splitDrill } from '@/engine/judge';
 import { plain } from '@/engine/text';
 import { currentLesson } from '@/layout/coursePath';
@@ -7,22 +7,20 @@ import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import { cx } from '@/lib/cx';
-import type { Drill, Phrase, Topic } from '@/types';
+import type { Drill, Phrase } from '@/types';
 import { buttonClass } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { groupTips, splitTip, type TipGroup } from './tipGroups';
 
 /** Notes for one topic, made from its phrases and drills. */
-export function TopicPage({ topic, level }: { topic: Topic; level: number }) {
-  const course = useCourse();
+export function TopicPage({ topic, items }: TopicNotes) {
   const { isDone } = useProgress();
-  const items = [...new Set(topic.lessons.flat())].map((id) => course.item(id));
   const phrases = items.filter((item): item is Phrase => item.kind === 'phrase');
   const tips = groupTips(items.filter((item): item is Drill => item.kind === 'drill'));
-  const lessons = course.lessonsOf(topic);
-  const next = currentLesson(lessons, isDone);
-  const review = lessons.at(-1);
+  const next = currentLesson(topic.lessons, isDone);
+  const review = topic.lessons.at(-1);
   const lesson = next ?? review;
+  const level = lesson?.level ?? 1;
   useTitle(topic.translation);
 
   return (
