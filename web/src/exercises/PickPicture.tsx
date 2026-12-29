@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCourse, useSound } from '@/app/services';
-import type { ExerciseProps, ItemId } from '@/types';
+import { markPicture } from '@/engine/judge';
+import type { ExerciseProps, ItemId, Word } from '@/types';
 import { Picture } from '@/ui/Picture';
 import { Frame } from './Frame';
 import { useNumberKeys } from './keys';
@@ -18,13 +19,13 @@ export function PickPicture({ step, verdict, onReady }: ExerciseProps<'picture'>
     sound.effect('tap');
     say(id);
     setPicked(id);
-    onReady(() => ({ ok: id === step.itemId }));
+    onReady(() => markPicture(course.item(step.itemId) as Word, course.item(id) as Word));
   };
   useNumberKeys(step.options, pick, !verdict);
 
   return (
     <Frame title={`Which one is “${course.item(step.itemId).en}”?`}>
-      <div className="grid flex-1 grid-cols-2 content-center gap-x-3.5 gap-y-5 pb-1.5 md:mx-auto md:w-full md:max-w-[63.75rem] md:grid-cols-4 md:gap-5">
+      <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] content-center gap-x-[14px] gap-y-5 pb-1.5 md:mx-auto md:w-full md:max-w-[63.75rem] md:grid-cols-4 md:gap-5">
         {step.options.map((id, index) => (
           <Option
             key={id}
@@ -34,7 +35,7 @@ export function PickPicture({ step, verdict, onReady }: ExerciseProps<'picture'>
             disabled={!!verdict}
             onPick={() => pick(id)}
             badge="right-3.5 bottom-4"
-            className="flex min-h-[clamp(8.5rem,24.4dvh,12.875rem)] flex-col items-center justify-center gap-3 rounded-[22px] px-1.5 py-2 text-[1.1875rem] leading-tight md:gap-4 md:px-3.5 md:pt-6.5 md:pb-4.5 md:text-[1.3125rem]"
+            className="flex min-h-[clamp(8.5rem,24.4dvh,12.875rem)] flex-col items-center justify-center gap-3 rounded-[22px] px-[6px] py-2 text-[1.1875rem] leading-tight md:gap-4 md:px-3.5 md:pt-6.5 md:pb-4.5 md:text-[1.3125rem]"
           >
             <Picture itemId={id} className="h-[clamp(4.5rem,14dvh,7.375rem)] w-auto max-w-full md:h-33" />
             <span

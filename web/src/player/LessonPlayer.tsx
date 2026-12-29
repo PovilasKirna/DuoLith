@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { Exercise } from '@/exercises/Exercise';
 import { useLessonKeys } from '@/exercises/keys';
-import { isListening, lineAfterAnswer, SpeechMemory, useSayOnce, useSpeech } from '@/exercises/speech';
+import { isListening, lineAfterAnswer, useSayOnce, useSpeech } from '@/exercises/speech';
 import { cx } from '@/lib/cx';
 import type { Step, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
@@ -27,41 +27,79 @@ export type LessonPlayerProps = {
   run: number;
   /** Null until the current answer has been checked. The player plays the right and wrong sounds itself. */
   verdict: Verdict | null;
-  /** The learner can't listen now. The step is over without an answer, and the next is `onContinue`. */
-  listeningPaused: boolean;
   onCheck: (verdict: Verdict) => void;
   onContinue: () => void;
   /** Called once the learner has confirmed. */
   onQuit: () => void;
+  /** The learner can't listen now. Change `step` to one without listening; it's shown after a short message. */
   onPauseListening: () => void;
-  /** Swap this tapHear step for typing the same line. */
-  onTypeInstead: () => void;
 };
 
+/** Another step in place of the given one, chosen by the learner. It ends when `position` moves on. */
+type Detour = { position: number; step: Step | null; paused: boolean; screen: number };
+
 export function LessonPlayer(props: LessonPlayerProps) {
+  const { position } = props;
+  const [detour, setDetour] = useState<Detour | null>(null);
+  const here = detour?.position === position ? detour : null;
+  const step = here?.step ?? props.step;
+  const screen = here?.screen ?? 0;
+
+  const pauseListening = () => {
+    // The question stays behind the message until the learner goes on.
+    setDetour({ position, step, paused: true, screen });
+    props.onPauseListening();
+  };
+  const goOn = () => {
+    if (here?.paused) setDetour({ position, step: null, paused: false, screen: screen + 1 });
+    else props.onContinue();
+  };
+  const typeInstead = () => {
+    if (step.type !== 'tapHear') return;
+    const typing: Step = { type: 'typing', itemId: step.itemId, heard: true };
+    setDetour({ position, step: typing, paused: false, screen: screen + 1 });
+  };
+
   return (
     <MotionConfig reducedMotion="user">
-      <SpeechMemory>
-        <div className="flex h-dvh flex-col overflow-hidden bg-ground text-ink">
-          <TopBar progress={props.progress} hearts={props.hearts} run={props.run} onQuit={props.onQuit} />
-          <StepScreen key={props.position} {...props} />
-        </div>
-      </SpeechMemory>
+      <div className="flex h-dvh flex-col overflow-hidden bg-ground text-ink">
+        <TopBar progress={props.progress} hearts={props.hearts} run={props.run} onQuit={props.onQuit} />
+        <StepScreen
+          key={`${position}.${screen}`}
+          step={step}
+          praise={position}
+          repeat={props.repeat}
+          verdict={props.verdict}
+          paused={!!here?.paused}
+          onCheck={props.onCheck}
+          onContinue={goOn}
+          onPauseListening={pauseListening}
+          onTypeInstead={typeInstead}
+        />
+      </div>
     </MotionConfig>
   );
 }
 
+type StepScreenProps = Pick<LessonPlayerProps, 'step' | 'repeat' | 'verdict' | 'onCheck' | 'onContinue'> & {
+  praise: number;
+  /** Shows that listening is off instead of taking an answer. */
+  paused: boolean;
+  onPauseListening: () => void;
+  onTypeInstead: () => void;
+};
+
 function StepScreen({
   step,
-  position,
+  praise,
   repeat,
   verdict,
-  listeningPaused,
+  paused,
   onCheck,
   onContinue,
   onPauseListening,
   onTypeInstead,
-}: LessonPlayerProps) {
+}: StepScreenProps) {
   const sound = useSound();
   const course = useCourse();
   const known = useProgress().progress.items;
@@ -73,20 +111,20 @@ function StepScreen({
       course.item(step.itemId).kind === 'word' &&
       !known[step.itemId],
   );
-  const listening = isListening(step, sound);
-  const over = !!verdict || listeningPaused;
+  const listening = isListening(step);
+  const over = !!verdict || paused;
   const result = verdict?.ok;
 
   useEffect(() => () => sound.stop(), [sound]);
   useEffect(() => {
-    if (listeningPaused) sound.stop();
-  }, [sound, listeningPaused]);
+    if (paused) sound.stop();
+  }, [sound, paused]);
   useEffect(() => {
     if (result !== undefined) sound.effect(result ? 'right' : 'wrong');
   }, [sound, result]);
   const speech = useSpeech();
   // After the right or wrong sound, not over it.
-  useSayOnce(speech, verdict && lineAfterAnswer(step, verdict, sound), verdict?.ok ? 330 : 480);
+  useSayOnce(speech, verdict && lineAfterAnswer(step, verdict), verdict?.ok ? 330 : 480);
 
   const check = () => {
     if (!mark || over) return;
@@ -106,13 +144,13 @@ function StepScreen({
     event.preventDefault();
   });
 
-  const tone = listeningPaused ? 'paused' : !verdict ? 'open' : verdict.ok ? 'right' : 'wrong';
+  const tone = paused ? 'paused' : !verdict ? 'open' : verdict.ok ? 'right' : 'wrong';
   return (
     <>
       <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-full max-w-[65rem] flex-col gap-3 px-5 pt-3 md:justify-center md:gap-2.5 md:py-8">
+        <div className="mx-auto flex min-h-full max-w-[65rem] flex-col gap-3 px-[20px] pt-3 md:justify-center md:gap-2.5 md:py-8">
           <StepLabel repeat={repeat} isNew={isNew} />
-          <div inert={listeningPaused} className="flex flex-1 flex-col md:flex-none">
+          <div inert={paused} className="flex flex-1 flex-col md:flex-none">
             <Exercise
               step={step}
               verdict={verdict}
@@ -141,11 +179,11 @@ function StepScreen({
             transition={{ duration: 0.2, ease: 'easeOut' }}
           />
         )}
-        <div className="relative mx-auto flex max-h-[70dvh] max-w-[65rem] flex-col px-5 pt-3.5 pb-[max(1.625rem,env(safe-area-inset-bottom))] md:min-h-33.5 md:flex-row md:items-center md:justify-between md:gap-4 md:py-6">
+        <div className="relative mx-auto flex max-h-[70dvh] max-w-[65rem] flex-col px-[20px] pt-[14px] pb-[max(26px,env(safe-area-inset-bottom))] md:min-h-33.5 md:flex-row md:items-center md:justify-between md:gap-4 md:py-6">
           <div role="status" className="min-h-0 overflow-y-auto md:max-h-full">
-            {listeningPaused && <PausedFeedback />}
-            {verdict && !listeningPaused && (
-              <AnswerFeedback step={step} verdict={verdict} praise={position} speech={speech} />
+            {paused && <PausedFeedback />}
+            {verdict && !paused && (
+              <AnswerFeedback step={step} verdict={verdict} praise={praise} speech={speech} />
             )}
           </div>
           {over ? (
@@ -188,12 +226,7 @@ function ContinueButton({ tone, onClick }: { tone: keyof typeof buttonTone; onCl
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus({ preventScroll: true }), []);
   return (
-    <Button
-      ref={button}
-      tone={buttonTone[tone]}
-      onClick={onClick}
-      className="shrink-0 md:w-auto md:min-w-45"
-    >
+    <Button ref={button} tone={buttonTone[tone]} onClick={onClick} className="shrink-0 md:w-auto md:min-w-45">
       Continue
     </Button>
   );

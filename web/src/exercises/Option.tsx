@@ -68,13 +68,14 @@ export function Option({
         <span lang={lang} className="contents">
           {children}
         </span>
-        {(state === 'right' || state === 'wrong') && (
+        {state === 'right' || state === 'wrong' ? (
           <span className="absolute top-1.5 right-1.5">
             <Icon name={state === 'right' ? 'check' : 'x'} size={20} weight={3.4} />
             <span className="sr-only">{state === 'right' ? ', right' : ', wrong'}</span>
           </span>
+        ) : (
+          <KeyBadge index={index} className={cx('absolute', badge ?? 'right-3 bottom-3')} />
         )}
-        <KeyBadge index={index} className={cx('absolute', badge ?? 'right-3 bottom-3')} />
       </Choice>
     </Reaction>
   );

@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useCourse, useJudge, useSound } from '@/app/services';
+import { useCourse, useJudge } from '@/app/services';
 import { cx } from '@/lib/cx';
 import type { ExerciseProps } from '@/types';
 import { Frame, LessonStork, Prompt } from './Frame';
 import { Reaction } from './Reaction';
 import { Speakers } from './Speaker';
-import { isListening, useSayOnce, useSpeech } from './speech';
+import { useSayOnce, useSpeech } from './speech';
 
 const letters = [...'ąčęėįšųūž'];
 
@@ -13,7 +13,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
   const item = useCourse().item(step.itemId);
   const judge = useJudge();
   const speech = useSpeech();
-  const heard = isListening(step, useSound());
+  const { heard } = step;
   const field = useRef<HTMLInputElement>(null);
   const fieldId = useId();
   const [text, setText] = useState('');
@@ -40,8 +40,8 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
   return (
     <Frame title={heard ? 'Type what you hear' : 'Type it in Lithuanian'}>
       {heard ? (
-        <div className="flex flex-1 items-center justify-center gap-3.5">
-          <LessonStork verdict={verdict} className="w-25 min-[22rem]:w-37.5" />
+        <div className="flex flex-1 flex-wrap items-center justify-center gap-[14px]">
+          <LessonStork verdict={verdict} className="w-[100px] min-[352px]:w-[150px]" />
           <Speakers itemId={item.id} speech={speech} stacked />
         </div>
       ) : (
@@ -66,14 +66,14 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
             aria-invalid={verdict ? !verdict.ok : undefined}
             onChange={(event) => change(event.target.value)}
             className={cx(
-              'h-16 w-full rounded-[18px] border-3 bg-soft px-4.5 text-[1.375rem] font-medium text-ink',
+              'h-16 w-full rounded-[18px] border-3 bg-soft px-[18px] text-[1.375rem] font-medium text-ink',
               border,
             )}
           />
         </Reaction>
         <fieldset
           aria-label="Lithuanian letters"
-          className="grid min-w-0 grid-cols-5 gap-x-2.25 gap-y-3 pb-2 sm:grid-cols-9"
+          className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 sm:grid-cols-9"
         >
           {letters.map((letter) => (
             <button

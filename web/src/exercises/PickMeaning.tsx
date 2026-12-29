@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCourse, useSound } from '@/app/services';
-import type { ExerciseProps, ItemId } from '@/types';
-import { plain } from './drill';
+import { markMeaning } from '@/engine/judge';
+import type { ExerciseProps, ItemId, Word } from '@/types';
 import { Frame, Prompt } from './Frame';
 import { useNumberKeys } from './keys';
 import { Option, optionState } from './Option';
@@ -13,13 +13,14 @@ export function PickMeaning({ step, verdict, onReady }: ExerciseProps<'word'>) {
   const sound = useSound();
   const speech = useSpeech();
   const canHear = useCanHear(step.itemId);
+  const word = course.item(step.itemId) as Word;
   const [picked, setPicked] = useState<ItemId | null>(null);
   useSayOnce(speech, step.itemId);
 
   const pick = (id: ItemId) => {
     sound.effect('tap');
     setPicked(id);
-    onReady(() => ({ ok: id === step.itemId }));
+    onReady(() => markMeaning(word, course.item(id) as Word));
   };
   useNumberKeys(step.options, pick, !verdict);
 
@@ -28,7 +29,7 @@ export function PickMeaning({ step, verdict, onReady }: ExerciseProps<'word'>) {
       <Prompt
         verdict={verdict}
         lang="lt"
-        text={plain(course.item(step.itemId).lt)}
+        text={word.lt}
         speaker={canHear && <Speaker itemId={step.itemId} speech={speech} />}
         hint={<SpeakerHint speech={speech} />}
       />
@@ -42,7 +43,7 @@ export function PickMeaning({ step, verdict, onReady }: ExerciseProps<'word'>) {
             disabled={!!verdict}
             onPick={() => pick(id)}
             badge="top-1/2 right-4 -translate-y-1/2"
-            className="min-h-18 px-4.5 py-2.5 pr-8 text-left text-[1.1875rem] font-medium leading-snug md:pointer-fine:pr-16"
+            className="min-h-18 px-[18px] py-2.5 pr-[32px] text-left text-[1.1875rem] font-medium leading-snug md:pointer-fine:pr-16"
           >
             {course.item(id).en}
           </Option>

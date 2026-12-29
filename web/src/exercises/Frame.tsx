@@ -44,10 +44,10 @@ type PromptProps = {
  */
 export function Prompt({ verdict, lang, text, speaker, hint }: PromptProps) {
   return (
-    <div className="flex items-end gap-1.5">
-      <LessonStork verdict={verdict} className="w-18 min-[22rem]:w-24 min-[24rem]:w-29.5" />
-      <div className="mb-6 min-w-0 flex-1 md:flex-initial min-[24rem]:mb-11">
-        <div className="flex flex-wrap items-center gap-3 rounded-[18px] border-2 border-line px-4 py-3.5 text-xl font-medium leading-snug">
+    <div className="flex flex-wrap items-end gap-[6px] md:mx-auto md:w-full md:max-w-2xl">
+      <LessonStork verdict={verdict} className="w-[72px] min-[352px]:w-[96px] min-[384px]:w-[118px]" />
+      <div className="mb-[24px] min-w-0 grow basis-32 min-[384px]:mb-[44px] md:max-w-fit md:basis-auto">
+        <div className="flex flex-wrap items-center gap-[12px] rounded-[18px] border-2 border-line px-[16px] py-3.5 text-xl font-medium leading-snug">
           {speaker}
           <p lang={lang} className="max-w-full grow basis-min wrap-break-word">
             {text}

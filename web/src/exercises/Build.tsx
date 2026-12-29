@@ -1,6 +1,6 @@
 import { useCourse, useJudge } from '@/app/services';
+import { plain } from '@/engine/text';
 import type { ExerciseProps } from '@/types';
-import { plain } from './drill';
 import { Frame, Prompt } from './Frame';
 import { Speaker, SpeakerHint, Speakers, useCanHear } from './Speaker';
 import { useSayOnce, useSpeech } from './speech';
@@ -55,17 +55,12 @@ export function TapHear({ step, verdict, onReady }: ExerciseProps<'tapHear'>) {
   const item = useCourse().item(step.itemId);
   const judge = useJudge();
   const speech = useSpeech();
-  const canHear = useCanHear(item.id);
   useSayOnce(speech, item.id);
   return (
-    <Frame title={canHear ? 'Tap what you hear' : 'Say it in Lithuanian'}>
-      {canHear ? (
-        <div className="pt-3.5 pb-5.5">
-          <Speakers itemId={item.id} speech={speech} />
-        </div>
-      ) : (
-        <Prompt verdict={verdict} lang="en" text={item.en} />
-      )}
+    <Frame title="Tap what you hear">
+      <div className="pt-3.5 pb-5.5">
+        <Speakers itemId={item.id} speech={speech} />
+      </div>
       <Tiles
         tiles={step.tiles}
         lang="lt"
@@ -73,7 +68,7 @@ export function TapHear({ step, verdict, onReady }: ExerciseProps<'tapHear'>) {
         onChange={(words) =>
           onReady(
             words.length
-              ? () => judge.lithuanian(words.join(' '), item, { strict: true, heard: canHear })
+              ? () => judge.lithuanian(words.join(' '), item, { strict: true, heard: true })
               : null,
           )
         }

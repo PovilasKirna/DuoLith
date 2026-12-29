@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useCourse, useSound } from '@/app/services';
-import { plain } from '@/exercises/drill';
-import { Speaker, SpeakerHint } from '@/exercises/Speaker';
+import { plain } from '@/engine/text';
+import { Speaker } from '@/exercises/Speaker';
 import type { Speech } from '@/exercises/speech';
 import { cx } from '@/lib/cx';
 import type { Item, Step, Verdict } from '@/types';
@@ -44,7 +44,7 @@ export function AnswerFeedback({ step, verdict, praise, speech }: Props) {
         </>
       )}
       {!verdict.ok && <> You’ll see it again at the end.</>}
-      {refused && <SpeakerHint speech={speech} />}
+      {refused && <p>Tap the speaker to listen.</p>}
     </Bar>
   );
 }
@@ -71,11 +71,16 @@ function Bar({
   children: ReactNode;
 }) {
   return (
-    <div className={cx('flex items-start gap-3 pb-3.5 md:items-center md:gap-4.5 md:pb-0', className)}>
-      <span className="hidden size-19 shrink-0 place-items-center rounded-full bg-panel md:grid">
+    <div
+      className={cx(
+        'flex flex-wrap items-start gap-3 pb-3.5 md:flex-nowrap md:items-center md:gap-4.5 md:pb-0',
+        className,
+      )}
+    >
+      <span className="hidden size-[76px] shrink-0 place-items-center rounded-full bg-panel md:grid">
         <Icon name={icon} size={40} weight={3.4} />
       </span>
-      <div className="min-w-0 flex-1 text-[1.0625rem] leading-snug wrap-break-word md:text-lg">
+      <div className="min-w-0 grow basis-40 text-[1.0625rem] leading-snug wrap-break-word md:text-lg">
         <p className="text-[1.375rem] font-bold">{title}</p>
         {children}
       </div>

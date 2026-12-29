@@ -8,9 +8,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Sound, useCourse, useSound } from '@/app/services';
+import { useCourse, useSound } from '@/app/services';
+import { plain } from '@/engine/text';
 import type { ItemId, Step, Verdict } from '@/types';
-import { plain } from './drill';
 
 /*
  * When a line is spoken without a tap on the speaker:
@@ -21,15 +21,12 @@ import { plain } from './drill';
  */
 
 /** Exercises that can't be done without sound. */
-export function isListening(step: Step, sound: Sound): boolean {
-  if (step.type === 'letter' || step.type === 'tapHear' || (step.type === 'typing' && step.heard))
-    return sound.canHear(step.itemId);
-  return false;
-}
+export const isListening = (step: Step) =>
+  step.type === 'letter' || step.type === 'tapHear' || (step.type === 'typing' && step.heard);
 
-export function lineAfterAnswer(step: Step, verdict: Verdict, sound: Sound): ItemId | null {
-  if (step.type === 'sentence') return step.itemId;
-  if (step.type === 'typing' && !isListening(step, sound)) return step.itemId;
+/** The line to say once the answer is checked. */
+export function lineAfterAnswer(step: Step, verdict: Verdict): ItemId | null {
+  if (step.type === 'sentence' || (step.type === 'typing' && !step.heard)) return step.itemId;
   if (step.type === 'picture' && !verdict.ok) return step.itemId;
   return null;
 }

@@ -7,7 +7,7 @@ import { keyFor, useNumberKeys } from './keys';
 import { Reaction } from './Reaction';
 
 const tile =
-  'flex items-center gap-2 rounded-[14px] border-2 px-4 text-left text-xl font-medium leading-tight max-w-full wrap-anywhere';
+  'flex items-center gap-2 rounded-[14px] border-2 px-[16px] text-left text-xl font-medium leading-tight max-w-full wrap-anywhere';
 const face = 'key select-none border-line bg-panel text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]';
 const flight = { duration: 0.2, ease: 'easeOut' } as const;
 

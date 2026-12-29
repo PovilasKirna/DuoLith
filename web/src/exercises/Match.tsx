@@ -76,7 +76,7 @@ export function Match({ step, verdict, onFinish }: ExerciseProps<'match'>) {
     return same(selected, card) ? 'picked' : 'open';
   };
   const column = (side: Side, label: string) => (
-    <fieldset aria-label={label} className="flex min-w-0 flex-col gap-4">
+    <fieldset aria-label={label} className="flex min-w-0 flex-col gap-4 md:gap-3.5">
       {cards.map((card, index) =>
         card.side === side ? (
           <Option
@@ -89,7 +89,7 @@ export function Match({ step, verdict, onFinish }: ExerciseProps<'match'>) {
             spent={isFound(card)}
             onPick={() => tap(card)}
             badge="top-1/2 right-3 -translate-y-1/2"
-            className="min-h-[clamp(3.5rem,10.4dvh,5.5rem)] px-2 py-1 text-xl leading-tight wrap-anywhere md:pointer-fine:px-12"
+            className="min-h-[clamp(3.5rem,10.4dvh,5.5rem)] md:min-h-[clamp(3.25rem,8.5dvh,5.5rem)] px-[8px] py-1 text-xl leading-tight wrap-anywhere md:pointer-fine:px-12"
           >
             {text(card)}
           </Option>
@@ -100,7 +100,7 @@ export function Match({ step, verdict, onFinish }: ExerciseProps<'match'>) {
 
   return (
     <Frame title="Match the pairs">
-      <div className="grid flex-1 grid-cols-2 content-center gap-3.5 pb-1.5 md:mx-auto md:w-full md:max-w-2xl">
+      <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] content-center gap-[14px] pb-1.5 md:mx-auto md:w-full md:max-w-2xl">
         {column('lt', 'Lithuanian words')}
         {column('en', 'Meanings')}
       </div>

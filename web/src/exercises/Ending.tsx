@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { useCourse, useSound } from '@/app/services';
+import { markDrill, splitDrill } from '@/engine/judge';
 import { cx } from '@/lib/cx';
 import type { Drill, ExerciseProps } from '@/types';
-import { drillNote, drillParts, drillTitle } from './drill';
 import { Frame, Prompt } from './Frame';
 import { GappedLine } from './GappedLine';
 import { useNumberKeys } from './keys';
 import { Option, optionState } from './Option';
+
+function titleFor(drill: Drill): string {
+  const { stem, after } = splitDrill(drill);
+  if (drill.options.every((option) => !option.name)) return 'Choose the letter';
+  if (/^\p{L}/u.test(after)) return 'Choose the beginning';
+  return stem ? 'Choose the ending' : 'Choose the word';
+}
 
 /** As many columns as fit, so that a long ending or large text gets a wider tile. */
 function columns(options: string[]): string {
@@ -21,18 +28,18 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
   const drill = useCourse().item(step.itemId) as Drill;
   const sound = useSound();
   const [picked, setPicked] = useState<string | null>(null);
-  const { answer } = drillParts(drill.lt);
+  const { answer } = splitDrill(drill);
   const short = step.options.every((option) => option.length <= 4);
 
   const pick = (ending: string) => {
     sound.effect('tap');
     setPicked(ending);
-    onReady(() => ({ ok: ending === answer, showAnswer: true, note: drillNote(drill, ending) }));
+    onReady(() => markDrill(drill, ending));
   };
   useNumberKeys(step.options, pick, !verdict);
 
   return (
-    <Frame title={drillTitle(drill)}>
+    <Frame title={titleFor(drill)}>
       <Prompt verdict={verdict} lang="en" text={drill.en} />
       <GappedLine drill={drill} picked={picked} verdict={verdict} className="text-[2rem] font-semibold" />
       <div
