@@ -1,0 +1,113 @@
+using YamlDotNet.Serialization;
+
+namespace Gandrius.Infrastructure.Course.Import;
+
+// The shape of the files in course/ and rules/lexicon.yaml. An unknown or missing key stops the import.
+internal sealed class CourseFile
+{
+    [YamlMember(Alias = "Course")]
+    public object? Description { get; init; }
+
+    public required List<string> Modules { get; init; }
+}
+
+internal sealed class LevelFile
+{
+    public required LevelHeader Module { get; init; }
+
+    public required List<string> Skills { get; init; }
+
+    /// <summary>Colours and the cover belong to the old app. The new design has its own.</summary>
+    internal sealed class LevelHeader
+    {
+        public required string Name { get; init; }
+
+        public required string Translation { get; init; }
+
+        public string? Colour { get; init; }
+
+        public string? Shade { get; init; }
+
+        public string? Cover { get; init; }
+    }
+}
+
+internal sealed class TopicFile
+{
+    public required TopicHeader Skill { get; init; }
+
+    [YamlMember(Alias = "New words")]
+    public List<WordEntry> Words { get; init; } = [];
+
+    public List<PhraseEntry> Phrases { get; init; } = [];
+
+    public List<DrillEntry> Drills { get; init; } = [];
+
+    public List<List<string>> Lessons { get; init; } = [];
+
+    internal sealed class TopicHeader
+    {
+        public required string Id { get; init; }
+
+        public required string Name { get; init; }
+
+        public required string Translation { get; init; }
+
+        public required string Grammar { get; init; }
+
+        public required string Source { get; init; }
+    }
+
+    internal sealed class WordEntry
+    {
+        public required string Id { get; init; }
+
+        public required string Word { get; init; }
+
+        public required string Translation { get; init; }
+    }
+
+    internal sealed class PhraseEntry
+    {
+        public required string Id { get; init; }
+
+        public required string Phrase { get; init; }
+
+        public required string Translation { get; init; }
+
+        [YamlMember(Alias = "Alternative versions")]
+        public List<string> Alternatives { get; init; } = [];
+
+        public List<string> Decoys { get; init; } = [];
+    }
+
+    /// <summary>Either Frame and Rule, or Phrase, Options and Tip.</summary>
+    internal sealed class DrillEntry
+    {
+        public required string Id { get; init; }
+
+        public required string Translation { get; init; }
+
+        public string? Frame { get; init; }
+
+        public string? Rule { get; init; }
+
+        public List<string> Avoid { get; init; } = [];
+
+        public string? Phrase { get; init; }
+
+        public List<string> Options { get; init; } = [];
+
+        public string? Tip { get; init; }
+    }
+}
+
+internal sealed class LexiconFile
+{
+    public required Dictionary<string, List<string>> Verbs { get; init; }
+
+    public required Dictionary<string, string> Gender { get; init; }
+
+    [YamlMember(Alias = "Checked by hand")]
+    public required List<string> CheckedByHand { get; init; }
+}
