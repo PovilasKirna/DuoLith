@@ -1,4 +1,4 @@
-import type { Course } from '@/app/services';
+import type { Course, ProgressStore } from '@/app/services';
 import type { Lesson, Level, Topic } from '@/types';
 
 type IsDone = (lessonId: string) => boolean;
@@ -31,12 +31,18 @@ export function nodeState(
   return place.startsLaterTopic ? 'jump' : 'open';
 }
 
-/** The furthest level with a finished lesson, or the one after it once that level is complete. */
-export function homeLevel(course: Course, isDone: IsDone): number {
+/**
+ * The furthest level with a finished lesson, or the one after it once that level is complete. Before the first lesson,
+ * the level found on the first visit.
+ */
+export function homeLevel(
+  course: Course,
+  { isDone, progress }: Pick<ProgressStore, 'isDone' | 'progress'>,
+): number {
   const reached = course.levels.findLast((level) =>
     lessonsIn(course, level).some((lesson) => isDone(lesson.id)),
   );
-  if (!reached) return 1;
+  if (!reached) return progress.start?.level ?? 1;
   const complete = lessonsIn(course, reached).every((lesson) => isDone(lesson.id));
   const next = course.levels.find((level) => level.number === reached.number + 1);
   return complete && next ? next.number : reached.number;

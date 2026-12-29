@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
+import { blankProgress } from '@/engine/progress';
 import { course } from '@/engine/test-helpers';
+import type { Progress } from '@/types';
 import { currentLesson, homeLevel, lessonsIn } from './coursePath';
 
 const among =
@@ -22,10 +24,19 @@ test('at the end of a level, the lessons that were skipped come next', () => {
   expect(currentLesson(lessons, among(...all))).toBeNull();
 });
 
+const home = (isDone: (id: string) => boolean, start: Progress['start'] = null) =>
+  homeLevel(course, { isDone, progress: { ...blankProgress(), start } });
+
+test('the level from the first visit counts until a lesson is finished', () => {
+  const start = { reason: 'work', level: 4 } as const;
+  expect(home(among(), start)).toBe(4);
+  expect(home(among('raides-1'), start)).toBe(1);
+});
+
 test('a finished level leads to the next one', () => {
-  expect(homeLevel(course, among())).toBe(1);
-  expect(homeLevel(course, among(...all.slice(1)))).toBe(1);
-  expect(homeLevel(course, among(...all))).toBe(2);
+  expect(home(among())).toBe(1);
+  expect(home(among(...all.slice(1)))).toBe(1);
+  expect(home(among(...all))).toBe(2);
   const everything = course.levels.flatMap((level) => lessonsIn(course, level)).map(({ id }) => id);
-  expect(homeLevel(course, among(...everything))).toBe(7);
+  expect(home(among(...everything))).toBe(7);
 });

@@ -79,7 +79,7 @@ function Week() {
             <span
               className={cx(
                 'grid aspect-square w-full max-w-[38px] place-items-center rounded-full',
-                done ? 'bg-amber text-on-amber' : 'bg-used',
+                done ? 'bg-flame text-white' : 'bg-used',
               )}
             >
               {done && <Icon name="check" size={22} weight={3.4} />}

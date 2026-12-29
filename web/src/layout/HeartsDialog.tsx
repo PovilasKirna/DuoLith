@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import { type ReactElement, useEffect, useState } from 'react';
 import { useProgress } from '@/app/services';
 import { MAX_HEARTS } from '@/engine/progress';
-import { cx } from '@/lib/cx';
 import { Button, buttonClass } from '@/ui/Button';
 import { Heart } from '@/ui/Icon';
 import { count } from './count';
@@ -30,9 +29,7 @@ function Hearts() {
       <div role="img" aria-label={`${hearts} of ${MAX_HEARTS} hearts`} className="flex gap-2">
         {Array.from({ length: MAX_HEARTS }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the hearts are all alike
-          <span key={i} className={cx(i >= hearts && 'opacity-30 grayscale')}>
-            <Heart size={38} />
-          </span>
+          <Heart key={i} size={38} empty={i >= hearts} />
         ))}
       </div>
       <p className="text-lg leading-snug text-muted">

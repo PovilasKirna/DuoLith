@@ -6,11 +6,14 @@ import {
   Outlet,
   type RouterHistory,
   redirect,
+  useNavigate,
   useParams,
 } from '@tanstack/react-router';
 import { useState } from 'react';
-import { findTopic, homeLevel } from '@/layout/coursePath';
+import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
+import { useTitle } from '@/layout/useTitle';
+import { Onboarding, type OnboardingResult } from '@/onboarding/Onboarding';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LearnPage } from '@/pages/LearnPage';
 import { LoadingPage } from '@/pages/LoadingPage';
@@ -34,9 +37,10 @@ const homeRoute = createRoute({
   },
   component: function Home() {
     const course = useCourse();
-    const { progress, isDone } = useProgress();
-    if (progress.updatedAt === 0) return <Navigate to="/welcome" replace />;
-    return <Navigate to="/learn/$level" params={{ level: homeLevel(course, isDone) }} replace />;
+    const store = useProgress();
+    const { start, lessonsDone } = store.progress;
+    if (!start && !Object.keys(lessonsDone).length) return <Navigate to="/welcome" replace />;
+    return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
   },
 });
 
@@ -47,14 +51,14 @@ const shellRoute = createRoute({
   id: 'shell',
   component: function ShellLayout() {
     const course = useCourse();
-    const { isDone } = useProgress();
+    const store = useProgress();
     const params = useParams({ strict: false });
     const asked = params.topicId ?? params.level;
     const open = params.topicId
       ? findTopic(course, params.topicId)?.level.number
       : course.levels.find((each) => each.number === params.level)?.number;
     // Practise and Words belong to no level, so Learn goes back to the one that was open.
-    const [level, setLevel] = useState(() => open ?? homeLevel(course, isDone));
+    const [level, setLevel] = useState(() => open ?? homeLevel(course, store));
     if (open && open !== level) setLevel(open);
 
     if (asked !== undefined && !open) return <NotFoundPage />;
@@ -101,6 +105,25 @@ const wordsRoute = createRoute({
   component: WordsPage,
 });
 
+const welcomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/welcome',
+  component: function Welcome() {
+    const { begin } = useProgress();
+    const course = useCourse();
+    const navigate = useNavigate();
+    useTitle('Learn Lithuanian');
+
+    function done({ reason, dailyGoal, start }: OnboardingResult) {
+      begin({ reason, dailyGoal, level: 1 });
+      const [first] = course.levels.flatMap((level) => lessonsIn(course, level));
+      if (start === 'placement') navigate({ to: '/placement', replace: true });
+      else if (first) navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
+    }
+    return <Onboarding onDone={done} />;
+  },
+});
+
 /* Full-screen pages built elsewhere. Put each real page where its <StandIn> is. */
 
 const lessonRoute = createRoute({
@@ -121,10 +144,10 @@ const practiceRoute = createRoute({
   },
 });
 
-const welcomeRoute = createRoute({
+const placementRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/welcome',
-  component: () => <StandIn name="Welcome" />,
+  path: '/placement',
+  component: () => <StandIn name="Placement test" />,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -132,6 +155,7 @@ const routeTree = rootRoute.addChildren([
   shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute]),
   lessonRoute,
   practiceRoute,
+  placementRoute,
   welcomeRoute,
 ]);
 

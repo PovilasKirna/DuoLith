@@ -9,9 +9,31 @@ test.each(['/#level-3', '/#klase-3'])('the old link %s opens level 3', async (li
   expect(await screen.findByRole('heading', { level: 1, name: /^Level 3: / })).toBeInTheDocument();
 });
 
-test('a new learner starts at the welcome page', async () => {
-  const { path } = await renderAt('/');
-  await waitFor(() => expect(path()).toBe('/welcome'));
+test('a new learner answers the first questions and starts the first lesson', async () => {
+  const { path, progress } = await renderAt('/');
+  await userEvent.click(await screen.findByRole('button', { name: 'Start from zero' }));
+  expect(path()).toBe('/welcome');
+  await userEvent.click(screen.getByRole('button', { name: /work/i }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await userEvent.click(screen.getByRole('button', { name: /Serious/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await waitFor(() => expect(path()).toBe('/lesson/raides-1'));
+  expect(progress().progress).toMatchObject({ dailyGoal: 30, start: { reason: 'work', level: 1 } });
+});
+
+test('someone who knows some Lithuanian can take the placement test', async () => {
+  const { path } = await renderAt('/welcome');
+  await userEvent.click(await screen.findByRole('button', { name: 'I know some already' }));
+  await userEvent.click(screen.getByRole('button', { name: /work/i }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+  await waitFor(() => expect(path()).toBe('/placement'));
+});
+
+test('before the first lesson, the path opens at the level from the first visit', async () => {
+  const { path } = await renderAt('/', { progress: { start: { reason: 'work', level: 4 } } });
+  await waitFor(() => expect(path()).toBe('/learn/4'));
 });
 
 test('a learner comes back to the furthest level they have started', async () => {

@@ -1,5 +1,5 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createAppRouter } from '@/app/router';
 import { ServicesProvider, type Sound } from '@/app/services';
@@ -35,7 +35,6 @@ function App({ router, store, sound }: AppProps) {
 
 /** The real pages, course and progress at an address. Only the sound and the screen are faked. */
 export async function renderAt(path: string, { done = [], progress, sound, wide = false }: Options = {}) {
-  cleanup();
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('scrollTo', vi.fn());
   Element.prototype.scrollIntoView = vi.fn();
