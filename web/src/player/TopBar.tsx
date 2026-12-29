@@ -6,7 +6,7 @@ type Props = { progress: number; hearts: number | null; run: number; onQuit: () 
 
 export function TopBar({ progress, hearts, run, onQuit }: Props) {
   return (
-    <header className="relative mx-auto flex w-full max-w-[67.5rem] shrink-0 items-center gap-[14px] px-[20px] pt-[max(20px,env(safe-area-inset-top))] pb-2 md:px-[40px] md:pt-[38px]">
+    <header className="relative mx-auto flex w-full max-w-[67.5rem] shrink-0 items-center gap-[14px] px-[20px] pt-[max(20px,env(safe-area-inset-top))] short:pt-[max(14px,env(safe-area-inset-top))] pb-2 md:px-[40px] md:pt-[38px]">
       <LeaveDialog onLeave={onQuit}>
         <button
           type="button"

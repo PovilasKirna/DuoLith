@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "@fontsource-variable/lexend";
 
+/* A phone whose browser bars leave little height, which is most of them. Exercises should fit without scrolling. */
+@custom-variant short (@media (width < 48rem) and (height < 47rem));
+/* The smallest phones, such as the iPhone SE. */
+@custom-variant tiny (@media (width < 48rem) and (height < 38rem));
+
 /* The palette from the design canvas. Components use the names, so dark mode only changes this block. */
 :root {
   color-scheme: light dark;
@@ -15,6 +20,7 @@
   --sun: #fff1d1;
   --sun-ink: #7a4d00;
   --pick: #e4f1fd;
+  --pick-line: #1272c2;
   --pick-ink: #0c5492;
   --pick-text: #1272c2;
   --right-ground: #ddf5e0;
@@ -36,6 +42,7 @@
     --sun: #40331a;
     --sun-ink: #ffd98a;
     --pick: #143552;
+    --pick-line: #6fb6f2;
     --pick-ink: #a9d6fb;
     --pick-text: #6fb6f2;
     --right-ground: #16361f;
@@ -80,6 +87,7 @@
   --color-sun: var(--sun);
   --color-sun-ink: var(--sun-ink);
   --color-pick: var(--pick);
+  --color-pick-line: var(--pick-line);
   --color-pick-ink: var(--pick-ink);
   --color-pick-text: var(--pick-text);
   --color-right: var(--right-ground);

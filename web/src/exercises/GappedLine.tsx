@@ -18,7 +18,12 @@ export function GappedLine({ drill, picked, verdict, className }: Props) {
       {before}
       <span className="inline-block max-w-full wrap-break-word">
         {stem}
-        <span className={cx('inline-block max-w-full min-w-[0.6em] border-b-5 text-center', colour)}>
+        <span
+          className={cx(
+            'mx-[0.06em] inline-block max-w-full min-w-[0.7em] border-b-[0.09em] text-center leading-none',
+            colour,
+          )}
+        >
           {picked ?? (
             <>
               {'\u00a0'}
