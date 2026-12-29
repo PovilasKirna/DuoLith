@@ -18,6 +18,7 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 | Database | Postgres on Neon | Standard Postgres with a free plan |
 | Hosting | One Vercel project: the site, and the API as a Docker container under `/api`, in Frankfurt next to the database | One web address keeps sign-in cookies simple. The container can move to another host |
 | Connection loss | A lesson that has started can be finished. Starting one needs a connection | Avoids a service worker, downloads and harder syncing |
+| Branches | `dev` is the test site and `main` the release. Vercel deploys no other branch | Pull requests are checked by GitHub Actions. A deployment for each would soon use up the free plan's database branches |
 | Accounts | Start as a guest. Save progress later with Google or an emailed link | Anyone can try a lesson at once, and we store no passwords |
 | Course content | Lives in Postgres, edited online as drafts and released as numbered versions | A release can be undone, and nobody's lesson changes halfway through |
 | Grammar rules | Move from `rules/lt.js` to C#. The JavaScript is then deleted | The API can refuse to release a line with a wrong ending |
