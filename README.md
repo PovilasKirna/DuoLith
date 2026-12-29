@@ -59,6 +59,8 @@ Single words sound wrong when they're generated alone, so the script reads them 
 
 If a word still sounds wrong, add it to `voice/pairs.json` with an adjective and run `node tools/voice-pairs.js 100`. Alice then says "Greita mašina. Mašina.", and the second part goes into the course.
 
+Some words only sound right inside a sentence (kava, mašina and others stressed on the ending). Their clips are in `voice/sentences/`, and their entry in `voice/alice/index.json` has `use`, `say` and `en`. The app then plays the sentence and shows what it said.
+
 To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the script again.
 
 ## Sources and licences

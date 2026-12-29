@@ -317,8 +317,9 @@
   "book": 2,
   "list": true,
   "pair": "Pirma valanda",
-  "use": "pair",
-  "en": "the first hour"
+  "use": "sentences",
+  "en": "This is an hour",
+  "say": "Čia yra valanda"
  },
  "pamoka antrą valandą": {
   "n": 73,
@@ -639,8 +640,9 @@
   "book": 1,
   "list": true,
   "pair": "Žalia žolė",
-  "use": "pair",
-  "en": "green grass"
+  "use": "sentences",
+  "en": "It is green",
+  "say": "Ji yra žalia"
  },
  "ranka": {
   "n": 133,
@@ -669,8 +671,9 @@
   "book": 1,
   "list": true,
   "pair": "Greita mašina",
-  "use": "pair",
-  "en": "fast car"
+  "use": "sentences",
+  "en": "This is a car",
+  "say": "Čia yra mašina"
  },
  "pavasaris": {
   "n": 137,
@@ -685,8 +688,9 @@
   "book": 2,
   "list": true,
   "pair": "Karšta sriuba",
-  "use": "pair",
-  "en": "hot soup"
+  "use": "sentences",
+  "en": "This is soup",
+  "say": "Čia yra sriuba"
  },
  "dantis": {
   "n": 139,
@@ -715,8 +719,9 @@
   "book": 2,
   "list": true,
   "pair": "Greitas arklys",
-  "use": "pair",
-  "en": "fast horse"
+  "use": "sentences",
+  "en": "This is a horse",
+  "say": "Čia yra arklys"
  },
  "eglutė": {
   "n": 143,
@@ -745,8 +750,9 @@
   "book": 3,
   "list": true,
   "pair": "Karšta kava",
-  "use": "pair",
-  "en": "hot coffee"
+  "use": "sentences",
+  "en": "This is coffee",
+  "say": "Čia yra kava"
  },
  "pasaka": {
   "n": 147,
