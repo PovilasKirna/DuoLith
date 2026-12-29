@@ -11,7 +11,7 @@ export function StepHeader({ progress, onBack }: { progress: number; onBack: () 
         onClick={onBack}
         className="-mx-2 grid size-11 flex-none place-items-center rounded-xl text-muted"
       >
-        <Icon name="down" size={26} weight={3} className="rotate-90" />
+        <Icon name="back" size={26} weight={3} />
       </button>
       <ProgressBar value={progress} label="Getting started" className="flex-1" />
     </div>

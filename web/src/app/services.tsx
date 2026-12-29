@@ -1,5 +1,15 @@
 import { createContext, type ReactNode, useContext } from 'react';
-import type { CourseData, Item, ItemId, Lesson, LessonKind, Progress, Topic, Verdict } from '@/types';
+import type {
+  CourseData,
+  Item,
+  ItemId,
+  LearningReason,
+  Lesson,
+  LessonKind,
+  Progress,
+  Topic,
+  Verdict,
+} from '@/types';
 
 /** The course, with lookups. Loading it is async, because it will come from the API. */
 export interface Course extends CourseData {
@@ -44,6 +54,8 @@ export interface ProgressStore {
   /** A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. */
   recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat?: boolean): void;
   finishLesson(result: LessonResult): LessonReward;
+  /** Keeps the answers from the first visit. */
+  begin(answers: { reason: LearningReason; level: number; dailyGoal: number }): void;
   setDailyGoal(xp: number): void;
   setSoundEffects(on: boolean): void;
   pauseListening(): void;

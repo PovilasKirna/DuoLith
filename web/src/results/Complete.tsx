@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import type { LessonReward } from '@/app/services';
 import { cx } from '@/lib/cx';
-import { MainButton, Screen, Spotlight } from '@/onboarding/Screen';
 import type { Lesson } from '@/types';
 import { Bolt, Flame, Icon } from '@/ui/Icon';
 import { ProgressBar } from '@/ui/ProgressBar';
+import { MainButton, Screen, Spotlight } from '@/ui/Screen';
 import { Confetti } from './Confetti';
 
 type Props = {
@@ -56,7 +56,7 @@ export function Complete(props: Props) {
             value={Math.min(xpToday, dailyGoal)}
             max={dailyGoal}
             label="Today’s goal"
-            className="bg-white/60! [&>div]:bg-on-amber! [&>div]:shadow-none!"
+            tone="dark"
           />
           <p className="mt-2 font-semibold">
             {left > 0 ? `${number(left)} XP to today’s goal` : 'Today’s goal reached'}

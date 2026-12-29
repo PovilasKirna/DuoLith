@@ -1,5 +1,5 @@
 import { cx } from '@/lib/cx';
-import { MainButton, Screen } from '@/onboarding/Screen';
+import { MainButton, Screen } from '@/ui/Screen';
 
 export type StreakDay = { date: string; practised: boolean };
 
@@ -45,7 +45,7 @@ export function Streak({ streak, days, onContinue }: Props) {
   );
 }
 
-const FLAME = '#F0642D';
+const FLAME = 'var(--color-flame)';
 
 function Day({ date, practised }: StreakDay) {
   const weekday = (length: 'long' | 'narrow') =>

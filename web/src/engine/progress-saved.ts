@@ -1,4 +1,4 @@
-import type { Progress } from '@/types';
+import type { LearningReason, Progress } from '@/types';
 import { blankProgress, MAX_HEARTS } from './progress';
 
 /* Reading what a browser has kept. Anything may be missing or damaged, so each part is checked by itself. */
@@ -30,6 +30,20 @@ function itemsFrom(value: unknown, strengthKey: string, dueKey: string): Progres
   return items;
 }
 
+const REASONS: readonly unknown[] = [
+  'family',
+  'living',
+  'work',
+  'travel',
+  'curious',
+] satisfies LearningReason[];
+
+function startFrom(value: unknown): Progress['start'] {
+  const { reason, level } = fields(value);
+  const known = REASONS.includes(reason) && positive(level) && Number.isInteger(level);
+  return known ? { reason: reason as LearningReason, level } : null;
+}
+
 function parse(text: string): Fields | null {
   try {
     const value: unknown = JSON.parse(text);
@@ -55,6 +69,7 @@ export function readSaved(text: string): Progress | null {
     items: itemsFrom(saved.items, 'strength', 'dueAt'),
     soundEffects: saved.soundEffects !== false,
     noListeningUntil: timeOrNull(saved.noListeningUntil),
+    start: startFrom(saved.start),
     updatedAt: timeOrNull(saved.updatedAt) ?? 0,
   };
 }

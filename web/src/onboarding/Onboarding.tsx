@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import type { LearningReason } from '@/types';
 import { PlacementIntro } from './PlacementIntro';
-import { GoalQuestion, type Reason, ReasonQuestion } from './questions';
+import { GoalQuestion, ReasonQuestion } from './questions';
 import { Welcome } from './Welcome';
 
-export type OnboardingResult = { reason: Reason; dailyGoal: number; start: 'beginning' | 'placement' };
+export type OnboardingResult = {
+  reason: LearningReason;
+  dailyGoal: number;
+  start: 'beginning' | 'placement';
+};
 
 type Page = 'welcome' | 'reason' | 'goal' | 'placement';
 
@@ -11,7 +16,7 @@ type Page = 'welcome' | 'reason' | 'goal' | 'placement';
 export function Onboarding({ onDone }: { onDone: (result: OnboardingResult) => void }) {
   const [page, setPage] = useState<Page>('welcome');
   const [knowsSome, setKnowsSome] = useState(false);
-  const [reason, setReason] = useState<Reason | null>(null);
+  const [reason, setReason] = useState<LearningReason | null>(null);
   const [dailyGoal, setDailyGoal] = useState(20);
 
   const root = useRef<HTMLDivElement>(null);

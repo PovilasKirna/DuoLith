@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Course, LessonResult, LessonReward, ProgressStore } from '@/app/services';
-import type { ItemId, LessonKind, Progress } from '@/types';
+import type { ItemId, LearningReason, LessonKind, Progress } from '@/types';
 import {
   answer,
   blankProgress,
@@ -21,14 +21,9 @@ export const PROGRESS_KEY = 'gandrius-progress';
 export const FIRST_VERSION_KEY = 'lt-course-1';
 const LOOK_EVERY = 30_000;
 
-export interface SavedProgressStore extends ProgressStore {
-  /** With `repeat`, a missed line shown again: a miss costs a heart, but the item's strength stays as it was. */
-  recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat?: boolean): void;
-}
-
 /** Lives outside React. Give `getSnapshot` and `subscribe` to `useSyncExternalStore`, or call `useProgressStore`. */
 export type ProgressSource = {
-  getSnapshot(): SavedProgressStore;
+  getSnapshot(): ProgressStore;
   subscribe(listener: () => void): () => void;
 };
 
@@ -73,6 +68,8 @@ export function createProgressStore({
         });
       return rewards.get(result) as LessonReward;
     },
+    begin: ({ reason, level, dailyGoal }: { reason: LearningReason; level: number; dailyGoal: number }) =>
+      change((current) => ({ ...current, dailyGoal, start: { reason, level } })),
     setDailyGoal: (dailyGoal: number) => change((current) => ({ ...current, dailyGoal })),
     setSoundEffects: (soundEffects: boolean) => change((current) => ({ ...current, soundEffects })),
     pauseListening: () => change((current, now) => ({ ...current, noListeningUntil: now + LISTENING_PAUSE })),
@@ -108,7 +105,7 @@ export function createProgressStore({
     if (saved && saved.updatedAt >= progress.updatedAt) progress = saved;
   }
 
-  function view(): SavedProgressStore {
+  function view(): ProgressStore {
     const now = clock();
     const current = progress;
     return {

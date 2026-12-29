@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { MainButton, Screen } from '@/onboarding/Screen';
+import { MainButton, Screen } from '@/ui/Screen';
 import { Stork } from '@/ui/Stork';
 
 type Props = {

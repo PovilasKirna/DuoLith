@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cx } from '@/lib/cx';
 
 /* Line icons, drawn on a 24 by 24 grid. Decorative: give the button or link around them the name. */
 const paths = {
@@ -50,6 +51,11 @@ const paths = {
       <path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor" />
     </>
   ),
+  back: (
+    <>
+      <path d="M15 6l-6 6 6 6" />
+    </>
+  ),
   down: (
     <>
       <path d="M6 9l6 6 6-6" />
@@ -94,21 +100,38 @@ export function Icon({
   );
 }
 
-export function Heart({ size = 26 }: { size?: number }) {
+const HEART =
+  'M12 21C4 15 2 11 2 7.8 2 4.5 4.5 2.5 7 2.5c2.2 0 4 1.2 5 3 1-1.8 2.8-3 5-3 2.5 0 5 2 5 5.3 0 3.2-2 7.2-10 13.2z';
+
+/** An `empty` one is a lost heart. */
+export function Heart({
+  size = 26,
+  empty,
+  className,
+}: {
+  size?: number;
+  empty?: boolean;
+  className?: string;
+}) {
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" style={{ flex: 'none' }}>
-      <path
-        d="M12 21C4 15 2 11 2 7.8 2 4.5 4.5 2.5 7 2.5c2.2 0 4 1.2 5 3 1-1.8 2.8-3 5-3 2.5 0 5 2 5 5.3 0 3.2-2 7.2-10 13.2z"
-        fill="#E5402F"
-      />
-      <path
-        d="M5.5 7.5c0-1.2.8-2 1.9-2.1"
-        stroke="#fff"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-        opacity=".7"
-      />
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className={cx('flex-none', className)}
+    >
+      <path d={HEART} fill={empty ? 'var(--color-line)' : 'var(--color-heart)'} />
+      {!empty && (
+        <path
+          d="M5.5 7.5c0-1.2.8-2 1.9-2.1"
+          stroke="#fff"
+          strokeWidth="2"
+          strokeLinecap="round"
+          fill="none"
+          opacity=".7"
+        />
+      )}
     </svg>
   );
 }
@@ -118,7 +141,7 @@ export function Flame({ size = 26 }: { size?: number }) {
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" style={{ flex: 'none' }}>
       <path
         d="M12.5 1.5c1 4.5 7.5 7 7.5 13a8 8 0 0 1-16 0c0-3 1.5-5 3-6.5.3 1.6 1 2.5 2 3 .2-4 1.5-7 3.5-9.5z"
-        fill="#F0642D"
+        fill="var(--color-flame)"
       />
       <path d="M12 12c.5 2 3.5 3 3.5 6a3.5 3.5 0 0 1-7 0c0-2.5 2.5-3.5 3.5-6z" fill="#FFB81C" />
     </svg>

@@ -1,6 +1,6 @@
 import { cx } from '@/lib/cx';
 import { Button } from '@/ui/Button';
-import { Screen, Spotlight } from './Screen';
+import { Screen, Spotlight } from '@/ui/Screen';
 import { StepHeader } from './StepHeader';
 
 const levelColours = [

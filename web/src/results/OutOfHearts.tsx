@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { MainButton, Screen, Spotlight } from '@/onboarding/Screen';
 import { Button } from '@/ui/Button';
+import { Heart } from '@/ui/Icon';
+import { MainButton, Screen, Spotlight } from '@/ui/Screen';
 
 type Props = {
   /** When the next heart comes back, in milliseconds, or null when that isn't known. */
@@ -28,14 +29,7 @@ export function OutOfHearts({ nextHeartAt, onPractise, onLeave }: Props) {
         <Spotlight mood="sad" label="The stork, not impressed" />
         <div role="img" aria-label="0 of 5 hearts" className="flex w-full justify-center gap-2">
           {[1, 2, 3, 4, 5].map((heart) => (
-            <svg
-              key={heart}
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="min-w-0 max-w-[50px] flex-1 fill-line"
-            >
-              <path d="M12 21C4 15 2 11 2 7.8 2 4.5 4.5 2.5 7 2.5c2.2 0 4 1.2 5 3 1-1.8 2.8-3 5-3 2.5 0 5 2 5 5.3 0 3.2-2 7.2-10 13.2z" />
-            </svg>
+            <Heart key={heart} size={50} empty className="h-auto min-w-0 max-w-[50px] flex-1" />
           ))}
         </div>
         <h1 id="hearts-title" className="font-extrabold text-[2.125rem] leading-[1.1]">

@@ -1,8 +1,9 @@
 import { type ReactNode, useId } from 'react';
+import type { LearningReason } from '@/types';
 import { Bubble } from '@/ui/Bubble';
 import { Button } from '@/ui/Button';
 import { Choice } from '@/ui/Choice';
-import { Screen } from './Screen';
+import { Screen } from '@/ui/Screen';
 import { StepHeader } from './StepHeader';
 
 const reasons = [
@@ -11,8 +12,7 @@ const reasons = [
   { value: 'work', text: 'Work or study' },
   { value: 'travel', text: 'Travel' },
   { value: 'curious', text: 'Just curious' },
-] as const;
-export type Reason = (typeof reasons)[number]['value'];
+] as const satisfies readonly { value: LearningReason; text: string }[];
 
 const goals = [
   { value: 10, text: 'Easy', detail: '10 XP' },
@@ -28,7 +28,7 @@ type Answering<T> = {
   onContinue: () => void;
 };
 
-export function ReasonQuestion(props: Answering<Reason | null>) {
+export function ReasonQuestion(props: Answering<LearningReason | null>) {
   return (
     <Question
       title="Why are you learning?"

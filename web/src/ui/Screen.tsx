@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
 import { cx } from '@/lib/cx';
-import { Button } from '@/ui/Button';
-import { Stork, type StorkMood } from '@/ui/Stork';
+import { Button } from './Button';
+import { Stork, type StorkMood } from './Stork';
 
 const places = { top: 'pt-1 pb-6', middle: 'my-auto py-6', bottom: 'mt-auto pt-6' };
 

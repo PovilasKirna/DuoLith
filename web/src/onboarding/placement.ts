@@ -1,4 +1,6 @@
 import type { Course } from '@/app/services';
+import { type Random, shuffle } from '@/engine/random';
+import { englishTiles, lithuanianTiles, lithuanianWords } from '@/engine/tiles';
 import type { Drill, Item, ItemId, Phrase, StepOf } from '@/types';
 
 /*
@@ -46,7 +48,7 @@ export function placementAfter(answers: PlacementAnswer[], topLevel: number): Pl
 export function nextQuestion(
   course: Course,
   answers: PlacementAnswer[],
-  random: () => number = Math.random,
+  random: Random = Math.random,
 ): PlacementQuestion | null {
   const { level, done, asked } = placementAfter(answers, course.levels.length);
   if (done) return null;
@@ -85,41 +87,9 @@ function newItems(course: Course, level: number): Item[] {
     .map((id) => course.item(id));
 }
 
-const words = (text: string) =>
-  text
-    .replace(/[^\p{L}\p{N}\s’'-]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-
 /** Letter drills have no names for their options, and they say nothing about a learner's level. */
 const hasEndings = (item: Item): item is Drill =>
   item.kind === 'drill' && item.options.every((option) => option.name);
 
-const isBuildable = (item: Item): item is Phrase => item.kind === 'phrase' && words(item.lt).length >= 3;
-
-const LITHUANIAN_EXTRAS = ['kaina', 'medis', 'pyragas', 'sąskaita', 'namas'];
-const ENGLISH_EXTRAS = ['price', 'tea', 'soup', 'card', 'tree', 'bill'];
-
-function lithuanianTiles(phrase: Phrase, random: () => number): string[] {
-  const answer = words(phrase.lt.toLowerCase());
-  return withExtras(answer, phrase.decoys.length ? phrase.decoys : LITHUANIAN_EXTRAS, random);
-}
-
-function englishTiles(phrase: Phrase, random: () => number): string[] {
-  const answer = words(phrase.en).map((word, i) =>
-    i > 0 || /^I(’|$)/.test(word) ? word : word.toLowerCase(),
-  );
-  return withExtras(answer, ENGLISH_EXTRAS, random);
-}
-
-function withExtras(answer: string[], extras: string[], random: () => number): string[] {
-  const spare = extras.filter((word) => !answer.includes(word));
-  return shuffle([...answer, ...shuffle(spare, random).slice(0, 2)], random);
-}
-
-function shuffle<T>(list: T[], random: () => number): T[] {
-  return list
-    .map((value) => ({ value, key: random() }))
-    .sort((a, b) => a.key - b.key)
-    .map(({ value }) => value);
-}
+const isBuildable = (item: Item): item is Phrase =>
+  item.kind === 'phrase' && lithuanianWords(item).length >= 3;
