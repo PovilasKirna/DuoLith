@@ -43,12 +43,17 @@ const MATCH_PAIRS = 5;
 const LETTER_OPTIONS = 4;
 
 const LOOK_ALIKES = ['sšzž', 'cč', 'eėę', 'iįy', 'uųū', 'aą'].map((letters) => [...letters]);
+/** Letters that sound the same, or can: ear alone can't choose between them. */
+const SAME_SOUND = ['įy', 'ųū', 'eę', 'aą'].map((letters) => [...letters]);
 const VOWELS = new Set('aąeėęiįyouųū');
 
 /** Letter drills name none of their options; endings always have the name of their form. */
 const isLetterDrill = (drill: Drill) => drill.options.every((option) => !option.name);
 
-/** Four letters: the drill's own, then ones that look like the answer, like the other options, or are the same sort. */
+/**
+ * Four letters: the drill's own, then ones that look like the answer, like the other options, or are the same sort.
+ * Never one that sounds like the answer, because the question is "Which letter do you hear?"
+ */
 function letterOptions(drill: Drill, random: Random): string[] {
   const { answer } = splitDrill(drill);
   const own = drill.options.map((option) => option.text);
@@ -57,8 +62,10 @@ function letterOptions(drill: Drill, random: Random): string[] {
     return shuffle(family, random);
   });
   const sameSort = LOOK_ALIKES.flat().filter((letter) => VOWELS.has(letter) === VOWELS.has(answer));
+  const twins = SAME_SOUND.find((letters) => letters.includes(answer)) ?? [];
   const letters = new Set([answer, ...own, ...alike, ...shuffle(sameSort, random)]);
-  return shuffle([...letters].slice(0, LETTER_OPTIONS), random);
+  const clear = [...letters].filter((letter) => letter === answer || !twins.includes(letter));
+  return shuffle(clear.slice(0, LETTER_OPTIONS), random);
 }
 
 /** Turns a lesson's lines into its exercises. */

@@ -1,19 +1,5 @@
 import type { Course } from '@/app/services';
-import type { CourseData, Drill, Item, ItemId, Lesson, Topic } from '@/types';
-
-/**
- * The generated file cuts "jis, ji and jie form" at its comma, which leaves "ji and jie form" looking like one more
- * ending to pick. Letter drills name none of their options, so an unnamed option after a named one is such a rest.
- */
-function mendOptionNames(drill: Drill): Drill {
-  const options: Drill['options'] = [];
-  for (const option of drill.options) {
-    const last = options.at(-1);
-    if (last?.name && !option.name) last.name += `, ${option.text}`;
-    else options.push({ ...option });
-  }
-  return { ...drill, options };
-}
+import type { CourseData, Item, ItemId, Lesson, Topic } from '@/types';
 
 function lessonsIn(topic: Topic, level: number): Lesson[] {
   const shared = { topicId: topic.id, level };
@@ -38,7 +24,7 @@ function lessonsIn(topic: Topic, level: number): Lesson[] {
 }
 
 export function createCourse(data: CourseData): Course {
-  const items = data.items.map((item) => (item.kind === 'drill' ? mendOptionNames(item) : item));
+  const { items } = data;
   const itemById = new Map<ItemId, Item>(items.map((item) => [item.id, item]));
   const byTopic = new Map<string, Lesson[]>();
   for (const level of data.levels)

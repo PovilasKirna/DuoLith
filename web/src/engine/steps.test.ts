@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
 import type { Lesson, Step, StepType } from '@/types';
+import { splitDrill } from './judge';
 import { buildSteps, withoutListening } from './steps';
 import { allLessons, contextWith, course, seeded } from './test-helpers';
 
@@ -21,10 +22,18 @@ describe('letters', () => {
       expect(steps).toHaveLength(6);
       for (const { itemId, options } of steps) {
         const item = course.item(itemId);
-        const own = item.kind === 'drill' ? item.options.map((option) => option.text) : [];
+        const answer = item.kind === 'drill' ? splitDrill(item).answer : '';
         expect(new Set(options).size).toBe(4);
-        expect(options).toEqual(expect.arrayContaining(own));
+        expect(options).toContain(answer);
       }
+    }
+  });
+
+  test('no other letter sounds like the right one', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const hedgehog = letterSteps(seed).find((step) => step.itemId === 'l-ezys');
+      expect(hedgehog?.options).toEqual(expect.arrayContaining(['y', 'i']));
+      expect(hedgehog?.options).not.toContain('į');
     }
   });
 
