@@ -2,7 +2,8 @@
  "lova": {
   "n": 1,
   "text": "Lova.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "šuo yra prie lovos": {
   "n": 2,
@@ -22,12 +23,14 @@
  "pieštukas": {
   "n": 5,
   "text": "Pieštukas.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "rytas": {
   "n": 6,
   "text": "Rytas.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "po pamokų einu namo": {
   "n": 7,
@@ -52,12 +55,14 @@
  "raudona": {
   "n": 11,
   "text": "Raudona.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "žalia": {
   "n": 12,
   "text": "Žalia.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "rudos akys": {
   "n": 13,
@@ -72,12 +77,14 @@
  "futbolas": {
   "n": 15,
   "text": "Futbolas.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "krepšinis": {
   "n": 16,
   "text": "Krepšinis.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "žaidžiu su broliu": {
   "n": 17,
@@ -97,12 +104,14 @@
  "dviratis": {
   "n": 20,
   "text": "Dviratis.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "mašina": {
   "n": 21,
   "text": "Mašina.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "einu pas draugą": {
   "n": 22,
@@ -122,7 +131,8 @@
  "dovana": {
   "n": 25,
   "text": "Dovana.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "čia trys dovanos": {
   "n": 26,
@@ -162,7 +172,8 @@
  "medis": {
   "n": 33,
   "text": "Medis.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "trys obuoliai": {
   "n": 34,
@@ -172,7 +183,8 @@
  "virtuvė": {
   "n": 35,
   "text": "Virtuvė.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "kambaryje nėra stalo": {
   "n": 36,
@@ -192,7 +204,8 @@
  "laikrodis": {
   "n": 39,
   "text": "Laikrodis.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "pamoka pirmadienį": {
   "n": 40,
@@ -207,12 +220,14 @@
  "skanaus": {
   "n": 42,
   "text": "Skanaus!",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "sriuba": {
   "n": 43,
   "text": "Sriuba.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "noriu duonos": {
   "n": 44,
@@ -227,7 +242,8 @@
  "gydytojas": {
   "n": 46,
   "text": "Gydytojas.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "ačiū gydytojau": {
   "n": 47,
@@ -242,17 +258,20 @@
  "ežeras": {
   "n": 49,
   "text": "Ežeras.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "maišelis": {
   "n": 50,
   "text": "Maišelis.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "kortelė": {
   "n": 51,
   "text": "Kortelė.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "mokėsiu kortele": {
   "n": 52,
@@ -267,7 +286,8 @@
  "miestas": {
   "n": 54,
   "text": "Miestas.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "parkas yra už mokyklos": {
   "n": 55,
@@ -287,12 +307,14 @@
  "višta": {
   "n": 58,
   "text": "Višta.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "katytė": {
   "n": 59,
   "text": "Katytė.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "laukiu kalėdų": {
   "n": 60,
@@ -332,7 +354,8 @@
  "senas": {
   "n": 67,
   "text": "Senas.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "mano plaukai ilgi o tavo trumpi": {
   "n": 68,
@@ -342,7 +365,8 @@
  "žaislas": {
   "n": 69,
   "text": "Žaislas.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "renku žaislus": {
   "n": 70,
@@ -357,7 +381,8 @@
  "klausimas": {
   "n": 72,
   "text": "Klausimas.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "aš mokausi skaityti": {
   "n": 73,
@@ -367,7 +392,8 @@
  "tvarkaraštis": {
   "n": 74,
   "text": "Tvarkaraštis.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "pasiimkite sąsiuvinius": {
   "n": 75,
@@ -382,7 +408,8 @@
  "arbata": {
   "n": 77,
   "text": "Arbata.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "ar dar ko nors norėtumėte": {
   "n": 78,
@@ -437,7 +464,8 @@
  "kepurė": {
   "n": 88,
   "text": "Kepurė.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "man reikia naujų batų": {
   "n": 89,
@@ -447,7 +475,8 @@
  "lėktuvas": {
   "n": 90,
   "text": "Lėktuvas.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "pas mus atėjo svečiai": {
   "n": 91,
@@ -472,7 +501,8 @@
  "voverė": {
   "n": 95,
   "text": "Voverė.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "šio grybo valgyti negalima": {
   "n": 96,
@@ -487,11 +517,36 @@
  "sveikata": {
   "n": 98,
   "text": "Sveikata.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "ačiū tau už viską": {
   "n": 99,
   "text": "Ačiū tau už viską!",
   "book": 3
+ },
+ "obuolys": {
+  "n": 100,
+  "text": "Obuolys.",
+  "book": 1,
+  "list": true
+ },
+ "labas": {
+  "n": 101,
+  "text": "Labas!",
+  "book": 1,
+  "list": true
+ },
+ "sesė": {
+  "n": 102,
+  "text": "Sesė.",
+  "book": 1,
+  "list": true
+ },
+ "draugas": {
+  "n": 103,
+  "text": "Draugas.",
+  "book": 1,
+  "list": true
  }
 }

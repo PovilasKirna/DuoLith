@@ -7,12 +7,14 @@
  "langas": {
   "n": 2,
   "text": "Langas.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "mokykla": {
   "n": 3,
   "text": "Mokykla.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "knyga yra klasėje": {
   "n": 4,
@@ -32,12 +34,14 @@
  "šeštadienis": {
   "n": 7,
   "text": "Šeštadienis.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "duona": {
   "n": 8,
   "text": "Duona.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "nemėgstu pieno": {
   "n": 9,
@@ -62,7 +66,8 @@
  "ranka": {
   "n": 13,
   "text": "Ranka.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "trumpi plaukai": {
   "n": 14,
@@ -82,12 +87,14 @@
  "gydytoja": {
   "n": 17,
   "text": "Gydytoja.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "virėjas": {
   "n": 18,
   "text": "Virėjas.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "ar tu dirbi mokykloje": {
   "n": 19,
@@ -107,12 +114,14 @@
  "vasara": {
   "n": 22,
   "text": "Vasara.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "pavasaris": {
   "n": 23,
   "text": "Pavasaris.",
-  "book": 1
+  "book": 1,
+  "list": true
  },
  "rudenį lyja": {
   "n": 24,
@@ -132,7 +141,8 @@
  "lietuva": {
   "n": 27,
   "text": "Lietuva.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "jis iš vilniaus": {
   "n": 28,
@@ -147,12 +157,14 @@
  "dėdė": {
   "n": 30,
   "text": "Dėdė.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "pusbrolis": {
   "n": 31,
   "text": "Pusbrolis.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "čia mano tetos namas": {
   "n": 32,
@@ -177,7 +189,8 @@
  "sąsiuvinis": {
   "n": 36,
   "text": "Sąsiuvinis.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "neturiu pieštuko": {
   "n": 37,
@@ -202,7 +215,8 @@
  "kiaušinis": {
   "n": 41,
   "text": "Kiaušinis.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "valgau košę": {
   "n": 42,
@@ -217,7 +231,8 @@
  "pilvas": {
   "n": 44,
   "text": "Pilvas.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "man skauda pilvą": {
   "n": 45,
@@ -232,7 +247,8 @@
  "sniegas": {
   "n": 47,
   "text": "Sniegas.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "pavasarį sodinu gėles": {
   "n": 48,
@@ -257,7 +273,8 @@
  "kaina": {
   "n": 52,
   "text": "Kaina.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "trys eurai": {
   "n": 53,
@@ -272,17 +289,20 @@
  "bankas": {
   "n": 55,
   "text": "Bankas.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "karvė": {
   "n": 56,
   "text": "Karvė.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "šuniukas": {
   "n": 57,
   "text": "Šuniukas.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "turime arklį": {
   "n": 58,
@@ -292,12 +312,14 @@
  "eglutė": {
   "n": 59,
   "text": "Eglutė.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "velykos": {
   "n": 60,
   "text": "Velykos.",
-  "book": 2
+  "book": 2,
+  "list": true
  },
  "laukiu svečių": {
   "n": 61,
@@ -322,7 +344,8 @@
  "plaukai": {
   "n": 65,
   "text": "Plaukai.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "brolis aukštesnis už mane": {
   "n": 66,
@@ -347,7 +370,8 @@
  "matematika": {
   "n": 70,
   "text": "Matematika.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "nesuprantu šio žodžio": {
   "n": 71,
@@ -392,7 +416,8 @@
  "sąskaita": {
   "n": 79,
   "text": "Sąskaita.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "prašom sėstis": {
   "n": 80,
@@ -412,7 +437,8 @@
  "pasaka": {
   "n": 83,
   "text": "Pasaka.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "vakar buvome zoologijos sode": {
   "n": 84,
@@ -427,7 +453,8 @@
  "batai": {
   "n": 86,
   "text": "Batai.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "suknelė per maža": {
   "n": 87,
@@ -452,7 +479,8 @@
  "traukinys": {
   "n": 91,
   "text": "Traukinys.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "nakvojome palapinėje": {
   "n": 92,
@@ -462,12 +490,14 @@
  "uoga": {
   "n": 93,
   "text": "Uoga.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "miškas": {
   "n": 94,
   "text": "Miškas.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "dedu uogas į krepšį": {
   "n": 95,
@@ -477,7 +507,8 @@
  "atvirukas": {
   "n": 96,
   "text": "Atvirukas.",
-  "book": 3
+  "book": 3,
+  "list": true
  },
  "myliu tave mama": {
   "n": 97,
@@ -488,5 +519,29 @@
   "n": 98,
   "text": "Linkiu sveikatos!",
   "book": 3
+ },
+ "šuo": {
+  "n": 99,
+  "text": "Šuo.",
+  "book": 1,
+  "list": true
+ },
+ "saulė": {
+  "n": 100,
+  "text": "Saulė.",
+  "book": 1,
+  "list": true
+ },
+ "mama": {
+  "n": 101,
+  "text": "Mama.",
+  "book": 1,
+  "list": true
+ },
+ "senelis": {
+  "n": 102,
+  "text": "Senelis.",
+  "book": 1,
+  "list": true
  }
 }

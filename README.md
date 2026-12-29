@@ -55,6 +55,8 @@ npm run pack
 
 `tools/voice.js` holds no key. It expects the network to add the `xi-api-key` header for `api.elevenlabs.io`, as a Claude Code cloud environment does with a network secret. **Never commit a key.**
 
+Single words sound wrong when they're generated alone, so the script reads them in lists of about six and cuts them apart at the pauses. That needs ffmpeg.
+
 To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the script again.
 
 ## Sources and licences
