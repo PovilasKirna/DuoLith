@@ -1,5 +1,6 @@
 import type { Course, LessonReward } from '@/app/services';
 import { type Session, sessionReducer } from '@/engine/session';
+import type { ItemId, Step } from '@/types';
 
 /*
  * The lesson that is open in this tab, so that a refresh goes on where it stopped. Phones also reload a tab that was
@@ -22,14 +23,21 @@ export function saveLesson(visit: string, saved: SavedLesson) {
   } catch {}
 }
 
+/** Every line that an exercise looks up. The other options can come from outside the lesson. */
+function itemsIn(step: Step): ItemId[] {
+  if (step.type === 'match') return step.itemIds;
+  if (step.type === 'picture' || step.type === 'word') return [step.itemId, ...step.options];
+  return [step.itemId];
+}
+
 export function savedLesson(visit: string, course: Course): SavedLesson | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(LESSON_KEY) ?? 'null');
     if (saved?.version !== VERSION || saved.visit !== visit) return null;
     const { session, reward } = saved as SavedLesson;
+    if (!session.queue[session.index]) return null;
     // A new version of the course may have dropped a line. Looking it up throws.
-    for (const { step } of session.queue)
-      for (const id of step.type === 'match' ? step.itemIds : [step.itemId]) course.item(id);
+    for (const { step } of session.queue) for (const id of itemsIn(step)) course.item(id);
     // An answer that was already marked has been saved, so the next question comes up.
     const marked = session.phase === 'checked';
     return {

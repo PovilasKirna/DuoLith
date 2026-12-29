@@ -42,10 +42,20 @@ test('after the last answer the results come up', () => {
 });
 
 test('starts again when what was saved can’t be used', () => {
-  const [step] = steps;
-  const gone = { ...started, queue: [{ step: { ...step, itemId: 'w-gone' }, repeat: false }] } as Session;
-  saveLesson('a', { session: gone, reward: null });
-  expect(savedLesson('a', course)).toBeNull();
+  const gone: Step[] = [
+    { type: 'typing', itemId: 'w-gone', heard: false },
+    { type: 'match', itemIds: ['w-kate', 'w-gone'] },
+    { type: 'picture', itemId: 'w-kate', options: ['w-kate', 'w-gone'] },
+    { type: 'word', itemId: 'w-kate', options: ['w-kate', 'w-gone'] },
+  ];
+  for (const step of gone) {
+    saveLesson('a', { session: { ...started, queue: [{ step, repeat: false }] }, reward: null });
+    expect(savedLesson('a', course), step.type).toBeNull();
+  }
+  for (const index of [2, -1, undefined]) {
+    saveLesson('a', { session: { ...started, index } as Session, reward: null });
+    expect(savedLesson('a', course), `index ${index}`).toBeNull();
+  }
   sessionStorage.setItem(LESSON_KEY, '{"version":1,"visit":"a"}');
   expect(savedLesson('a', course)).toBeNull();
   sessionStorage.setItem(LESSON_KEY, 'broken');
