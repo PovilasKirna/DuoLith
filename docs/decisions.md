@@ -37,7 +37,7 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 - The grammar code goes in Domain and depends on nothing else. The C# version must pass the same UniMorph comparison before the JavaScript is removed.
 - Until there is a course editor, `course/*.yaml` stays the source, and each deployment imports and releases it. Once there is an editor, the database is the source, that import goes, and each release is exported to git as a backup.
 - Voice clips stay static files on the site. A new or changed line has no sound until its clip is made, so the editor must show which lines are silent.
-- Database migrations run once for each deployment, when its first request for the course arrives. We first wanted them in the release pipeline, but only the running container knows the database's address, and copying it to the pipeline would give a password a second home. So a migration must also work with the version that is still running: add first, remove in a later release.
+- Database migrations and the course import run while Vercel builds a deployment, because the build already knows that deployment's database. The previous version keeps running until the new one is ready, so a migration must also work with that one: add first, remove in a later release.
 
 ## Order of work
 

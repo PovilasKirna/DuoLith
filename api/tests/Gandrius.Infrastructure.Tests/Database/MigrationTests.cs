@@ -22,7 +22,7 @@ public sealed class MigrationTests : DatabaseTest
 
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
-        Assert.Equal(7, await CountTablesAsync());
+        Assert.Equal(6, await CountTablesAsync());
     }
 
     [PostgresFact]
@@ -33,7 +33,7 @@ public sealed class MigrationTests : DatabaseTest
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
             RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default))));
 
-        Assert.Equal(7, await CountTablesAsync());
+        Assert.Equal(6, await CountTablesAsync());
     }
 
     private Task<long> CountTablesAsync() =>

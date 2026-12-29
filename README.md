@@ -61,14 +61,14 @@ dotnet run --project src/Gandrius.Api -- release     # checks the draft and make
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
 dotnet test
 dotnet format --verify-no-changes                    # code style, also checked on every pull request
-docker build -t gandrius-api -f Dockerfile ..        # the image Vercel runs
+docker build -t gandrius-api .                       # the image Vercel runs
 ```
 
 Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
 
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
 
-Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. The image has the course files in it. The first request for the course after a deployment updates the tables, then imports and releases those files, so git decides what is live until there is a course editor. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
 
 To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
