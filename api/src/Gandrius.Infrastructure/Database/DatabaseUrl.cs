@@ -30,6 +30,9 @@ internal static class DatabaseUrl
 
             // A pooler gives each transaction another session, so there is no session of ours to clean up.
             NoResetOnClose = true,
+
+            // Kerberos, which hosted Postgres doesn't use. Trying it logs an error, as the image doesn't have its library.
+            GssEncryptionMode = GssEncryptionMode.Disable,
         };
 
         // Other settings are for other drivers.
