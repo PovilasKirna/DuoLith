@@ -17,12 +17,6 @@ internal static class CourseEndpoints
     public static void MapCourse(this IEndpointRouteBuilder routes)
     {
         var course = routes.MapGroup("/course").WithTags("Course");
-        course.AddEndpointFilter(async (context, next) =>
-        {
-            var http = context.HttpContext;
-            await http.RequestServices.GetRequiredService<CourseSetup>().FinishAsync(http.RequestAborted);
-            return await next(context);
-        });
         course.MapGet("/", GetCourseAsync)
             .WithName("GetCourse")
             .WithSummary("The live version of the course: levels, topics and lessons, without the lines.")

@@ -20,8 +20,6 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<ReleaseActivation> Activations => Set<ReleaseActivation>();
 
-    public DbSet<SetUpDeployment> SetUpDeployments => Set<SetUpDeployment>();
-
     public static void Configure(DbContextOptionsBuilder options, string? connection) =>
         options
             .UseNpgsql(connection, postgres => postgres.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null))
