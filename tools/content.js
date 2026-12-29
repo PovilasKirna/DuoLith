@@ -11,7 +11,8 @@ const items = ITEMS.map((i) => {
   const base = { id: i.id, lt: i.lt, en: i.en };
   if (i.k === 'w') return { kind: 'word', ...base };
   if (i.k === 'p') return { kind: 'phrase', ...base, alternatives: (i.alt || '').split(';').map((s) => s.trim()).filter(Boolean), decoys: i.x || [] };
-  const options = i.opts.split(',').map((s) => s.split('=').map((x) => x.trim())).filter((a) => a[0]).map(([text, name]) => ({ text, name: name || null }));
+  // A form's name can hold a comma ("jis, ji and jie form"), so named options are cut only before the next name.
+  const options = i.opts.split(i.opts.includes('=') ? /,(?=[^,]*=)/ : ',').map((s) => s.split('=').map((x) => x.trim())).filter((a) => a[0]).map(([text, name]) => ({ text, name: name || null }));
   return { kind: 'drill', ...base, options, tip: i.tip };
 });
 const levels = BOOKS.map((b, n) => ({

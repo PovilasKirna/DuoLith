@@ -1,0 +1,123 @@
+// @vitest-environment node
+import { describe, expect, test } from 'vitest';
+import type { Drill, Item, Lesson, Step, StepType, Verdict, Word } from '@/types';
+import { judge, markDrill, markMeaning, markPicture, splitDrill } from './judge';
+import { currentStep, progressShare, sessionReducer, startSession } from './session';
+import { buildSteps, type StepContext } from './steps';
+import { allLessons, contextWith, course, seeded } from './test-helpers';
+import { normalise, plain, wordsOf } from './text';
+
+/* Plays every lesson as a learner would, using only what each step puts on the screen. */
+
+const wordOf = (id: string) => course.item(id) as Word;
+
+/** Picks the tiles that spell a line, each at most once. Fails when one is missing. */
+function layTiles(tiles: string[], line: string): string {
+  const left = [...tiles];
+  const laid = wordsOf(line).map((word) => {
+    const at = left.findIndex((tile) => normalise(tile) === normalise(word));
+    if (at < 0) throw new Error(`No tile “${word}” for “${line}” in ${tiles.join(', ')}`);
+    return left.splice(at, 1)[0];
+  });
+  return laid.join(' ');
+}
+
+const pick = <T>(options: T[], wanted: (option: T) => boolean): T => {
+  const found = options.filter(wanted);
+  if (found.length !== 1) throw new Error(`${found.length} options fit in ${options.join(', ')}`);
+  return found[0] as T;
+};
+
+function answer(step: Step, right: boolean): Verdict {
+  if (step.type === 'match') {
+    // Matching checks itself and only ends when all pairs are found, so they have to be tellable apart.
+    for (const side of ['lt', 'en'] as const) {
+      const labels = step.itemIds.map((id) => course.item(id)[side]);
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+    return { ok: true };
+  }
+  const item: Item = course.item(step.itemId);
+  switch (step.type) {
+    case 'picture':
+    case 'word': {
+      const meanings = step.options.map((id) => course.item(id).en);
+      expect(new Set(meanings).size).toBe(step.type === 'picture' ? 4 : 3);
+      const picked = pick(
+        step.options,
+        (id) => right === (id === item.id) && (right || id === firstWrong(step)),
+      );
+      return (step.type === 'picture' ? markPicture : markMeaning)(wordOf(item.id), wordOf(picked));
+    }
+    case 'letter':
+    case 'ending': {
+      const { answer: end } = splitDrill(item as Drill);
+      expect(new Set(step.options).size).toBe(step.options.length);
+      const picked = right
+        ? pick(step.options, (option) => option === end)
+        : step.options.find((o) => o !== end);
+      return markDrill(item as Drill, picked ?? '');
+    }
+    case 'meaning':
+      return judge.english(right ? layTiles(step.tiles, item.en) : `${step.tiles[0]} ${step.tiles[0]}`, item);
+    case 'sentence':
+    case 'tapHear': {
+      const text = right ? layTiles(step.tiles, plain(item.lt)) : `${step.tiles[0]} ${step.tiles[0]}`;
+      return judge.lithuanian(text, item, { strict: true, heard: step.type === 'tapHear' });
+    }
+    case 'typing':
+      return judge.lithuanian(right ? plain(item.lt) : 'ne', item, { heard: step.heard });
+  }
+}
+const firstWrong = (step: Extract<Step, { type: 'picture' | 'word' }>) =>
+  step.options.find((id) => id !== step.itemId);
+
+function play(lesson: Lesson, context: StepContext, missChance: number) {
+  const { random } = context;
+  const types: StepType[] = [];
+  let interludes = 0;
+  let session = startSession(lesson, buildSteps(lesson, context), 5, 0);
+  for (let turn = 0; session.phase !== 'finished'; turn++) {
+    if (turn > 500) throw new Error(`${lesson.id} never ends`);
+    if (session.phase === 'outOfHearts') session = sessionReducer(session, { type: 'hearts', hearts: 5 });
+    if (session.phase === 'interlude') {
+      interludes++;
+      session = sessionReducer(session, { type: 'continue', now: turn });
+    }
+    const step = currentStep(session)?.step as Step;
+    const right = step.type === 'match' || random() >= missChance;
+    const verdict = answer(step, right);
+    if (verdict.ok !== right)
+      throw new Error(`${lesson.id}: ${JSON.stringify(step)} was marked ${verdict.ok}`);
+    types.push(step.type);
+    session = sessionReducer(session, { type: 'check', verdict });
+    session = sessionReducer(session, { type: 'continue', now: turn });
+  }
+  expect(progressShare(session)).toBe(1);
+  expect(interludes).toBe(session.mistakes ? 1 : 0);
+  return { types, session };
+}
+
+describe('all 265 lessons', () => {
+  test.each([
+    ['with sound', contextWith()],
+    ['without sound', contextWith({ canHear: () => false, isKnown: () => true })],
+  ])('can be finished with only right answers, %s', (_, context) => {
+    const seen = new Set<StepType>();
+    allLessons.forEach((lesson, i) => {
+      const { types, session } = play(lesson, { ...context, random: seeded(i) }, 0);
+      expect(session.result?.mistakes).toBe(0);
+      for (const type of types) seen.add(type);
+    });
+    expect(seen.size).toBe(context.canHear('') ? 9 : 7);
+  });
+
+  test('can be finished with mistakes', () => {
+    allLessons.forEach((lesson, i) => {
+      const { session } = play(lesson, contextWith({ random: seeded(1000 + i) }), 0.35);
+      const missed = session.result?.answers.filter(({ ok }) => !ok).length ?? 0;
+      expect(session.result?.mistakes).toBeGreaterThanOrEqual(missed);
+      expect(session.queue.length).toBe(session.planned + session.mistakes);
+    });
+  });
+});

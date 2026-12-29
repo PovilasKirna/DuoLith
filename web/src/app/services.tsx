@@ -41,7 +41,8 @@ export interface ProgressStore {
   isOpen(lesson: Lesson, topic: Topic): boolean;
   dueItems: ItemId[];
   weakItems: ItemId[];
-  recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind): void;
+  /** A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. */
+  recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat?: boolean): void;
   finishLesson(result: LessonResult): LessonReward;
   setDailyGoal(xp: number): void;
   setSoundEffects(on: boolean): void;
