@@ -57,9 +57,12 @@ npm run pack
 
 Single words sound wrong when they're generated alone, so the script reads them in lists of about six and cuts them apart at the pauses. That needs ffmpeg.
 
-If a word still sounds wrong, add it to `voice/pairs.json` with an adjective and run `node tools/voice-pairs.js 100`. Alice then says "Greita mašina. Mašina.", and the second part goes into the course.
+If a word still sounds wrong, add it to `voice/pairs.json` with a short lead-in and run `node tools/voice-pairs.js 100`. Alice says the lead-in and then the word, and only the separate word goes into the course:
 
-Some words only sound right inside a sentence (kava, mašina and others stressed on the ending). Their clips are in `voice/sentences/`, and their entry in `voice/alice/index.json` has `use`, `say` and `en`. The app then plays the sentence and shows what it said.
+- An adjective is usually enough: "Didelis autobusas. Autobusas."
+- Words stressed on the ending (kava, mašina, arklys) need a whole sentence: "Čia yra kava. Kava."
+
+If a word only works inside its sentence, put that clip in `voice/sentences/` and give its entry in `voice/alice/index.json` the fields `use` (`"sentences"`), `say` and `en`. The app then plays the sentence and shows what it said.
 
 To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the script again.
 
