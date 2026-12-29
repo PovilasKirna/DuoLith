@@ -12,12 +12,14 @@ namespace Gandrius.Api.Tests;
 public sealed class ApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task HealthReportsStatusAndVersion()
+    public async Task HealthReportsStatusVersionAndCommit()
     {
-        var health = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/health");
+        using var deployed = factory.WithWebHostBuilder(host => host.UseSetting("VERCEL_GIT_COMMIT_SHA", "abc123"));
+        var health = await deployed.CreateClient().GetFromJsonAsync<JsonElement>("/api/health");
 
         Assert.Equal("healthy", health.GetProperty("status").GetString());
-        Assert.Matches(@"^\d+\.\d+\.\d+", health.GetProperty("version").GetString());
+        Assert.Matches(@"^\d+\.\d+\.\d+$", health.GetProperty("version").GetString());
+        Assert.Equal("abc123", health.GetProperty("commit").GetString());
     }
 
     [Fact]
