@@ -18,6 +18,9 @@ internal static class NumberWords
         "daug", "nedaug", "mažai", "kiek", "tiek", "keliolika", "keliasdešimt",
     ];
 
+    /// <summary>One takes the singular, also at the end of 21 and the like.</summary>
+    private static readonly HashSet<string> One = ["vienas", "viena"];
+
     /// <summary>Whether the last number before the gap is from two to nine.</summary>
     public static bool EndInSmall(IReadOnlyList<string> words) => Last(words) is { } word && Small.Contains(word);
 
@@ -25,5 +28,5 @@ internal static class NumberWords
     public static bool EndInLarge(IReadOnlyList<string> words) => Last(words) is { } word && Large.Contains(word);
 
     private static string? Last(IReadOnlyList<string> words) =>
-        words.LastOrDefault(word => Small.Contains(word) || Large.Contains(word));
+        words.LastOrDefault(word => One.Contains(word) || Small.Contains(word) || Large.Contains(word));
 }

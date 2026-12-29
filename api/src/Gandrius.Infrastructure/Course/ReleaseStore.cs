@@ -54,15 +54,19 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
             },
             cancellationToken);
 
-    public async Task<bool> MakeLiveAsync(int number, DateTimeOffset at, CancellationToken cancellationToken)
-    {
-        if (!await database.Releases.AnyAsync(release => release.Number == number, cancellationToken))
-        {
-            return false;
-        }
+    public Task<bool> MakeLiveAsync(int number, DateTimeOffset at, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync(
+            ReleaseLock,
+            async cancellation =>
+            {
+                if (!await database.Releases.AnyAsync(release => release.Number == number, cancellation))
+                {
+                    return false;
+                }
 
-        database.Add(new ReleaseActivation(number, at));
-        await database.SaveChangesAsync(cancellationToken);
-        return true;
-    }
+                database.Add(new ReleaseActivation(number, at));
+                await database.SaveChangesAsync(cancellation);
+                return true;
+            },
+            cancellationToken);
 }

@@ -34,7 +34,7 @@ internal static class VerbDrill
 
     /// <summary>
     /// Whether the verb's own clause names someone else, as in "Aš eina". A sentence without a pronoun is fine, since
-    /// Lithuanian often leaves it out. So is "Mama ir aš einame", where the pronoun is only a part of the subject.
+    /// Lithuanian often leaves it out.
     /// </summary>
     private static bool HasOtherSubject(SentenceFrame frame, Person person)
     {
@@ -42,8 +42,24 @@ internal static class VerbDrill
         [
             .. frame.ClauseBeforeGap.Concat(frame.ClauseAfterGap).Select(PersonOf).OfType<Person>(),
         ];
-        return named.Length > 0 && !named.Contains(person) && !frame.ClauseBeforeGap.Contains("ir");
+        if (named.Length == 0)
+        {
+            return false;
+        }
+
+        // "Mama ir aš" can only be we. "Aš ir mama" is too, but "aš ir vėl" (I again) is still I.
+        var before = frame.ClauseBeforeGap;
+        var pairs = before.Zip(before.Skip(1)).ToArray();
+        bool endsAPair = pairs.Any(pair => pair.First == "ir" && PersonOf(pair.Second) is not null);
+        bool startsAPair = pairs.Any(pair => pair.Second == "ir" && PersonOf(pair.First) is not null);
+        return !((endsAPair || startsAPair) && person == Together(named)) && (endsAPair || !named.Contains(person));
     }
+
+    /// <summary>Who several people are together: with me we are "we", and with you but not me "you".</summary>
+    private static Person Together(Person[] people) =>
+        people.Any(person => person is Person.FirstSingular or Person.FirstPlural) ? Person.FirstPlural
+        : people.Any(person => person is Person.SecondSingular or Person.SecondPlural) ? Person.SecondPlural
+        : Person.Third;
 
     /// <summary>Leaves out jos, which means both "they" and "her".</summary>
     private static Person? PersonOf(string pronoun) => pronoun switch

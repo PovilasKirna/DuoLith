@@ -72,6 +72,24 @@ public sealed class ReleaseStoreTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task GoingBackWaitsForAReleaseThatIsBeingMade()
+    {
+        await ReleaseAsync();
+        await using var source = NpgsqlDataSource.Create(Database.ConnectionString);
+        await using var other = await source.OpenConnectionAsync();
+        await using var release = await other.BeginTransactionAsync();
+        await using var takeLock = new NpgsqlCommand("SELECT pg_advisory_xact_lock(7201002)", other);
+        await takeLock.ExecuteNonQueryAsync();
+
+        var goingBack = MakeLiveAsync(1);
+        await Task.Delay(500);
+        Assert.False(goingBack.IsCompleted);
+
+        await release.CommitAsync();
+        Assert.True(await goingBack);
+    }
+
+    [PostgresFact]
     public async Task TheDatabaseRefusesToChangeHistory()
     {
         await ReleaseAsync();

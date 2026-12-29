@@ -101,6 +101,8 @@ public class DrillRejectionTests
     [Theory]
     [InlineData("Dešimt {katė:nom.pl}.", "many", "from two to nine")]
     [InlineData("Čia {katė:nom.pl}.", "many", "from two to nine")]
+    [InlineData("Dvidešimt viena {katė:gen.pl}.", "lots", "such as dešimt or daug")]
+    [InlineData("Trisdešimt viena {katė:nom.pl}.", "many", "from two to nine")]
     [InlineData("Dvidešimt dvi {katė:gen.pl}.", "lots", "such as dešimt or daug")]
     [InlineData("{katė:gen.pl} yra daug.", "lots", "such as dešimt or daug")]
     public void NumberThatTakesAnotherCase(string frame, string rule, string kind) => AssertRejected(
@@ -152,6 +154,10 @@ public class DrillRejectionTests
     [InlineData("Vakar {eiti:pst.1sg} mes namo.", "vakar", "aš")]
     [InlineData("Vaikystėje jis {eiti:frq.1pl} pėsčiomis.", "used", "mes")]
     [InlineData("Tu {eiti:cnd.1sg} namo.", "would", "aš")]
+    [InlineData("Vakar mama ir aš {eiti:pst.2sg} namo.", "vakar", "tu")]
+    [InlineData("Vakar mama ir aš {eiti:pst.1sg} namo.", "vakar", "aš")]
+    [InlineData("Vakar aš ir mama {eiti:pst.2pl} namo.", "vakar", "jūs")]
+    [InlineData("Vakar tu ir jis {eiti:pst.3} namo.", "vakar", "jis, ji and jie")]
     [InlineData("Mama sako, kad aš {eiti:prs.3} namo.", "person", "jis, ji and jie")]
     public void SubjectThatDoesNotGoWithTheVerb(string frame, string rule, string subject) =>
         AssertRejected(frame, rule, new GrammarError.WrongSubject(subject), $"subject should be {subject}");
