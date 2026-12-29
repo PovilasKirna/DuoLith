@@ -34,6 +34,8 @@ sequenceDiagram
 - One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more.
 - The API applies events in the order they arrive. A guest has one browser, so that is the order in which they happened.
 
+**The streak is counted in the browser**, as it is now, from the XP of each day that the API returns. Only the browser knows which day it is for the learner, so the API never needs their time zone.
+
 **Taking over the server's progress:** each change on the server raises the learner's revision. The browser ignores a revision older than the one it has, and takes over a newer one only when the outbox is empty. So neither a slow answer nor an unsent event undoes anything on screen.
 
 ## What happens when
@@ -67,8 +69,13 @@ The container stops when nobody uses it, so the keys that protect the cookie are
 | `answers` | Event id, learner, item, kind of lesson, right or wrong, first try in that lesson or not, when. The kind matters because a mistake in practice costs no heart, and answers from unfinished lessons count too |
 | `finished_lessons` | Event id, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
 | `item_memory` | Learner, item, strength 0 to 5, when it's due |
+| `lessons_done` | Learner, lesson, how many times |
+| `daily_xp` | Learner, calendar day, XP |
+| `imports` | Learner, the progress from before this existed exactly as the browser had it, when |
 
-`answers` and `finished_lessons` are the history. `item_memory` and the hearts are worked out from it, and saved so that opening the app is one quick read. The streak is counted from `finished_lessons`.
+`answers` and `finished_lessons` are the history. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
+
+Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order.
 
 ## Endpoints
 
@@ -76,14 +83,14 @@ The container stops when nobody uses it, so the keys that protect the cookie are
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new |
 | `POST /api/progress/events` | Up to 200 events. The first request also sends the guest key. Returns the new progress and its revision |
-| `PUT /api/progress/settings` | Daily goal, sound, vibration |
+| `PUT /api/progress/settings` | Daily goal, sound, vibration, and the first-visit answers: reason for learning and starting level. The first request also sends the guest key |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history |
 
 Creating guests is rate limited, so nobody can fill the free database with them.
 
 ## The same rules in two languages
 
-XP, hearts, streaks and reviews are in `web/src/engine/progress.ts`. The API needs them in C#, and the browser keeps its copy to update the screen at once. To stop the two from drifting apart, one JSON file of cases (progress, event, expected progress) is run by the tests of both.
+XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them in C#, and the browser keeps its copy to update the screen at once. To stop the two from drifting apart, one JSON file of cases (progress, event, expected progress) is run by the tests of both.
 
 ## Considered instead
 
@@ -106,5 +113,5 @@ An account can have several devices, so events can arrive in another order than 
 2. Tables, guest cookie and `GET /api/progress`.
 3. Saving events and settings. Tests: the same batch twice, two first requests at once, and a mistake in practice.
 4. The outbox in the browser, and taking over the server's progress. Tests: two tabs, more than 200 events, and an answer that comes too late.
-5. The import, tested with progress saved by today's version.
+5. The import, tested with progress saved by today's version, and with later events on top of it.
 6. Deleting guests who haven't come back for 12 months.
