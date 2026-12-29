@@ -512,5 +512,820 @@
   "text": "Draugas.",
   "book": 1,
   "list": true
+ },
+ "kodėl nes man įdomu": {
+  "n": 104,
+  "text": "Kodėl? Nes man įdomu.",
+  "book": 4
+ },
+ "seniau žmonės gyveno kaime": {
+  "n": 105,
+  "text": "Seniau žmonės gyveno kaime.",
+  "book": 4
+ },
+ "kuo vardu tavo senelis": {
+  "n": 106,
+  "text": "Kuo vardu tavo senelis?",
+  "book": 4
+ },
+ "dažome tvorą": {
+  "n": 107,
+  "text": "Dažome tvorą.",
+  "book": 4
+ },
+ "mūsų kiemas žalias ir gražus": {
+  "n": 108,
+  "text": "Mūsų kiemas žalias ir gražus.",
+  "book": 4
+ },
+ "šeštadieniais mokausi lietuvių mokykloje": {
+  "n": 109,
+  "text": "Šeštadieniais mokausi lietuvių mokykloje.",
+  "book": 4
+ },
+ "čia mokinių mažiau negu ten": {
+  "n": 110,
+  "text": "Čia mokinių mažiau negu ten.",
+  "book": 4
+ },
+ "lankau būrelį": {
+  "n": 111,
+  "text": "Lankau būrelį.",
+  "book": 4
+ },
+ "einu į baseiną plaukioti": {
+  "n": 112,
+  "text": "Einu į baseiną plaukioti.",
+  "book": 4
+ },
+ "lietuviška duona labai skani": {
+  "n": 113,
+  "text": "Lietuviška duona labai skani.",
+  "book": 4
+ },
+ "cepelinus valgome su grietine": {
+  "n": 114,
+  "text": "Cepelinus valgome su grietine.",
+  "book": 4
+ },
+ "dantų šepetėlis": {
+  "n": 115,
+  "text": "Dantų šepetėlis.",
+  "book": 4
+ },
+ "tu prausiesi kiekvieną rytą": {
+  "n": 116,
+  "text": "Tu prausiesi kiekvieną rytą.",
+  "book": 4
+ },
+ "rankas plaunu su muilu": {
+  "n": 117,
+  "text": "Rankas plaunu su muilu.",
+  "book": 4
+ },
+ "sportuoju kad būčiau sveikas": {
+  "n": 118,
+  "text": "Sportuoju, kad būčiau sveikas.",
+  "book": 4
+ },
+ "skaitau knygą apie gyvūnus": {
+  "n": 119,
+  "text": "Skaitau knygą apie gyvūnus.",
+  "book": 4
+ },
+ "išjunk kompiuterį prašau": {
+  "n": 120,
+  "text": "Išjunk kompiuterį, prašau.",
+  "book": 4
+ },
+ "rytoj mes važiuosime į parduotuvę": {
+  "n": 121,
+  "text": "Rytoj mes važiuosime į parduotuvę.",
+  "book": 4
+ },
+ "neturiu pinigų": {
+  "n": 122,
+  "text": "Neturiu pinigų.",
+  "book": 4
+ },
+ "kur mano lagaminas": {
+  "n": 123,
+  "text": "Kur mano lagaminas?",
+  "book": 4
+ },
+ "vakar mes aplankėme močiutę": {
+  "n": 124,
+  "text": "Vakar mes aplankėme močiutę.",
+  "book": 4
+ },
+ "gandras yra lietuvos paukštis": {
+  "n": 125,
+  "text": "Gandras yra Lietuvos paukštis.",
+  "book": 4
+ },
+ "prie jūros ieškome gintaro": {
+  "n": 126,
+  "text": "Prie jūros ieškome gintaro.",
+  "book": 4
+ },
+ "kviečiu į šventę": {
+  "n": 127,
+  "text": "Kviečiu į šventę!",
+  "book": 4
+ },
+ "per užgavėnes valgome blynus": {
+  "n": 128,
+  "text": "Per Užgavėnes valgome blynus.",
+  "book": 4
+ },
+ "vasario šešioliktoji yra lietuvos gimtadienis": {
+  "n": 129,
+  "text": "Vasario šešioliktoji yra Lietuvos gimtadienis.",
+  "book": 4
+ },
+ "svajonė": {
+  "n": 130,
+  "text": "Svajonė.",
+  "book": 4,
+  "list": true
+ },
+ "šeima": {
+  "n": 131,
+  "text": "Šeima.",
+  "book": 4,
+  "list": true
+ },
+ "žolė": {
+  "n": 132,
+  "text": "Žolė.",
+  "book": 4,
+  "list": true
+ },
+ "salė": {
+  "n": 133,
+  "text": "Salė.",
+  "book": 4,
+  "list": true
+ },
+ "treniruotė": {
+  "n": 134,
+  "text": "Treniruotė.",
+  "book": 4,
+  "list": true
+ },
+ "šaltibarščiai": {
+  "n": 135,
+  "text": "Šaltibarščiai.",
+  "book": 4,
+  "list": true
+ },
+ "žaidimas": {
+  "n": 136,
+  "text": "Žaidimas.",
+  "book": 4,
+  "list": true
+ },
+ "saldainis": {
+  "n": 137,
+  "text": "Saldainis.",
+  "book": 4,
+  "list": true
+ },
+ "lagaminas": {
+  "n": 138,
+  "text": "Lagaminas.",
+  "book": 4,
+  "list": true
+ },
+ "upė": {
+  "n": 139,
+  "text": "Upė.",
+  "book": 4,
+  "list": true
+ },
+ "šventė": {
+  "n": 140,
+  "text": "Šventė.",
+  "book": 4,
+  "list": true
+ },
+ "čia mano naujos draugės": {
+  "n": 141,
+  "text": "Čia mano naujos draugės.",
+  "book": 5
+ },
+ "klasėje yra dešimt mergaičių": {
+  "n": 142,
+  "text": "Klasėje yra dešimt mergaičių.",
+  "book": 5
+ },
+ "palauk manęs": {
+  "n": 143,
+  "text": "Palauk manęs!",
+  "book": 5
+ },
+ "dabar jonas žaidžia kieme": {
+  "n": 144,
+  "text": "Dabar Jonas žaidžia kieme.",
+  "book": 5
+ },
+ "mano kambarys šviesesnis už tavo": {
+  "n": 145,
+  "text": "Mano kambarys šviesesnis už tavo.",
+  "book": 5
+ },
+ "kilimas guli ant grindų": {
+  "n": 146,
+  "text": "Kilimas guli ant grindų.",
+  "book": 5
+ },
+ "kodėl nėra jono": {
+  "n": 147,
+  "text": "Kodėl nėra Jono?",
+  "book": 5
+ },
+ "ar čia laisva": {
+  "n": 148,
+  "text": "Ar čia laisva?",
+  "book": 5
+ },
+ "šeštadienį miegu ilgai": {
+  "n": 149,
+  "text": "Šeštadienį miegu ilgai.",
+  "book": 5
+ },
+ "gruodį laukiame kalėdų": {
+  "n": 150,
+  "text": "Gruodį laukiame Kalėdų.",
+  "book": 5
+ },
+ "kviečiu prie stalo": {
+  "n": 151,
+  "text": "Kviečiu prie stalo!",
+  "book": 5
+ },
+ "užsisakau salotas": {
+  "n": 152,
+  "text": "Užsisakau salotas.",
+  "book": 5
+ },
+ "vaikai bėkite greičiau": {
+  "n": 153,
+  "text": "Vaikai, bėkite greičiau!",
+  "book": 5
+ },
+ "seseriai patinka plaukioti": {
+  "n": 154,
+  "text": "Seseriai patinka plaukioti.",
+  "book": 5
+ },
+ "rašau žinutę draugei": {
+  "n": 155,
+  "text": "Rašau žinutę draugei.",
+  "book": 5
+ },
+ "aš domiuosi muzika": {
+  "n": 156,
+  "text": "Aš domiuosi muzika.",
+  "book": 5
+ },
+ "laisvalaikiu skaitau ir piešiu": {
+  "n": 157,
+  "text": "Laisvalaikiu skaitau ir piešiu.",
+  "book": 5
+ },
+ "man reikia voko": {
+  "n": 158,
+  "text": "Man reikia voko.",
+  "book": 5
+ },
+ "kada atsidaro biblioteka": {
+  "n": 159,
+  "text": "Kada atsidaro biblioteka?",
+  "book": 5
+ },
+ "į darbą mama važiuoja troleibusu": {
+  "n": 160,
+  "text": "Į darbą mama važiuoja troleibusu.",
+  "book": 5
+ },
+ "kuris autobusas važiuoja į centrą": {
+  "n": 161,
+  "text": "Kuris autobusas važiuoja į centrą?",
+  "book": 5
+ },
+ "neturiu šuns": {
+  "n": 162,
+  "text": "Neturiu šuns.",
+  "book": 5
+ },
+ "vakar aš pamaitinau triušį": {
+  "n": 163,
+  "text": "Vakar aš pamaitinau triušį.",
+  "book": 5
+ },
+ "kas tai tai akmuo": {
+  "n": 164,
+  "text": "Kas tai? Tai akmuo.",
+  "book": 5
+ },
+ "po nakties ateina diena": {
+  "n": 165,
+  "text": "Po nakties ateina diena.",
+  "book": 5
+ },
+ "einu su geru draugu": {
+  "n": 166,
+  "text": "Einu su geru draugu.",
+  "book": 5
+ },
+ "vardas": {
+  "n": 167,
+  "text": "Vardas.",
+  "book": 5,
+  "list": true
+ },
+ "paslaptis": {
+  "n": 168,
+  "text": "Paslaptis.",
+  "book": 5,
+  "list": true
+ },
+ "spinta": {
+  "n": 169,
+  "text": "Spinta.",
+  "book": 5,
+  "list": true
+ },
+ "naujokas": {
+  "n": 170,
+  "text": "Naujokas.",
+  "book": 5,
+  "list": true
+ },
+ "trintukas": {
+  "n": 171,
+  "text": "Trintukas.",
+  "book": 5,
+  "list": true
+ },
+ "savaitė": {
+  "n": 172,
+  "text": "Savaitė.",
+  "book": 5,
+  "list": true
+ },
+ "peilis": {
+  "n": 173,
+  "text": "Peilis.",
+  "book": 5,
+  "list": true
+ },
+ "komanda": {
+  "n": 174,
+  "text": "Komanda.",
+  "book": 5,
+  "list": true
+ },
+ "pomėgis": {
+  "n": 175,
+  "text": "Pomėgis.",
+  "book": 5,
+  "list": true
+ },
+ "ligoninė": {
+  "n": 176,
+  "text": "Ligoninė.",
+  "book": 5,
+  "list": true
+ },
+ "vairuotojas": {
+  "n": 177,
+  "text": "Vairuotojas.",
+  "book": 5,
+  "list": true
+ },
+ "papūga": {
+  "n": 178,
+  "text": "Papūga.",
+  "book": 5,
+  "list": true
+ },
+ "sūnus": {
+  "n": 179,
+  "text": "Sūnus.",
+  "book": 5,
+  "list": true
+ },
+ "matau bendraklasį": {
+  "n": 180,
+  "text": "Matau bendraklasį.",
+  "book": 6
+ },
+ "mes draugaujame nuo pirmos klasės": {
+  "n": 181,
+  "text": "Mes draugaujame nuo pirmos klasės.",
+  "book": 6
+ },
+ "draugas laukia manęs": {
+  "n": 182,
+  "text": "Draugas laukia manęs.",
+  "book": 6
+ },
+ "kviečiu tave į svečius šeštadienį": {
+  "n": 183,
+  "text": "Kviečiu tave į svečius šeštadienį.",
+  "book": 6
+ },
+ "prašom užeiti": {
+  "n": 184,
+  "text": "Prašom užeiti!",
+  "book": 6
+ },
+ "gyvename bute": {
+  "n": 185,
+  "text": "Gyvename bute.",
+  "book": 6
+ },
+ "gėlės auga balkone": {
+  "n": 186,
+  "text": "Gėlės auga balkone.",
+  "book": 6
+ },
+ "po pusryčių einu į mokyklą": {
+  "n": 187,
+  "text": "Po pusryčių einu į mokyklą.",
+  "book": 6
+ },
+ "namų darbai": {
+  "n": 188,
+  "text": "Namų darbai.",
+  "book": 6
+ },
+ "pamoka trunka keturiasdešimt penkias minutes": {
+  "n": 189,
+  "text": "Pamoka trunka keturiasdešimt penkias minutes.",
+  "book": 6
+ },
+ "kokia šiandien diena": {
+  "n": 190,
+  "text": "Kokia šiandien diena?",
+  "book": 6
+ },
+ "rytoj aš grįšiu vėlai": {
+  "n": 191,
+  "text": "Rytoj aš grįšiu vėlai.",
+  "book": 6
+ },
+ "dabar be penkių trys": {
+  "n": 192,
+  "text": "Dabar be penkių trys.",
+  "book": 6
+ },
+ "tomai maišyk tešlą": {
+  "n": 193,
+  "text": "Tomai, maišyk tešlą!",
+  "book": 6
+ },
+ "ar gali pasidalyti receptu": {
+  "n": 194,
+  "text": "Ar gali pasidalyti receptu?",
+  "book": 6
+ },
+ "ar vakar tu gėrei vaistus": {
+  "n": 195,
+  "text": "Ar vakar tu gėrei vaistus?",
+  "book": 6
+ },
+ "kiek kartų per dieną gerti vaistus": {
+  "n": 196,
+  "text": "Kiek kartų per dieną gerti vaistus?",
+  "book": 6
+ },
+ "sesei patinka šokti": {
+  "n": 197,
+  "text": "Sesei patinka šokti.",
+  "book": 6
+ },
+ "jam patinka groti būgnais": {
+  "n": 198,
+  "text": "Jam patinka groti būgnais.",
+  "book": 6
+ },
+ "kur padėjai telefoną": {
+  "n": 199,
+  "text": "Kur padėjai telefoną?",
+  "book": 6
+ },
+ "ar tu padėtum man": {
+  "n": 200,
+  "text": "Ar tu padėtum man?",
+  "book": 6
+ },
+ "ar galima čia fotografuoti": {
+  "n": 201,
+  "text": "Ar galima čia fotografuoti?",
+  "book": 6
+ },
+ "važiuojame į trakus": {
+  "n": 202,
+  "text": "Važiuojame į Trakus.",
+  "book": 6
+ },
+ "danguje nėra debesų": {
+  "n": 203,
+  "text": "Danguje nėra debesų.",
+  "book": 6
+ },
+ "vakar pūtė stiprus vėjas": {
+  "n": 204,
+  "text": "Vakar pūtė stiprus vėjas.",
+  "book": 6
+ },
+ "po audros pasirodė vaivorykštė": {
+  "n": 205,
+  "text": "Po audros pasirodė vaivorykštė.",
+  "book": 6
+ },
+ "mes rašome laišką": {
+  "n": 206,
+  "text": "Mes rašome laišką.",
+  "book": 6
+ },
+ "mes rūpinamės šunimi": {
+  "n": 207,
+  "text": "Mes rūpinamės šunimi.",
+  "book": 6
+ },
+ "man šalta": {
+  "n": 208,
+  "text": "Man šalta.",
+  "book": 6
+ },
+ "fotoaparatas": {
+  "n": 209,
+  "text": "Fotoaparatas.",
+  "book": 6,
+  "list": true
+ },
+ "skėtis": {
+  "n": 210,
+  "text": "Skėtis.",
+  "book": 6,
+  "list": true
+ },
+ "bokštas": {
+  "n": 211,
+  "text": "Bokštas.",
+  "book": 6,
+  "list": true
+ },
+ "debesis": {
+  "n": 212,
+  "text": "Debesis.",
+  "book": 6,
+  "list": true
+ },
+ "saulėlydis": {
+  "n": 213,
+  "text": "Saulėlydis.",
+  "book": 6,
+  "list": true
+ },
+ "laiptai": {
+  "n": 214,
+  "text": "Laiptai.",
+  "book": 6,
+  "list": true
+ },
+ "penktadienis": {
+  "n": 215,
+  "text": "Penktadienis.",
+  "book": 6,
+  "list": true
+ },
+ "sviestas": {
+  "n": 216,
+  "text": "Sviestas.",
+  "book": 6,
+  "list": true
+ },
+ "gerklė": {
+  "n": 217,
+  "text": "Gerklė.",
+  "book": 6,
+  "list": true
+ },
+ "neturiu geros idėjos": {
+  "n": 218,
+  "text": "Neturiu geros idėjos.",
+  "book": 7
+ },
+ "žaviuosi drąsiais žmonėmis": {
+  "n": 219,
+  "text": "Žaviuosi drąsiais žmonėmis.",
+  "book": 7
+ },
+ "kartais būnu liūdnas": {
+  "n": 220,
+  "text": "Kartais būnu liūdnas.",
+  "book": 7
+ },
+ "kada susitiksime": {
+  "n": 221,
+  "text": "Kada susitiksime?",
+  "book": 7
+ },
+ "einu pro bažnyčią": {
+  "n": 222,
+  "text": "Einu pro bažnyčią.",
+  "book": 7
+ },
+ "prie šviesoforo sukite į kairę": {
+  "n": 223,
+  "text": "Prie šviesoforo sukite į kairę.",
+  "book": 7
+ },
+ "repetuojame iki vakaro": {
+  "n": 224,
+  "text": "Repetuojame iki vakaro.",
+  "book": 7
+ },
+ "rytoj aš fotografuosiu paukščius": {
+  "n": 225,
+  "text": "Rytoj aš fotografuosiu paukščius.",
+  "book": 7
+ },
+ "kada nors tapsiu muzikantu": {
+  "n": 226,
+  "text": "Kada nors tapsiu muzikantu.",
+  "book": 7
+ },
+ "gražią dieną einame į parką": {
+  "n": 227,
+  "text": "Gražią dieną einame į parką.",
+  "book": 7
+ },
+ "mano katė nemėgsta vandens": {
+  "n": 228,
+  "text": "Mano katė nemėgsta vandens.",
+  "book": 7
+ },
+ "valgau daug šviežių daržovių": {
+  "n": 229,
+  "text": "Valgau daug šviežių daržovių.",
+  "book": 7
+ },
+ "jei norėsi išvirsiu košės": {
+  "n": 230,
+  "text": "Jei norėsi, išvirsiu košės.",
+  "book": 7
+ },
+ "jei skauda galvą pailsėk": {
+  "n": 231,
+  "text": "Jei skauda galvą, pailsėk.",
+  "book": 7
+ },
+ "jei turėčiau laiko daugiau sportuočiau": {
+  "n": 232,
+  "text": "Jei turėčiau laiko, daugiau sportuočiau.",
+  "book": 7
+ },
+ "eime į kiną": {
+  "n": 233,
+  "text": "Eime į kiną!",
+  "book": 7
+ },
+ "susitinkame naujame teatre": {
+  "n": 234,
+  "text": "Susitinkame naujame teatre.",
+  "book": 7
+ },
+ "norėčiau grąžinti šią prekę": {
+  "n": 235,
+  "text": "Norėčiau grąžinti šią prekę.",
+  "book": 7
+ },
+ "ar jūs turėtumėte didesnį dydį": {
+  "n": 236,
+  "text": "Ar jūs turėtumėte didesnį dydį?",
+  "book": 7
+ },
+ "vakarais tėtis pasakodavo istorijas": {
+  "n": 237,
+  "text": "Vakarais tėtis pasakodavo istorijas.",
+  "book": 7
+ },
+ "paplūdimyje mes rinkdavome kriaukles": {
+  "n": 238,
+  "text": "Paplūdimyje mes rinkdavome kriaukles.",
+  "book": 7
+ },
+ "tai buvo geriausios atostogos": {
+  "n": 239,
+  "text": "Tai buvo geriausios atostogos!",
+  "book": 7
+ },
+ "kaime labai ramu": {
+  "n": 240,
+  "text": "Kaime labai ramu.",
+  "book": 7
+ },
+ "paukštis skrenda vis aukščiau": {
+  "n": 241,
+  "text": "Paukštis skrenda vis aukščiau.",
+  "book": 7
+ },
+ "dainuojanti mergaitė stovi scenoje": {
+  "n": 242,
+  "text": "Dainuojanti mergaitė stovi scenoje.",
+  "book": 7
+ },
+ "tomas eidamas namo dainuoja": {
+  "n": 243,
+  "text": "Tomas eidamas namo dainuoja.",
+  "book": 7
+ },
+ "matau tris draugus": {
+  "n": 244,
+  "text": "Matau tris draugus.",
+  "book": 7
+ },
+ "ačiū kad mokaisi lietuviškai": {
+  "n": 245,
+  "text": "Ačiū, kad mokaisi lietuviškai!",
+  "book": 7
+ },
+ "tingus": {
+  "n": 246,
+  "text": "Tingus.",
+  "book": 7,
+  "list": true
+ },
+ "pokalbis": {
+  "n": 247,
+  "text": "Pokalbis.",
+  "book": 7,
+  "list": true
+ },
+ "draugaukime": {
+  "n": 248,
+  "text": "Draugaukime!",
+  "book": 7,
+  "list": true
+ },
+ "senamiestis": {
+  "n": 249,
+  "text": "Senamiestis.",
+  "book": 7,
+  "list": true
+ },
+ "šviesoforas": {
+  "n": 250,
+  "text": "Šviesoforas.",
+  "book": 7,
+  "list": true
+ },
+ "veterinaras": {
+  "n": 251,
+  "text": "Veterinaras.",
+  "book": 7,
+  "list": true
+ },
+ "riešutas": {
+  "n": 252,
+  "text": "Riešutas.",
+  "book": 7,
+  "list": true
+ },
+ "poilsis": {
+  "n": 253,
+  "text": "Poilsis.",
+  "book": 7,
+  "list": true
+ },
+ "teatras": {
+  "n": 254,
+  "text": "Teatras.",
+  "book": 7,
+  "list": true
+ },
+ "nuolaida": {
+  "n": 255,
+  "text": "Nuolaida.",
+  "book": 7,
+  "list": true
+ },
+ "prisiminimas": {
+  "n": 256,
+  "text": "Prisiminimas.",
+  "book": 7,
+  "list": true
+ },
+ "laukas": {
+  "n": 257,
+  "text": "Laukas.",
+  "book": 7,
+  "list": true
  }
 }

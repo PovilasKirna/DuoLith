@@ -99,7 +99,7 @@ Edit a topic in `course/level-N/skills/`, then run the build. **Never change an 
 
 ## Voices
 
-Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt`). Books 1 to 3 are done.
+Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt`). All seven levels are done.
 
 ```
 node tools/voice.js 4 0        # shows how many lines and credits level 4 needs, makes nothing
@@ -123,7 +123,7 @@ To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the s
 
 ## Sources and licences
 
-- **Voices:** made on the free ElevenLabs plan, for non-commercial use with credit to [ElevenLabs](https://elevenlabs.io).
+- **Voices:** made with [ElevenLabs](https://elevenlabs.io). The clips of levels 1 to 3 are from its free plan: for non-commercial use, with credit. Levels 4 to 7 are from the paid Starter plan.
 - **Topic order:** follows Lithuanian school programmes listed in `course/sources.yaml`. No text was copied from them.
 - **Test data:** `data/unimorph-lit.tsv` is from [UniMorph](https://github.com/unimorph/lit), CC BY-SA 3.0. It's used only for testing.
 - **Spelling check:** `dictionary-lt`, BSD-3-Clause.
