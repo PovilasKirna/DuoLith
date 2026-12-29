@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { type Session, sessionReducer, startSession } from '@/engine/session';
 import { fakeCourse } from '@/test/fakes';
 import type { Lesson, Step } from '@/types';
-import { LESSON_KEY, savedLesson, saveLesson } from './savedLesson';
+import { forgetLesson, HEART_KEY, LESSON_KEY, savedLesson, saveLesson } from './savedLesson';
 
 const course = fakeCourse();
 const lesson: Lesson = {
@@ -56,10 +56,25 @@ test('starts again when what was saved can’t be used', () => {
     saveLesson('a', { session: { ...started, index } as Session, reward: null });
     expect(savedLesson('a', course), `index ${index}`).toBeNull();
   }
+  for (const phase of ['unknown', undefined, 'finished']) {
+    saveLesson('a', { session: { ...started, phase } as Session, reward: null });
+    expect(savedLesson('a', course), `phase ${phase}`).toBeNull();
+  }
   sessionStorage.setItem(LESSON_KEY, '{"version":1,"visit":"a"}');
   expect(savedLesson('a', course)).toBeNull();
   sessionStorage.setItem(LESSON_KEY, 'broken');
   expect(savedLesson('a', course)).toBeNull();
+});
+
+test('a practice for a heart is kept next to the lesson it interrupts', () => {
+  const second = goOn(answered(started, true));
+  saveLesson('a', { session: started, reward: null });
+  saveLesson('a', { session: second, reward: null }, HEART_KEY);
+  expect(savedLesson('a', course)?.session).toEqual(started);
+  expect(savedLesson('a', course, HEART_KEY)?.session).toEqual(second);
+  forgetLesson(HEART_KEY);
+  expect(savedLesson('a', course, HEART_KEY)).toBeNull();
+  expect(savedLesson('a', course)?.session).toEqual(started);
 });
 
 test('a full or blocked storage only loses the refresh, and keeps no older state', () => {

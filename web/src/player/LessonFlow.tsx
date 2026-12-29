@@ -10,13 +10,15 @@ import { OutOfHearts } from '@/results/OutOfHearts';
 import { lastSevenDays, Streak } from '@/results/Streak';
 import type { Lesson } from '@/types';
 import { LessonRun } from './LessonRun';
-import { savedLesson, saveLesson } from './savedLesson';
+import { forgetLesson, HEART_KEY, savedLesson, saveLesson } from './savedLesson';
 import { TopBar } from './TopBar';
 
 type Props = {
   lesson: Lesson;
   /** Which visit of the page this is. The lesson goes on after a refresh, which is the same visit. */
   visit?: string;
+  /** Where it's kept for that. A practice for a heart has its own place, so that the lesson keeps its own too. */
+  saveAs?: string;
   /** Phrases are typed as heard. */
   byEar?: boolean;
   /** Left before the end. */
@@ -25,19 +27,24 @@ type Props = {
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
-export function LessonFlow({ lesson, visit, byEar, onLeave, onDone }: Props) {
+export function LessonFlow({ lesson, visit, saveAs, byEar, onLeave, onDone }: Props) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
-  const [forHeart, setForHeart] = useState<Lesson | null>(null);
-  const backToLesson = () => setForHeart(null);
-  const [saved] = useState(() => (visit ? savedLesson(visit, course) : null));
+  const [forHeart, setForHeart] = useState<Lesson | null>(() =>
+    visit && !saveAs ? (savedLesson(visit, course, HEART_KEY)?.session.lesson ?? null) : null,
+  );
+  const backToLesson = () => {
+    forgetLesson(HEART_KEY);
+    setForHeart(null);
+  };
+  const [saved] = useState(() => (visit ? savedLesson(visit, course, saveAs) : null));
   const save = useCallback(
     (session: Session, reward: LessonReward | null = null) => {
       // The results are saved together with their reward, by the page that shows them.
-      if (visit && (reward || session.phase !== 'finished')) saveLesson(visit, { session, reward });
+      if (visit && (reward || session.phase !== 'finished')) saveLesson(visit, { session, reward }, saveAs);
     },
-    [visit],
+    [visit, saveAs],
   );
 
   const renderPhase = (session: Session, goOn: () => void) => {
@@ -90,7 +97,15 @@ export function LessonFlow({ lesson, visit, byEar, onLeave, onDone }: Props) {
           renderPhase={renderPhase}
         />
       </Activity>
-      {forHeart && <LessonFlow lesson={forHeart} onLeave={backToLesson} onDone={backToLesson} />}
+      {forHeart && (
+        <LessonFlow
+          lesson={forHeart}
+          visit={visit}
+          saveAs={HEART_KEY}
+          onLeave={backToLesson}
+          onDone={backToLesson}
+        />
+      )}
     </>
   );
 }

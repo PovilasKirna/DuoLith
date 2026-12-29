@@ -88,6 +88,14 @@ test('out of hearts, a practice wins one back and the lesson goes on', async ({ 
   }
   await expect(outOfHearts).toBeVisible();
   await press(page, 'Practise for a heart');
+  await answer(page);
+  await press(page, 'Continue');
+  // A refresh goes on with the practice, and later with the lesson that waits for it.
+  const share = () => page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
+  const done = await share();
+  expect(Number(done)).toBeGreaterThan(0);
+  await page.reload();
+  await expect.poll(share).toBe(done);
   await playLesson(page);
   await expect(page.getByText('You have 1 heart.')).toBeVisible();
   await press(page, 'Continue');
