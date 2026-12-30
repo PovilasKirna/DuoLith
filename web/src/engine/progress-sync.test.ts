@@ -796,8 +796,19 @@ describe('signing in', () => {
     expect(outbox.isEmpty()).toBe(true);
   });
 
-  test('after a no whose answer got lost, a guest starts again with what they do next', async () => {
-    await comeBack();
+  test('a no is final, also when nobody heard of it', async () => {
+    online.signIn('ona');
+    online.loseCookie();
+    localStorage.setItem(
+      PROGRESS_KEY,
+      JSON.stringify({ ...blankProgress(), lessonsDone: { 'raides-1': 4 }, updatedAt: NOW - 9 }),
+    );
+    online.isClosed = true;
+    const guest = open(online.server);
+    guest.now().finishLesson(lesson('raides-2'));
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
     const { sync, answer } = open(online.server);
     await sync();
     loseNextAnswer();
@@ -805,8 +816,9 @@ describe('signing in', () => {
     online.loseCookie();
 
     const later = open(online.server);
-    vi.spyOn(online.server, 'identify').mockRejectedValueOnce(new Error('No connection'));
     await later.sync();
+    expect(later.progress().lessonsDone).toEqual({});
+    expect(online.keys()).toEqual(['ona']);
     later.now().finishLesson(lesson('labas-2'));
     await later.sync();
     expect(online.saved().lessonsDone).toEqual({ 'labas-2': 1 });
