@@ -165,7 +165,7 @@ function amber(t0) {
         );
   return `<div style="position:absolute;inset:0;background:#FFB81C;color:#27242b">${svg(rays + `<circle cx="960" cy="370" r="${250 * catPop}" fill="#fff1d1"/>`)}${cats}
 ${text(80, 84, 54, '#27242b', rise(t, 7.0, ['One', 'cat,']) + ' ' + rise(t, 11.9, ['three', 'endings.']), H1)}
-<div style="position:absolute;left:76px;top:212px;font-size:220px;line-height:1.1;${H1}white-space:nowrap;opacity:${out(p(t, 6.85, 7.05))}">kat<span style="display:inline-block;color:#1272c2;transform-origin:0 80%;transform:translateY(${(1 - k) * -70}px) scale(${lerp(0.5, 1, k)})">${f[1]}</span></div>
+<div style="position:absolute;left:76px;top:212px;font-size:220px;line-height:1.1;${H1}white-space:nowrap;opacity:${out(p(t, 6.85, 7.05))}">kat<span style="display:inline-block;color:#0c5492;transform-origin:0 80%;transform:translateY(${(1 - k) * -70}px) scale(${lerp(0.5, 1, k)})">${f[1]}</span></div>
 ${text(84, 484, 50, '#27242b', rise(t, a + 0.3, f[2].split(' ')), 'font-weight:700;letter-spacing:-.02em;')}
 ${text(84, 552, 34, '#27242b', rise(t, a + 0.55, [f[3]]), 'font-weight:500;')}</div>`;
 }

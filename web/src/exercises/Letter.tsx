@@ -45,7 +45,9 @@ export function Letter({ step, verdict, onReady }: ExerciseProps<'letter'>) {
               picked={letter === picked}
               disabled={!!verdict}
               onPick={() => pick(letter)}
-              className="h-[clamp(5rem,15.2dvh,8rem)] text-5xl leading-none"
+              // On a phone the tile is narrow, so the mark goes under the letter. In a corner it would cover the hook of a ž.
+              className="h-[clamp(5rem,15.2dvh,8rem)] text-[clamp(2.25rem,7dvh,3rem)] leading-none max-md:pb-6"
+              mark="bottom-0 left-1/2 -translate-x-1/2 md:top-1.5 md:right-1.5 md:bottom-auto md:left-auto md:translate-x-0"
             >
               {letter}
             </Option>
