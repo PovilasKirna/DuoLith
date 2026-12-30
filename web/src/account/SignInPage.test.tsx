@@ -134,6 +134,24 @@ test('going back and asking again too soon goes on with the code from before', a
   expect(await screen.findByRole('alert')).toHaveTextContent('You can get another one in 2 hours.');
 });
 
+test('a code that has ended doesn’t come back, and the next one still has to wait', async () => {
+  const sendCode = vi
+    .fn<AccountService['sendCode']>()
+    .mockResolvedValueOnce('sent')
+    .mockResolvedValueOnce({ wait: 40 });
+  await open({ sendCode, checkCode: async () => ({ result: 'ended' }) });
+  await askForCode();
+  await userEvent.type(code(), '111111');
+  expect(await screen.findByRole('alert')).toHaveTextContent('doesn’t work any more');
+  expect(screen.getByRole('button', { name: /^Send a new code in/ })).toBeDisabled();
+  expect(sessionStorage).toHaveLength(0);
+
+  await press('Back');
+  await press('Email me a code');
+  expect(await screen.findByRole('alert')).toHaveTextContent('You can get another one in 40 s.');
+  expect(screen.getByLabelText('Your email address')).toHaveValue('ona@example.com');
+});
+
 test.each([
   ['no-address' as const, 'This isn’t an email address'],
   ['not-sent' as const, 'We couldn’t send the email'],
@@ -156,6 +174,10 @@ test('nobody goes back while their code is checked', async () => {
   await askForCode();
   await userEvent.type(code(), '111111');
   expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+  // The field can only be read by now, but pasting would still get through.
+  await userEvent.paste('222222');
+  fireEvent.paste(code(), { clipboardData: { getData: () => '222222' } });
+  expect(checkCode).toHaveBeenCalledOnce();
   await act(async () => answer({ result: 'wrong', triesLeft: 4 }));
   await press('Back');
   expect(screen.getByLabelText('Your email address')).toBeValid();
