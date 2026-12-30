@@ -25,7 +25,16 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                         ?? throw new InvalidOperationException("The account has no learner");
                 learner.NoteVisit(now);
                 learner.DeletedAt = null;
-                account ??= await CreateAsync(person, learner);
+                if (account is null)
+                {
+                    account = await CreateAsync(person, learner);
+                }
+                else
+                {
+                    // Another request can have changed it while this one waited for the learner.
+                    await database.Entry(account).ReloadAsync(cancellation);
+                }
+
                 await KeepAddressAsync(account, person);
                 await database.SaveChangesAsync(cancellation);
                 return new RememberedLearner(learner.Id, learner.Stamp);
