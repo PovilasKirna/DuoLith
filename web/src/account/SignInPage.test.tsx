@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Account, AccountService } from '@/app/services';
 import { renderAt } from '@/pages/renderAt';
 import { fakeAccount } from '@/test/fakes';
+import { justSent, saveSentCode } from './sentCode';
 
 const GUEST: Account = { learner: null, waysToSignIn: [], offered: ['google', 'email'] };
 
@@ -141,6 +142,39 @@ test.each([
   await askForCode();
   expect(await screen.findByRole('alert')).toHaveTextContent(text);
   expect(screen.getByLabelText('Your email address')).toHaveAccessibleDescription(new RegExp(text));
+});
+
+test('nobody goes back while their code is checked', async () => {
+  let answer = (_: { result: 'wrong'; triesLeft: number }) => {};
+  const checkCode = vi.fn<AccountService['checkCode']>(
+    () =>
+      new Promise((done) => {
+        answer = done;
+      }),
+  );
+  await open({ checkCode });
+  await askForCode();
+  await userEvent.type(code(), '111111');
+  expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+  await act(async () => answer({ result: 'wrong', triesLeft: 4 }));
+  await press('Back');
+  expect(screen.getByLabelText('Your email address')).toBeValid();
+});
+
+test('nobody makes a new account before we know the other ways to sign in', async () => {
+  let found = (_: Account) => {};
+  const read = () =>
+    new Promise<Account>((done) => {
+      found = done;
+    });
+  saveSentCode(justSent('ona@example.com'));
+  await open({ read, checkCode: async () => ({ result: 'no-account' }) });
+  await userEvent.type(code(), '012345');
+  const create = await screen.findByRole('button', { name: 'Make a new account' });
+  expect(create).toBeDisabled();
+  await act(async () => found(GUEST));
+  expect(create).toBeEnabled();
+  expect(screen.getByText(/If you used Google the last time/)).toBeInTheDocument();
 });
 
 test('without a connection nothing is lost', async () => {

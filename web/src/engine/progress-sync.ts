@@ -69,6 +69,8 @@ export const canSync = (storage: Storage | null): storage is Storage =>
 export type ProgressSync = {
   /** Sends what is waiting. */
   send(): Promise<void>;
+  /** Whether closing the page loses something, because it's neither on the server nor in storage. */
+  wouldLoseSomething(): boolean;
 } & Pick<AccountService, 'isAsked' | 'subscribe' | 'answer' | 'leave'>;
 
 /**
@@ -155,12 +157,12 @@ export function startSync({
 
   /**
    * Whoever uses this browser next starts from nothing. But a guest whose progress never went to the account that someone
-   * signed in to is still here afterwards.
+   * signed in to is still here afterwards, unless they said no to that.
    */
   function forget() {
     const { key, add, import: old, learners } = guest();
-    if (isGuestWaiting()) {
-      save({ key, import: old, learners, isBack: true, said: add });
+    if (isGuestWaiting() && add !== false) {
+      save({ key, import: old, learners, isBack: true, saidYes: add });
       sortOut(null);
     } else {
       outbox.clear();
@@ -235,17 +237,15 @@ export function startSync({
     if (key === null || (!old && !learners && outbox.isEmpty() && progress().revision === 0)) return null;
     const found = await server.identify(key);
     if (found === 'someone-else') return find(); // Another tab has just signed them in.
-    const { isBack, said, ...current } = guest();
+    const { isBack, saidYes, ...current } = guest();
     if (found === 'ended' || found === 'gone') {
       if (await server.read()) return find();
-      if (isBack && old && said) {
+      if (isBack && old && saidYes) {
         // The yes got through, and the account has the import.
         outbox.removeUpTo(old.upTo);
         save({ ...current, import: null, isBack });
       }
-      // After a no, they are gone as well. But then it's this browser that goes on, and not someone who was erased.
-      const isErased = found === 'gone' && said !== false;
-      if (isBack && !isErased && hasUnsent()) {
+      if (isBack && found === 'ended' && hasUnsent()) {
         // It joined the account without this.
         save({ ...guest(), key: newGuest().key, isBack: undefined });
         return find();
@@ -381,6 +381,7 @@ export function startSync({
     send,
     answer,
     leave,
+    wouldLoseSomething: () => outbox.isAnythingUnsaved() || aside.isAnythingUnsaved(),
     isAsked: () => isAsked(readGuest(storage)),
     subscribe(listener) {
       if (!listeners.size) window.addEventListener('storage', onStorage);

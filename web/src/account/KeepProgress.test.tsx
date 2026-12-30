@@ -77,6 +77,15 @@ test.each([2, 9, 29])('after %i lessons, the next one ends with an offer to sign
   expect(onDone).not.toHaveBeenCalled();
 });
 
+test('someone who signs in in another tab meanwhile isn’t asked any more', async () => {
+  const { onDone, service } = await finishLesson();
+  await press('Continue');
+  expect(screen.getByRole('heading', { name: 'Keep your progress' })).toBeInTheDocument();
+  vi.mocked(service.read).mockResolvedValue({ ...GUEST, waysToSignIn: [{ way: 'google', address: null }] });
+  document.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+});
+
 test('“Not now” goes on', async () => {
   const { onDone, service } = await finishLesson();
   await press('Continue');
