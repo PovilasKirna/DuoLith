@@ -36,7 +36,7 @@ The website finds the API at `/api/`, which `npm run dev` passes on to `npm run 
 
 `npm ci` also sets up two git hooks. A commit formats and lints the files in it: Biome for TypeScript, CSS and JSON, `dotnet format` for C#. A push runs the type check and the unit tests. Lint rules are in `biome.json`, editor settings in `.editorconfig`, C# style in `api/.editorconfig`. `--no-verify` skips a hook; a pull request checks the same things.
 
-After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course --project account` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. `--project accessibility-phone --project accessibility-desktop` checks every page with axe. GitHub Actions runs all of this on every pull request.
+After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course --project account` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. `--project account` reads an emailed code from the log of the API, so stop your own `npm run api` first. `--project accessibility-phone --project accessibility-desktop` checks every page with axe. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
