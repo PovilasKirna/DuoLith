@@ -1,5 +1,5 @@
 import type { AccountService, SignInProblem } from '@/app/services';
-import type { ProgressSync } from '@/engine/progress-sync';
+import { inTurn, type ProgressSync } from '@/engine/progress-sync';
 import { api } from './client';
 
 /**
@@ -16,7 +16,9 @@ export function takeSignInProblem(): SignInProblem | null {
 
 export function createAccountService(sync: ProgressSync, problem: SignInProblem | null): AccountService {
   async function read() {
-    const { data, response } = await api.GET('/api/account', { signal: AbortSignal.timeout(30_000) });
+    const { data, response } = await inTurn(() =>
+      api.GET('/api/account', { signal: AbortSignal.timeout(30_000) }),
+    );
     if (!data) throw new Error(`Reading the account: ${response.status}`);
     return data;
   }

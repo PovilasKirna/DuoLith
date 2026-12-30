@@ -1,7 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { LessonResult } from '@/app/services';
+import { createOutbox } from './outbox';
 import { blankProgress, dayOf, HEART_EVERY } from './progress';
+import type { Snapshot } from './progress-sent';
 import { createProgressStore, FIRST_VERSION_KEY, PROGRESS_KEY, useProgressStore } from './progress-store';
 import { answered, course } from './test-helpers';
 
@@ -14,6 +16,17 @@ const result = (lessonId = 'raides-1'): LessonResult => ({
   answers: [],
   mistakes: 0,
   seconds: 1,
+});
+
+const from = (learner: string): Snapshot => ({
+  learner,
+  revision: 1,
+  hearts: 5,
+  nextHeartAt: null,
+  lessonsDone: {},
+  xpByDay: {},
+  items: {},
+  settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },
 });
 
 const FIRST_VERSION = {
@@ -183,6 +196,19 @@ describe('two tabs', () => {
     open().getSnapshot().finishLesson(result());
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: PROGRESS_KEY })));
     expect(hook.current.xpToday).toBe(15);
+  });
+
+  test('what was done with someone’s progress on the screen is theirs, also when another has just signed in', () => {
+    const outbox = createOutbox(localStorage);
+    const store = createProgressStore({ course, outbox });
+    store.takeOver(from('guest'));
+    open().takeOver(from('ona'), true);
+    const { finishLesson: finish } = store.getSnapshot();
+    expect(finish(result()).xp).toBeGreaterThan(0);
+    expect(outbox.some((_, by) => by === 'guest')).toBe(true);
+    expect(outbox.some((_, by) => by !== 'guest')).toBe(false);
+    expect(store.getSnapshot().progress).toMatchObject({ learner: 'ona', lessonsDone: {} });
+    expect(saved()).toMatchObject({ learner: 'ona', lessonsDone: {} });
   });
 
   test('clearing the storage elsewhere does not lose what is on the screen', () => {

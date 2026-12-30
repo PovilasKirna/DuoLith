@@ -162,6 +162,21 @@ describe('the question about a guest’s progress', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  test('afterwards the keyboard goes on where it was, or on the page', async () => {
+    const { service, ask } = fakeAccount(ACCOUNT);
+    await settings(service);
+    const link = screen.getByRole('link', { name: 'Words' });
+    link.focus();
+    act(() => ask(true));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add it' }));
+    await waitFor(() => expect(link).toHaveFocus());
+
+    link.blur();
+    act(() => ask(true));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add it' }));
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+  });
+
   test.each(['Not now', 'Close'])('"%s" waits until the app is loaded again', async (name) => {
     const { service, ask } = fakeAccount(ACCOUNT);
     await settings(service);

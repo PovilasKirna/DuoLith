@@ -197,16 +197,30 @@ export function createProgressStore({
     describe?: (next: Progress, now: number) => EventDetails,
   ) {
     const now = clock();
+    const shown = snapshot.progress;
     readOtherTabs();
     // Later than the last save even when the clock was set back, so that other tabs accept it and events stay in order.
     const updatedAt = Math.max(now, progress.updatedAt + 1);
+    const note = (next: Progress) => {
+      if (!describe || !outbox) return;
+      outbox.add(
+        { ...describe(next, now), id: crypto.randomUUID(), at: isoTime(now) },
+        updatedAt,
+        next.learner,
+      );
+    };
+    if (describe && progress.learner !== null && progress.learner !== shown.learner) {
+      // Someone has just signed in in another tab. This was still done with the progress on the screen, so it isn't
+      // part of theirs.
+      const done = update(catchUp(shown, now), now);
+      if (done) note(done);
+      publish();
+      return;
+    }
     const changed = update(catchUp(progress, now), now);
     if (!changed) return;
     progress = { ...changed, updatedAt };
-    if (describe && outbox) {
-      const details = describe(progress, now);
-      outbox.add({ ...details, id: crypto.randomUUID(), at: isoTime(now) }, updatedAt, progress.learner);
-    }
+    note(progress);
     save();
     publish();
   }

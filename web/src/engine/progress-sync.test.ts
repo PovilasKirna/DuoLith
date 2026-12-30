@@ -541,6 +541,48 @@ describe('signing in', () => {
     expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'raides-1': 1, 'raides-2': 1 });
   });
 
+  test.each([
+    [true, { 'raides-1': 1 }],
+    [false, {}],
+  ])('a lesson from while an empty guest joins is asked about too, and %s counts', async (add, expected) => {
+    online.signIn('ona');
+    online.loseCookie();
+    const guest = open(online.server);
+    guest.now().begin({ reason: 'work', level: 1, dailyGoal: 10 });
+    await guest.sync();
+    online.signIn('ona');
+    const join = online.server.join;
+    vi.spyOn(online.server, 'join').mockImplementationOnce(async (...sent) => {
+      const outcome = await join(...sent);
+      guest.now().finishLesson(lesson());
+      return outcome;
+    });
+    const { sync, answer, progress, outbox } = open(online.server);
+    await sync();
+    expect(isAsked(readGuest(localStorage))).toBe(true);
+    expect(online.saved().lessonsDone).toEqual({});
+    await answer(add);
+    expect(online.saved().lessonsDone).toEqual(expected);
+    expect(progress().lessonsDone).toEqual(expected);
+    expect(outbox.isEmpty()).toBe(true);
+  });
+
+  test('what waits does not grow when it moves', async () => {
+    const event: ProgressEvent = {
+      kind: 'placement',
+      id: 'a',
+      at: '',
+      itemId: 'w-kate',
+      isRight: true,
+      exercise: 'typing',
+    };
+    const [outbox, aside] = [createOutbox(localStorage), createOutbox(localStorage, ASIDE)];
+    // As it was saved before there were accounts.
+    localStorage.setItem('gandrius-event-000000000000001-a', JSON.stringify(event));
+    outbox.sort(() => aside);
+    expect(localStorage.getItem('gandrius-aside-000000000000001-a')).toBe(JSON.stringify(event));
+  });
+
   test('a lesson that the server never got is not added without asking', async () => {
     online.signIn('ona');
     online.loseCookie();
