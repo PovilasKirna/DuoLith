@@ -1,11 +1,12 @@
 import { DropdownMenu as Radix } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
+import { ScrollArea } from './ScrollArea';
 
 export const DropdownMenu = Radix.Root;
 export const DropdownMenuTrigger = Radix.Trigger;
 
-export function DropdownMenuContent({ className, ...rest }: ComponentProps<typeof Radix.Content>) {
+export function DropdownMenuContent({ className, children, ...rest }: ComponentProps<typeof Radix.Content>) {
   return (
     <Radix.Portal>
       <div>
@@ -16,11 +17,15 @@ export function DropdownMenuContent({ className, ...rest }: ComponentProps<typeo
           sideOffset={8}
           collisionPadding={12}
           className={cn(
-            'z-20 max-h-(--radix-dropdown-menu-content-available-height) w-[min(24rem,calc(100vw-24px))] overflow-y-auto rounded-3xl border-2 border-line bg-panel p-2 text-ink shadow-xl',
+            'z-20 flex max-h-(--radix-dropdown-menu-content-available-height) w-[min(24rem,calc(100vw-24px))] flex-col overflow-hidden rounded-3xl border-2 border-line bg-panel text-ink shadow-xl',
             className,
           )}
           {...rest}
-        />
+        >
+          <ScrollArea>
+            <div className="p-2">{children}</div>
+          </ScrollArea>
+        </Radix.Content>
       </div>
     </Radix.Portal>
   );

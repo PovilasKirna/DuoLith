@@ -243,6 +243,20 @@
       "dependencies": ["radix-ui"]
     },
     {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "Scroll area",
+      "description": "Scrolls what doesn’t fit, with a thin scrollbar that only shows while someone scrolls.",
+      "dependencies": ["radix-ui"],
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/ScrollArea.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "dialog",
       "type": "registry:ui",
       "title": "Dialog",
@@ -252,7 +266,8 @@
         "PovilasKirna/Gandrius/theme",
         "PovilasKirna/Gandrius/cn",
         "PovilasKirna/Gandrius/button",
-        "PovilasKirna/Gandrius/icon"
+        "PovilasKirna/Gandrius/icon",
+        "PovilasKirna/Gandrius/scroll-area"
       ],
       "files": [
         {
@@ -281,7 +296,11 @@
       "title": "Dropdown menu",
       "description": "A menu over a darkened page.",
       "dependencies": ["radix-ui"],
-      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/scroll-area"
+      ],
       "files": [
         {
           "path": "web/src/ui/DropdownMenu.tsx",

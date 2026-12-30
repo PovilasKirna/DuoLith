@@ -98,6 +98,7 @@ From top to bottom:
 - **When something will be gone,** the button for it is red (`destructive`), and the way back is the main button under it. Then nobody deletes anything by pressing where they always press. Say what will be gone.
 - Green and red are also for right and wrong answers, blue is for anything that makes a sound, and `dark` is for amber backgrounds.
 - **One outline, never two.** Something chosen already has a coloured border, so the focus makes that border thicker instead of drawing a ring around it (`ui/Choice`).
+- **No scrollbar of the system inside a page.** A menu, a dialog or a panel uses `ui/ScrollArea`, whose thin bar only shows while someone scrolls. A page that scrolls as a whole has a thin one in our colour.
 - **A setting has one place.** The daily goal opens from the XP at the top, so it isn't in the settings too.
 
 ## Dialogs

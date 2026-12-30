@@ -11,6 +11,8 @@
 /* The palette from the design canvas. Components use the names, so dark mode only changes this block. */
 :root {
   color-scheme: light dark;
+  /* Where a whole page scrolls. A part of a page has ui/ScrollArea. */
+  scrollbar-color: var(--line) transparent;
   --radius: 1rem;
   --ground: #ffffff;
   --panel: #ffffff;
@@ -120,6 +122,9 @@
 }
 
 @layer base {
+  * {
+    scrollbar-width: thin;
+  }
   body {
     background: var(--ground);
     color: var(--ink);
