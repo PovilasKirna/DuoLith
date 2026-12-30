@@ -74,7 +74,7 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
 
   /** Another tab may have changed it since we last looked. */
   function guest(): Guest {
-    const isOld = progress().updatedAt > 0 && progress().revision === 0 && outbox.isEmpty();
+    const isOld = progress().updatedAt > 0 && progress().revision === 0;
     return readGuest(storage) ?? saveGuest({ key: newKey(), import: isOld ? newImport() : null });
   }
 

@@ -330,6 +330,26 @@ describe('progress from before the server kept it', () => {
     expect(later.progress().lessonsDone).toEqual({ 'raides-1': 5 });
   });
 
+  test('is not forgotten when there was no room to note it at first', async () => {
+    const setItem = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key,
+      value,
+    ) {
+      if (key === GUEST_KEY) throw new DOMException('Full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    open(online.server).now().finishLesson(lesson());
+    full.mockRestore();
+
+    const { sync, progress, outbox } = open(online.server);
+    await sync();
+    expect(online.saved().lessonsDone).toEqual({ 'raides-1': 5 });
+    expect(progress().lessonsDone).toEqual({ 'raides-1': 5 });
+    expect(outbox.isEmpty()).toBe(true);
+  });
+
   test('counts once, also when the answer got lost', async () => {
     const importing = online.server.import;
     vi.spyOn(online.server, 'import').mockImplementationOnce(async (sent) => {
