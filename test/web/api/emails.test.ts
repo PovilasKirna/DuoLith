@@ -1,7 +1,71 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { switchEmailOff } from '@/api/emails';
+import { readEmails, saveEmails, switchEmailOff, tellTimeZone } from '@/api/emails';
 
-afterEach(() => vi.unstubAllGlobals());
+const CHOICES = { streakReminder: true, weeklySummary: false, beenAway: false };
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function connect(answer: () => Response) {
+  vi.stubGlobal('navigator', { locks: { request: async (_: string, work: () => unknown) => work() } });
+  const sent: { method: string; path: string; body: string }[] = [];
+  const fetched = vi.fn(async (request: Request) => {
+    const { pathname, search } = new URL(request.url);
+    sent.push({ method: request.method, path: pathname + search, body: await request.text() });
+    return answer();
+  });
+  vi.stubGlobal('fetch', fetched);
+  return sent;
+}
+
+const beIn = (timeZone: string) =>
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+    timeZone,
+  } as Intl.ResolvedDateTimeFormatOptions);
+
+test('the choices go along with the time zone', async () => {
+  beIn('Europe/Vilnius');
+  const sent = connect(() => new Response(null, { status: 204 }));
+  expect(await saveEmails('ona', CHOICES)).toBe('saved');
+  expect(sent).toEqual([
+    {
+      method: 'PUT',
+      path: '/api/account/emails?learner=ona',
+      body: JSON.stringify({ ...CHOICES, timeZone: 'Europe/Vilnius' }),
+    },
+  ]);
+});
+
+test('reading them gives the address and the choices', async () => {
+  connect(() => Response.json({ address: 'ona@example.com', ...CHOICES, timeZone: 'Europe/Vilnius' }));
+  expect(await readEmails('ona')).toEqual({ address: 'ona@example.com', choices: CHOICES });
+});
+
+test.each([401, 409])('someone else is signed in now, or nobody: %i', async (status) => {
+  connect(() => Response.json({}, { status }));
+  expect(await readEmails('ona')).toBe('signed-out');
+  expect(await saveEmails('ona', CHOICES)).toBe('signed-out');
+});
+
+test('the time zone is sent once for each place and learner, and again when that failed', async () => {
+  let status = 503;
+  const sent = connect(() => new Response(null, { status }));
+  beIn('Europe/Vilnius');
+  await tellTimeZone('ona');
+  status = 204;
+  await tellTimeZone('ona');
+  await tellTimeZone('ona');
+  expect(sent).toHaveLength(2);
+  beIn('Asia/Tokyo');
+  await tellTimeZone('ona');
+  await tellTimeZone('jonas');
+  expect(sent.slice(2).map(({ path, body }) => path + body)).toEqual([
+    '/api/account/emails/time-zone?learner=ona{"timeZone":"Asia/Tokyo"}',
+    '/api/account/emails/time-zone?learner=jonas{"timeZone":"Asia/Tokyo"}',
+  ]);
+});
 
 test.each([true, false])('an email can be switched off, also without locks: %s', async (hasLocks) => {
   const request = vi.fn(async (_: string, work: () => unknown) => work());

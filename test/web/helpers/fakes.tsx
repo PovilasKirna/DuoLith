@@ -95,6 +95,12 @@ export function fakeAccount(account: Account | null, options: Partial<AccountSer
     })),
     switchOnTwoSteps: vi.fn(async () => ({ recoveryCodes: ['2FBQC-9XKDP', 'R7H2M-4WJTN'] })),
     switchOffTwoSteps: vi.fn(async () => 'off' as const),
+    readEmails: vi.fn(async () => ({
+      address: 'ona@example.com',
+      choices: { streakReminder: false, weeklySummary: false, beenAway: false },
+    })),
+    saveEmails: vi.fn(async () => 'saved' as const),
+    tellTimeZone: vi.fn(async () => {}),
     open: vi.fn(),
     leave: vi.fn(async (): Promise<LeaveResult> => 'done'),
     isAsked: () => isAsked,

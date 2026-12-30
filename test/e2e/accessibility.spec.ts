@@ -141,6 +141,9 @@ test('signing in and out', async ({ page }) => {
   await press(page, 'OK');
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   await inspect(page, 'settings of a guest');
+  await page.goto('/settings/notifications');
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await inspect(page, 'notifications of a guest');
 
   learner = '01a2c310-fc40-7a0b-a501-315501960732';
   waysToSignIn = [{ way: 'google', address: 'ona@example.com' }];
@@ -160,6 +163,23 @@ test('signing in and out', async ({ page }) => {
   await inspect(page, 'signing in again');
   await press(page, 'Close');
   await expect(page.getByRole('button', { name: 'Add your email' })).toBeFocused();
+  await page.route('**/api/account/emails?*', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: {
+            address: 'ona@example.com',
+            streakReminder: true,
+            weeklySummary: false,
+            beenAway: false,
+            timeZone: 'Europe/Vilnius',
+          },
+        })
+      : route.abort(),
+  );
+  await page.goto('/settings/notifications');
+  await page.getByRole('switch', { name: /^Weekly summary/ }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await inspect(page, 'notifications');
   await page.goto('/settings/email');
   await expect(page.getByLabel('Your email address')).toBeVisible();
   await inspect(page, 'adding an address');

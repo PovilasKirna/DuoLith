@@ -119,6 +119,22 @@ test('a second tab that asks for a passkey takes over from the first one', async
   await expect(passkeys(page)).toHaveCount(2);
 });
 
+test('someone switches a reminder on, and it’s still on after a refresh', async ({ page }) => {
+  await signInWithCode(page, `ona-${crypto.randomUUID()}@example.org`);
+  await declineTheOffer(page);
+  await page.getByRole('link', { name: /^Notifications/ }).click();
+  const streak = page.getByRole('switch', { name: /^Streak reminder/ });
+  await expect(streak).not.toBeChecked();
+  const saved = page.waitForResponse('**/api/account/emails?*');
+  await streak.click();
+  expect((await saved).ok()).toBe(true);
+  const told = page.waitForResponse('**/api/account/emails/time-zone?*');
+  await page.reload();
+  await expect(streak).toBeChecked();
+  await expect(page.getByRole('switch', { name: /^Weekly summary/ })).not.toBeChecked();
+  expect((await told).status()).toBe(204);
+});
+
 /** What an authenticator app shows now for this key, as RFC 6238 says. */
 function showCode(key: string) {
   const bits = [...key].map((letter) =>

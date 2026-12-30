@@ -55,6 +55,14 @@ export function AccountSettings() {
   const missing = ways.find((way) => !isOwn(way));
   return (
     <Section>
+      <Row asChild variant="button">
+        <Link to="/settings/notifications">
+          <RowIcon colour="bg-level-4">
+            <Icon name="mail" size={30} />
+          </RowIcon>
+          <RowText title="Notifications" detail="Emails to keep you going" />
+        </Link>
+      </Row>
       {account.waysToSignIn.map(({ way, address }) => (
         <Row key={way}>
           <RowIcon colour="bg-baltic">

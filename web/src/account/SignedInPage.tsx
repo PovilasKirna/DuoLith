@@ -8,8 +8,9 @@ import { Problem } from '@/ui/Problem';
 import { MainButton, Message, Screen } from '@/ui/Screen';
 import { AccountDialogs } from './AccountDialogs';
 import { Title } from './FormPage';
+import type { ReturnTo } from './returnTo';
 import { SecondStep } from './SecondStep';
-import { arePasskeysOffered, type ReturnTo } from './SignInButtons';
+import { arePasskeysOffered } from './SignInButtons';
 import { useAddPasskey } from './useAddPasskey';
 
 type Props = { returnTo: ReturnTo; onDone: () => void };

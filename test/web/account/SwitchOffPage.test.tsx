@@ -32,6 +32,7 @@ test.each([
   expect(switchEmailOff).toHaveBeenLastCalledWith('k-3_y', 'all');
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Go to Learn' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Choose your emails' })).toBeInTheDocument();
 });
 
 test('without a connection, it says so and can be tried again', async () => {

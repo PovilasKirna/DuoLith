@@ -80,6 +80,11 @@ export function SwitchOffPage({ offKey, kind }: Props) {
               Switch off all reminders
             </Button>
           )}
+          {off && (
+            <Button asChild variant="link">
+              <Link to="/settings/notifications">Choose your emails</Link>
+            </Button>
+          )}
           {!off && (
             <Button asChild variant="link">
               <Link to="/">Keep them</Link>
