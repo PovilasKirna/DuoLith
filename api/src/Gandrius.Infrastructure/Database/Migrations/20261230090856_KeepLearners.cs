@@ -46,12 +46,24 @@ namespace Gandrius.Infrastructure.Database.Migrations
                 schema: "progress",
                 table: "settings_changes");
 
+            migrationBuilder.DropIndex(
+                name: "ix_learners_last_seen_at",
+                schema: "progress",
+                table: "learners");
+
             migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "deleted_at",
                 schema: "progress",
                 table: "learners",
                 type: "timestamp with time zone",
                 nullable: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_learners_last_seen_at",
+                schema: "progress",
+                table: "learners",
+                column: "last_seen_at",
+                filter: "deleted_at IS NULL");
 
             migrationBuilder.AddForeignKey(
                 name: "fk_answers_learners_learner_id",
@@ -162,10 +174,21 @@ namespace Gandrius.Infrastructure.Database.Migrations
                 schema: "progress",
                 table: "settings_changes");
 
+            migrationBuilder.DropIndex(
+                name: "ix_learners_last_seen_at",
+                schema: "progress",
+                table: "learners");
+
             migrationBuilder.DropColumn(
                 name: "deleted_at",
                 schema: "progress",
                 table: "learners");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_learners_last_seen_at",
+                schema: "progress",
+                table: "learners",
+                column: "last_seen_at");
 
             migrationBuilder.AddForeignKey(
                 name: "fk_answers_learners_learner_id",
