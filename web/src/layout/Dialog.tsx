@@ -1,5 +1,5 @@
 import { Dialog as Radix } from 'radix-ui';
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useRef } from 'react';
 import { Icon } from '@/ui/Icon';
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
 
 /** A sheet at the bottom on phones and a card in the middle elsewhere. The title is the heading. */
 export function Dialog({ trigger, isOpen, onClose, title, children }: Props) {
+  const before = useRef<Element>(null);
   return (
     <Radix.Root {...(isOpen !== undefined && { open: isOpen })} onOpenChange={(open) => !open && onClose?.()}>
       {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
@@ -22,9 +23,19 @@ export function Dialog({ trigger, isOpen, onClose, title, children }: Props) {
             aria-describedby={undefined}
             onOpenAutoFocus={(event) => {
               if (trigger) return;
+              before.current = document.activeElement;
               // Nobody asked for it, so it shouldn't look as if its first button was chosen.
               event.preventDefault();
               (event.currentTarget as HTMLElement).focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              if (trigger) return;
+              // Back to where they were, or to the page when that's gone. Without a trigger, the focus would be lost.
+              event.preventDefault();
+              const { current } = before;
+              const isThere =
+                current instanceof HTMLElement && current !== document.body && current.isConnected;
+              (isThere ? current : document.querySelector('main'))?.focus();
             }}
             className="relative outline-none flex max-h-full w-full flex-col items-center gap-5 overflow-y-auto rounded-t-[26px] bg-ground px-[20px] pt-8 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-ink transition duration-200 motion-safe:starting:translate-y-6 starting:opacity-0 sm:max-w-[420px] sm:rounded-[26px]"
           >

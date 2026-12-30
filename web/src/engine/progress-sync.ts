@@ -36,6 +36,13 @@ export type ProgressServer = {
 };
 
 const LOCK = 'gandrius-progress';
+
+/**
+ * One request with the cookie at a time, in all tabs. An answer can renew the cookie, and one that arrives after signing
+ * out would bring it back.
+ */
+export const inTurn = <T>(work: () => Promise<T>): Promise<T> => navigator.locks.request(LOCK, work);
+
 const MAX_EVENTS = 200;
 /** Browsers refuse a request of more than 64 KiB that has to go on after the page is closed. */
 const MAX_BYTES = 60_000;
@@ -293,7 +300,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     do {
       isAskedAgain = false;
       // One tab at a time, so that events arrive in order, and what the server answers is never older than what we have.
-      await navigator.locks.request(LOCK, sendAll);
+      await inTurn(sendAll);
     } while (isAskedAgain);
   }
 
@@ -334,9 +341,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
 
   async function leave(options: LeaveOptions): Promise<LeaveResult> {
     if (navigator.onLine === false) return 'failed';
-    const result = await navigator.locks
-      .request(LOCK, () => leaveNow(options))
-      .catch(() => 'failed' as const);
+    const result = await inTurn(() => leaveNow(options)).catch(() => 'failed' as const);
     isStale = true;
     // A guest who never joined the account is back now.
     if (result === 'done' || result === 'gone') await send();
