@@ -102,6 +102,17 @@ test('signing in and out', async ({ page }) => {
   await inspect(page, 'deleting an account');
 });
 
+test('the offer to sign in', async ({ page }) => {
+  const account = { learner: null, waysToSignIn: [], offered: ['google'] };
+  await page.route('**/api/account', (route) => route.fulfill({ json: account }));
+  await page.goto('/lesson/raides-r'); // It also counts the lessons before it.
+  await playLesson(page);
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await expect(page.getByRole('heading', { name: 'Keep your progress' })).toBeVisible();
+  await inspect(page, 'offer to sign in');
+});
+
 test('the path of every level, each in its own colour', async ({ page, isMobile }) => {
   for (const level of [1, 2, 3, 4, 5, 6, 7]) {
     await page.goto(`/learn/${level}`);

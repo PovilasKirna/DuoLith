@@ -1,4 +1,5 @@
 import { Activity, useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { KeepProgress, useSignInOffer } from '@/account/KeepProgress';
 import { type LessonResult, type LessonReward, useCourse, useProgress, useSound } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { progressShare, type Session, stepsToRepeat } from '@/engine/session';
@@ -128,7 +129,9 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   const sound = useSound();
   const { progress, xpToday, finishLesson } = useProgress();
   const [reward, setReward] = useState(counted);
-  const [showStreak, setShowStreak] = useState(false);
+  const [page, setPage] = useState<'complete' | 'streak' | 'sign in'>('complete');
+  const [lessonsBefore] = useState(() => Object.keys(progress.lessonsDone).length);
+  const isSignInOffered = useSignInOffer(lessonsBefore);
   const keep = useEffectEvent(onCounted);
 
   useEffect(() => {
@@ -140,12 +143,14 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   }, [counted, finishLesson, sound, result]);
 
   if (!reward) return null;
-  if (showStreak)
+  const finish = isSignInOffered ? () => setPage('sign in') : onDone;
+  if (page === 'sign in') return <KeepProgress onContinue={onDone} />;
+  if (page === 'streak')
     return (
       <Streak
         streak={reward.streak}
         days={lastSevenDays(progress.xpByDay, dayOf(Date.now()))}
-        onContinue={onDone}
+        onContinue={finish}
       />
     );
   return (
@@ -158,7 +163,7 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
       xpToday={xpToday}
       dailyGoal={progress.dailyGoal}
       hearts={lesson.kind === 'practice' ? progress.hearts : undefined}
-      onContinue={reward.firstToday ? () => setShowStreak(true) : onDone}
+      onContinue={reward.firstToday ? () => setPage('streak') : finish}
     />
   );
 }
