@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import { type Account, type AccountService, type AddPasskeyAnswer, UnsavedAnswers } from '@/app/services';
@@ -64,6 +64,20 @@ describe('signing in with a passkey', () => {
     await open('/sign-in', GUEST, { signInWithPasskey: vi.fn().mockRejectedValue(error) });
     await press('Use a passkey');
     expect(await screen.findByRole('alert')).toHaveTextContent(words);
+  });
+
+  test('going back to the page makes the buttons work again', async () => {
+    await open('/sign-in', GUEST);
+    await press('Use a passkey');
+    act(() => void dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })));
+    expect(await button('Use a passkey')).toBeEnabled();
+    expect(await button('Continue with Google')).toBeEnabled();
+  });
+
+  test('is in the settings, also when it’s the only way that works', async () => {
+    const service = await open('/settings', { ...GUEST, offered: ['passkey'] });
+    await press('Use a passkey');
+    expect(service.open).toHaveBeenCalledExactlyOnceWith('/settings');
   });
 
   test('isn’t there when the browser or the server can’t do it', async () => {

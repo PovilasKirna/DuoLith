@@ -21,6 +21,9 @@ async function addDevice(page: Page) {
     },
   });
   return {
+    /** Whether someone touches the device when it asks. */
+    answers: (enabled: boolean) =>
+      browser.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId, enabled }),
     /** Whether it's the right face. */
     recognises: (isUserVerified: boolean) =>
       browser.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified }),
@@ -71,4 +74,24 @@ test('someone adds a passkey, signs in with it, and removes it', async ({ page }
   await page.goto('/sign-in');
   await press(page, 'Use a passkey');
   await expect(page.getByRole('alert')).toHaveText(/doesn’t work any more/);
+});
+
+test('a second tab that asks for a passkey takes over from the first one', async ({ page, context }) => {
+  const device = await addDevice(page);
+  const other = await context.newPage();
+  await addDevice(other);
+  await signInWithCode(page, `ona-${crypto.randomUUID()}@example.org`);
+  await other.goto('/settings');
+  await device.answers(false);
+  const asked = page.waitForResponse('**/api/account/passkeys/new?*');
+  await press(page, 'Add a passkey');
+  await asked;
+
+  await press(other, 'Add a passkey');
+
+  await expect(passkeys(other)).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveText('No passkey was added.');
+  await device.answers(true);
+  await press(page, 'Add a passkey');
+  await expect(passkeys(page)).toHaveCount(2);
 });

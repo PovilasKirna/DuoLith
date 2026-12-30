@@ -1,7 +1,8 @@
-import { type Ref, useEffect, useState } from 'react';
+import { type Ref, useState } from 'react';
 import { UnsavedAnswers, useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Problem } from '@/ui/Problem';
+import { useBackAgain } from './useBackAgain';
 
 const READY = { isBusy: false, problem: null };
 
@@ -36,14 +37,7 @@ export const whyNot = (error: unknown, noConnection: string) =>
 export function useSignIn(returnTo: string, addTo?: string) {
   const service = useAccountService();
   const [state, setState] = useState<{ isBusy: boolean; problem: string | null }>(READY);
-  useEffect(() => {
-    // Going back from Google can show this page as it was, still waiting.
-    const reset = (event: PageTransitionEvent) => {
-      if (event.persisted) setState(READY);
-    };
-    addEventListener('pageshow', reset);
-    return () => removeEventListener('pageshow', reset);
-  }, []);
+  useBackAgain(() => setState(READY));
   return {
     ...state,
     forget: () => setState(READY),
