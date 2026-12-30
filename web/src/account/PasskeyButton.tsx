@@ -46,7 +46,7 @@ type Props = Pick<ReturnType<typeof usePasskey>, 'problem' | 'isBusy' | 'signIn'
 export function PasskeyButton({ problem, isBusy, signIn }: Props) {
   return (
     <>
-      <Button variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
+      <Button variant="secondary" disabled={isBusy} onClick={signIn}>
         <Icon name="key" size={24} />
         Use a passkey
       </Button>

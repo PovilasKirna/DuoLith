@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { type Account, useAccountService } from '@/app/services';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import {
   Dialog,
   DialogClose,
@@ -43,7 +43,7 @@ function SwitchOn({ own }: Pick<Props, 'own'>) {
     <>
       <Button ref={button} variant="secondary" disabled={change.isBusy} onClick={change.start}>
         <Icon name="lock" size={24} />
-        Add an authenticator app
+        Add an authenticator
       </Button>
       {change.problem && <Problem>{change.problem}</Problem>}
       <Dialog open={change.mustSignIn} onOpenChange={(open) => !open && change.stop()}>
@@ -101,13 +101,15 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
                 Then Google or a code from an email is enough. Your recovery codes stop working, and every
                 other browser is signed out.
               </DialogDescription>
-              <DialogClose asChild>
-                <Button variant="secondary">Keep it on</Button>
-              </DialogClose>
-              <Button variant="destructive" disabled={isBusy} onClick={switchOff}>
-                Switch it off
-              </Button>
-              {problem && <Problem>{problem}</Problem>}
+              <Buttons>
+                <DialogClose asChild>
+                  <Button variant="secondary">Keep it on</Button>
+                </DialogClose>
+                <Button variant="destructive" disabled={isBusy} onClick={switchOff}>
+                  Switch it off
+                </Button>
+                {problem && <Problem>{problem}</Problem>}
+              </Buttons>
             </>
           )}
         </DialogContent>

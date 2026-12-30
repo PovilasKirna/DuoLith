@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import { Stork } from '@/ui/Stork';
 
 type Props = {
@@ -27,13 +27,13 @@ export function Welcome({ onNew, onKnowsSome, footer }: Props) {
             Short lessons, real sentences, every ending explained.
           </p>
         </div>
-        <div className="sticky bottom-0 flex flex-col gap-3.5 bg-ground px-6 pt-4 pb-7">
+        <Buttons className="sticky bottom-0 bg-ground px-5 pt-4 pb-7">
           <Button onClick={onNew}>Start from zero</Button>
           <Button variant="secondary" onClick={onKnowsSome}>
             I know some already
           </Button>
           {footer}
-        </div>
+        </Buttons>
       </div>
     </main>
   );

@@ -5,7 +5,7 @@ import {
   type SignInProblem as Reason,
   useAccountService,
 } from '@/app/services';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { Problem } from '@/ui/Problem';
 
@@ -48,13 +48,15 @@ function JoinQuestion({ service }: { service: AccountService }) {
         {hasFailed && (
           <Problem>This browser has no space left to save your answer. Make some room and try again.</Problem>
         )}
-        <Button onClick={() => void answer(true)}>Add it</Button>
-        <Button variant="secondary" onClick={() => void answer(false)}>
-          Leave it out
-        </Button>
-        <Button variant="link" size="sm" onClick={notNow}>
-          Not now
-        </Button>
+        <Buttons>
+          <Button onClick={() => void answer(true)}>Add it</Button>
+          <Button variant="secondary" onClick={() => void answer(false)}>
+            Leave it out
+          </Button>
+          <Button variant="link" onClick={notNow}>
+            Not now
+          </Button>
+        </Buttons>
       </DialogContent>
     </Dialog>
   );
@@ -111,7 +113,9 @@ function SignInProblem({ service }: { service: AccountService }) {
       <DialogContent uninvited>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{detail}</DialogDescription>
-        <Button onClick={() => setOpen(false)}>OK</Button>
+        <Buttons>
+          <Button onClick={() => setOpen(false)}>OK</Button>
+        </Buttons>
       </DialogContent>
     </Dialog>
   );

@@ -65,3 +65,21 @@ test('pages use the components instead of making their own controls', () => {
     );
   expect(own).toEqual([]);
 });
+
+test('pages place a button, and leave its size, spacing and letters to ui/Button', () => {
+  // Small controls in a bar, where there's little room.
+  const bars = ['layout/SidePanel.tsx', 'layout/Stats.tsx', 'layout/TopBar.tsx', 'pages/TopicSection.tsx'];
+  const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll(sep, '/'))
+    .filter((path) => path.endsWith('.tsx') && !path.includes('.test.') && !path.startsWith('ui/'))
+    .filter((path) => {
+      const code = readFileSync(`web/src/${path}`, 'utf8');
+      const looks = [...code.matchAll(/<(?:Main|Google)?Button\b[^>]*?className="([^"]*)"/g)];
+      return looks.some(([, look = '']) =>
+        /(^|[\s:])-?((p[xytrbl]?|m[ytb]|h|min-h|w|min-w|size|gap|rounded|font|border|shadow)-|text-(xs|sm|base|lg|\d?xl)\b)/.test(
+          look.replace('mt-auto', ''),
+        ),
+      );
+    });
+  expect(own.sort()).toEqual(bars);
+});

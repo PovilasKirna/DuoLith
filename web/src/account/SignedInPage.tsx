@@ -83,7 +83,7 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
   const addApp = (
     <>
       <Icon name="lock" size={24} />
-      Add an authenticator app
+      Add an authenticator
     </>
   );
   if (isAdded)
@@ -112,7 +112,7 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
                 Add a passkey
               </MainButton>
               {!hasApp && (
-                <Button variant="secondary" className="px-3" disabled={isBusy} onClick={goToApp}>
+                <Button variant="secondary" disabled={isBusy} onClick={goToApp}>
                   {addApp}
                 </Button>
               )}
@@ -122,7 +122,7 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
               {addApp}
             </MainButton>
           )}
-          <Button variant="link" size="sm" className="self-center" disabled={isBusy} onClick={decline}>
+          <Button variant="link" disabled={isBusy} onClick={decline}>
             Not now
           </Button>
         </>

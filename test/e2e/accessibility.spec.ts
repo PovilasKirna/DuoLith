@@ -1,10 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { checkButtons } from './buttons';
 import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
 
 /*
- * Runs axe on every page and exercise, in light and dark. It finds missing names, weak contrast and wrong roles. It
- * can't tell whether the order of things makes sense, or whether a name says the right thing.
+ * Runs axe on every page and exercise, in light and dark, and measures the buttons, also on the smallest phone. Axe
+ * finds missing names, weak contrast and wrong roles. It can't tell whether the order of things makes sense, or whether
+ * a name says the right thing.
  */
 
 // Colours are measured, so nothing may be halfway through fading in.
@@ -33,6 +35,13 @@ async function inspect(page: Page, what: string, part = 'html') {
       for (const { target, any } of nodes)
         problems.push(`${what}, ${colorScheme}: ${id} at ${target.join(' ')} ${any[0]?.message ?? ''}`);
   }
+  const usual = page.viewportSize();
+  const isPhone = usual && usual.width < 500;
+  for (const size of isPhone ? [usual, { width: 320, height: 568 }] : [usual]) {
+    if (isPhone && size) await page.setViewportSize(size);
+    for (const problem of await checkButtons(page)) problems.push(`${what}, ${size?.width} wide: ${problem}`);
+  }
+  if (isPhone) await page.setViewportSize(usual);
 }
 
 test('the first visit and the placement test', async ({ page }) => {
@@ -99,7 +108,7 @@ test('signing in and out', async ({ page }) => {
     }),
   );
   await page.goto('/welcome');
-  await expect(page.getByRole('link', { name: 'I have an account' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await inspect(page, 'welcome with an account');
   await page.goto('/settings?sign-in=failed');
   await expect(page.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeVisible();

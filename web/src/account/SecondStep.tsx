@@ -73,8 +73,6 @@ export function SecondStep({ returnTo, canUsePasskeys, onDone }: Props) {
         )}
         <Button
           variant="link"
-          size="sm"
-          className="self-center"
           disabled={isBusy}
           onClick={() => {
             attempt.forget();

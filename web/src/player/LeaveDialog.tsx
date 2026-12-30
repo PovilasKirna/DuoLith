@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useProgress } from '@/app/services';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import {
   Dialog,
   DialogClose,
@@ -30,12 +30,14 @@ export function LeaveDialog({ onLeave, children }: Props) {
         <Stork mood="sad" size={118} />
         <DialogTitle>Leave now?</DialogTitle>
         <DialogDescription>You’ll lose the progress in this lesson.</DialogDescription>
-        <DialogClose asChild>
-          <Button>Keep learning</Button>
-        </DialogClose>
-        <Button variant="secondary" onClick={leave}>
-          Leave
-        </Button>
+        <Buttons>
+          <DialogClose asChild>
+            <Button>Keep learning</Button>
+          </DialogClose>
+          <Button variant="secondary" onClick={leave}>
+            Leave
+          </Button>
+        </Buttons>
       </DialogContent>
     </Dialog>
   );

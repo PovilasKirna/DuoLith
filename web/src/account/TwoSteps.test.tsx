@@ -95,7 +95,7 @@ describe('switching it on', () => {
     // It brings a clipboard, which this browser doesn't have.
     userEvent.setup();
     const { service, path } = await open('/settings', ACCOUNT);
-    await press('Add an authenticator app');
+    await press('Add an authenticator');
     await waitFor(() => expect(path()).toBe('/settings/two-step'));
     expect(await screen.findByText(/nobody can let you back in/)).toBeInTheDocument();
     await press('Set it up');
@@ -174,7 +174,7 @@ describe('switching it on', () => {
 
   test('long after the sign-in, the settings ask who it is first', async () => {
     const { path } = await open('/settings', { ...ACCOUNT, hasJustSignedIn: false });
-    await press('Add an authenticator app');
+    await press('Add an authenticator');
     const dialog = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     expect(dialog.getByText(/ten minutes to add an authenticator app/)).toBeInTheDocument();
     expect(path()).toBe('/settings');
@@ -211,7 +211,7 @@ describe('switching it off', () => {
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     expect(service.switchOffTwoSteps).toHaveBeenCalledExactlyOnceWith(ONA);
-    expect(await screen.findByRole('button', { name: 'Add an authenticator app' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Add an authenticator' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   });
 
@@ -219,7 +219,7 @@ describe('switching it off', () => {
     const { service } = await open('/settings', PROTECTED);
     await press('Switch off two-step sign-in');
     await press('Switch it off');
-    await screen.findByRole('button', { name: 'Add an authenticator app' });
+    await screen.findByRole('button', { name: 'Add an authenticator' });
     vi.mocked(service.read).mockResolvedValue({ ...PROTECTED });
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
     expect(await screen.findByRole('button', { name: 'Switch off two-step sign-in' })).toBeInTheDocument();

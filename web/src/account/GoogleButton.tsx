@@ -15,7 +15,7 @@ type Props = Pick<ReturnType<typeof useSignIn>, 'problem' | 'isBusy' | 'signIn'>
 export function GoogleButton({ ref, problem, isBusy, signIn, children = 'Continue with Google' }: Props) {
   return (
     <>
-      <Button ref={ref} variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
+      <Button ref={ref} variant="secondary" disabled={isBusy} onClick={signIn}>
         <GoogleLogo />
         {children}
       </Button>

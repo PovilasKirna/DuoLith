@@ -119,9 +119,8 @@ export function CodePage({ attempt, onBack, action, sent, first, onCheck, onSend
       more={
         <Button
           variant="link"
-          size="sm"
           disabled={isBlocked}
-          className="self-center tabular-nums"
+          className="tabular-nums"
           onClick={() => attempt.run(() => onSend(sent.email))}
         >
           {wait > 0 ? `Send a new code in ${inWords(wait)}` : 'Send a new code'}

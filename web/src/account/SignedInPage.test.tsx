@@ -85,7 +85,7 @@ test.each<[string, Account | null, Partial<AccountService>]>([
 test('an authenticator app can be added instead, and that’s an answer too', async () => {
   const { service, path } = await open(NEW);
   await screen.findByRole('heading', { name: OFFER });
-  await press('Add an authenticator app');
+  await press('Add an authenticator');
   expect(service.answerOffer).toHaveBeenCalledExactlyOnceWith(ONA);
   await waitFor(() => expect(path()).toBe('/settings/two-step'));
 });
@@ -93,14 +93,14 @@ test('an authenticator app can be added instead, and that’s an answer too', as
 test('a browser without passkeys only gets the app', async () => {
   await open(NEW, { canUsePasskeys: () => false });
   expect(await screen.findByRole('heading', { name: 'Keep your account safe' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Add an authenticator app' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Add an authenticator' })).toHaveFocus();
   expect(screen.queryByRole('button', { name: 'Add a passkey' })).not.toBeInTheDocument();
 });
 
 test('someone who has the app already only gets the passkey', async () => {
   await open({ ...NEW, hasTwoSteps: true });
   await screen.findByRole('heading', { name: OFFER });
-  expect(screen.queryByRole('button', { name: 'Add an authenticator app' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Add an authenticator' })).not.toBeInTheDocument();
 });
 
 test('there’s no offer when there’s nothing left to add', async () => {

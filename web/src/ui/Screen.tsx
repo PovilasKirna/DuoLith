@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
-import { Button } from './Button';
+import { Button, Buttons } from './Button';
 import { Stork, type StorkMood } from './Stork';
 
 const places = { top: 'pt-1 pb-6', middle: 'my-auto py-6', bottom: 'mt-auto pt-6' };
@@ -39,9 +39,9 @@ export function Screen({
       </div>
       {footer && (
         <div className={cn(ruled && 'border-line border-t-2')}>
-          <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-5 pt-5 pb-7 [@media(max-height:480px)]:py-3 [@media(max-height:480px)_and_(min-width:480px)]:max-w-3xl [@media(max-height:480px)_and_(min-width:480px)]:flex-row">
+          <Buttons className="mx-auto max-w-lg px-5 pt-5 pb-7 [@media(max-height:480px)]:py-3 [@media(max-height:480px)_and_(min-width:480px)]:max-w-3xl [@media(max-height:480px)_and_(min-width:480px)]:flex-row">
             {footer}
-          </div>
+          </Buttons>
         </div>
       )}
     </>
