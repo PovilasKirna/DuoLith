@@ -1,22 +1,8 @@
 import { useReducedMotion } from 'motion/react';
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import { Belly, BODY, bills, EYE, eyes, joints, Leg, legs, Neck, Shadow, wings } from './StorkParts';
 
 export type StorkMood = 'idle' | 'happy' | 'sad';
-
-const BODY = '#F5EFE6';
-const SHADE = '#D9D0C3';
-const BILL = '#F0532D';
-const BILL_SHADE = '#C23A18';
-const EYE = '#25242B';
-
-/* The joints, in viewBox units. The neck turns inside the body and the face inside the head, so neither shows a gap. */
-const FEET = '120px 248px';
-const HIPS = '114px 194px';
-const NECK = '138px 140px';
-const FACE = '150px 56px';
-const BILL_HINGE = '176px 56px';
-const EYES = '150px 56px';
-const SHOULDER = '108px 134px';
 
 /** How each mood holds the body. The browser eases between them. */
 const upright = { body: 'none', neck: 'none', face: 'none', wing: 'none' };
@@ -182,41 +168,21 @@ export function Stork({
       style={{ flex: 'none', overflow: 'visible' }}
     >
       {shadow && (
-        <g data-move="shadow" style={{ transformOrigin: FEET }}>
-          <rect x="58" y="243" width="124" height="13" rx="6.5" fill="currentColor" opacity=".13" />
+        <g data-move="shadow" style={{ transformOrigin: joints.feet }}>
+          <Shadow />
         </g>
       )}
-      <g data-move="hop" style={{ transformOrigin: FEET }}>
-        <path
-          d="M100 186v58h22M128 188v56h22"
-          fill="none"
-          stroke={BILL}
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <Joint turn={pose.body} at={HIPS} move="breathe">
-          <path
-            d="M48 154c0-34 34-50 68-46 34 3 52 24 46 52-5 26-32 38-62 36-32-2-52-18-52-42z"
-            fill={BODY}
-          />
-          <path d="M54 172c8 16 26 23 46 24 30 2 57-10 62-36-14 16-60 26-108 12z" fill={SHADE} />
-          <Joint part="head" turn={pose.neck} at={NECK}>
-            <path
-              d="M138 140c10-22-2-44 10-78"
-              fill="none"
-              stroke={BODY}
-              strokeWidth="44"
-              strokeLinecap="round"
-            />
-            <circle cx="150" cy="56" r="32" fill={BODY} />
-            <path d="M118 100q22 12 45 2" fill="none" stroke="#FFC933" strokeWidth="8" />
-            <path d="M118 108q22 12 45 2" fill="none" stroke="#2E9B54" strokeWidth="8" />
-            <path d="M118 116q22 12 46 2" fill="none" stroke="#D93A3A" strokeWidth="8" />
-            <Joint turn={pose.face} at={FACE} move="tilt">
-              <Bill open={mood === 'happy'} />
-              <Eyes mood={mood} />
-            </Joint>
+      <g data-move="hop" style={{ transformOrigin: joints.feet }}>
+        <Leg d={legs.back + legs.front} />
+        <Joint turn={pose.body} at={joints.hips} move="breathe">
+          <Belly />
+          <Joint part="head" turn={pose.neck} at={joints.neck}>
+            <Neck>
+              <Joint turn={pose.face} at={joints.face} move="tilt">
+                <Bill open={mood === 'happy'} />
+                <Eyes mood={mood} />
+              </Joint>
+            </Neck>
           </Joint>
           <Wing raised={mood === 'happy'} turn={pose.wing} />
         </Joint>
@@ -277,14 +243,14 @@ function Version({
 function Wing({ raised, turn }: { raised: boolean; turn: string }) {
   return (
     <g data-part="wing" fill="var(--wing)">
-      <Version shown={!raised} away="rotate(66deg)" at={SHOULDER}>
-        <Joint turn={turn} at={SHOULDER}>
-          <path d="M116 126c-20-18-62-10-74 20L20 176c-4 6 1 10 7 8l12-4-5 8c-3 6 3 9 8 6 40-10 70-30 74-68z" />
+      <Version shown={!raised} away="rotate(66deg)" at={joints.shoulder}>
+        <Joint turn={turn} at={joints.shoulder}>
+          <path d={wings.down} />
         </Joint>
       </Version>
-      <Version shown={raised} away="rotate(-66deg)" at={SHOULDER}>
-        <g data-move="flap" style={{ transformOrigin: SHOULDER }}>
-          <path d="M104 122C88 96 62 74 26 62c-6-2-9 4-5 8l13 11-17-2c-6-1-8 6-3 9l17 8-13 2c-6 1-6 8 0 10 28 10 62 22 90 40z" />
+      <Version shown={raised} away="rotate(-66deg)" at={joints.shoulder}>
+        <g data-move="flap" style={{ transformOrigin: joints.shoulder }}>
+          <path d={wings.up} />
         </g>
       </Version>
     </g>
@@ -294,17 +260,17 @@ function Wing({ raised, turn }: { raised: boolean; turn: string }) {
 function Bill({ open }: { open: boolean }) {
   return (
     <>
-      <Version shown={!open} away="rotate(-34deg)" at={BILL_HINGE}>
-        <path d="M174 44l60 22c6 3 5 8-1 8l-60 2z" fill={BILL} />
+      <Version shown={!open} away="rotate(-34deg)" at={joints.bill}>
+        {bills.shut.top}
       </Version>
-      <Version shown={open} away="rotate(34deg)" at={BILL_HINGE}>
-        <path d="M176 42l56-16c6-1 7 5 2 8l-56 32z" fill={BILL} />
+      <Version shown={open} away="rotate(34deg)" at={joints.bill}>
+        {bills.open.top}
       </Version>
-      <Version shown={!open} away="rotate(8deg)" at={BILL_HINGE}>
-        <path d="M174 62l60 9c3 2 2 3-1 3l-60 4z" fill={BILL_SHADE} />
+      <Version shown={!open} away="rotate(8deg)" at={joints.bill}>
+        {bills.shut.bottom}
       </Version>
-      <Version shown={open} away="rotate(-8deg)" at={BILL_HINGE}>
-        <path d="M178 60l46 12c5 2 4 8-2 7l-48-5z" fill={BILL_SHADE} />
+      <Version shown={open} away="rotate(-8deg)" at={joints.bill}>
+        {bills.open.bottom}
       </Version>
     </>
   );
@@ -316,16 +282,15 @@ const SHUT = 'scaleY(-0.84)';
 function Eyes({ mood }: { mood: StorkMood }) {
   return (
     <g data-part="eye">
-      <Version shown={mood === 'idle'} away={SHUT} at={EYES}>
+      <Version shown={mood === 'idle'} away={SHUT} at={joints.eyes}>
         <g data-move="blink" style={{ transformOrigin: '150px 54px' }}>
-          <circle cx="150" cy="54" r="9" fill={EYE} />
-          <circle cx="153" cy="51" r="3" fill="#fff" />
+          {eyes.open}
         </g>
       </Version>
-      <Version shown={mood === 'happy'} away={SHUT} at={EYES}>
-        <path d="M139 56q10-13 21 0" fill="none" stroke={EYE} strokeWidth="6" strokeLinecap="round" />
+      <Version shown={mood === 'happy'} away={SHUT} at={joints.eyes}>
+        {eyes.happy}
       </Version>
-      <Version shown={mood === 'sad'} away={SHUT} at={EYES}>
+      <Version shown={mood === 'sad'} away={SHUT} at={joints.eyes}>
         {/* Turned back against the bowed head. A lid that slopes towards the bill looks angry. */}
         <g transform="rotate(-24 150 56)">
           <g data-move="blink" style={{ transformOrigin: '150px 60px' }}>
