@@ -90,6 +90,21 @@ public sealed class EmailChoiceTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task AnOldPageDoesNotSwitchBackOnWhatALinkSwitchedOff()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona, StreakOnly);
+        await SwitchOffAsync(await ReadAsync<byte[]>("off_key"), EmailKind.StreakReminder);
+
+        // The page still shows the streak reminder as on.
+        await SaveAsync(ona, new EmailChange(null, WeeklySummary: true, null, "Europe/Vilnius"));
+        Assert.Equal(new EmailChoices(false, true, false, "Europe/Vilnius"), await FindAsync(ona.Id));
+
+        await SaveAsync(ona, new EmailChange(null, WeeklySummary: false, null, "Europe/Vilnius"));
+        Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
+    }
+
+    [PostgresFact]
     public async Task TwoFirstChoicesAtOnceBothWork()
     {
         var ona = await SignInAsync(Ona, guest: null);
@@ -151,7 +166,10 @@ public sealed class EmailChoiceTests : AccountTest
         RunAsync<IEmailChoiceStore, EmailChoices>(emails => emails.FindAsync(learner, default));
 
     private Task<bool> SaveAsync(RememberedLearner learner, EmailChoices choices, DateTimeOffset? at = null) =>
-        RunAsync<IEmailChoiceStore, bool>(emails => emails.SaveAsync(learner, choices, at ?? Now, default));
+        SaveAsync(learner, ReminderTest.ChangeTo(choices), at);
+
+    private Task<bool> SaveAsync(RememberedLearner learner, EmailChange change, DateTimeOffset? at = null) =>
+        RunAsync<IEmailChoiceStore, bool>(emails => emails.SaveAsync(learner, change, at ?? Now, default));
 
     private Task SwitchOffAsync(byte[] key, params EmailKind[] kinds) =>
         RunAsync<IEmailChoiceStore>(emails => emails.SwitchOffAsync(key, kinds, default));

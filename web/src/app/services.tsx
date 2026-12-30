@@ -217,9 +217,12 @@ export interface AccountService {
   switchOffTwoSteps(learner: string): Promise<'off' | 'too-long-ago' | 'signed-out'>;
   /** Throws without a connection. */
   readEmails(learner: string): Promise<ReminderEmails | 'signed-out'>;
-  /** They go by the time where this browser is. Throws without a connection. */
-  saveEmails(learner: string, choices: EmailChoices): Promise<'saved' | 'signed-out'>;
-  /** Says where this browser is now, if that's new. Nobody has to wait for it or know that it failed. */
+  /**
+   * Only what changed, so that an old page can't bring back what was switched off somewhere else. Returns how things are
+   * then. The emails go by the time where this browser is. Throws without a connection.
+   */
+  saveEmails(learner: string, changed: Partial<EmailChoices>): Promise<ReminderEmails | 'signed-out'>;
+  /** Says where this browser is now, every few minutes at most. Nobody has to wait for it or know that it failed. */
   tellTimeZone(learner: string): Promise<void>;
   /** Loads the app again on this page, with whoever is signed in now. */
   open(page: string): void;

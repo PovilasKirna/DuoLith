@@ -46,7 +46,7 @@ sequenceDiagram
 
 **The hour.** [Vercel Schedules](https://vercel.com/docs/schedules/limits) are in public beta. On the free plan they can run every 15 minutes, up to 5,000 times a month, and start up to 15 minutes late. Once an hour is about 740 times. Each run also wakes the database for about five minutes. That's about 15 of its [100 free hours](https://neon.com/docs/introduction/plans) a month, and every 15 minutes would take about 60.
 
-**The time zone.** A streak ends at midnight where the learner is, and until now [only the browser knew when that is](guest-progress.md#how-it-works). So the browser sends the name of its time zone, such as `Europe/Vilnius`, when someone switches an email on. It sends it again each time the app opens, because the app doesn't know which device was used last. We save it only for people who have an email switched on.
+**The time zone.** A streak ends at midnight where the learner is, and until now [only the browser knew when that is](guest-progress.md#how-it-works). So the browser sends the name of its time zone, such as `Europe/Vilnius`, when someone switches an email on. It sends it again when the app opens or comes back to the front, at most every five minutes, because the app doesn't know which device was used last. We save it only for people who have an email switched on.
 
 **Sending once.** The API notes each email before it sends it: the learner, the kind and a day. The day is today for the streak, the Monday for the summary, and the last day with a lesson for "been away". The table takes each note only once, so two runs at the same time can't both send. If Resend says no, the note goes away and the next run tries again. If we never hear back, the note stays and the email isn't tried again. One missing reminder is better than two of the same.
 
@@ -97,7 +97,7 @@ Both go when the account is erased.
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/account/emails` | The address, and which emails are on |
-| `PUT /api/account/emails` | Saves the choices and the time zone |
+| `PATCH /api/account/emails` | Saves what was switched and the time zone, and answers like the one above. Only what changed is sent. Otherwise an old page could switch on again what a link had switched off |
 | `PUT /api/account/emails/time-zone` | Saves where the learner is now, if they have an email switched on. For anyone else it does nothing |
 | `POST /api/emails/off/{key}/{kind}` | Switches one kind off (`streak`, `week` or `away`), or `all`. Safe to repeat |
 | `GET /api/emails/off/{key}/{kind}` | Goes to the page with the button, `/emails/off/{key}/{kind}`, for mail programs that open the header's address |

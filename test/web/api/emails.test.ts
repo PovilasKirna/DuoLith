@@ -25,15 +25,20 @@ const beIn = (timeZone: string) =>
     timeZone,
   } as Intl.ResolvedDateTimeFormatOptions);
 
-test('the choices go along with the time zone', async () => {
+test('only what changed is sent, with the time zone, and the answer says how things are', async () => {
   beIn('Europe/Vilnius');
-  const sent = connect(() => new Response(null, { status: 204 }));
-  expect(await saveEmails('ona', CHOICES)).toBe('saved');
+  const sent = connect(() =>
+    Response.json({ address: 'ona@example.com', ...CHOICES, timeZone: 'Europe/Vilnius' }),
+  );
+  expect(await saveEmails('ona', { streakReminder: true })).toEqual({
+    address: 'ona@example.com',
+    choices: CHOICES,
+  });
   expect(sent).toEqual([
     {
-      method: 'PUT',
+      method: 'PATCH',
       path: '/api/account/emails?learner=ona',
-      body: JSON.stringify({ ...CHOICES, timeZone: 'Europe/Vilnius' }),
+      body: '{"streakReminder":true,"timeZone":"Europe/Vilnius"}',
     },
   ]);
 });
@@ -49,7 +54,7 @@ test.each([401, 409])('someone else is signed in now, or nobody: %i', async (sta
   expect(await saveEmails('ona', CHOICES)).toBe('signed-out');
 });
 
-test('the time zone is sent once for each place and learner, and again when that failed', async () => {
+test('the time zone is sent once for each place and learner, again when that failed, and after a while', async () => {
   let status = 503;
   const sent = connect(() => new Response(null, { status }));
   beIn('Europe/Vilnius');
@@ -65,6 +70,15 @@ test('the time zone is sent once for each place and learner, and again when that
     '/api/account/emails/time-zone?learner=ona{"timeZone":"Asia/Tokyo"}',
     '/api/account/emails/time-zone?learner=jonas{"timeZone":"Asia/Tokyo"}',
   ]);
+
+  // Another device can have been used somewhere else meanwhile.
+  const now = Date.now();
+  vi.spyOn(Date, 'now').mockReturnValue(now + 4 * 60_000);
+  await tellTimeZone('jonas');
+  expect(sent).toHaveLength(4);
+  vi.spyOn(Date, 'now').mockReturnValue(now + 6 * 60_000);
+  await tellTimeZone('jonas');
+  expect(sent).toHaveLength(5);
 });
 
 test.each([true, false])('an email can be switched off, also without locks: %s', async (hasLocks) => {
