@@ -11,7 +11,7 @@ internal static class ProgressEndpoints
     private const int MaxRequestBytes = 256 * 1024;
 
     // Every item of a course of a few thousand.
-    private const int MaxImportBytes = 1024 * 1024;
+    public const int MaxImportBytes = 1024 * 1024;
 
     private const string SomeoneElse = "The cookie belongs to another learner. Read the progress again.";
 

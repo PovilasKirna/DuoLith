@@ -393,6 +393,7 @@ export interface components {
        * @default false
        */
       hasUnsent: boolean;
+      import?: null | components['schemas']['SentImport'];
     };
     SentImport: {
       /** Format: uuid */
