@@ -49,7 +49,7 @@ export function AnswerFeedback({ step, verdict, comesBack, goldIsGone, praise, s
         </>
       )}
       {comesBack && <> You’ll see it again at the end.</>}
-      {goldIsGone && <p>Gold is gone for this time. The lesson goes on.</p>}
+      {goldIsGone && <p>Gold is gone this time. The lesson goes on.</p>}
       {refused && <p>Tap the speaker to listen.</p>}
     </Bar>
   );

@@ -130,7 +130,7 @@ type ResultsProps = {
 function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   const course = useCourse();
   const sound = useSound();
-  const { progress, xpToday, finishLesson } = useProgress();
+  const { progress, xpToday, finishLesson, stepProgress } = useProgress();
   const [reward, setReward] = useState(counted);
   const [page, setPage] = useState<'complete' | 'streak' | 'sign in'>('complete');
   const [lessonsBefore] = useState(() => Object.keys(progress.lessonsDone).length);
@@ -160,6 +160,8 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
     <Complete
       lesson={lesson}
       topicName={findTopic(course, lesson.topicId ?? undefined)?.topic.name ?? null}
+      play={result.play}
+      step={stepProgress(lesson)}
       reward={reward}
       right={result.answers.filter((answer) => answer.ok).length}
       total={result.answers.length}

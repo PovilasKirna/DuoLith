@@ -1,7 +1,19 @@
 import { cn } from '@/lib/cn';
 
-/** The `dark` one is for amber backgrounds. */
-type Props = { value: number; max?: number; label: string; className?: string; variant?: 'default' | 'dark' };
+type Props = {
+  value: number;
+  max?: number;
+  label: string;
+  className?: string;
+  /** The `dark` one is for amber backgrounds, and `success` for a page where amber would mean gold. */
+  variant?: keyof typeof fills;
+};
+
+const fills = {
+  default: 'bg-amber shadow-[inset_0_4px_0_var(--color-amber-shine)]',
+  dark: 'bg-on-amber',
+  success: 'bg-meadow dark:bg-meadow-shine',
+};
 
 export function ProgressBar({ value, max = 100, label, className, variant = 'default' }: Props) {
   const share = Math.min(100, Math.max(0, (100 * value) / max));
@@ -19,10 +31,7 @@ export function ProgressBar({ value, max = 100, label, className, variant = 'def
       )}
     >
       <div
-        className={cn(
-          'h-full rounded-lg transition-[width] duration-300',
-          variant === 'dark' ? 'bg-on-amber' : 'bg-amber shadow-[inset_0_4px_0_var(--color-amber-shine)]',
-        )}
+        className={cn('h-full rounded-lg transition-[width] duration-300', fills[variant])}
         style={{ width: `${share}%` }}
       />
     </div>
