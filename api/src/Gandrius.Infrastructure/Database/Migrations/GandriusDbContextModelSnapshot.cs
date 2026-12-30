@@ -360,6 +360,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("hearts");
 
+                    b.Property<Guid?>("JoinedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("joined_id");
+
                     b.Property<DateTimeOffset?>("LastEventAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_event_at");
@@ -398,6 +402,9 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasIndex("GuestKeyHash")
                         .IsUnique()
                         .HasDatabaseName("ix_learners_guest_key_hash");
+
+                    b.HasIndex("JoinedId")
+                        .HasDatabaseName("ix_learners_joined_id");
 
                     b.HasIndex("LastSeenAt")
                         .HasDatabaseName("ix_learners_last_seen_at")
@@ -448,6 +455,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("given");
 
+                    b.Property<Guid?>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
                     b.Property<bool>("IsPractice")
                         .HasColumnType("boolean")
                         .HasColumnName("is_practice");
@@ -485,6 +496,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("import_id");
 
+                    b.Property<Guid?>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
                     b.Property<DateTimeOffset>("ImportedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("imported_at");
@@ -494,7 +509,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("progress");
 
-                    b.HasKey("LearnerId")
+                    b.HasKey("LearnerId", "ImportId")
                         .HasName("pk_imports");
 
                     b.ToTable("imports", "progress");
@@ -521,6 +536,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<DateTimeOffset>("FinishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
+
+                    b.Property<Guid?>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
 
                     b.Property<bool>("IsPractice")
                         .HasColumnType("boolean")
@@ -595,6 +614,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<string>("Given")
                         .HasColumnType("text")
                         .HasColumnName("given");
+
+                    b.Property<Guid?>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
 
                     b.Property<bool>("IsRight")
                         .HasColumnType("boolean")
@@ -844,6 +867,15 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_daily_xp_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.Learner", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("JoinedId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_learners_learners_joined_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.LessonDone", b =>

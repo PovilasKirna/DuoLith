@@ -178,6 +178,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/guest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Settles what happens to a guest whose browser has signed in to an account that already existed.
+     * @description Safe to repeat: once it's settled, the answer stays the same.
+     */
+    post: operations['JoinGuest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -238,6 +258,14 @@ export interface components {
       id: string;
       lt: string;
       en: string;
+    };
+    /**
+     * @description With “ask”, the learner has to say whether to add the progress. Otherwise the guest key has ended.
+     * @enum {unknown}
+     */
+    JoinOutcome: 'ask' | 'joined' | 'left-out';
+    JoinResponse: {
+      outcome: components['schemas']['JoinOutcome'];
     };
     Lesson: {
       id: string;
@@ -350,6 +378,16 @@ export interface components {
       id: string;
       /** Format: date-time */
       at: string;
+    };
+    SentGuest: {
+      guestKey: string;
+      /**
+       * Format: uuid
+       * @description Who is signed in, as the browser knows it. A 409 when it’s someone else by now.
+       */
+      learner: string;
+      /** @description Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked. */
+      add?: null | boolean;
     };
     SentImport: {
       /** Format: uuid */
@@ -812,6 +850,66 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  JoinGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentGuest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['JoinResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

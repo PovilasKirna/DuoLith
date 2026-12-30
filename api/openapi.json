@@ -450,6 +450,78 @@
           }
         }
       }
+    },
+    "/api/account/guest": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Settles what happens to a guest whose browser has signed in to an account that already existed.",
+        "description": "Safe to repeat: once it's settled, the answer stays the same.",
+        "operationId": "JoinGuest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentGuest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -685,6 +757,25 @@
           },
           "en": {
             "type": "string"
+          }
+        }
+      },
+      "JoinOutcome": {
+        "enum": [
+          "ask",
+          "joined",
+          "left-out"
+        ],
+        "description": "With “ask”, the learner has to say whether to add the progress. Otherwise the guest key has ended."
+      },
+      "JoinResponse": {
+        "required": [
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/JoinOutcome"
           }
         }
       },
@@ -1088,6 +1179,30 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "SentGuest": {
+        "required": [
+          "guestKey",
+          "learner"
+        ],
+        "type": "object",
+        "properties": {
+          "guestKey": {
+            "type": "string"
+          },
+          "learner": {
+            "type": "string",
+            "description": "Who is signed in, as the browser knows it. A 409 when it’s someone else by now.",
+            "format": "uuid"
+          },
+          "add": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked."
           }
         }
       },
