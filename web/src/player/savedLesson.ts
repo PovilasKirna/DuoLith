@@ -10,7 +10,7 @@ export const LESSON_KEY = 'gandrius-lesson';
 /** The practice that wins a heart back, while the lesson above waits for it. */
 export const HEART_KEY = 'gandrius-heart-practice';
 /** Raise it when what is saved changes shape. A lesson saved by an older app then starts again. */
-const VERSION = 2;
+const VERSION = 3;
 const PHASES: SessionPhase[] = ['answering', 'checked', 'interlude', 'outOfHearts', 'finished'];
 
 export type SavedLesson = {

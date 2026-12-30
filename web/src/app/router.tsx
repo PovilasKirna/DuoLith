@@ -204,12 +204,17 @@ const useVisit = () => useLocation({ select: (location) => location.state.__TSR_
 const lessonRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lesson/$lessonId',
+  /** `hard` asks for the hard lesson, which only counts on the last lesson of a step or once it's done. */
+  validateSearch: ({ hard }): { hard?: true } => ({ hard: hard === true || undefined }),
   loader: ({ context, params }) => context.load.lesson(params.lessonId),
   staleTime: Number.POSITIVE_INFINITY,
   component: function LessonPlace() {
     const content = lessonRoute.useLoaderData();
-    const lesson = content?.lesson;
-    const topic = findTopic(useCourse(), lesson?.topicId ?? undefined);
+    const { hard } = lessonRoute.useSearch();
+    const course = useCourse();
+    // What was loaded can be a copy from before the steps had kinds and more than one lesson.
+    const lesson = content && course.lesson(content.lesson.id);
+    const topic = findTopic(course, lesson?.topicId ?? undefined);
     const navigate = useNavigate();
     const visit = useVisit();
     useTitle(topic && lesson ? `${topic.topic.name}, ${lesson.name.toLowerCase()}` : 'Lesson');
@@ -218,8 +223,9 @@ const lessonRoute = createRoute({
       navigate({ to: '/learn/$level', params: { level: lesson.level ?? 1 }, replace: true });
     return (
       <LessonFlow
-        key={lesson.id}
+        key={`${lesson.id} ${hard}`}
         lesson={lesson}
+        hard={hard}
         wrongOptions={content.wrongOptions}
         visit={visit}
         onLeave={toPath}

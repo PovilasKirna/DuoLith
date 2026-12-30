@@ -30,6 +30,8 @@ export type LessonPlayerProps = {
   run: number;
   /** Null until the current answer has been checked. The player plays the right and wrong sounds itself. */
   verdict: Verdict | null;
+  /** The answer just checked was the first mistake of a lesson for gold. */
+  goldIsGone?: boolean;
   onCheck: (verdict: Verdict, attempt: Attempt) => void;
   onContinue: () => void;
   /** Called once the learner has confirmed. */
@@ -74,6 +76,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
           repeat={props.repeat}
           repeatsMisses={props.repeatsMisses}
           verdict={props.verdict}
+          goldIsGone={props.goldIsGone}
           paused={!!here?.paused}
           onCheck={props.onCheck}
           onContinue={goOn}
@@ -87,7 +90,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
 
 type StepScreenProps = Pick<
   LessonPlayerProps,
-  'step' | 'repeat' | 'repeatsMisses' | 'verdict' | 'onCheck' | 'onContinue'
+  'step' | 'repeat' | 'repeatsMisses' | 'verdict' | 'goldIsGone' | 'onCheck' | 'onContinue'
 > & {
   praise: number;
   /** Shows that listening is off instead of taking an answer. */
@@ -102,6 +105,7 @@ function StepScreen({
   repeat,
   repeatsMisses,
   verdict,
+  goldIsGone,
   paused,
   onCheck,
   onContinue,
@@ -186,6 +190,7 @@ function StepScreen({
                 step={step}
                 verdict={verdict}
                 comesBack={repeatsMisses && !verdict.ok}
+                goldIsGone={goldIsGone}
                 praise={praise}
                 speech={speech}
               />

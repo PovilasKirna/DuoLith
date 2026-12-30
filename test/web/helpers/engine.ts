@@ -4,10 +4,17 @@ import { createCourse } from '@/engine/course';
 import type { Random } from '@/engine/random';
 import type { StepContext } from '@/engine/steps';
 import { findTopic } from '@/layout/coursePath';
-import type { CourseData, Drill, ItemId, Phrase, Word } from '@/types';
+import type { CourseData, Drill, ItemId, Lesson, Phrase, Play, Word } from '@/types';
 
 export const course = createCourse(data as CourseData);
 export const allLessons = course.levels.flatMap((level) => level.topics).flatMap((topic) => topic.lessons);
+
+/** Each lesson of a step, and the hard one. Three when the course doesn't say how many. */
+export function playsOf({ kind, parts = 3 }: Lesson): Play[] {
+  if (kind === 'review') return [{ part: 1, parts: 1, isHard: true }];
+  const usual = Array.from({ length: parts }, (_, i) => ({ part: i + 1, parts, isHard: false }));
+  return [...usual, { part: parts, parts, isHard: true }];
+}
 
 /** What the API sends, made from the course in the file. */
 export const load: CourseLoader = {
@@ -41,7 +48,8 @@ export const contextWith = (changes: Partial<StepContext> = {}): StepContext => 
   course,
   canHear: () => true,
   listeningPaused: false,
-  isKnown: () => false,
+  strengthOf: () => null,
+  dueItems: [],
   drawing: (id) => (course.items.findIndex((item) => item.id === id) % 2 ? id : undefined),
   random: seeded(1),
   ...changes,

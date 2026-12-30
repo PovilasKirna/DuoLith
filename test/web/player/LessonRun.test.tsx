@@ -1,4 +1,4 @@
-import { fakeCourse, renderWith } from '@test/helpers/fakes';
+import { fakeCourse, fakeProgress, renderWith } from '@test/helpers/fakes';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
@@ -74,6 +74,47 @@ test('Can’t listen now is saved, and the lesson goes on in writing', async () 
   await press('Continue');
   expect(screen.getByRole('heading', { name: 'Choose the letter' })).toBeInTheDocument();
   expect(progress.recordAnswer).not.toHaveBeenCalled();
+});
+
+test('the session knows which lesson of the step it is', async () => {
+  const onChange = vi.fn();
+  const step = { ...letters('new'), parts: 3 };
+  renderWith(<LessonRun lesson={step} hard onChange={onChange} onQuit={vi.fn()} renderPhase={() => null} />, {
+    judge,
+    course: fakeCourse(),
+    progress: fakeProgress({ partsDone: { letters: 2 } }),
+  });
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({ play: { part: 3, parts: 3, isHard: true } }),
+  );
+});
+
+test.each([
+  [{}, 1],
+  [{ goldAt: { letters: 1 } }, 0],
+])('a hard lesson says once that gold is gone, unless the step has it: %j', async (before, times) => {
+  renderWith(
+    <LessonRun
+      lesson={letters('review')}
+      onQuit={vi.fn()}
+      renderPhase={(_, goOn) => (
+        <button type="button" onClick={goOn}>
+          Go on
+        </button>
+      )}
+    />,
+    {
+      judge,
+      course: fakeCourse(),
+      progress: fakeProgress(before),
+    },
+  );
+  await press('s');
+  await press('Check');
+  expect(screen.queryAllByText(/^Gold is gone/)).toHaveLength(times);
+  await press('Continue');
+  if (screen.queryByRole('button', { name: 'Go on' })) await press('Go on');
+  expect(screen.queryByText(/^Gold is gone/)).toBeNull();
 });
 
 test('practice has no hearts', () => {

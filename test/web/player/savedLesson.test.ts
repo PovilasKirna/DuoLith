@@ -19,7 +19,7 @@ const steps: Step[] = lesson.itemIds.map((itemId) => ({ type: 'typing', itemId, 
 const answered = (session: Session, ok: boolean) =>
   sessionReducer(session, { type: 'check', verdict: { ok } });
 const goOn = (session: Session) => sessionReducer(session, { type: 'continue', now: 5 });
-const started = startSession(lesson, steps, 5, 0);
+const started = startSession(lesson, null, steps, 5, 0);
 
 beforeEach(() => sessionStorage.clear());
 
@@ -66,7 +66,7 @@ test('starts again when what was saved can’t be used', () => {
     saveLesson('a', course, { session: { ...started, phase } as Session, reward: null });
     expect(savedLesson('a', course), `phase ${phase}`).toBeNull();
   }
-  sessionStorage.setItem(LESSON_KEY, '{"version":2,"visit":"a"}');
+  sessionStorage.setItem(LESSON_KEY, '{"version":3,"visit":"a"}');
   expect(savedLesson('a', course)).toBeNull();
   sessionStorage.setItem(LESSON_KEY, 'broken');
   expect(savedLesson('a', course)).toBeNull();

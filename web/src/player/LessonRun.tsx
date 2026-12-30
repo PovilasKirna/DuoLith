@@ -1,11 +1,13 @@
 import { type ReactNode, useEffect, useReducer } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
+import { nextPlay } from '@/engine/plan';
 import {
   checkedAnswers,
   currentStep,
   progressShare,
   type Session,
   sessionReducer,
+  spoiltGold,
   startSession,
 } from '@/engine/session';
 import { buildSteps, stepContext } from '@/engine/steps';
@@ -16,6 +18,8 @@ import { LessonPlayer } from './LessonPlayer';
 type Props = {
   lesson: Lesson;
   wrongOptions?: Item[];
+  /** Asks for the long lesson without help, for gold. */
+  hard?: boolean;
   /** Phrases are typed as heard. */
   byEar?: boolean;
   /** Goes on with this session instead of starting one. */
@@ -34,6 +38,7 @@ type Props = {
 export function LessonRun({
   lesson,
   wrongOptions,
+  hard = false,
   byEar = false,
   saved,
   onChange,
@@ -44,18 +49,12 @@ export function LessonRun({
   const sound = useSound();
   const store = useProgress();
   const { hearts, items } = store.progress;
-  const [session, dispatch] = useReducer(
-    sessionReducer,
-    null,
-    () =>
-      saved ??
-      startSession(
-        lesson,
-        buildSteps(lesson, { ...stepContext({ course, sound, progress: store }), wrongOptions, byEar }),
-        hearts,
-        Date.now(),
-      ),
-  );
+  const [session, dispatch] = useReducer(sessionReducer, null, () => {
+    if (saved) return saved;
+    const play = nextPlay(lesson, store.stepProgress(lesson), hard);
+    const context = { ...stepContext({ course, sound, progress: store }), wrongOptions, byEar };
+    return startSession(lesson, play, buildSteps(lesson, play, context), hearts, Date.now());
+  });
 
   useEffect(() => sound.preload(lesson.itemIds), [sound, lesson]);
   useEffect(() => dispatch({ type: 'hearts', hearts }), [hearts]);
@@ -82,6 +81,7 @@ export function LessonRun({
           hearts={lesson.kind === 'practice' ? null : session.hearts}
           run={session.run}
           verdict={session.verdict}
+          goldIsGone={spoiltGold(session) && !store.stepProgress(lesson).isGold}
           onCheck={check}
           onContinue={goOn}
           onQuit={onQuit}
