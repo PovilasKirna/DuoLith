@@ -31,7 +31,7 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
                 // One at a time, because a batch may number them in another order.
                 foreach (var check in checks.DistinctBy(check => check.Id).Where(check => !known.Contains(check.Id)))
                 {
-                    database.Add(StoredCheck.From(check, by, at));
+                    database.Add(StoredCheck.From(check, by));
                     await database.SaveChangesAsync(cancellation);
                 }
 
@@ -50,7 +50,7 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
                 WHERE NOT EXISTS (
                     SELECT FROM course.checks_taken_back AS undone
                     WHERE undone.check_id = checks.id AND undone."by" = checks."by")
-                ORDER BY subject, CASE subject WHEN 'Text' THEN line_id END, hash, "by", number DESC
+                ORDER BY subject, CASE subject WHEN 'Text' THEN line_id END, hash, "by", at DESC, number DESC
                 """)
             .AsNoTracking()
             .LeftJoin(
@@ -58,8 +58,8 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
                 check => check.By,
                 member => member.LearnerId,
                 (check, member) => new { Check = check, Name = member == null ? null : member.Name })
-            .OrderByDescending(row => row.Check.Number)
+            .OrderByDescending(row => row.Check.At).ThenByDescending(row => row.Check.Number)
             .ToListAsync(cancellationToken);
-        return [.. rows.Select(row => new LatestCheck(row.Check.ToCheck(), row.Check.By, row.Name, row.Check.At))];
+        return [.. rows.Select(row => new LatestCheck(row.Check.ToCheck(), row.Check.By, row.Name))];
     }
 }

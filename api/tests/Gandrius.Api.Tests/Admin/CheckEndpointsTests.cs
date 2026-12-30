@@ -36,8 +36,11 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         var topics = answer.GetProperty("topics").EnumerateArray().Select(topic => topic.GetProperty("id").GetString()).ToList();
         var lines = answer.GetProperty("lines").EnumerateArray().ToList();
         Assert.Equal(85, topics.Count);
-        Assert.Equal(1046, lines.Select(line => line.GetProperty("id").GetString()).Distinct().Count());
-        Assert.Equal(1046, lines.Count);
+        Assert.Equal(lines.Count, lines.Select(line => line.GetProperty("id").GetString()).Distinct().Count());
+
+        // Also what's only offered as a wrong answer. A line without a topic would be missing here.
+        var course = await editor.Browser.GetFromJsonAsync<JsonElement>("/api/course/1/items");
+        Assert.Equal(course.GetProperty("items").GetArrayLength(), lines.Count);
         Assert.Equal(topics, lines.Select(line => line.GetProperty("topicId").GetString()).Distinct());
         Assert.All(lines, line => Assert.Equal(JsonValueKind.Object, line.GetProperty("recording").ValueKind));
 
@@ -60,6 +63,22 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
 
         Assert.Equal(["Jonas: right, not mine", "Ona: wrong, Too fast., mine"], await ReadAsync(ona));
         Assert.Equal(["Jonas: right, mine", "Ona: wrong, Too fast., not mine"], await ReadAsync(jonas));
+    }
+
+    [PostgresFact]
+    public async Task OneThatWaitedForAConnectionDoesNotCountOverALaterOne()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var now = DateTimeOffset.UtcNow;
+
+        await SaveAsync(ona, Sound("w-kate", isRight: true) with { At = now.AddMinutes(-5) });
+        await SaveAsync(ona, Sound("w-kate", isRight: false) with { At = now.AddHours(-1) });
+        Assert.Equal(["Ona: right, mine"], await ReadAsync(ona));
+
+        // A clock that's a day fast doesn't keep it on top for a day.
+        await SaveAsync(ona, Sound("w-kate", isRight: false) with { At = now.AddDays(1) });
+        await SaveAsync(ona, Sound("w-kate", isRight: true));
+        Assert.Equal(["Ona: right, mine"], await ReadAsync(ona));
     }
 
     [PostgresFact]
@@ -145,10 +164,16 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         var ona = await _panel!.NewMemberAsync(Role.Admin);
         var good = Sound("w-kate", isRight: true);
 
-        foreach (var checks in (CheckToSend[][])
+        foreach (var checks in (CheckToSend?[][])
             [
+                [null],
+                [good with { Id = Guid.Empty }],
+                [good with { Subject = 7 }],
                 [good with { Hash = "abc" }],
+                [good with { Hash = $"{_hash}\n" }],
                 [good with { LineId = "" }],
+                [good with { LineId = "Not an id" }],
+                [good with { Note = "a\0" }],
                 [good, good with { Id = Guid.NewGuid(), Note = new string('a', 201) }],
                 [.. Enumerable.Range(0, 51).Select(_ => good with { Id = Guid.NewGuid() })],
             ])
@@ -161,12 +186,12 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
     }
 
     private CheckToSend Sound(string lineId, bool isRight, string? note = null) =>
-        new(Guid.NewGuid(), lineId, "sound", _hash, isRight, note);
+        new(Guid.NewGuid(), lineId, "sound", _hash, isRight, DateTimeOffset.UtcNow, note);
 
     private CheckToSend Text(string lineId, bool isRight) =>
-        new(Guid.NewGuid(), lineId, "text", _otherHash, isRight, Note: null);
+        new(Guid.NewGuid(), lineId, "text", _otherHash, isRight, DateTimeOffset.UtcNow, Note: null);
 
-    private static Task<HttpResponseMessage> SendAsync(Panel.Person person, CheckToSend[] checks, Guid[] takenBack) =>
+    private static Task<HttpResponseMessage> SendAsync(Panel.Person person, CheckToSend?[] checks, Guid[] takenBack) =>
         person.Browser.PostAsJsonAsync("/api/admin/checks", new { by = person.Learner, checks, takenBack });
 
     private static async Task SaveAsync(Panel.Person person, params CheckToSend[] checks)
@@ -191,5 +216,6 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
                     check.GetProperty("isMine").GetBoolean() ? "mine" : "not mine",
                 ]).Where(part => part is not null)));
 
-    private sealed record CheckToSend(Guid Id, string LineId, string Subject, string Hash, bool IsRight, string? Note);
+    private sealed record CheckToSend(
+        Guid Id, string LineId, object Subject, string Hash, bool IsRight, DateTimeOffset At, string? Note);
 }

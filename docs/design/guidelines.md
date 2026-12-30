@@ -108,6 +108,27 @@ From top to bottom:
 - The same order of buttons as on a page.
 - A dialog that opens by itself never gets in the way of a lesson, and closing it is always a fine answer.
 
+## Moments
+
+A moment fills the screen for a second or two, to mark something that matters. The code is in `web/src/moments/`, and the drawings are on the canvas (`Moment…`).
+
+| Moment | When | Length |
+|---|---|---|
+| Gold | After the last exercise, before the results, when a step has turned to gold | 2.1 s |
+| The hard lesson starts | After its golden button on the path | 1.9 s |
+| Gold is gone | After Continue, at the first mistake of a hard lesson | 1.4 s |
+| 5 in a row | After Continue, the first time in a lesson | 1.5 s |
+| Section done | On the way back to the path, after the last step of a section | 2.1 s |
+
+- **Only after a tap that goes on,** never over a right answer or something to read.
+- **It's never in the way.** A tap, Enter or Escape ends it at once, and it goes by itself. So it has no button, and nothing in it that isn't said elsewhere too.
+- **The next page comes behind it,** so nobody waits twice. If that page is still loading, the moment stays until it's there.
+- **Never two right after each other.** If five in a row are also the end of the lesson, only the results come.
+- **A refresh doesn't bring it again.**
+- **Less movement:** people who ask their device for that get a still picture, for the same time.
+- **Rare things only.** Five is enough. A new one should replace one of these, or be as rare as a finished section.
+- At most five words, large enough to read while it moves. The exception is the names on the signs.
+
 ## Words
 
 - No emojis. The app has drawings and icons of its own.
@@ -131,6 +152,7 @@ Editors work here for an hour, mostly on a computer, with many lines at once. So
 ## The stork
 
 - Gandrius is happy when something went well and sad when something is wrong with the app. The stork is never angry with the learner, and never makes them feel guilty.
+- He looks sad for the medal that rolls away, but only for a moment: he looks up again, and the words are "Keep going!".
 - At most one on a page. None on pages where people fill something in.
 
 ## For everyone
@@ -145,7 +167,8 @@ Editors work here for an hour, mostly on a computer, with many lines at once. So
 ## Checked by tests
 
 - `test/web/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields, or change a button's size, padding or letters.
-- `test/e2e/accessibility.spec.ts` opens every page and dialog. Add new ones there. On each it checks:
+- `test/web/player/moments.test.tsx`: which moment comes when, and that it doesn't come twice. `test/web/moments/` has how it ends.
+- `test/e2e/accessibility.spec.ts` opens every page, dialog and moment. Add new ones there. On each it checks:
   - contrast, names and roles, in light and dark;
   - with `test/e2e/buttons.ts`, that a group has one main button at most, that it's the lowest, and that links are the highest;
   - with the same file, that a card on the path has an amber button only when there's gold to win;

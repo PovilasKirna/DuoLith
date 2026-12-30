@@ -7,7 +7,9 @@ namespace Gandrius.Application.Checks;
 /// <param name="Id">From the browser, so that sending it twice counts once.</param>
 /// <param name="LineId">The line on the screen. Lines with the same text share the check of their recording.</param>
 /// <param name="Hash">Of the text as <see cref="CheckedText"/> writes it, or of the recording.</param>
-public sealed record Check(Guid Id, string LineId, CheckSubject Subject, string Hash, bool IsRight, CheckNote? Note);
+/// <param name="At">When it was said, which can be long before it was sent.</param>
+public sealed record Check(
+    Guid Id, string LineId, CheckSubject Subject, string Hash, bool IsRight, CheckNote? Note, DateTimeOffset At);
 
 public enum CheckSubject
 {
@@ -25,12 +27,12 @@ public sealed record CheckNote
     public string Value { get; }
 
     /// <summary>Null when there's nothing in it.</summary>
-    /// <returns>False when it's too long.</returns>
+    /// <returns>False when it's too long, or has a character that the database can't keep.</returns>
     public static bool TryRead(string? text, out CheckNote? note)
     {
         var value = text?.Trim() ?? "";
         note = value.Length is 0 or > MaxLength ? null : new CheckNote(value);
-        return value.Length <= MaxLength;
+        return value.Length <= MaxLength && !value.Contains('\0', StringComparison.Ordinal);
     }
 
     public override string ToString() => Value;

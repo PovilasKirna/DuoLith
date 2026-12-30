@@ -158,20 +158,32 @@ export async function answerWrongly(page: Page): Promise<string> {
   return title;
 }
 
+/** Which moment fills the screen. */
+export const momentOn = (page: Page) =>
+  page.evaluate(() => document.querySelector<HTMLElement>('[data-moment]')?.dataset.moment);
+
+/** Ends a moment that fills the screen, if there is one. */
+export const skipMoment = (page: Page) =>
+  page.evaluate(() => document.querySelector<HTMLElement>('[data-moment]')?.click());
+
 export const inLesson = async (page: Page) =>
   (await page.getByRole('button', { name: 'Quit lesson' }).count()) > 0;
 
-/** Plays the open lesson to its results with only right answers, and returns the exercises it met. */
-export async function playLesson(page: Page): Promise<string[]> {
+/**
+ * Plays the open lesson to its results with only right answers, and returns the exercises it met. `next` comes after
+ * every Continue, where a moment can be.
+ */
+export async function playLesson(page: Page, next: (page: Page) => Promise<void> = skipMoment) {
   const met: string[] = [];
-  const next = page.getByRole('button', { name: 'Continue' });
+  const goOn = page.getByRole('button', { name: 'Continue' });
   await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
   while (await inLesson(page)) {
     if (met.length > 40) throw new Error('The lesson does not end');
     met.push(await answer(page));
-    await expect(next).toBeVisible();
+    await expect(goOn).toBeVisible();
     await expect(page.getByText('Not quite')).toHaveCount(0);
-    await next.click();
+    await goOn.click();
+    await next(page);
   }
   return met;
 }
