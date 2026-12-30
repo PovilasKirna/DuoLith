@@ -28,7 +28,6 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 - **Vercel containers are in beta.** They run on the free plan (tested on 29 December 2026). If that changes, the image can go to Azure Container Apps.
 - **First request after a quiet period:** the container took about 0.7 seconds to start. It stops about half a minute after its last request, so this will be common. The database's wake-up time comes on top.
 - **Email service** for sign-in links: not chosen yet.
-- **Public or private repository:** it's private now, so employers can't read the code.
 
 ## Ideas for later
 
