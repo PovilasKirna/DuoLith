@@ -672,6 +672,11 @@ export interface components {
       at: string;
     };
     ChecksRequest: {
+      /**
+       * Format: uuid
+       * @description Whose they are. Another tab can have signed in someone else since, and a 409 says so.
+       */
+      by: string;
       /** @description In the order in which they were made. */
       checks: components['schemas']['CheckRequest'][];
       /** @description The ids of earlier checks to take back. Someone else's stays. */
@@ -794,6 +799,8 @@ export interface components {
       topics: components['schemas']['Topic'][];
     };
     MemberResponse: {
+      /** Format: uuid */
+      learner: string;
       /** @description What the others see. */
       name: string;
       role: components['schemas']['Role'];
@@ -2681,6 +2688,15 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
