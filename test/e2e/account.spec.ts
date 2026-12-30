@@ -7,6 +7,14 @@ import { lastCodeFor } from './api-log';
 const press = (page: Page, name: string) => page.getByRole('button', { name }).click();
 const passkeys = (page: Page) => page.getByRole('button', { name: /^Remove the passkey/ });
 
+async function declineTheOffer(page: Page) {
+  // It's saved in the background, and loading a page would stop that.
+  const saved = page.waitForResponse('**/api/account/offer?*');
+  await press(page, 'Not now');
+  await expect(page).toHaveURL(/\/settings$/);
+  expect((await saved).ok()).toBe(true);
+}
+
 /** A phone that finds the right face every time. */
 async function addDevice(page: Page) {
   const browser = await page.context().newCDPSession(page);
@@ -82,8 +90,7 @@ test('someone adds a passkey, signs in with it, and removes it', async ({ page }
 test('someone who wants no passkey isn’t asked again, and can add one in the settings', async ({ page }) => {
   await addDevice(page);
   await signInWithCode(page, `jonas-${crypto.randomUUID()}@example.org`);
-  await press(page, 'Not now');
-  await expect(page).toHaveURL(/\/settings$/);
+  await declineTheOffer(page);
 
   await page.goto('/signed-in?from=settings');
   await expect(page).toHaveURL(/\/settings$/);
@@ -96,8 +103,7 @@ test('a second tab that asks for a passkey takes over from the first one', async
   const other = await context.newPage();
   await addDevice(other);
   await signInWithCode(page, `ona-${crypto.randomUUID()}@example.org`);
-  await press(page, 'Not now');
-  await expect(page).toHaveURL(/\/settings$/);
+  await declineTheOffer(page);
   await other.goto('/settings');
   await device.answers(false);
   const asked = page.waitForResponse('**/api/account/passkeys/new?*');
