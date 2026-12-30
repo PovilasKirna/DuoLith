@@ -10,8 +10,8 @@ public abstract class AccountTest : ProgressTest
     protected static readonly ProvenIdentity Ona = new("google", "1001", "ona@example.com");
     protected static readonly ProvenIdentity Jonas = new("google", "1002", "jonas@example.com");
 
-    protected Task<bool> EraseAsync(Guid learner) =>
-        RunAsync<IAccountStore, bool>(accounts => accounts.EraseAsync(learner, Now, default));
+    protected Task<EraseResult> EraseAsync(Guid learner) =>
+        RunAsync<IAccountStore, EraseResult>(accounts => accounts.EraseAsync(learner, Now, default));
 
     protected Task<bool> IsDeletedAsync(Guid learner) =>
         Database.QueryAsync<bool>($"SELECT deleted_at IS NOT NULL FROM progress.learners WHERE id = '{learner}'");

@@ -311,6 +311,11 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal((HttpStatusCode.OK, "joined"), await JoinAsync(_browser, key, account, add: false));
         var progress = await phone.GetFromJsonAsync<JsonElement>("/api/progress");
         Assert.Equal(1, progress.GetProperty("items").GetProperty("w-kava").GetProperty("strength").GetInt32());
+
+        // Someone can ask us to erase them with the number that they had as a guest.
+        Assert.Equal(
+            (1, $"Nothing is erased. {guest} has joined an account: erase {account} instead." + Environment.NewLine),
+            await _released.Api.RunAsync("erase", guest));
     }
 
     [PostgresFact]

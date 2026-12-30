@@ -30,8 +30,13 @@ internal static class EraseCommands
     {
         var accounts = services.GetRequiredService<IAccountStore>();
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var isErased = await accounts.EraseAsync(learner, now, CancellationToken.None);
-        await output.WriteLineAsync(isErased ? $"{learner} is erased for good." : $"There is no learner {learner}.");
-        return isErased ? 0 : 1;
+        var result = await accounts.EraseAsync(learner, now, CancellationToken.None);
+        await output.WriteLineAsync(result switch
+        {
+            { IsErased: true } => $"{learner} is erased for good.",
+            { JoinedAccount: { } account } => $"Nothing is erased. {learner} has joined an account: erase {account} instead.",
+            _ => $"There is no learner {learner}.",
+        });
+        return result.IsErased ? 0 : 1;
     }
 }
