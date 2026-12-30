@@ -16,7 +16,10 @@ internal static class ProgressEndpoints
     /// <summary>A guest's own progress. See docs/design/guest-progress.md.</summary>
     public static void MapProgress(this IEndpointRouteBuilder routes)
     {
-        var progress = routes.MapGroup("/progress").WithTags("Progress").AddEndpointFilter(NeverCacheAsync).ReadFromThisSiteOnly();
+        var progress = routes.MapGroup("/progress").WithTags("Progress")
+            .AddEndpointFilter(NeverCacheAsync)
+            .ReadFromThisSiteOnly()
+            .ProducesProblem(StatusCodes.Status403Forbidden);
         progress.MapGet("/", GetProgressAsync)
             .WithName("GetProgress")
             .WithSummary("The progress of the guest that the cookie belongs to, or nothing for someone new.");
