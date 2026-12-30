@@ -396,6 +396,11 @@ export interface components {
       learner: string;
       /** @description Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked. */
       add?: null | boolean;
+      /**
+       * @description Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.
+       * @default false
+       */
+      hasUnsent: boolean;
     };
     SentImport: {
       /** Format: uuid */
@@ -799,7 +804,9 @@ export interface operations {
   };
   DeleteAccount: {
     parameters: {
-      query?: never;
+      query: {
+        learner: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -831,11 +838,22 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   SignOut: {
     parameters: {
-      query?: never;
+      query: {
+        learner: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -851,6 +869,15 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

@@ -42,22 +42,31 @@ export const progressServer: ProgressServer = {
     if (response.status === 409) return 'refused';
     throw failed('Importing progress', response.status);
   },
-  async join(guestKey, learner, add) {
+  async join(guestKey, learner, { add, hasUnsent }) {
     const { data, response } = await api.POST('/api/account/guest', {
-      body: { guestKey, learner, add },
+      body: { guestKey, learner, add, hasUnsent },
       signal: limit(),
     });
     if (data) return data.outcome;
     throw failed('Joining the guest', response.status);
   },
-  async signOut() {
-    const { response } = await api.POST('/api/account/sign-out', { signal: limit() });
-    if (!response.ok) throw failed('Signing out', response.status);
+  async signOut(learner) {
+    const { response } = await api.POST('/api/account/sign-out', {
+      params: { query: { learner } },
+      signal: limit(),
+    });
+    if (response.ok) return 'done';
+    if (response.status === 409) return 'gone';
+    throw failed('Signing out', response.status);
   },
-  async deleteAccount() {
-    const { response } = await api.DELETE('/api/account', { signal: limit() });
-    if (response.ok) return 'deleted';
-    if (response.status === 403) return 'refused';
+  async deleteAccount(learner) {
+    const { response } = await api.DELETE('/api/account', {
+      params: { query: { learner } },
+      signal: limit(),
+    });
+    if (response.ok) return 'done';
+    if (response.status === 401 || response.status === 409) return 'gone';
+    if (response.status === 403) return 'sign-in-again';
     throw failed('Deleting the account', response.status);
   },
 };
