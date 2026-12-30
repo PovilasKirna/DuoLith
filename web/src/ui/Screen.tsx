@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { Button, Buttons } from './Button';
 import { Stork, type StorkMood } from './Stork';
@@ -39,7 +39,7 @@ export function Screen({
       </div>
       {footer && (
         <div className={cn(ruled && 'border-line border-t-2')}>
-          <Buttons className="mx-auto max-w-lg px-5 pt-5 pb-7 low:py-3 low:min-[480px]:max-w-3xl low:min-[480px]:flex-row low:min-[480px]:flex-wrap low:min-[480px]:*:w-auto low:min-[480px]:*:grow low:min-[480px]:[&>[role=alert]]:w-full">
+          <Buttons className="mx-auto max-w-lg px-5 pt-5 pb-7 low:py-3 low:min-[30rem]:max-w-3xl low:min-[30rem]:flex-row low:min-[30rem]:flex-wrap low:min-[30rem]:*:w-auto low:min-[30rem]:*:grow low:min-[30rem]:[&>[role=alert]]:w-full">
             {footer}
           </Buttons>
         </div>
@@ -73,10 +73,17 @@ export function Screen({
   );
 }
 
-/** The button to go on with. It takes the focus, so that Enter continues and screen readers start here. */
+/**
+ * The button to go on with. It takes the focus, so that Enter continues and screen readers start here. When it's further
+ * down, the title has the focus: nobody should press a button that they can't see.
+ */
 export function MainButton(props: ComponentProps<typeof Button>) {
   const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    const isInView = button.current && button.current.getBoundingClientRect().bottom <= window.innerHeight;
+    const title = button.current?.closest('main')?.querySelector<HTMLElement>('h1[tabindex]');
+    (isInView ? button.current : title)?.focus({ preventScroll: true });
+  }, []);
   return <Button ref={button} {...props} />;
 }
 
@@ -103,15 +110,21 @@ type MessageProps = {
   /** A button can point to `<id>-title` and `<id>-text`. */
   id?: string;
   title: string;
+  titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 };
 
 /** The stork with something to say, for the middle of a screen. */
-export function Message({ mood, label, id, title, children }: MessageProps) {
+export function Message({ mood, label, id, title, titleRef, children }: MessageProps) {
   return (
     <div className="flex flex-col items-center gap-4.5 text-center">
       <Spotlight mood={mood} label={label} />
-      <h1 id={id && `${id}-title`} className="text-balance font-extrabold text-3xl leading-[1.15]">
+      <h1
+        ref={titleRef}
+        id={id && `${id}-title`}
+        tabIndex={-1}
+        className="text-balance font-extrabold text-3xl leading-[1.15] outline-none"
+      >
         {title}
       </h1>
       <p id={id && `${id}-text`} className="text-balance text-lg text-muted leading-[1.45]">

@@ -31,18 +31,23 @@ export const checkButtons = (page: Page) =>
       if (isRow) continue; // Its text may have as many lines as it needs.
       const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
+      const parts: DOMRect[] = [];
       while (texts.nextNode()) {
         range.selectNodeContents(texts.currentNode);
-        const lines = new Set([...range.getClientRects()].map((line) => Math.round(line.top)));
-        if (lines.size > 1) found.push(`${name} has ${lines.size} lines`);
+        parts.push(...range.getClientRects());
       }
+      // A label can have several parts, such as "Level " and "2". They're on one line when they overlap.
+      parts.sort((a, b) => a.top - b.top);
+      const lines = parts.filter((part, n) => n === 0 || part.top > (parts[n - 1]?.bottom ?? 0) - 2);
+      if (lines.length > 1) found.push(`${name} has ${lines.length} lines`);
       if (button.textContent && button.scrollWidth > button.clientWidth)
         found.push(`${name} is too wide for its button`);
     }
 
     const full = buttons.filter((one) => one.isFull || one.isRow);
-    for (const { name, top, bottom, isRow } of full)
-      if (!isRow && isOff(bottom - top, HEIGHT)) found.push(`${name} is ${bottom - top} high`);
+    for (const { button, name, top, bottom } of buttons)
+      if (/^(default|fit)$/.test(button.dataset.size ?? '') && isOff(bottom - top, HEIGHT))
+        found.push(`${name} is ${bottom - top} high`);
     for (const [n, below] of full.entries()) {
       const above = full[n - 1];
       if (!above || above.right <= below.left || below.right <= above.left) continue;

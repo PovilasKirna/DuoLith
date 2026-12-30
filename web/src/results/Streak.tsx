@@ -29,7 +29,7 @@ export function Streak({ streak, days, onContinue }: Props) {
     >
       <div className="flex flex-col items-center gap-4.5 text-center">
         <BigFlame count={count} />
-        <h1 id="streak-title" className="font-extrabold text-4xl leading-[1.1]">
+        <h1 id="streak-title" tabIndex={-1} className="outline-none font-extrabold text-4xl leading-[1.1]">
           <span className="sr-only">{count} </span>day streak
         </h1>
         <p className="text-lg text-muted leading-[1.45]">One lesson a day keeps it going.</p>

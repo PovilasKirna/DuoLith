@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useTitle } from '@/layout/useTitle';
 import { Buttons } from '@/ui/Button';
 import { Message, Screen } from '@/ui/Screen';
@@ -16,9 +16,14 @@ type Props = {
 
 /** A full page with the stork, a message and a button. Needs no services, so it also works when loading failed. */
 export function MessagePage({ as = 'main', mood, title, text, children }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
   useTitle(title);
+  // The link that led here is gone. Next to the tabs, Shell takes care of the focus.
+  useEffect(() => {
+    if (as === 'main') heading.current?.focus({ preventScroll: true });
+  }, [as]);
   const message = (
-    <Message mood={mood} title={title} label={`A ${mood} stork`}>
+    <Message titleRef={heading} mood={mood} title={title} label={`A ${mood} stork`}>
       {text}
     </Message>
   );
