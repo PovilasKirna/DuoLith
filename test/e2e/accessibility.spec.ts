@@ -424,12 +424,25 @@ test('a wrong answer, leaving a lesson, and going over what was missed', async (
   await inspect(page, 'going over mistakes');
 });
 
-test('out of hearts', async ({ page }) => {
+/** @returns The title of the page that comes then. */
+async function loseAllHearts(page: Page) {
   await page.goto('/lesson/raides-1');
-  const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });
-  while (!(await outOfHearts.isVisible())) {
+  const title = page.getByRole('heading', { name: 'Out of hearts' });
+  while (!(await title.isVisible())) {
     await answerWrongly(page);
     await press(page, 'Continue');
   }
+  return title;
+}
+
+test('out of hearts', async ({ page }) => {
+  await loseAllHearts(page);
   await inspect(page, 'out of hearts');
+});
+
+test('out of hearts in a very low window, the title has the focus and is in view', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 200 });
+  const title = await loseAllHearts(page);
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport({ ratio: 0.99 });
 });
