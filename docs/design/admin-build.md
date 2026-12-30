@@ -32,14 +32,38 @@ A mark on the text works the same way. It keeps the line and a hash of what was 
 
 ### From a bad recording to a good one
 
-1. On the list of those that sound wrong, "Copy for the tool" copies them with their notes, and with a code for sending new ones. The code works for a day, only for these lines, and for three recordings of each.
-2. The tool shows the price. After a yes, it makes two or three **takes** of each. A take is a new recording that learners don't get yet. The tool sends them to the live site with the code.
-3. Check then has "New takes". It plays the takes of a line, one after the other: "The first", "The second", "The third" or "None of them".
-4. The chosen one is in the course at once. Learners hear it the next time they open the app.
+The owner makes new ones in the panel, whenever they want, without anyone's help:
 
-Choosing a take marks it as right, so nobody has to listen to it again. The earlier recording stays, and can be chosen again.
+1. On a line that sounds wrong, press "Make a new one". The button says what it costs: "Make a new one, 21 credits". Pressing it is the yes.
+2. It plays after a few seconds. Learners don't have it yet.
+3. "Use this one", or "Try again". The same words come out a little different each time. All tries stay in a list, to compare them.
+4. The chosen one is in the course at once. Learners hear it the next time they open the app. It counts as right, so nobody has to listen to it again.
 
-Making takes with a button in the panel comes [later](course-editor.md#sound). Single words are cut out of a longer recording, and the server can't do that yet.
+The earlier recording stays, and can be chosen again.
+
+**When trying again doesn't help,** change how it's made:
+
+| Way | The voice reads | The learner hears |
+| --- | --- | --- |
+| Alone | *Mano gimimo diena.* | All of it. Good for phrases |
+| With words before it | *Čia yra kava. Kava.* | Only the second *Kava*. Single words sound wrong alone, so this is the usual way for them. The words before it can be changed |
+| In a sentence | *Čia yra kava.* | The whole sentence, and the screen shows it |
+
+The voice can be changed too: Alice, George, Jessica or Will.
+
+**Many at once:** the list of those that sound wrong has "Make one for each", with the price of all of them. They're made one after the other, and it can be stopped. Lines without a sound work the same way.
+
+### Not wasting credits
+
+ElevenLabs takes one credit for each letter that's read, spaces included. So a try costs about 20: a phrase has 21 on average, and a single word with a few words before it about the same. With 25,000 credits that's more than 1,000 tries.
+
+- **One at a time.** Nothing is made ahead, so nobody pays for a second one when the first is good.
+- **The price is on the button,** and the server refuses if it comes to another one. More than 500 credits at once asks again.
+- **Pressing twice pays once.** Each order has an id from the browser. After a dropped connection the page asks for the result, and never orders again by itself.
+- **A limit that no mistake can get past:** the key for the server is a new one, only for making speech, and with a limit of credits that the owner sets at ElevenLabs.
+- **Only admins,** and the page shows how many credits were used this month and by whom.
+
+The owner puts that key into the settings at Vercel themselves. It never goes into the code, the database or a chat.
 
 ## Where the recordings live
 
@@ -58,14 +82,14 @@ We're on Vercel's free plan. Over a limit it doesn't charge, but **switches the 
 
 | Free in a month | What we need |
 | --- | --- |
-| 1 GB of files | 14.5 MB for all 1,040. Three takes of every line would be about 60 MB |
-| 2,000 uploads | 1,040 once, for the move. After that, one for each take |
+| 1 GB of files | 14.5 MB for all 1,040. Three tries for every line would add about 45 MB |
+| 2,000 uploads | 1,040 once, for the move. After that, one for each try. So about 900 tries in the month of the move |
 | 10,000 reads that Vercel's cache doesn't have | One for each recording, whenever a cache doesn't have it yet or has dropped it. Listening to everything once is about 1,000 |
 | 10 GB sent from the store | Again only what the cache doesn't have. Ten times the whole course is 0.15 GB |
 
 That's enough for now. The reads are the first limit we'd reach, with many learners in many countries. Vercel sends an email before that. Then we either pay for Vercel Pro, or move the files to Cloudflare R2, which has 10 million reads a month for free.
 
-To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python; signing in to the store from our container without a fixed key; and that the rule in `vercel.json` really keeps files in the cache.
+To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python; signing in to the store from our container without a fixed key; and that the rule in `vercel.json` really keeps files in the cache. Also cutting single words apart on the server. The tool does it with ffmpeg, a program for sound, which would have to go into the container.
 
 This changes [decision 12](../adr/0012-course-in-postgres.md), which says that the clips stay static files. So it gets a record of its own, with its code.
 
@@ -80,7 +104,7 @@ The cookie says since when someone is signed in, but not how. It gets one more c
 | Someone with a role that doesn't have this right | 403 |
 | Giving and taking roles, with a sign-in from more than 10 minutes ago | 403, as when changing an account |
 
-Rights are a list in the code: `CheckLines`, `EditCourse`, `DecideAnswers`, `SeeInsights`, `Release`, `ManagePeople`, `SeeHistory`. A role is a list of them, and each endpoint names the one it needs. A test goes through all endpoints under `/api/admin` and fails if one names none.
+Rights are a list in the code: `CheckLines`, `MakeRecordings`, `EditCourse`, `DecideAnswers`, `SeeInsights`, `Release`, `ManagePeople`, `SeeHistory`. A role is a list of them, and each endpoint names the one it needs. A test goes through all endpoints under `/api/admin` and fails if one names none.
 
 The page's code is loaded only at `/admin`, and only after `GET /api/admin/me` has answered. Everyone else gets the page for an unknown address.
 
@@ -102,9 +126,9 @@ In `course`, which has the draft and the releases:
 | Table | Holds |
 | --- | --- |
 | `checks` | New: an id from the browser, whether it's about the text or the sound, the line or the text, the hash, right or wrong, the note (200 letters at most), which account, when. Rows are only added, so it's its own history. An undo is a row too, and names the mark it takes back. The newest mark for a hash that wasn't taken back counts. So nobody's undo takes away what someone else said |
-| `recordings` | New, one row for each file: the hash, the text, the voice, how it was made (alone, from a list, with a lead-in or in a sentence), its number from before, what it says if that's more than the text, and when |
+| `recordings` | New, one row for each file: the hash, the text, the voice, how it was made (alone, from a list, with a lead-in or in a sentence), its number from before, what it says if that's more than the text, and when. Tries that weren't chosen are here too |
 | `spoken` | New: which recording a text has now. Choosing another one changes this row, and is in the history |
-| `take_codes` | New: the hash of a code for sending takes, its lines, who made it, and until when |
+| `recording_orders` | New, one row for each press of the button: its id, the text, the voice, the way, who, when, the credits, and the recording or what went wrong |
 | `lines` | `is_held` for "not ready yet", and `removed_at` for a line that was taken out |
 | `release_sources` | New: for each release, the draft it was made from, the note, and who released it. `releases` stays as it is |
 | `line_changes` | New: line and release, for each line that a release changed. The insights count from there |
@@ -125,8 +149,9 @@ All under `/api/admin`, never cached, and only from this site.
 | `GET /lines` | Every line with its topic, lesson, finished text and the hash of it. From the live version at first, and from the draft once there's an editor | `CheckLines` |
 | `GET /checks` | For each text and sound, the newest mark of each person and which one counts. Also the line that whoever asks marked last, so that they go on there on any device | `CheckLines` |
 | `POST /checks` | Up to 50 marks. Sending one again changes nothing | `CheckLines` |
-| `GET /takes`, `POST /takes/choices` | The takes to listen to, and which one is it, or none | `CheckLines` |
-| `POST /takes/codes` | A code for the tool | `CheckLines` |
+| `POST /recordings` | Makes one: its id, the text, the voice, the way and the price on the button. Sending the same id again gives the same recording and costs nothing | `MakeRecordings` |
+| `GET /recordings?text=`, `PUT /spoken` | All recordings of a text, and choosing one | `MakeRecordings` |
+| `GET /recordings/orders` | What was made this month, and the credits | `MakeRecordings` |
 | `GET /lines/{id}` | One line as it's written, how it's live, its version, its numbers and its history | `EditCourse` |
 | `POST /lines/preview` | What the grammar rules make of a line, and its problems. Saves nothing | `EditCourse` |
 | `POST /lines`, `PUT /lines/{id}` | Adds a line, or changes one. The API makes the id | `EditCourse` |
@@ -141,7 +166,7 @@ All under `/api/admin`, never cached, and only from this site.
 | `POST /people/{account}/sign-out` | Gives the learner a new stamp, which ends every cookie | `ManagePeople` |
 | `GET /history` | The changes and the marks, with pages. Many marks by one person in one topic are one row | `SeeHistory` |
 
-Two more are outside `/api/admin`. `GET /api/recordings` is for everyone. `POST /api/takes` is for the tool: it takes a code instead of a sign-in, and an mp3 of 300 KB at most for a line of that code.
+`GET /api/recordings` is outside `/api/admin`, because every learner needs it.
 
 ## What happens when
 
@@ -152,10 +177,12 @@ The rest is in [the course editor](course-editor.md#when-things-go-wrong).
 | The connection drops while listening | The marks wait in the browser, and the page says how many. They're sent later, with the same ids, so none counts twice |
 | The 12 hours are over in the middle | The same: the marks wait, the page asks to sign in, and goes on at the same line |
 | Someone else signs in on that browser | Waiting marks keep the account that made them, and are only sent for that one |
-| Another take is chosen while the page is open | The mark goes to the hash that was played, so to the old one. The new one is on the list as not heard |
+| Another recording is chosen while the page is open | The mark goes to the hash that was played, so to the old one. The new one is on the list as not heard |
 | A sound doesn't load | It says so and offers to try again. It can't be marked as right without having played |
-| A take is uploaded, but saving it in the database fails | The file is there and nobody uses it. Sending it again works |
-| A chosen take was a mistake | Choose the earlier recording again. It was never deleted |
+| The connection drops while one is being made | The server finishes it. The page asks for it by its id, and it isn't paid twice |
+| ElevenLabs made it, but it couldn't be cut or saved | The credits are gone, and the page says so. It never tries again by itself |
+| The limit of the key is reached, or ElevenLabs is off | The page says which, and nothing is spent. Listening and marking go on |
+| A chosen one was a mistake | Choose the earlier recording again. It was never deleted |
 | The store is off or can't be reached | What the browser and Vercel still have goes on playing. The rest is silent, and the lessons work |
 | The store is lost | The first 1,040 are in the history of git. Newer ones have to be made again, for credits |
 | Two people mark the same recording differently | The newest counts. Both are in the history |
@@ -188,7 +215,7 @@ Then a release, and listening starts.
 
 **The bad recordings**
 
-7. Takes: the code, sending them, and choosing one. The tool sends instead of writing files. First with the topic "My birthday".
+7. Making new ones in the panel, first one at a time and with the topic "My birthday", then many at once. Its screens are drawn on the canvas first.
 
 **The rest of version 1**
 
@@ -197,7 +224,7 @@ Then a release, and listening starts.
 10. Course: finding lines, one line with everything about it, and trying it out. Saves nothing yet.
 11. Saving: changing, adding and taking out lines, "not ready yet", two people on one line, and "this word is right".
 12. Releases: what changes, what stops it, releasing and going back.
-13. The decision record, then back to git, tried out with the releases that deployments make. The tool for the recordings takes texts from the panel.
+13. The decision record, then back to git, tried out with the releases that deployments make.
 14. The database as the source: `source`, and the command that changes the live site to the panel.
 15. `course_version` on answers, then the insights and the wrong answers.
 16. The start page, once there's something to put on it.
@@ -211,13 +238,15 @@ Then a release, and listening starts.
 1. **May I create the store at Vercel?** It's on the free plan and can't charge anything. Number 3 needs it to try things out.
 2. **Is signing in again after 12 hours right?** With a passkey that's one touch a day.
 
-Answered: listening happens on the live site, new recordings don't need a release, and the first admin is made with a command.
+Answered: new recordings are made in the panel by the owner, listening happens on the live site, new recordings don't need a release, and the first admin is made with a command.
 
 ## Considered instead
 
 - **A private page outside the app for listening.** It would have been quicker, but the owner prefers the panel.
 - **Marks on the line instead of on the recording.** Then a new recording would look as if someone had heard it.
 - **Marks as files in git.** Then each session of listening would need a commit.
+- **Making recordings only with the tool,** and sending them to the panel. Then each round needs someone who runs it.
+- **Making three at once to choose from.** Quicker to compare, but it pays for two that nobody needs.
 - **Recordings in git, as today.** Each round of new ones would need a merge, and a release before learners hear them.
 - **Recordings in Postgres.** No second place to look after, but each sound would go through the API and the small free database.
 - **Cloudflare R2 from the start.** Far more reads for free, but one more account and one more key. We can still move there.
