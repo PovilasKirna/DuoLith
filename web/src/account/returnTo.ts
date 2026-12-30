@@ -1,6 +1,6 @@
 /* The pages from which people sign in, and that they come back to. Only pages from here, so that no link can lead somewhere else. */
 
-const PAGES = { settings: '/settings', notifications: '/settings/notifications' } as const;
+const PAGES = { settings: '/settings', notifications: '/settings/notifications', admin: '/admin' } as const;
 
 type From = keyof typeof PAGES;
 /** In the address, because signing in leaves the app. */

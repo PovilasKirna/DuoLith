@@ -26,6 +26,10 @@ export const buttonVariants = cva(
         default: 'mb-[var(--key-depth,0px)] min-h-13.5 w-full rounded-2xl px-3 text-center text-lg',
         /** Full width on phones, and as wide as its text on computers. */
         fit: 'mb-[var(--key-depth,0px)] min-h-13.5 w-full rounded-2xl px-6 text-lg md:w-auto md:min-w-45',
+        /** One of two next to each other, in a group of the default size. */
+        half: 'mb-[var(--key-depth,0px)] min-h-13.5 min-w-0 flex-1 rounded-2xl px-1.5 text-base tiny:px-1 tiny:text-sm',
+        /** For the admin panel on a computer, where the page's buttons stand side by side. */
+        side: 'mb-[var(--key-depth,0px)] min-h-11.5 rounded-xl px-4.5 text-base [--key-depth:4px]',
         /** For one thing on the page, next to that thing. Not under a button of the default size. */
         sm: 'mb-[var(--key-depth,0px)] min-h-11 rounded-xl px-2 text-base font-semibold',
         icon: 'size-11 rounded-xl [--key-depth:4px]',

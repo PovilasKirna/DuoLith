@@ -98,6 +98,16 @@ const paths = {
       <path d="M15 6l-6 6 6 6" />
     </>
   ),
+  menu: (
+    <>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </>
+  ),
+  list: (
+    <>
+      <path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" />
+    </>
+  ),
   down: (
     <>
       <path d="M6 9l6 6 6-6" />

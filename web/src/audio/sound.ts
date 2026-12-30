@@ -22,6 +22,8 @@ type Options = {
 const SLOW = 0.7;
 const DEVICE_VOICE_RATE = 0.85;
 const RESUME_WAIT_MS = 400;
+/** A second of sound takes 350 kB once it's decoded, and someone can listen to a thousand recordings in a row. */
+const MOST_DECODED = 100;
 
 /** Without this, the ringer switch of an iPhone also mutes the lesson. Only Safari has it. */
 function playLikeMedia() {
@@ -87,6 +89,10 @@ export function createSound({ course, recordings, effectsOn }: Options): Sound {
       // A copy, because decoding empties it, and slow playing needs it too.
       audioContext().decodeAudioData((await loadFile(hash)).slice()),
     );
+  function forgetOldest() {
+    const [oldest] = decoded.keys();
+    if (decoded.size > MOST_DECODED && oldest) decoded.delete(oldest);
+  }
 
   /** Phones only allow sound that a tap has started, so taps play a moment of silence both ways. */
   function unlock() {
@@ -119,6 +125,7 @@ export function createSound({ course, recordings, effectsOn }: Options): Sound {
 
   async function playWithWebAudio(hash: string, mine: number) {
     const buffer = await decode(hash);
+    forgetOldest();
     const audio = await runningContext();
     if (mine !== turn) return;
     source = audio.createBufferSource();
@@ -170,6 +177,14 @@ export function createSound({ course, recordings, effectsOn }: Options): Sound {
       return recording
         ? playRecording(recording.hash, slow)
         : deviceVoice.say(textOf(id), DEVICE_VOICE_RATE * (slow ? SLOW : 1));
+    },
+    playFile(hash) {
+      turn++;
+      silencePlaying();
+      return playRecording(hash, false);
+    },
+    preloadFiles(hashes) {
+      for (const hash of hashes) loadFile(hash).catch(() => {});
     },
     saysMore(id) {
       const { says, meaning } = recordingOf(id) ?? {};

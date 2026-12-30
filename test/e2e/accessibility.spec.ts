@@ -228,6 +228,73 @@ test('what stays for someone with a role in the admin panel', async ({ page }) =
   await inspect(page, 'the only admin');
 });
 
+test('the admin panel', async ({ page, isMobile }) => {
+  const state = await openAccount(page);
+  Object.assign(state.account, { hasRole: true });
+  const me = { learner: LEARNER, name: 'Ona', role: 'editor', rights: ['check-lines'] };
+  let isOpen = false;
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill(isOpen ? { json: me } : { status: 403, json: {} }),
+  );
+  const recording = { text: 'dovana', hash: 'a'.repeat(64), voice: 'alice', way: 'sentence', number: 1 };
+  const line = (id: string, lt: string, en: string) => ({
+    id,
+    topicId: 'gimtadienis',
+    kind: 'phrase',
+    lt,
+    en,
+    textHash: id.padEnd(64, '0'),
+    recording: { ...recording, says: 'Čia yra dovana.', meaning: 'This is a present.' },
+  });
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [{ id: 'gimtadienis', name: 'Mano gimtadienis', translation: 'My birthday', level: 1 }],
+        lines: [
+          line(
+            'd1',
+            'Aš norėčiau susitarti dėl vizito pas gydytoją.',
+            'I would like to make an appointment.',
+          ),
+          line('d2', 'dovana', 'present'),
+          { ...line('d3', 'Kada tavo gimtadienis?', 'When is your birthday?'), recording: null },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.abort(),
+  );
+  await page.goto('/settings');
+  await page.getByRole('link', { name: /^Admin/ }).click();
+  await expect(page.getByRole('heading', { name: 'Is it you?' })).toBeVisible();
+  await inspect(page, 'opening the panel');
+
+  isOpen = true;
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: /^Aš norėčiau/ })).toBeFocused();
+  await inspect(page, 'checking a line');
+  if (isMobile) {
+    await press(page, 'Menu');
+    await inspect(page, 'the menu of the panel', '[role=menu]');
+    await page.keyboard.press('Escape');
+  }
+  await press(page, 'Text is wrong');
+  await expect(page.getByText('One answer is waiting')).toBeVisible();
+  await inspect(page, 'after a wrong one, without a connection');
+  await press(page, 'Add a note');
+  await expect(page.getByLabel('Note')).toBeFocused();
+  await inspect(page, 'a note');
+  await press(page, 'Close');
+  await press(page, 'Skip');
+  await inspect(page, 'a line without sound');
+  await press(page, 'Skip');
+  await inspect(page, 'the end of the lines');
+  await page.getByRole('link', { name: 'See the list' }).click();
+  await expect(page.getByRole('row')).toHaveCount(4);
+  await inspect(page, 'the list of lines');
+});
+
 test('what a signed-in person is asked', async ({ page }) => {
   const { account } = await openAccount(page);
   // Settings are saved like answers, and nothing can be sent.

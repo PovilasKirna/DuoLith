@@ -23,6 +23,8 @@ import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
 import { useTimeZone } from '@/account/useTimeZone';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
+import { AdminGate, CheckData, CheckPage, LinesPage } from '@/admin/AdminGate';
+import { readChoice } from '@/admin/choice';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
@@ -373,6 +375,33 @@ const switchOffRoute = createRoute({
   },
 });
 
+/* The admin panel. Its code only comes once the server has said that someone may use it. */
+
+const adminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  component: AdminGate,
+  // A new version can have replaced the files of this one.
+  errorComponent: () => <ErrorPage onRetry={() => location.reload()} />,
+});
+
+const adminHomeRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/',
+  component: () => <Navigate to="/admin/check" replace />,
+});
+
+const checkRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/check',
+  validateSearch: readChoice,
+  component: CheckData,
+});
+
+const checkOneRoute = createRoute({ getParentRoute: () => checkRoute, path: '/', component: CheckPage });
+
+const checkListRoute = createRoute({ getParentRoute: () => checkRoute, path: '/list', component: LinesPage });
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
@@ -387,6 +416,7 @@ const routeTree = rootRoute.addChildren([
   notificationsRoute,
   twoStepRoute,
   switchOffRoute,
+  adminRoute.addChildren([adminHomeRoute, checkRoute.addChildren([checkOneRoute, checkListRoute])]),
 ]);
 
 type Options = { load: CourseLoader; history?: RouterHistory };

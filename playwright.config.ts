@@ -16,7 +16,11 @@ export default defineConfig({
       testMatch: 'accessibility.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
-    { name: 'account', testMatch: 'account.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'account',
+      testMatch: ['account.spec.ts', 'admin.spec.ts'],
+      use: { ...devices['Desktop Chrome'] },
+    },
     { name: 'course', testMatch: 'course.spec.ts' },
     { name: 'lessons', testMatch: 'lessons.spec.ts', use: { ...devices['Pixel 7'] } },
   ],

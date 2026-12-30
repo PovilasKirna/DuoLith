@@ -1,0 +1,44 @@
+import { expect, test } from 'vitest';
+import { chosen, goOnAfter, readChoice } from '@/admin/choice';
+import { line, silent, topics } from './lines';
+
+const letters = line('a', 'Ačiū', 'Thank you', 'raides');
+const present = line('b', 'Tai yra dovana.', 'This is a present.');
+const question = silent(line('c', 'Kada tavo gimtadienis?', 'When is your birthday?'));
+const rain = line('d', 'Lyja.', 'It’s raining.', 'orai');
+const course = { topics, lines: [letters, present, question, rain] };
+
+const stateOf = ({ id }: { id: string }) => ({ isWrong: id === 'b', isLeft: id === 'a' || id === 'c' });
+const ids = (choice: Parameters<typeof chosen>[1]) => chosen(course, choice, { stateOf }).map(({ id }) => id);
+
+test('an address gives a choice, and nonsense is left out', () => {
+  expect(readChoice({ topic: 'raides', level: 1, show: 'wrong', words: 7 })).toEqual({
+    topic: 'raides',
+    show: 'wrong',
+    words: '7',
+  });
+  expect(readChoice({ level: 2, show: 'left', words: '' })).toEqual({ level: 2 });
+  expect(readChoice({ level: 'two', topic: 3, show: 'other', words: {} })).toEqual({});
+});
+
+test('what is left, wrong, without sound, or everything', () => {
+  expect(ids({})).toEqual(['a', 'c']);
+  expect(ids({ show: 'wrong' })).toEqual(['b']);
+  expect(ids({ show: 'silent' })).toEqual(['c']);
+  expect(ids({ show: 'all' })).toEqual(['a', 'b', 'c', 'd']);
+});
+
+test('a level, a topic, and the start of words in both languages', () => {
+  expect(ids({ show: 'all', level: 1 })).toEqual(['a', 'b', 'c']);
+  expect(ids({ show: 'all', topic: 'orai' })).toEqual(['d']);
+  expect(ids({ show: 'all', words: 'aciu' })).toEqual(['a']);
+  expect(ids({ show: 'all', words: 'Dov pres' })).toEqual(['b']);
+  expect(ids({ show: 'all', words: 'ovana' })).toEqual([]);
+});
+
+test('it goes on after the last one, and then comes back to the ones before', () => {
+  const order = (last: string | null) => goOnAfter(course, course.lines, last).map(({ id }) => id);
+  expect(order('b')).toEqual(['c', 'd', 'a', 'b']);
+  expect(order(null)).toEqual(['a', 'b', 'c', 'd']);
+  expect(order('gone')).toEqual(['a', 'b', 'c', 'd']);
+});

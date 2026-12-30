@@ -161,6 +161,23 @@
       ]
     },
     {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "Select",
+      "description": "The device's own list to choose one from, in our look.",
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/icon"
+      ],
+      "files": [
+        {
+          "path": "web/src/ui/Select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "code-input",
       "type": "registry:ui",
       "title": "Code input",
