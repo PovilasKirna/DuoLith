@@ -11,6 +11,7 @@ export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis'
   lt,
   en,
   textHash: `text-${id}`,
+  newRecordings: 0,
   recording: { text: lt, hash: `sound-${sound}`, voice: 'alice', way: 'alone', says: null, meaning: null },
 });
 
