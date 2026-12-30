@@ -63,11 +63,15 @@ function Steps({ learner, onStart, onDone }: Props & { learner: string; onStart:
   }
 
   async function switchOn(digits: string) {
-    if (!service) return NO_CONNECTION;
+    if (!service || !app) return NO_CONNECTION;
     try {
-      const result = await service.switchOnTwoSteps(learner, digits);
+      const result = await service.switchOnTwoSteps(learner, app.secret, digits);
       if (result === 'too-long-ago') return TOO_LATE;
       if (result === 'wrong') return 'That’s not the code. Check that the app shows the one for Gandrius.';
+      if (result === 'replaced') {
+        setApp(null);
+        return 'You started again in another tab, so the key that was here stopped working. Go on there, or start again here.';
+      }
       if (result === 'signed-out') service.open('/settings');
       else setCodes(result.recoveryCodes);
       return null;

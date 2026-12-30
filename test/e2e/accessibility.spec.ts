@@ -94,18 +94,21 @@ test('signing in and out', async ({ page }) => {
   let isNew = false;
   let hasTwoSteps = false;
   let needsSecondStep = false;
+  let isOffline = false;
   await page.route('**/api/account', (route) =>
-    route.fulfill({
-      json: {
-        learner,
-        waysToSignIn,
-        hasJustSignedIn: isNew,
-        isOfferDue: isNew,
-        hasTwoSteps,
-        needsSecondStep,
-        offered: ['google', 'email', 'passkey'],
-      },
-    }),
+    isOffline
+      ? route.abort()
+      : route.fulfill({
+          json: {
+            learner,
+            waysToSignIn,
+            hasJustSignedIn: isNew,
+            isOfferDue: isNew,
+            hasTwoSteps,
+            needsSecondStep,
+            offered: ['google', 'email', 'passkey'],
+          },
+        }),
   );
   await page.goto('/welcome');
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
@@ -172,6 +175,11 @@ test('signing in and out', async ({ page }) => {
   await page.goto('/settings');
   await press(page, 'Switch off two-step sign-in');
   await inspect(page, 'switching off the second step');
+  isOffline = true;
+  await page.goto('/signed-in');
+  await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible();
+  await inspect(page, 'signed in without a connection');
+  isOffline = false;
   needsSecondStep = true;
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'One more step' })).toBeVisible();

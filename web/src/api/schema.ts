@@ -640,6 +640,8 @@ export interface components {
     SentAppCode: {
       /** @description Six digits from the authenticator app. */
       code: string;
+      /** @description The secret that this page shows. Another tab can have made a new one since. */
+      secret: string;
     };
     SentCode: {
       email: string;
@@ -791,8 +793,11 @@ export interface components {
       /** @description Once it’s on. Each works once instead of the app, and nobody can see them again. */
       recoveryCodes?: null | string[];
     };
-    /** @enum {unknown} */
-    TwoStepResult: 'on' | 'wrong';
+    /**
+     * @description With “replaced”, another tab or device made a new secret, and they have to start again.
+     * @enum {unknown}
+     */
+    TwoStepResult: 'on' | 'wrong' | 'replaced';
     WayToSignInResponse: {
       /** @description “google”, or “email” for a code. */
       way: string;

@@ -165,7 +165,7 @@ export type SecondStepAnswer = 'signed-in' | 'wrong' | 'locked' | 'ended';
 export type NewAuthenticator = { secret: string; uri: string } | 'too-long-ago' | 'signed-out';
 
 /** Nobody can see the recovery codes again. */
-export type SwitchedOn = { recoveryCodes: string[] } | 'wrong' | 'too-long-ago' | 'signed-out';
+export type SwitchedOn = { recoveryCodes: string[] } | 'wrong' | 'replaced' | 'too-long-ago' | 'signed-out';
 
 /** The page can't close now, because the last answers are nowhere else. */
 export class UnsavedAnswers extends Error {}
@@ -206,7 +206,7 @@ export interface AccountService {
   /** Nothing changes until `switchOnTwoSteps`. Throws without a connection. */
   startTwoSteps(learner: string): Promise<NewAuthenticator>;
   /** Signs out every other browser too. Throws without a connection. */
-  switchOnTwoSteps(learner: string, code: string): Promise<SwitchedOn>;
+  switchOnTwoSteps(learner: string, secret: string, code: string): Promise<SwitchedOn>;
   /** Signs out every other browser too. Throws without a connection. */
   switchOffTwoSteps(learner: string): Promise<'off' | 'too-long-ago' | 'signed-out'>;
   /** Loads the app again on this page, with whoever is signed in now. */

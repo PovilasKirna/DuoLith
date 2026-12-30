@@ -16,7 +16,7 @@ export function Welcome({ onNew, onKnowsSome, footer }: Props) {
         <Scene />
       </div>
       <div className="mx-auto flex w-full max-w-lg flex-none flex-col sm:landscape:my-auto sm:landscape:w-1/2 sm:landscape:max-w-xl lg:landscape:px-12">
-        <div className="px-6 pt-6 pb-5">
+        <div className="px-5 pt-6 pb-5">
           <h1
             tabIndex={-1}
             className="font-extrabold text-[clamp(1.75rem,9.2vw,2.25rem)] leading-[1.1] outline-none"

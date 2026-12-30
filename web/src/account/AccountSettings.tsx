@@ -190,7 +190,7 @@ function DeleteAccount({ own }: { own: string[] }) {
             </DialogDescription>
             <p className="leading-snug text-muted">
               To have it erased for good, see{' '}
-              <TextLink asChild>
+              <TextLink asChild className="whitespace-nowrap">
                 <Link to="/privacy">What we save</Link>
               </TextLink>
               .

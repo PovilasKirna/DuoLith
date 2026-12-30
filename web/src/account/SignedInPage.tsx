@@ -15,16 +15,23 @@ import { useAddPasskey } from './useAddPasskey';
 type Props = { returnTo: ReturnTo; onDone: () => void };
 
 /** Where Google and the emailed code lead to. It goes on by itself, unless there's a second step or something to offer. */
-export function SignedInPage({ returnTo, onDone }: Props) {
+export function SignedInPage(props: Props) {
+  const [tries, setTries] = useState(0);
+  return <SignedIn key={tries} onRetry={() => setTries(tries + 1)} {...props} />;
+}
+
+function SignedIn({ returnTo, onDone, onRetry }: Props & { onRetry: () => void }) {
   const service = useAccountService();
-  const [account, setAccount] = useState<Account | null>(null);
+  const [account, setAccount] = useState<Account | 'failed' | null>(null);
   const goOn = useEffectEvent(onDone);
   useTitle('Signed in');
   useEffect(() => {
     let isCurrent = true;
     async function look() {
-      const found = await service?.read().catch(() => null);
+      const found = await service?.read().catch(() => 'failed' as const);
       if (!isCurrent) return;
+      // There can be a second step, so it can't go on by itself.
+      if (found === 'failed') return setAccount(found);
       const canAdd = found && (!found.hasTwoSteps || arePasskeysOffered(found, service));
       if (found?.needsSecondStep || (canAdd && found.isOfferDue && found.hasJustSignedIn)) setAccount(found);
       else goOn();
@@ -34,6 +41,7 @@ export function SignedInPage({ returnTo, onDone }: Props) {
       isCurrent = false;
     };
   }, [service]);
+  if (account === 'failed') return <NoConnection onRetry={onRetry} onDone={onDone} />;
   if (!service || !account) return <OnTheWay />;
   const canUsePasskeys = arePasskeysOffered(account, service);
   if (account.needsSecondStep)
@@ -51,6 +59,27 @@ export function SignedInPage({ returnTo, onDone }: Props) {
     </>
   );
 }
+
+type NoConnectionProps = { onRetry: () => void; onDone: () => void };
+
+const NoConnection = ({ onRetry, onDone }: NoConnectionProps) => (
+  <Offered
+    mood="sad"
+    title="No connection"
+    footer={
+      <>
+        <MainButton aria-describedby="offer-title offer-text" onClick={onRetry}>
+          Try again
+        </MainButton>
+        <Button variant="link" onClick={onDone}>
+          Go on without it
+        </Button>
+      </>
+    }
+  >
+    We can’t see yet whether signing in worked, or whether there’s one more step.
+  </Offered>
+);
 
 /** Until the next page has loaded. */
 export const OnTheWay = () => (
@@ -135,10 +164,12 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
   );
 }
 
-function Offered({ title, footer, children }: { title: string; footer: ReactNode; children: ReactNode }) {
+type OfferedProps = { mood?: 'happy' | 'sad'; title: string; footer: ReactNode; children: ReactNode };
+
+function Offered({ mood = 'happy', title, footer, children }: OfferedProps) {
   return (
     <Screen footer={footer}>
-      <Message mood="happy" label="A happy stork" id="offer" title={title}>
+      <Message mood={mood} label={`A ${mood} stork`} id="offer" title={title}>
         {children}
       </Message>
     </Screen>

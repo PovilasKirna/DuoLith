@@ -36,13 +36,36 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
 
 - **At the top:** a page with something to fill in or read. **In the middle:** a message with the stork (`Message`).
 - **A form is the whole page** (`onSubmit`), so its button is at the bottom too. A phone's keyboard can cover that button. That's why the keyboard's own key has to do the same, and why six digits send themselves.
-- **A small button for one thing on the page,** such as "Copy the key", stays next to that thing. Two of them share a row.
 
 ## Buttons
+
+### Order
 
 1. **One main button,** in amber, for what most people want. It comes first.
 2. **Other ways to go on** are white (`secondary`), under it.
 3. **Not now, or another way to do the same,** is a link, last.
+
+### Size and space
+
+`ui/Button` decides how a button looks, and `Buttons` how far apart they are. A page only chooses the variant and the words.
+
+```tsx
+<Buttons>
+  <Button>Add it</Button>
+  <Button variant="secondary">Leave it out</Button>
+  <Button variant="link">Not now</Button>
+</Buttons>
+```
+
+- **Buttons under each other are the same size,** links too: full width and 54 pixels high.
+- **The raised edge is part of the button.** Under every edge there are 16 pixels to the next button or row. `Screen` puts its `footer` in `Buttons` already, and dialogs and other pages do it themselves.
+- **The corners, the padding and the letters are part of it too.** Never change them with `className`. If a button needs another look, give `ui/Button` a variant or a size, so that every page has it.
+- **`size="sm"` is for one thing on the page,** such as "Copy the key". It stays next to that thing, two in a row, and never stands under a button of the full size.
+
+### Words on a button
+
+- **One line, also at 320 pixels.** That's about 20 letters with an icon and 24 without. If it doesn't fit, use fewer words: "Add an authenticator", not "Add an authenticator app". The text above the button can say the rest.
+- Only if no shorter words say the same, use `size="sm"` for all the buttons of that group.
 
 - The label says what happens: "Email me a code", not "Submit". "OK" is only for a message with nothing to decide.
 - While something is on its way, all the buttons wait. The page says what went wrong right under the field, or above the main button if there is no field.
@@ -59,7 +82,7 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
 
 - Short sentences and everyday words, in British English. "You" for the learner, "we" for Gandrius.
 - Say what happened and what to do next: "That's not the code. 4 tries left." Never blame, and never show an error code.
-- Name a thing for what it does if people may not know its name. "Add an authenticator app" says more than "Add a second step".
+- Name a thing for what it does if people may not know its name. "Add an authenticator" says more than "Add a second step".
 
 ## The stork
 
@@ -77,7 +100,9 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
 
 ## Checked by tests
 
-- `web/src/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields.
-- `test/e2e/accessibility.spec.ts`: contrast, names and roles, on every page in light and dark. Add new pages there.
+- `web/src/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields, or change a button's size, padding or letters.
+- `test/e2e/accessibility.spec.ts` opens every page and dialog. Add new ones there. On each it checks:
+  - contrast, names and roles, in light and dark;
+  - with `test/e2e/buttons.ts`, that every button has one line of text, that buttons are 54 pixels high, and that there are 16 between them, also next to rows. On a phone, on the smallest phone (320 × 568) and on a computer.
 
 Look at the rest yourself, on a phone (390 × 844), the smallest phone (320 × 568) and a computer.

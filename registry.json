@@ -65,7 +65,7 @@
       "name": "button",
       "type": "registry:ui",
       "title": "Button",
-      "description": "A raised key in nine variants and six sizes, for buttons and, with asChild, links.",
+      "description": "A raised key in nine variants and six sizes, for buttons and, with asChild, links. Buttons puts them under each other.",
       "dependencies": ["class-variance-authority", "radix-ui"],
       "registryDependencies": [
         "PovilasKirna/Gandrius/theme",
