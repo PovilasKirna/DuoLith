@@ -1,5 +1,6 @@
 import { Dialog } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { useProgress } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Stork } from '@/ui/Stork';
 
@@ -10,6 +11,11 @@ type Props = {
 };
 
 export function LeaveDialog({ onLeave, children }: Props) {
+  const { leaveEarly } = useProgress();
+  const leave = () => {
+    leaveEarly();
+    onLeave();
+  };
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>{children}</Dialog.Trigger>
@@ -24,7 +30,7 @@ export function LeaveDialog({ onLeave, children }: Props) {
           <Dialog.Close asChild>
             <Button className="mt-3 shrink-0">Keep learning</Button>
           </Dialog.Close>
-          <Button tone="plain" className="mt-1 shrink-0" onClick={onLeave}>
+          <Button tone="plain" className="mt-1 shrink-0" onClick={leave}>
             Leave
           </Button>
         </Dialog.Content>

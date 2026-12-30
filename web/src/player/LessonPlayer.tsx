@@ -1,11 +1,12 @@
 import { MotionConfig, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
+import { attemptOf } from '@/engine/attempt';
 import { Exercise } from '@/exercises/Exercise';
 import { useLessonKeys } from '@/exercises/keys';
 import { isListening, lineAfterAnswer, useSayOnce, useSpeech } from '@/exercises/speech';
 import { cx } from '@/lib/cx';
-import type { Step, Verdict } from '@/types';
+import type { Attempt, Reply, Step, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
 import { AnswerFeedback, PausedFeedback } from './Feedback';
 import { KeyHint } from './KeyHint';
@@ -29,7 +30,7 @@ export type LessonPlayerProps = {
   run: number;
   /** Null until the current answer has been checked. The player plays the right and wrong sounds itself. */
   verdict: Verdict | null;
-  onCheck: (verdict: Verdict) => void;
+  onCheck: (verdict: Verdict, attempt: Attempt) => void;
   onContinue: () => void;
   /** Called once the learner has confirmed. */
   onQuit: () => void;
@@ -110,7 +111,7 @@ function StepScreen({
   const sound = useSound();
   const course = useCourse();
   const known = useProgress().progress.items;
-  const [mark, setMark] = useState<(() => Verdict) | null>(null);
+  const [reply, setReply] = useState<Reply | null>(null);
   // Decided when the step opens, because checking the answer records the word.
   const [isNew] = useState(
     () =>
@@ -134,9 +135,9 @@ function StepScreen({
   useSayOnce(speech, verdict && lineAfterAnswer(step, verdict), verdict?.ok ? 330 : 480);
 
   const check = () => {
-    if (!mark || over) return;
-    setMark(null);
-    onCheck(mark());
+    if (!reply || over) return;
+    setReply(null);
+    onCheck(reply.mark(), attemptOf(step, reply.given));
   };
   useLessonKeys((event) => {
     if (event.key !== 'Enter') return;
@@ -146,7 +147,7 @@ function StepScreen({
     }
     if (hasOwnUseForEnter(document.activeElement)) return;
     if (over) onContinue();
-    else if (mark) check();
+    else if (reply) check();
     else return;
     event.preventDefault();
   });
@@ -161,8 +162,8 @@ function StepScreen({
             <Exercise
               step={step}
               verdict={verdict}
-              onReady={(next) => setMark(() => next)}
-              onFinish={onCheck}
+              onReady={setReply}
+              onFinish={(verdict) => onCheck(verdict, attemptOf(step, null))}
             />
           </div>
         </div>
@@ -213,7 +214,7 @@ function StepScreen({
               ) : (
                 <>
                   <KeyHint step={step} />
-                  <Button disabled={!mark} onClick={check} className="shrink-0 md:w-auto md:min-w-45">
+                  <Button disabled={!reply} onClick={check} className="shrink-0 md:w-auto md:min-w-45">
                     Check
                   </Button>
                 </>

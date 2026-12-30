@@ -6,10 +6,13 @@ export type ProgressEvent = components['schemas']['SentEvent'];
 export type Outbox = {
   /** @param order A number that goes up with each event, also when the clock is set back and their times don't. */
   add(event: ProgressEvent, order: number): void;
-  /** The first events first, by the names that `remove` takes. */
-  oldest(max: number): Map<string, ProgressEvent>;
+  /** The first events first, by the names that `remove` takes. As many as fit in `maxBytes` of JSON, but at least one. */
+  oldest(max: number, maxBytes?: number): Map<string, ProgressEvent>;
   remove(names: Iterable<string>): void;
-  /** Removes the events with this order and the ones before it. */
+  /**
+   * Removes the events with this order and the ones before it, once the server has the progress they led to. Answers of
+   * the placement test stay, because they aren't part of the progress.
+   */
   removeUpTo(order: number): void;
   isEmpty(): boolean;
 };
@@ -53,18 +56,25 @@ export function createOutbox(storage: Storage): Outbox {
         unsaved.set(name, event);
       }
     },
-    oldest(max) {
+    oldest(max, maxBytes = Number.POSITIVE_INFINITY) {
       const found = new Map<string, ProgressEvent>();
+      let bytes = 0;
       for (const name of names()) {
         if (found.size === max) break;
         const event = read(name);
-        if (event) found.set(name, event);
-        else remove([name]);
+        if (!event) {
+          remove([name]);
+          continue;
+        }
+        bytes += new TextEncoder().encode(`${JSON.stringify(event)},`).length;
+        if (found.size && bytes > maxBytes) break;
+        found.set(name, event);
       }
       return found;
     },
     remove,
-    removeUpTo: (order) => remove(names().filter((name) => name < nameOf(order + 1, ''))),
+    removeUpTo: (order) =>
+      remove(names().filter((name) => name < nameOf(order + 1, '') && read(name)?.kind !== 'placement')),
     isEmpty: () => names().length === 0,
   };
 }

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { Course, LessonResult, LessonReward, ProgressStore } from '@/app/services';
-import type { ItemId, LearningReason, LessonKind, Progress } from '@/types';
+import type { Course, GivenAnswer, LessonResult, LessonReward, ProgressStore } from '@/app/services';
+import type { LearningReason, LessonKind, Progress } from '@/types';
 import type { Outbox, ProgressEvent } from './outbox';
 import {
   answer,
@@ -42,7 +42,8 @@ type Options = {
   storage?: Storage | null;
   /** Gets everything that the server has to know. Without one, progress stays in the browser. */
   outbox?: Outbox | undefined;
-  onLessonEnd?: () => void;
+  /** Called after a lesson, the questions of the first visit and the placement test, also when they were left early. */
+  onStageEnd?: () => void;
   clock?: () => number;
 };
 
@@ -74,19 +75,34 @@ export function createProgressStore({
   course,
   storage = browserStorage(),
   outbox,
-  onLessonEnd,
+  onStageEnd,
   clock = Date.now,
 }: Options): ProgressSource {
   const listeners = new Set<() => void>();
   const rewards = new WeakMap<LessonResult, LessonReward>();
 
   const actions = {
-    recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat = false) {
+    recordAnswer(
+      { itemId, ok, repeat = false, attempt }: GivenAnswer & { repeat?: boolean },
+      kind: LessonKind,
+    ) {
       change(
         (current, now) => answer(current, { itemId, ok, kind, repeat }, now),
-        () => ({ kind: 'answer', itemId, isRight: ok, isPractice: kind === 'practice', isRepeat: repeat }),
+        () => ({
+          kind: 'answer',
+          itemId,
+          isRight: ok,
+          isPractice: kind === 'practice',
+          isRepeat: repeat,
+          ...attempt,
+        }),
       );
     },
+    recordPlacementAnswer: ({ itemId, ok, attempt }: GivenAnswer) =>
+      change(
+        (current) => current,
+        () => ({ kind: 'placement', itemId, isRight: ok, ...attempt }),
+      ),
     /** The same result gives the same reward, so a page that renders twice can't count a lesson twice. */
     finishLesson(result: LessonResult): LessonReward {
       if (!rewards.has(result)) {
@@ -100,12 +116,15 @@ export function createProgressStore({
           },
           (_, now) => ({ kind: 'lesson', lessonId, isPractice, mistakes, day: dayOf(now) }),
         );
-        onLessonEnd?.();
+        onStageEnd?.();
       }
       return rewards.get(result) as LessonReward;
     },
-    begin: ({ reason, level, dailyGoal }: { reason: LearningReason; level: number; dailyGoal: number }) =>
-      changeSettings({ dailyGoal, start: { reason, level } }),
+    leaveEarly: () => onStageEnd?.(),
+    begin({ reason, level, dailyGoal }: { reason: LearningReason; level: number; dailyGoal: number }) {
+      changeSettings({ dailyGoal, start: { reason, level } });
+      onStageEnd?.();
+    },
     setDailyGoal: (dailyGoal: number) => changeSettings({ dailyGoal }),
     setSoundEffects: (soundEffects: boolean) => changeSettings({ soundEffects }),
     setHaptics: (haptics: boolean) => changeSettings({ haptics }),

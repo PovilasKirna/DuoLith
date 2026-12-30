@@ -19,7 +19,10 @@ export function PickPicture({ step, verdict, onReady }: ExerciseProps<'picture'>
     sound.effect('tap');
     say(id);
     setPicked(id);
-    onReady(() => markPicture(course.item(step.itemId) as Word, course.item(id) as Word));
+    onReady({
+      given: id,
+      mark: () => markPicture(course.item(step.itemId) as Word, course.item(id) as Word),
+    });
   };
   useNumberKeys(step.options, pick, !verdict);
 

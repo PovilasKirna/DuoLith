@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type {
+  Attempt,
   CourseData,
   Item,
   ItemId,
@@ -60,6 +61,8 @@ export type LessonResult = {
 };
 export type LessonReward = { xp: number; firstToday: boolean; perfect: boolean; streak: number };
 
+export type GivenAnswer = { itemId: ItemId; ok: boolean; attempt: Attempt };
+
 export interface ProgressStore {
   progress: Progress;
   streak: number;
@@ -70,8 +73,12 @@ export interface ProgressStore {
   dueItems: ItemId[];
   weakItems: ItemId[];
   /** A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. */
-  recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat?: boolean): void;
+  recordAnswer(answer: GivenAnswer & { repeat?: boolean }, kind: LessonKind): void;
+  /** For seeing what people try. It costs no heart and isn’t practice. */
+  recordPlacementAnswer(answer: GivenAnswer): void;
   finishLesson(result: LessonResult): LessonReward;
+  /** Left before the end of a lesson or of the placement test. What was answered so far counts. */
+  leaveEarly(): void;
   /** Keeps the answers from the first visit. */
   begin(answers: { reason: LearningReason; level: number; dailyGoal: number }): void;
   setDailyGoal(xp: number): void;

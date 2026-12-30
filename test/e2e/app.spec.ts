@@ -148,7 +148,19 @@ test('out of hearts, a practice wins one back and the lesson goes on', async ({ 
   expect(await inLesson(page)).toBe(true);
 });
 
-test('the placement test finds a level to start at', async ({ page }) => {
+/** Counts the answers of the placement test that the server has taken. */
+function watchPlacementAnswers(page: Page) {
+  let count = 0;
+  page.on('response', (response) => {
+    if (!response.ok() || !response.url().endsWith('/api/progress/events')) return;
+    const { events }: { events: { kind: string; given?: string }[] } = response.request().postDataJSON();
+    count += events.filter(({ kind, given }) => kind === 'placement' && given).length;
+  });
+  return () => count;
+}
+
+test('the placement test finds a level to start at, and its answers are saved', async ({ page }) => {
+  const saved = watchPlacementAnswers(page);
   await firstVisit(page, 'I know some already');
   await press(page, 'Start the test');
   for (let n = 0; n < 5; n++) {
@@ -161,10 +173,27 @@ test('the placement test finds a level to start at', async ({ page }) => {
   await answerWrongly(page);
   await press(page, 'Continue');
   await expect(page.getByRole('heading', { name: 'You start at level 3' })).toBeVisible();
+  // Saved as soon as the test is over, not only when the page closes.
+  await expect.poll(saved).toBe(6);
   await press(page, 'Look around first');
   await expect(page).toHaveURL('/learn/3');
   await page.goto('/');
   await expect(page).toHaveURL('/learn/3');
+});
+
+test('leaving the placement test early saves what was answered', async ({ page }) => {
+  const saved = watchPlacementAnswers(page);
+  await firstVisit(page, 'I know some already');
+  await press(page, 'Start the test');
+  // Otherwise the answer could still go along with those of the first visit.
+  const waiting = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('gandrius-event-')).length);
+  await expect.poll(waiting).toBe(0);
+  await answer(page);
+  await press(page, 'Quit lesson');
+  await press(page, 'Leave');
+  await expect(page).toHaveURL('/learn/1');
+  await expect.poll(saved).toBe(1);
 });
 
 test('practice after a lesson asks for what was learnt, and listening is typed as heard', async ({

@@ -1,7 +1,7 @@
-import type { CourseLoader } from '@/app/services';
+import type { CourseLoader, GivenAnswer } from '@/app/services';
 import data from '@/content/course.json';
 import { findTopic } from '@/layout/coursePath';
-import type { CourseData, Drill, Phrase, Word } from '@/types';
+import type { CourseData, Drill, ItemId, Phrase, Word } from '@/types';
 import { createCourse } from './course';
 import type { Random } from './random';
 import type { StepContext } from './steps';
@@ -63,4 +63,11 @@ export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): 
   en: '',
   options,
   tip,
+});
+
+export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({
+  itemId,
+  ok,
+  repeat,
+  attempt: { exercise: 'typing', given: ok ? 'right' : 'wrong' },
 });

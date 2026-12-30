@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useCourse } from '@/app/services';
+import { useCourse, useProgress } from '@/app/services';
 import { SpeechMemory } from '@/exercises/speech';
 import { LessonPlayer } from '@/player/LessonPlayer';
-import type { Verdict } from '@/types';
+import type { Attempt, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
 import { MainButton, Screen, Spotlight } from '@/ui/Screen';
 import { MAX_QUESTIONS, nextQuestion, type PlacementAnswer, placementAfter } from './placement';
@@ -18,6 +18,7 @@ type Props = {
 /** The placement test, then the level it found. Its answers cost no hearts and don't count as practice. */
 export function PlacementTest({ onPlaced, onStart, onSeePath, onQuit }: Props) {
   const course = useCourse();
+  const { recordPlacementAnswer } = useProgress();
   const [answers, setAnswers] = useState<PlacementAnswer[]>([]);
   const [question, setQuestion] = useState(() => nextQuestion(course, []));
   const [verdict, setVerdict] = useState<Verdict | null>(null);
@@ -27,6 +28,10 @@ export function PlacementTest({ onPlaced, onStart, onSeePath, onQuit }: Props) {
     return <Placed level={level} onStart={() => onStart(level)} onSeePath={() => onSeePath(level)} />;
   }
 
+  const check = (marked: Verdict, attempt: Attempt) => {
+    recordPlacementAnswer({ itemId: question.step.itemId, ok: marked.ok, attempt });
+    setVerdict(marked);
+  };
   const goOn = () => {
     if (!verdict) return;
     const all = [...answers, { itemId: question.step.itemId, ok: verdict.ok }];
@@ -48,7 +53,7 @@ export function PlacementTest({ onPlaced, onStart, onSeePath, onQuit }: Props) {
         hearts={null}
         run={results.length - 1 - results.lastIndexOf(false)}
         verdict={verdict}
-        onCheck={setVerdict}
+        onCheck={check}
         onContinue={goOn}
         onQuit={onQuit}
         onPauseListening={() => {}}

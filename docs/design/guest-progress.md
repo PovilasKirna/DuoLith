@@ -26,7 +26,7 @@ sequenceDiagram
     B->>B: Take those events out of the outbox
 ```
 
-**The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson ends, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
+**The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson, the first questions or the placement test ends or is left early, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
 
 **Settings go through the outbox too**: the daily goal, sound, vibration, and the first-visit answers (reason for learning and starting level). Each event holds all of them, so the last one counts. An answer from the API can't undo a change that hasn't been sent.
 
@@ -56,7 +56,7 @@ sequenceDiagram
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
 | The storage is gone, but not the cookie | The app gets the progress from the server when it opens |
-| The server has lost the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it. It keeps those events until the server has the import |
+| The server has lost the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it. It keeps those events until the server has the import, and then drops them. So the progress is kept, but not what the learner answered in the last few exercises. That is only for statistics, and a server never forgets a guest by itself |
 | Storage and cookie are both gone | The learner starts again. Only an account can prevent that |
 
 ## Who the guest is
@@ -95,10 +95,10 @@ Progress from before this existed has totals but no events. The import fills the
 
 ## What people answer
 
-To see which lines are too hard, or marked too strictly, it isn't enough to know that an answer was wrong. So each one is saved with the kind of exercise and what the learner answered: the words they typed or put together, the ending or letter they picked, or the id of the word they picked. For matching pairs it's only the kind of exercise.
+To see which lines are too hard, or marked too strictly, it isn't enough to know that an answer was wrong. So each one is saved with the kind of exercise and what the learner answered: the words they typed or put together, the ending or letter they picked, or the id of the word they picked. For matching pairs it's only the kind of exercise, and only for words that are new to the learner.
 
 - It never changes progress, and nothing in the app shows it.
-- People can type anything, also about themselves. At most 200 letters are kept. The page about what we save has to say so, and erasing someone's data erases this too.
+- People can type anything, also about themselves. At most 200 letters are kept. The page about what we save has to say so, and has to be there before this goes live. Erasing someone's data erases this too.
 - The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
 - Answers from before this have no exercise and no text.
 
@@ -137,4 +137,4 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
 8. Marking guests who haven't come back for 12 months as deleted. *Built.*
-9. What people answer, also in the placement test: first the API, then the browser, then views to read it with. *The API is built.*
+9. What people answer, also in the placement test: first the API, then the browser, then views to read it with. *The API and the browser are built.*

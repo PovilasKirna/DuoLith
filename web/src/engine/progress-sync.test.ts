@@ -5,7 +5,7 @@ import { blankProgress, dayOf } from './progress';
 import type { Snapshot } from './progress-sent';
 import { createProgressStore, PROGRESS_KEY } from './progress-store';
 import { canSync, GUEST_KEY, type ProgressServer, startSync } from './progress-sync';
-import { course } from './test-helpers';
+import { answered, course } from './test-helpers';
 
 const NOW = new Date(2026, 11, 29, 18, 30).getTime();
 const TODAY = dayOf(NOW);
@@ -161,8 +161,9 @@ test('what could not be sent goes first the next time, in order', async () => {
   online.isClosed = true;
   const { sync, now, outbox } = open(online.server);
   now().begin({ reason: 'family', level: 1, dailyGoal: 30 });
-  now().recordAnswer('w-kate', false, 'new');
-  now().recordAnswer('w-kate', true, 'new', true);
+  now().recordPlacementAnswer(answered('w-suo', true));
+  now().recordAnswer(answered('w-kate', false), 'new');
+  now().recordAnswer(answered('w-kate', true, true), 'new');
   now().finishLesson(lesson());
   await sync();
   expect(outbox.isEmpty()).toBe(false);
@@ -171,9 +172,17 @@ test('what could not be sent goes first the next time, in order', async () => {
   const send = vi.spyOn(online.server, 'send');
   await open(online.server).sync();
   const sent = send.mock.calls.flatMap(([events]) => events);
-  expect(sent.map(({ kind }) => kind)).toEqual(['settings', 'answer', 'answer', 'lesson']);
-  expect(sent[1]).toMatchObject({ itemId: 'w-kate', isRight: false, isPractice: false, isRepeat: false });
-  expect(sent[3]).toMatchObject({ lessonId: 'raides-1', mistakes: 0, day: TODAY });
+  expect(sent.map(({ kind }) => kind)).toEqual(['settings', 'placement', 'answer', 'answer', 'lesson']);
+  expect(sent[1]).toMatchObject({ itemId: 'w-suo', isRight: true, exercise: 'typing', given: 'right' });
+  expect(sent[2]).toMatchObject({
+    itemId: 'w-kate',
+    isRight: false,
+    isPractice: false,
+    isRepeat: false,
+    exercise: 'typing',
+    given: 'wrong',
+  });
+  expect(sent[4]).toMatchObject({ lessonId: 'raides-1', mistakes: 0, day: TODAY });
   expect(outbox.isEmpty()).toBe(true);
 });
 
@@ -222,6 +231,22 @@ test('a guest whom the server has lost keeps what the browser has', async () => 
   expect(outbox.isEmpty()).toBe(true);
   expect(online.saved().lessonsDone).toEqual({ 'raides-1': 3 });
   expect(progress()).toMatchObject({ lessonsDone: { 'raides-1': 3 }, revision: online.saved().revision });
+});
+
+test('answers of the placement test are not in an import, so they are sent after it', async () => {
+  const first = open(online.server);
+  first.now().finishLesson(lesson());
+  await first.sync();
+  online.guests.clear();
+
+  const { sync, now, outbox } = open(online.server);
+  now().recordPlacementAnswer(answered('w-kate', true));
+  now().finishLesson(lesson('raides-2'));
+  const send = vi.spyOn(online.server, 'send');
+  await sync();
+  expect(send.mock.calls.flatMap(([events]) => events.map(({ kind }) => kind))).toEqual(['placement']);
+  expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
+  expect(outbox.isEmpty()).toBe(true);
 });
 
 test('a guest who was made again gets their progress back, also when the answer got lost', async () => {
@@ -394,10 +419,27 @@ test('more than 200 events go in batches', async () => {
   online.isClosed = true;
   const { sync, now, outbox } = open(online.server);
   await sync();
-  for (let n = 0; n < 450; n++) now().recordAnswer('w-kate', true, 'new');
+  for (let n = 0; n < 450; n++) now().recordAnswer(answered('w-kate', true), 'new');
   online.isClosed = false;
   await sync();
   expect(online.log.filter((what) => what.startsWith('send'))).toEqual(['send 200', 'send 200', 'send 50']);
+  expect(outbox.isEmpty()).toBe(true);
+});
+
+test('long answers go in requests that the browser still sends when the page closes', async () => {
+  online.isClosed = true;
+  const { sync, now, outbox } = open(online.server);
+  await sync();
+  const long = { ...answered('w-kate', false), attempt: { exercise: 'typing', given: 'š'.repeat(200) } };
+  for (let n = 0; n < 200; n++) now().recordAnswer(long, 'new');
+  const ids = [...outbox.oldest(200).values()].map(({ id }) => id);
+  online.isClosed = false;
+  const send = vi.spyOn(online.server, 'send');
+  await sync();
+  const batches = send.mock.calls.map(([events]) => events);
+  expect(batches.flat().map(({ id }) => id)).toEqual(ids);
+  for (const events of batches)
+    expect(new TextEncoder().encode(JSON.stringify({ events })).length).toBeLessThan(64 * 1024);
   expect(outbox.isEmpty()).toBe(true);
 });
 
@@ -440,7 +482,7 @@ test.each([1, 2])('when the last of %i events is refused, the server is right', 
 test('a clock that is put right counts a lesson for the same day everywhere', async () => {
   const { sync, now, outbox } = open(online.server);
   vi.setSystemTime(NOW + 86_400_000);
-  now().recordAnswer('w-kate', true, 'new');
+  now().recordAnswer(answered('w-kate', true), 'new');
   vi.setSystemTime(NOW);
   online.isClosed = true;
   now().finishLesson(lesson());
@@ -521,7 +563,7 @@ test('without storage or a safe address, progress stays in the browser', () => {
 
   const { getSnapshot } = createProgressStore({ course });
   getSnapshot().begin({ reason: 'family', level: 1, dailyGoal: 30 });
-  getSnapshot().recordAnswer('w-kate', false, 'new');
+  getSnapshot().recordAnswer(answered('w-kate', false), 'new');
   getSnapshot().finishLesson(lesson());
   expect(createProgressStore({ course }).getSnapshot()).toMatchObject({
     xpToday: 15,
