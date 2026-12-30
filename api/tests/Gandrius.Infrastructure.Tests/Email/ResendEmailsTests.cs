@@ -122,6 +122,21 @@ public sealed class ResendEmailsTests : IDisposable
     }
 
     [Fact]
+    public async Task NobodyWaitsLongerBecauseOfTheCount()
+    {
+        using var patience = new CancellationTokenSource();
+        _counter.Work = async () =>
+        {
+            await patience.CancelAsync();
+            await new TaskCompletionSource().Task;
+        };
+
+        await Emails("re_test", orToLog: false).SendWelcomeAsync(Ona(), patience.Token).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(["Welcome Sent"], _counter.Counted);
+    }
+
+    [Fact]
     public async Task ANewWayToSignInIsNamed()
     {
         await Emails("re_test", orToLog: false).SendWayAddedAsync(
@@ -307,10 +322,13 @@ public sealed class ResendEmailsTests : IDisposable
 
         public bool Knows(string email) => true;
 
+        /// <summary>What counting takes, when it isn't done at once.</summary>
+        public Func<Task> Work { get; set; } = () => Task.CompletedTask;
+
         public Task CountAsync(string email, EmailEvent what)
         {
             Counted.Enqueue($"{email} {what}");
-            return Task.CompletedTask;
+            return Work();
         }
     }
 

@@ -29,7 +29,9 @@ internal sealed class CountedEmails(IEmailSender sender, IEmailCounter counter) 
         }
         finally
         {
-            await counter.CountAsync(template, outcome);
+            // When the time for the email is up, the count goes on by itself. Nobody waits longer because of a number.
+            await counter.CountAsync(template, outcome).WaitAsync(cancellationToken)
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 }
