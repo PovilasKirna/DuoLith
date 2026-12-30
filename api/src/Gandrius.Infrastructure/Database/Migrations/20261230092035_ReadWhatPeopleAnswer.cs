@@ -62,6 +62,51 @@ namespace Gandrius.Infrastructure.Database.Migrations
                 WHERE NOT is_right AND given IS NOT NULL
                 GROUP BY exercise, line, lithuanian, english, lower(given)
                 ORDER BY learners DESC, times DESC;
+
+                -- Weeks start on Monday, in UTC. The last one isn't over yet.
+                CREATE VIEW insights.weeks AS
+                WITH answers AS (
+                    SELECT date_trunc('week', answered_at AT TIME ZONE 'UTC')::date AS week, learner_id, is_right, is_repeat
+                    FROM insights.answers
+                ),
+                active AS (
+                    SELECT week, learner_id, min(week) OVER learner AS first_week, lag(week) OVER learner AS week_before
+                    FROM (SELECT DISTINCT week, learner_id FROM answers) AS weeks
+                    WINDOW learner AS (PARTITION BY learner_id ORDER BY week)
+                ),
+                learners AS (
+                    SELECT week, count(*) AS learners, count(*) FILTER (WHERE week = first_week) AS new_learners,
+                        count(*) FILTER (WHERE week_before = week - 7) AS back_from_last_week
+                    FROM active
+                    GROUP BY week
+                ),
+                marks AS (
+                    SELECT week, count(*) AS answers,
+                        round(100.0 * count(*) FILTER (WHERE is_right AND NOT is_repeat)
+                            / nullif(count(*) FILTER (WHERE NOT is_repeat), 0)) AS percent_right
+                    FROM answers
+                    GROUP BY week
+                ),
+                lessons AS (
+                    SELECT date_trunc('week', finished_at AT TIME ZONE 'UTC')::date AS week, count(*) AS lessons_finished
+                    FROM progress.finished_lessons
+                    WHERE NOT is_practice
+                    GROUP BY 1
+                )
+                SELECT week, learners, new_learners, back_from_last_week, coalesce(lessons_finished, 0) AS lessons_finished,
+                    answers, percent_right
+                FROM learners JOIN marks USING (week) LEFT JOIN lessons USING (week)
+                ORDER BY week DESC;
+
+                -- Shows whether a line got easier after someone changed it or its marking.
+                CREATE VIEW insights.line_weeks AS
+                SELECT date_trunc('week', answered_at AT TIME ZONE 'UTC')::date AS week, line, lithuanian, exercise,
+                    round(100.0 * count(*) FILTER (WHERE is_right) / count(*)) AS percent_right, count(*) AS answers,
+                    count(DISTINCT learner_id) AS learners
+                FROM insights.answers
+                WHERE NOT is_repeat AND exercise IS NOT NULL
+                GROUP BY 1, line, lithuanian, exercise
+                ORDER BY line, exercise, week DESC;
                 """);
         }
 

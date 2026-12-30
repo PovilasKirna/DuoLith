@@ -56,9 +56,56 @@ public sealed class InsightsTests : ProgressTest
             ignoreLineEndingDifferences: true);
     }
 
-    private static ItemAnswered Tried(string item, string exercise, string given, bool isRight, bool isRepeat = false)
+    [PostgresFact]
+    public async Task ShowsHowEachWeekWent()
     {
-        var answered = Answered(item, isRight);
+        var (lastWeek, longAgo) = (Now.AddDays(-7), Now.AddDays(-21));
+        await SaveAsync(
+            await FindLearnerAsync(),
+            Tried("p-skanu", "typing", "gardu", isRight: false, at: longAgo),
+            Tried("p-skanu", "typing", "gardu", isRight: false, at: lastWeek),
+            Finished("maistas-1", lastWeek),
+            Tried("p-skanu", "typing", "skanu", isRight: true),
+            Tried("p-skanu", "typing", "gardu", isRight: false, isRepeat: true));
+        await SaveAsync(
+            await FindLearnerAsync(),
+            Tried("p-skanu", "typing", "skanu", isRight: true, at: lastWeek));
+        await SaveAsync(
+            await FindLearnerAsync(),
+            Tried("p-skanu", "typing", "skanu", isRight: true, at: longAgo),
+            Tried("p-skanu", "typing", "gardu", isRight: false));
+
+        Assert.Equal(
+            """
+            2026-12-07: 2 learners, 2 new, 0 back, 0 lessons, 2 answers, 50%
+            2026-12-21: 2 learners, 1 new, 0 back, 1 lessons, 2 answers, 50%
+            2026-12-28: 2 learners, 0 new, 1 back, 0 lessons, 3 answers, 50%
+            """,
+            await ReadLinesAsync(
+                """
+                week || ': ' || learners || ' learners, ' || new_learners || ' new, ' || back_from_last_week || ' back, '
+                    || lessons_finished || ' lessons, ' || answers || ' answers, ' || percent_right || '%'
+                """,
+                "weeks"),
+            ignoreLineEndingDifferences: true);
+        Assert.Equal(
+            """
+            2026-12-07 p-skanu typing: 50% of 2 from 2
+            2026-12-21 p-skanu typing: 50% of 2 from 2
+            2026-12-28 p-skanu typing: 50% of 2 from 2
+            """,
+            await ReadLinesAsync(
+                """
+                week || ' ' || line || ' ' || exercise || ': ' || percent_right || '% of ' || answers || ' from ' || learners
+                """,
+                "line_weeks"),
+            ignoreLineEndingDifferences: true);
+    }
+
+    private static ItemAnswered Tried(
+        string item, string exercise, string given, bool isRight, bool isRepeat = false, DateTimeOffset? at = null)
+    {
+        var answered = Answered(item, isRight, at);
         return answered with
         {
             Answer = answered.Answer with { IsRepeat = isRepeat },
