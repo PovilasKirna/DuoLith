@@ -10,7 +10,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 
 **This doesn't:** change the course files, the grammar or what is taught.
 
-<img src="steps/path.webp" width="100%" alt="Three phones. First: a golden circle, a green one with a check, a green one with a ring of three parts of which one is filled, a grey one, and a purple one that says Jump here? in the next topic. Second: a card on the last lesson with a green button Start and a golden one Hard, for gold. Third: a card on a green circle with a golden button Go for gold and a white one Practise again.">
+<img src="steps/path.webp" width="100%" alt="Four phones. First: a golden circle, a green one with a check, a green one with a ring of three parts of which one is filled, a grey one, and a purple one that says Jump here? in the next topic. Second: a card on a lesson before the last, with one black button, Start. Third: a card on the last lesson, with a black button Start and under it a golden one, Hard, for gold. Fourth: a card on a green circle, with a black button Practise again and under it a golden one, Go for gold.">
 
 ## Words
 
@@ -24,7 +24,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 | --- | --- | --- |
 | Not reached yet | Grey | Says which step comes first. It can't be started |
 | Next, or started | Green with a ring | "Start". On its last lesson also "Hard, for gold" |
-| Done | Green with a check | "Go for gold", or "Practise again" |
+| Done | Green with a check | "Practise again", or "Go for gold" |
 | Gold | Gold | "Practise again" |
 | First step of the next section | The colour of the level | "Jump here?" |
 
@@ -33,7 +33,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 - **The last lesson can be the hard one.** It has about 15 exercises instead of 8. Phrases are typed or heard, not built from tiles, and some lines come from earlier steps of the section.
 - **Without a mistake it turns gold.** After the first mistake the app says that gold is gone, and the lesson goes on. At the end the step is done and green. A mistake costs a heart, as always.
 - **A green step can be turned to gold at any time,** as often as they like to try. Gold never goes away.
-- **Gold is only for gold.** On the path, a button has the colour of what it gives: green to start a lesson, gold for the hard one, white to practise again. The page after a lesson is green too, and golden only when the step has turned to gold.
+- **Gold is only for gold.** In the cards on the path, a golden button always leads to gold, and it's always the lowest one. Above it is the plain button (`secondary`, black in the dark and white in the light) for the other lesson. When there's no gold to win, the plain one is the only button. The page after a lesson is golden only when the step has turned to gold.
 - **Only the next section can be jumped to,** not a step in between. The sections before it stay open. Other levels still open from the level menu.
 
 ### XP
@@ -83,7 +83,7 @@ The rules are in C# and in the browser, as today, and both run the same cases fr
 1. The number of lessons, in the course and the API.
 2. The event, the tables and the rules for the ring, gold and XP, in both languages.
 3. Which exercises come in which lesson, and the hard lesson.
-4. The path: ring, colours, cards, what is locked. Guidelines too: on the path and after a lesson, gold only ever means gold. Everywhere else the main button stays amber.
+4. The path: ring, colours, cards, what is locked. Guidelines too: on the path and after a lesson, gold only ever means gold, and the golden button is the lowest. Everywhere else the main button stays amber and first.
 5. The lesson: "Gold is gone" after the first mistake, and what the last page says. Then new pictures for the README.
 
 Tests: every row of the tables above, someone with progress from before, and one learner in a real browser who turns a step to gold.
