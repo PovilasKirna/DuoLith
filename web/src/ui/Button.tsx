@@ -45,7 +45,7 @@ type Props = ComponentProps<'button'> &
 export function Button({ variant, size, asChild, disabled, className, children, ...rest }: Props) {
   const look = cn(
     buttonVariants({ variant: disabled ? null : variant, size }),
-    disabled && 'bg-used text-muted',
+    disabled && (variant === 'ghost' || variant === 'link' ? 'text-muted' : 'bg-used text-muted'),
     className,
   );
   // Links don't tick: the router cancels the tap, and the switch with it.

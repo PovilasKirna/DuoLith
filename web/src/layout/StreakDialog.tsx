@@ -3,6 +3,7 @@ import { useProgress } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { cn } from '@/lib/cn';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import {
   Dialog,
   DialogClose,
@@ -62,32 +63,31 @@ function lastSevenDays() {
 function Week() {
   const { xpByDay } = useProgress().progress;
   return (
-    <ul
-      aria-label="The last seven days"
-      className="grid w-full grid-cols-7 gap-1 rounded-3xl border-2 border-line px-2.5 py-[18px]"
-    >
-      {lastSevenDays().map(({ key, initial, name }) => {
-        const done = !!xpByDay[key];
-        return (
-          <li
-            key={key}
-            className={cn('flex flex-col items-center gap-2 text-sm font-semibold', !done && 'text-muted')}
-          >
-            <span aria-hidden="true">{initial}</span>
-            <span className="sr-only">
-              {name}: {done ? 'practised' : 'no practice'}
-            </span>
-            <span
-              className={cn(
-                'grid aspect-square w-full max-w-[38px] place-items-center rounded-full',
-                done ? 'bg-flame text-white' : 'bg-used',
-              )}
+    <Card asChild className="grid w-full grid-cols-7 gap-1 px-2.5 py-4.5">
+      <ul aria-label="The last seven days">
+        {lastSevenDays().map(({ key, initial, name }) => {
+          const done = !!xpByDay[key];
+          return (
+            <li
+              key={key}
+              className={cn('flex flex-col items-center gap-2 text-sm font-semibold', !done && 'text-muted')}
             >
-              {done && <Icon name="check" size={22} weight={3.4} />}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+              <span aria-hidden="true">{initial}</span>
+              <span className="sr-only">
+                {name}: {done ? 'practised' : 'no practice'}
+              </span>
+              <span
+                className={cn(
+                  'grid aspect-square w-full max-w-[38px] place-items-center rounded-full',
+                  done ? 'bg-flame text-white' : 'bg-used',
+                )}
+              >
+                {done && <Icon name="check" size={22} weight={3.4} />}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }

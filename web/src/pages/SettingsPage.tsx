@@ -3,11 +3,10 @@ import { AccountSettings } from '@/account/AccountSettings';
 import { useProgress } from '@/app/services';
 import { GoalDialog, goalName } from '@/layout/GoalDialog';
 import { useTitle } from '@/layout/useTitle';
-import { cn } from '@/lib/cn';
 import { hasHaptics } from '@/lib/haptics';
 import { Button } from '@/ui/Button';
 import { Icon, type IconName } from '@/ui/Icon';
-import { RowIcon, RowText, rowClass } from '@/ui/Row';
+import { Row, RowButton, RowIcon, RowText } from '@/ui/Row';
 import { Switch } from '@/ui/Switch';
 
 export function SettingsPage() {
@@ -20,12 +19,12 @@ export function SettingsPage() {
       <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">Settings</h1>
       <GoalDialog
         trigger={
-          <button type="button" className={cn(rowClass, 'key bg-panel [--key-edge:var(--color-edge)]')}>
+          <RowButton>
             <RowIcon colour="bg-level-1">
               <Icon name="star" size={30} />
             </RowIcon>
             <RowText title="Daily goal" detail={name ? `${name}, ${dailyGoal} XP` : `${dailyGoal} XP`} />
-          </button>
+          </RowButton>
         }
       />
       <SwitchRow
@@ -65,13 +64,15 @@ type SwitchRowProps = {
 
 function SwitchRow({ title, detail, icon, colour, on, onChange }: SwitchRowProps) {
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is a button, which a label can name
-    <label className={cn(rowClass, 'cursor-pointer bg-panel')}>
-      <RowIcon colour={colour}>
-        <Icon name={icon} size={30} />
-      </RowIcon>
-      <RowText title={title} detail={detail} />
-      <Switch checked={on} onCheckedChange={onChange} />
-    </label>
+    <Row asChild variant="label">
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is a button, which a label can name */}
+      <label>
+        <RowIcon colour={colour}>
+          <Icon name={icon} size={30} />
+        </RowIcon>
+        <RowText title={title} detail={detail} />
+        <Switch checked={on} onCheckedChange={onChange} />
+      </label>
+    </Row>
   );
 }

@@ -9,6 +9,7 @@ import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
 import type { Drill, Phrase } from '@/types';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
 import { groupTips, splitTip, type TipGroup } from './tipGroups';
 
@@ -76,15 +77,20 @@ export function TopicPage({ topic, items }: TopicNotes) {
 
 function PhraseCard({ phrase }: { phrase: Phrase }) {
   return (
-    <div className="flex max-w-full items-center gap-3 rounded-3xl border-2 border-line bg-panel py-3 pr-4 pl-3 text-lg leading-[1.3]">
-      <Speaker itemId={phrase.id} text={phrase.lt} />
-      <div className="min-w-0 wrap-anywhere">
-        <p lang="lt" className="font-semibold">
-          {phrase.lt}
-        </p>
-        <p className="text-base text-muted">{phrase.en}</p>
+    <Card
+      asChild
+      className="max-w-full flex-row items-center gap-3 bg-panel py-3 pr-4 pl-3 text-lg leading-[1.3]"
+    >
+      <div>
+        <Speaker itemId={phrase.id} text={phrase.lt} />
+        <div className="min-w-0 wrap-anywhere">
+          <p lang="lt" className="font-semibold">
+            {phrase.lt}
+          </p>
+          <p className="text-base text-muted">{phrase.en}</p>
+        </div>
       </div>
-    </div>
+    </Card>
   );
 }
 

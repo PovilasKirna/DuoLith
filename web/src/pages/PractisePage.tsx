@@ -4,10 +4,9 @@ import { useCourse, useProgress, useSound } from '@/app/services';
 import { MAX_HEARTS } from '@/engine/progress';
 import { count } from '@/layout/count';
 import { useTitle } from '@/layout/useTitle';
-import { cn } from '@/lib/cn';
 import { Button } from '@/ui/Button';
 import { Heart, Icon } from '@/ui/Icon';
-import { RowIcon, RowText, rowClass } from '@/ui/Row';
+import { Row, RowIcon, RowText } from '@/ui/Row';
 import { Stork } from '@/ui/Stork';
 import { type PracticeKind, practiceItems } from './practiceKinds';
 
@@ -112,14 +111,12 @@ function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
       </b>
     </>
   );
-  if (!lines) return <div className={cn(rowClass, 'bg-soft')}>{inside}</div>;
+  if (!lines) return <Row variant="muted">{inside}</Row>;
   return (
-    <Link
-      to="/practice/$kind"
-      params={{ kind }}
-      className={cn(rowClass, 'key bg-panel [--key-edge:var(--color-edge)]')}
-    >
-      {inside}
-    </Link>
+    <Row asChild variant="button">
+      <Link to="/practice/$kind" params={{ kind }}>
+        {inside}
+      </Link>
+    </Row>
   );
 }

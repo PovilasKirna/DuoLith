@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useProgress } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
+import { TextLink } from '@/ui/TextLink';
 
 /** Somebody has to read what arrives here. */
 const CONTACT = 'gandrius@povilaskirna.com';
@@ -102,10 +103,7 @@ export function PrivacyPage() {
       <Part title="Who we are">
         <p>
           Gandrius is made by Povilas Kirna. Write to{' '}
-          <a href={`mailto:${CONTACT}`} className="font-semibold text-pick-text underline wrap-anywhere">
-            {CONTACT}
-          </a>
-          .
+          <TextLink href={`mailto:${CONTACT}`}>{CONTACT}</TextLink>.
         </p>
       </Part>
     </div>

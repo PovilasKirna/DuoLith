@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
-import { Problem } from './Problem';
+import { Problem } from '@/ui/Problem';
 
 /** Goes to Google, which sends the learner back to `returnTo`. */
 export function GoogleButton({ returnTo }: { returnTo: string }) {

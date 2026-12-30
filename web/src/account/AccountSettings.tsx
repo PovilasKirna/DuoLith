@@ -11,8 +11,9 @@ import {
   DialogTrigger,
 } from '@/ui/Dialog';
 import { Icon } from '@/ui/Icon';
-import { RowIcon, RowText, rowClass } from '@/ui/Row';
-import { Problem } from './Problem';
+import { Problem } from '@/ui/Problem';
+import { Row, RowIcon, RowText } from '@/ui/Row';
+import { TextLink } from '@/ui/TextLink';
 import { SignInButtons, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
@@ -27,19 +28,19 @@ export function AccountSettings() {
   if (!account.waysToSignIn.length)
     return ways.length ? (
       <Section>
-        <div className={rowClass}>
+        <Row>
           <RowIcon colour="bg-baltic">
             <Icon name="person" size={30} />
           </RowIcon>
           <RowText title="Keep your progress" detail="Sign in, and go on from any device" />
-        </div>
+        </Row>
         <SignInButtons ways={ways} returnTo="/settings" />
       </Section>
     ) : null;
   return (
     <Section>
       {account.waysToSignIn.map(({ way, address }) => (
-        <div key={way} className={rowClass}>
+        <Row key={way}>
           <RowIcon colour="bg-baltic">
             <Icon name="person" size={30} />
           </RowIcon>
@@ -47,7 +48,7 @@ export function AccountSettings() {
             title={way === 'google' ? 'Signed in with Google' : 'Signed in with email'}
             detail={address ?? 'Google didn’t confirm an address'}
           />
-        </div>
+        </Row>
       ))}
       <SignOut />
       <DeleteAccount ways={ways.filter((way) => account.waysToSignIn.some((own) => own.way === way))} />
@@ -130,9 +131,9 @@ function DeleteAccount({ ways }: { ways: string[] }) {
             </DialogDescription>
             <p className="leading-snug text-muted">
               To have it erased for good, see{' '}
-              <Link to="/privacy" className="font-semibold text-pick-text underline">
-                What we save
-              </Link>
+              <TextLink asChild>
+                <Link to="/privacy">What we save</Link>
+              </TextLink>
               .
             </p>
             <DialogClose asChild>
