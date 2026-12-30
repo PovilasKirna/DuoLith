@@ -336,6 +336,56 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   expect(met.size).toBeGreaterThan(7);
 });
 
+test('the mark on a letter never covers it', async ({ page }) => {
+  /** How far the closest mark is from the ink of its letter, or below 0 when they touch. */
+  const room = () =>
+    page
+      .getByRole('main')
+      .locator('button[aria-pressed]:has(svg)')
+      .evaluateAll((tiles) =>
+        Math.min(
+          ...tiles.map((tile) => {
+            const letter = tile.querySelector('[lang=lt]') as Element;
+            const text = document.createRange();
+            text.selectNodeContents(letter);
+            const line = text.getBoundingClientRect();
+            const pen = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+            const { fontWeight, fontSize, fontFamily } = getComputedStyle(letter);
+            pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+            const ink = pen.measureText(letter.textContent ?? '');
+            const baseline = line.top + ink.fontBoundingBoxAscent;
+            const mark = (tile.querySelector('svg') as Element).getBoundingClientRect();
+            return Math.max(
+              mark.left - line.right,
+              mark.top - (baseline + ink.actualBoundingBoxDescent),
+              baseline - ink.actualBoundingBoxAscent - mark.bottom,
+            );
+          }),
+        ),
+      );
+
+  await page.goto('/lesson/raides-1');
+  const title = page.getByRole('main').getByRole('heading', { level: 1 });
+  await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+  while ((await title.innerText()) !== 'Which letter do you hear?') {
+    await answer(page);
+    await press(page, 'Continue');
+  }
+  await answerWrongly(page);
+  await expect(page.getByRole('main').locator('button[aria-pressed]:has(svg)')).toHaveCount(2);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 664],
+    [430, 932],
+    [640, 360],
+    [768, 1024],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await room(), `${width} by ${height}`).toBeGreaterThanOrEqual(0);
+  }
+});
+
 test('on an iPhone, a lesson works with the switches that make buttons tick', async ({
   browser,
   isMobile,
