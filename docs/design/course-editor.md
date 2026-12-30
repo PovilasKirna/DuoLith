@@ -10,6 +10,8 @@ The editor closes that circle: see what goes wrong, fix it, release it, see if i
 
 **Who it's for:** the owner, who knows Lithuanian and shouldn't need git for it. On a computer for real work, on a phone to check lines and fix a small mistake.
 
+A **clip** is the sound of one line: a short file with one of the four ElevenLabs voices, made ahead of time.
+
 ## What it has to do
 
 **1** is the first version: enough to correct the course without git. **2** comes straight after. **3** is for later, or never.
@@ -80,7 +82,7 @@ About 1,000 lines still need a Lithuanian speaker, and 615 clips haven't been he
 
 A clip belongs to the **text** of a line, not to its id. So a changed line loses its sound at once, and most devices have no Lithuanian voice to replace it. The editor says so while the text is being changed.
 
-It also means that a clip can go online before its text does. So the usual order is: correct the lines, make the clips from the list, then release. Something urgent can go out without sound.
+It also means that a clip can go online before its text does. So the usual order is: correct the lines, make the clips from the list, then release. For that, the tools that make and pack the clips (`tools/voice.js` and `tools/pack.js`) have to take the texts from the editor's list too. Today they only know the course in git, which gets a correction after its release. Only the sound goes online early, never the draft. Something urgent can go out without sound.
 
 ### Write something new
 
@@ -113,6 +115,7 @@ It also means that a clip can go online before its text does. So the usual order
 | --- | --- | --- |
 | Editors | An account is made an editor with a command, not on a page. Others get the page for an unknown address | 1 |
 | A strong sign-in | Only with a passkey, or with two steps. Someone who gets in can change what every learner sees | 1 |
+| New keys for editors | Adding a passkey or changing the two steps also needs a passkey or the second step that the editor already has. A code by email isn't enough, or whoever reads the emails could make themselves a key. The first one is added before the account is made an editor. Someone who loses all of them is made an ordinary learner with the command, signs in, and starts again | 1 |
 | A page for people and rights | | 3 |
 
 Everything is saved with who did it and when.
@@ -133,8 +136,8 @@ Everything is saved with who did it and when.
 
 1. **The database becomes the source.** Today each deployment reads `course/*.yaml` and releases it. That would wipe out every correction made in the editor, so it has to stop on the live site before the first one is made. [ADR 12](../adr/0012-course-in-postgres.md) already says so; how it happens gets its own record.
 2. **A deployment still has to release sometimes.** When the grammar rules change in the code, the finished drills do too. But it can't use the draft, which may be half done. So each release also keeps what it was made from, and a deployment makes it again from that.
-3. **Back to git.** After each release, a job writes the course to `course/*.yaml` in a pull request. That's the backup, and it's what the test site, a new computer and the tool for the clips use.
-4. **Old numbers and new text.** The insights put today's text next to all answers, also those given to the old text. They have to know since when a line reads as it does.
+3. **Back to git.** After each release, a job writes the course to `course/*.yaml` and the dictionary to `rules/lexicon.yaml` in a pull request. Both, because a course with a word that the dictionary doesn't know can't be imported. That's the backup, and it's what the test site, a new computer and the tool for the clips use.
+4. **Old numbers and new text.** The insights put today's text next to all answers, also those given to the old text. The time of the change isn't enough, because a lesson that started before a release still sends answers to the old text. So each answer has to say which version of the course it was given to. Answers from before that count as old once their line changes.
 5. **The first Studio goes.** `app/` was kept for its editor. Some of the build reads files from there, so that moves first.
 
 ## Left out on purpose
