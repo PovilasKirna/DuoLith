@@ -123,14 +123,14 @@ public sealed class SaveEventsTests : ProgressTest
         Assert.Null(await SendAsync(Guid.NewGuid(), Answered("w-kava")));
 
     [PostgresFact]
-    public async Task TheLearnersDayCanBeOneAwayFromTheDayInUtc()
+    public async Task AnOlderBatchThatComesLateDoesNotMakeTheLastVisitEarlier()
     {
         var learner = await FindLearnerAsync();
-        DateOnly[] days = [Today.AddDays(-1), Today, Today.AddDays(1)];
+        await Database.ExecuteAsync("UPDATE progress.learners SET last_seen_at = '2027-01-05 08:00Z'");
 
-        var saved = await SaveAsync(learner, [.. days.Select(day => Finished("maistas-1", day: day))]);
+        await SaveAsync(learner, Answered("w-kava"));
 
-        Assert.Equal(days, saved.Progress.XpByDay.Keys.Order());
+        Assert.True(await Database.QueryAsync<bool>("SELECT last_seen_at = '2027-01-05 08:00Z' FROM progress.learners"));
     }
 
     [PostgresFact]

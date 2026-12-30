@@ -78,7 +78,9 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                 var state = await LoadAsync(learner, cancellation);
                 var (saved, applied) = batch.ApplyTo(state.ToSaved(), known);
 
-                learner.LastSeenAt = batch.ArrivedAt.ToUniversalTime();
+                // The older of two batches can be the last to get here.
+                var arrived = batch.ArrivedAt.ToUniversalTime();
+                learner.LastSeenAt = arrived > learner.LastSeenAt ? arrived : learner.LastSeenAt;
                 if (applied.Count > 0)
                 {
                     AddHistory(learner, applied, batch.Release.Number);

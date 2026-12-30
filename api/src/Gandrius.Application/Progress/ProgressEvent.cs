@@ -7,8 +7,6 @@ namespace Gandrius.Application.Progress;
 /// <param name="Id">Made by the browser, so that an event that arrives twice counts once.</param>
 public abstract record ProgressEvent(Guid Id)
 {
-    private const int MaxIdLength = 100;
-
     /// <summary>Null when the event can be saved.</summary>
     internal abstract string? FindProblem();
 
@@ -17,12 +15,10 @@ public abstract record ProgressEvent(Guid Id)
 
     // The course may have dropped an item or lesson since, or be older than the browser's. So only the form counts.
     protected static string? FindProblem(string id, DateTimeOffset at) =>
-        IsId(id) ? FindProblem(at) : "not an id of an item, a lesson or a practice";
+        CourseId.IsValid(id) ? FindProblem(at) : "not an id of an item, a lesson or a practice";
 
     protected static string? FindProblem(DateTimeOffset at) =>
         at < DateTimeOffset.UnixEpoch ? "a time before 1970" : null;
-
-    protected static bool IsId(string text) => text.Length <= MaxIdLength && CourseId.IsValid(text);
 
     /// <summary>In whole milliseconds, as browsers count, because Postgres can't keep the smallest parts of a second.</summary>
     protected static DateTimeOffset Earliest(DateTimeOffset at, DateTimeOffset arrival) =>
@@ -56,8 +52,14 @@ public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEv
         return this with { Lesson = Lesson with { At = at, Day = IsDayAt(at) ? Lesson.Day : UtcDay(at) } };
     }
 
-    // Nowhere on earth is the date more than one day away from the one in UTC.
-    private bool IsDayAt(DateTimeOffset at) => Math.Abs(Lesson.Day.DayNumber - UtcDay(at).DayNumber) <= 1;
+    /// <summary>Whether it's this day somewhere on earth: time zones go from 12 hours behind UTC to 14 ahead.</summary>
+    private bool IsDayAt(DateTimeOffset at) => (Lesson.Day.DayNumber - UtcDay(at).DayNumber) switch
+    {
+        -1 => at.UtcDateTime.Hour < 12,
+        0 => true,
+        1 => at.UtcDateTime.Hour >= 10,
+        _ => false,
+    };
 
     private static DateOnly UtcDay(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
 }
@@ -75,7 +77,7 @@ public sealed record SettingsChanged(Guid Id, LearnerSettings Settings, DateTime
             return "an impossible daily goal";
         }
 
-        return Settings.Start is { } start && (start.Level is < 1 or > MaxLevel || !IsId(start.Reason))
+        return Settings.Start is { } start && (start.Level is < 1 or > MaxLevel || !CourseId.IsValid(start.Reason))
             ? "an impossible starting point"
             : FindProblem(At);
     }

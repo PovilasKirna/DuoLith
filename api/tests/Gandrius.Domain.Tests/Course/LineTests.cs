@@ -18,4 +18,14 @@ public sealed class LineTests
     [InlineData("w-kate\n")]
     public void RefusesAnyOtherId(string id) =>
         Assert.Throws<ArgumentException>(() => new Line(id, "raides", 0, new Word("katė", "cat")));
+
+    [Fact]
+    public void KeepsIdsShortEnoughForProgress()
+    {
+        var longest = new string('a', 80);
+
+        Assert.Equal(longest, new Line(longest, "raides", 0, new Word("katė", "cat")).Id);
+        RefusesAnyOtherId(longest + "a");
+        Assert.True(CourseId.IsValid(longest + "-1000"));
+    }
 }
