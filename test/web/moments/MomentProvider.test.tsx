@@ -87,7 +87,19 @@ test('nothing behind it can be typed or reached, but the keys of the browser wor
   start();
   for (const key of ['a', 'Tab', 'Backspace']) expect(fireEvent.keyDown(document.body, { key })).toBe(false);
   expect(fireEvent.keyDown(document.body, { key: 'F5' })).toBe(true);
+  // Pasting.
+  expect(fireEvent(document.body, new InputEvent('beforeinput', { bubbles: true, cancelable: true }))).toBe(
+    false,
+  );
   expect(picture()).toBeInTheDocument();
+});
+
+test('going back in the browser ends it, and what was to come does not come', async () => {
+  const { then } = start();
+  act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+  expect(picture()).not.toBeInTheDocument();
+  await wait(3000);
+  expect(then).not.toHaveBeenCalled();
 });
 
 test('every move stops with it, also the ones that go on and on', async () => {

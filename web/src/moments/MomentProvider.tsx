@@ -104,10 +104,16 @@ function Layer({ moment, then, onEnd }: Shown & { onEnd: () => void }) {
     // The key that brought the moment can still be down.
     if (!event.repeat) skip();
   });
+  // Back and forward leave for another page, so what would have come next doesn't.
+  const onBack = useEffectEvent(onEnd);
   useEffect(() => {
-    const listen = (event: KeyboardEvent) => onKey(event);
-    window.addEventListener('keydown', listen, true);
-    return () => window.removeEventListener('keydown', listen, true);
+    const listening = new AbortController();
+    const { signal } = listening;
+    window.addEventListener('keydown', (event) => onKey(event), { capture: true, signal });
+    // Pasting, and letters that need AltGr.
+    window.addEventListener('beforeinput', (event) => event.preventDefault(), { capture: true, signal });
+    window.addEventListener('popstate', () => onBack(), { signal });
+    return () => listening.abort();
   }, []);
 
   return (

@@ -76,6 +76,15 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
   // Each moment comes by itself and goes by itself.
   const moment = (kind: string) => page.locator(`[data-moment=${kind}]`);
   const goOn = page.getByRole('button', { name: 'Continue' });
+  await page.goto('/words');
+  await page.getByRole('link', { name: 'Learn', exact: true }).first().click();
+  await open('Letters, new, done', 'Go for gold +20 XP');
+  await expect(moment('hard')).toBeVisible();
+  await page.goBack();
+  await expect(moment('hard')).toBeHidden();
+  await page.waitForTimeout(2000); // Longer than it would have been.
+  await expect(page).toHaveURL('/words');
+  await page.goForward();
   await open('Letters, new, done', 'Go for gold +20 XP');
   await expect(moment('hard')).toBeVisible();
   await expect(moment('hard')).toBeHidden();
