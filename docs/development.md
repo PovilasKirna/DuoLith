@@ -142,7 +142,7 @@ Recording the lines is in [voices.md](voices.md).
 
 ## The film and images
 
-The pictures in `docs/media/` and the site's icons are drawn from the boards on the "Marketing" page of the [design canvas](design/canvas/README.md). To make them again after a board has changed (needs ffmpeg):
+The pictures in `docs/media/` are drawn from the boards on the "Marketing" page of the [design canvas](design/canvas/README.md). The icons come from two drawings that are changed by hand: `web/public/icon.svg` for the browser tab, with only the head, and `docs/media/icon.svg` for a phone's home screen. If the logo changes, change these too. To make the pictures and PNGs again (needs ffmpeg):
 
 ```bash
 node tools/pictures.js           # all of them
