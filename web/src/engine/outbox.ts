@@ -19,6 +19,8 @@ export type Outbox = {
    */
   removeUpTo(order: number): void;
   isEmpty(): boolean;
+  /** Whether something didn't fit in storage, and is lost when the page is closed. */
+  isAnythingUnsaved(): boolean;
   some(isWanted: Which): boolean;
   clear(): void;
   /** Puts each event in the outbox that `place` says, which can be this one, and forgets it when there is none. */
@@ -100,6 +102,7 @@ export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
     removeUpTo: (order) =>
       remove(names().filter((name) => name < nameOf(order + 1, '') && read(name)?.kind !== 'placement')),
     isEmpty: () => names().length === 0,
+    isAnythingUnsaved: () => unsaved.size > 0,
     some: (isWanted) =>
       names().some((name) => {
         const { by = null, ...event } = read(name) ?? {};

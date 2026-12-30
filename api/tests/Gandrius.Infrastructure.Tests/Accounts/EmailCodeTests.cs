@@ -78,6 +78,32 @@ public sealed class EmailCodeTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task NothingCountsTwiceWhenTheAnswerOfTheDatabaseGetsLost()
+    {
+        Watch.LoseNextCommit = true;
+        var code = await SendAsync(OnaAddress);
+        Assert.False(Watch.LoseNextCommit);
+
+        Watch.LoseNextCommit = true;
+        var wrong = await SignInAsync(code with { Digits = code.Digits == "123456" ? "654321" : "123456" });
+        Assert.Equal(new CodeSignIn(CodeOutcome.Wrong, TriesLeft: 4), wrong);
+        Assert.False(Watch.LoseNextCommit);
+
+        var times = 0;
+        var used = await RunAsync<IEmailCodeStore, string?>(codes => codes.UseAsync(
+            code.Browser,
+            Now,
+            _ =>
+            {
+                Watch.LoseNextCommit = times++ == 0;
+                return Task.FromResult("signed in");
+            },
+            default));
+        Assert.Equal(("signed in", 1), (used, times));
+        Assert.Equal(CodeOutcome.Ended, (await SignInAsync(code)).Outcome);
+    }
+
+    [PostgresFact]
     public async Task ACodeOnlyWorksForItsAddressAndInItsBrowser()
     {
         var (ona, jonas) = (await SendAsync(OnaAddress), await SendAsync(JonasAddress));
