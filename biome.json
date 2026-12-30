@@ -12,6 +12,7 @@
       "!app",
       "!course",
       "!data",
+      "!docs/design/canvas",
       "!rules",
       "!test/app",
       "!tools/api-client",
