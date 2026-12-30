@@ -81,8 +81,9 @@ export function MainButton(props: ComponentProps<typeof Button>) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const isInView = button.current && button.current.getBoundingClientRect().bottom <= window.innerHeight;
-    const title = button.current?.closest('main')?.querySelector<HTMLElement>('h1[tabindex]');
-    (isInView ? button.current : title)?.focus({ preventScroll: true });
+    if (isInView) button.current?.focus({ preventScroll: true });
+    // This can scroll, because the stork alone can fill a very low window.
+    else button.current?.closest('main')?.querySelector<HTMLElement>('h1[tabindex]')?.focus();
   }, []);
   return <Button ref={button} {...props} />;
 }
