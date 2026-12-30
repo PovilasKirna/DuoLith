@@ -15,12 +15,17 @@ public interface IGuestJoiner
     /// progress joins without a question.
     /// </param>
     /// <param name="hasUnsent">Whether the browser still has progress of theirs that isn't here yet.</param>
+    /// <param name="import">
+    /// Totals from before there were events, when they aren't here yet. They're only used with a yes, and only for a guest
+    /// without a history.
+    /// </param>
     /// <returns>Null when the cookie doesn't count any more.</returns>
     Task<GuestOutcome?> JoinAsync(
         RememberedLearner account,
         GuestKey guest,
         bool? add,
         bool hasUnsent,
+        CheckedImport? import,
         DateTimeOffset now,
         CancellationToken cancellationToken);
 }

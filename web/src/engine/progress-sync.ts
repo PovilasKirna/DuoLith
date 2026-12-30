@@ -21,12 +21,12 @@ export type ProgressServer = {
   /**
    * Settles what happens to a guest whose browser signed in to someone's account. "Ask" changes nothing: the learner has
    * to say whether to add the guest's progress. It always is when we have some that the server can't know about. Safe to
-   * repeat.
+   * repeat. With a yes, an import goes along that the server doesn't have yet.
    */
   join(
     guestKey: string,
     account: string,
-    more: { add: boolean | undefined; hasUnsent: boolean },
+    more: { add: boolean | undefined; hasUnsent: boolean; import: SentImport | undefined },
   ): Promise<'ask' | 'joined' | 'left-out' | 'no-account'>;
 };
 
@@ -142,14 +142,18 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     noteGuest(progress().learner);
     const { key, add, import: old, learners } = guest();
     if (key === null || isAsked(guest())) return 'settled';
-    const outcome = await server.join(key, account, { add, hasUnsent: hasUnsent() });
+    if (add !== undefined) sortOut(account);
+    const added = add && old ? { id: old.id, progress: old.progress } : undefined;
+    const outcome = await server.join(key, account, { add, hasUnsent: hasUnsent(), import: added });
     if (outcome === 'no-account') return outcome;
     if (outcome === 'ask') {
       save({ key, import: old, account, learners });
       return 'settled';
     }
     const isJoined = outcome === 'joined';
-    save({ key: null, import: isJoined ? old : null, account, isJoined, learners });
+    if (old && added) aside.removeUpTo(old.upTo);
+    // Without a question, it's their own account, which can still be empty.
+    save({ key: null, import: isJoined && !added ? old : null, account, isJoined, learners });
     return isJoined ? outcome : 'settled';
   }
 

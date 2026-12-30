@@ -73,8 +73,6 @@ public sealed class GuestJoinerTests : AccountTest
         }
 
         Assert.Equal(GuestOutcome.Ask, await JoinAsync(account, _phoneKey, add: null, hasUnsent: true));
-        Assert.NotNull(await CreateAsync(_phoneKey));
-
         Assert.Equal(GuestOutcome.LeftOut, await JoinAsync(account, _phoneKey, add: false, hasUnsent: true));
         Assert.Equal(GuestOutcome.LeftOut, await JoinAsync(account, _phoneKey, add: null, hasUnsent: true));
     }
@@ -257,6 +255,32 @@ public sealed class GuestJoinerTests : AccountTest
         // The two hearts of the laptop have grown back since.
         Assert.Equal(4, joined.Hearts.Count);
         AssertSame(joined, (await SaveAsync(account.Id, Answered("w-kava", at: Now.AddDays(-1)))).Progress);
+    }
+
+    [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnImportThatNeverArrivedComesAlongWithTheYes(bool isKnown)
+    {
+        var account = await SignInAsync(Ona, null);
+        await SaveAsync(account.Id, Answered("w-arbata"), Finished("raides-1"));
+        if (isKnown)
+        {
+            await FindLearnerAsync(_phoneKey);
+        }
+
+        var import = Check(Totals(hearts: 5, ("w-kava", 4)), Guid.NewGuid());
+        Assert.Equal(GuestOutcome.Ask, await JoinAsync(account, _phoneKey, add: null, hasUnsent: true, import));
+        Assert.Equal(GuestOutcome.Joined, await JoinAsync(account, _phoneKey, add: true, hasUnsent: true, import));
+        Assert.Equal(GuestOutcome.Joined, await JoinAsync(account, _phoneKey, add: true, hasUnsent: true, import));
+
+        var joined = (await ReadAsync(account.Id))!;
+        Assert.Equal((4, 2), (joined.Progress.Items["w-kava"].Strength, joined.Progress.LessonsDone["raides-1"]));
+        Assert.Equal((15, LearnerSettings.Default), (joined.Progress.XpOn(Today.AddDays(-5)), joined.Settings));
+        AssertSame(joined.Progress, (await SaveAsync(account.Id, Answered("w-arbata", at: Now.AddDays(-9)))).Progress with
+        {
+            Items = joined.Progress.Items,
+        });
     }
 
     [PostgresFact]
