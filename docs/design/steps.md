@@ -104,7 +104,7 @@ This is worked out when it's needed, not written into the database. So it's also
 | `lessons_done` | `gold_at` |
 | `step_parts` | Learner, step, how many lessons of it are finished. Its own table, so that the version of the app from before doesn't take a started step for a finished one |
 
-An event without a number completes its step, whenever it arrives. So working everything out again from the history gives the same result as before.
+An event without a number completes its step, whenever it arrives, and keeps the XP rules from before: 10 for the first time, 5 after that, and 5 more without mistakes. A test gives 20 only when the event has a number. Without one, there's never gold. So working everything out again from the history gives the same result as before.
 
 The rules are in C# and in the browser, as today, and both run the same cases from `test/progress-cases.json`.
 
