@@ -25,6 +25,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             CreatedAt = now.ToUniversalTime(),
             LastSeenAt = now.ToUniversalTime(),
             Hearts = Hearts.Full.Count,
+            Settings = LearnerSettings.Default,
         };
         database.Add(learner);
         try
@@ -54,9 +55,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             async cancellation =>
             {
                 var learner = await database.Learners.SingleOrDefaultAsync(row => row.Id == learnerId, cancellation);
-                return learner is null
-                    ? null
-                    : new SavedProgress((await LoadAsync(learner, cancellation)).ToProgress(), learner.Revision);
+                return learner is null ? null : (await LoadAsync(learner, cancellation)).ToSaved();
             },
             cancellationToken,
 
@@ -77,20 +76,19 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
 
                 var known = await FindKnownAsync(learnerId, batch, cancellation);
                 var state = await LoadAsync(learner, cancellation);
-                var (progress, applied) = batch.ApplyTo(state.ToProgress(), known);
+                var (saved, applied) = batch.ApplyTo(state.ToSaved(), known);
 
                 // The older of two batches can be the last to get here.
                 var arrived = batch.ArrivedAt.ToUniversalTime();
                 learner.LastSeenAt = arrived > learner.LastSeenAt ? arrived : learner.LastSeenAt;
                 if (applied.Count > 0)
                 {
-                    learner.Revision++;
                     AddHistory(learner, applied, batch.Release.Number);
-                    state.Update(progress, database);
+                    state.Update(saved, database);
                 }
 
                 await database.SaveChangesAsync(cancellation);
-                return new SavedProgress(progress, learner.Revision);
+                return saved;
             },
             cancellationToken);
 
@@ -103,6 +101,9 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             .Concat(database.FinishedLessons
                 .Where(lesson => lesson.LearnerId == learnerId && ids.Contains(lesson.EventId))
                 .Select(lesson => lesson.EventId))
+            .Concat(database.SettingsChanges
+                .Where(change => change.LearnerId == learnerId && ids.Contains(change.EventId))
+                .Select(change => change.EventId))
             .ToListAsync(cancellationToken);
     }
 
@@ -142,6 +143,16 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                     xp,
                     lesson.At,
                     lesson.Day),
+                SettingsChanged { Settings: var settings } change => new StoredSettings(
+                    learner.Id,
+                    next.Id,
+                    position,
+                    settings.DailyGoal,
+                    settings.SoundEffects,
+                    settings.Haptics,
+                    settings.Start?.Reason,
+                    settings.Start?.Level,
+                    change.At),
                 _ => throw new NotSupportedException($"No table for {next.GetType().Name}"),
             });
         }
@@ -154,15 +165,20 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
         Dictionary<DateOnly, DailyXp> DailyXp,
         Dictionary<string, StoredMemory> Memories)
     {
-        public LearnerProgress ToProgress() => new(
-            LessonsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Times),
-            DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
-            new Hearts(Learner.Hearts, Learner.NextHeartAt),
-            Memories.ToImmutableDictionary(row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt)));
+        public SavedProgress ToSaved() => new(
+            new LearnerProgress(
+                LessonsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Times),
+                DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
+                new Hearts(Learner.Hearts, Learner.NextHeartAt),
+                Memories.ToImmutableDictionary(
+                    row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt))),
+            Learner.Settings,
+            Learner.Revision);
 
         /// <summary>Progress only grows, so there are no rows to remove. EF Core writes the ones that differ.</summary>
-        public void Update(LearnerProgress progress, GandriusDbContext database)
+        public void Update(SavedProgress saved, GandriusDbContext database)
         {
+            (var progress, Learner.Settings, Learner.Revision) = saved;
             (Learner.Hearts, Learner.NextHeartAt) = progress.Hearts;
             foreach (var (id, times) in progress.LessonsDone)
             {

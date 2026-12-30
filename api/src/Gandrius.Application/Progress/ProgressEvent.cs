@@ -14,15 +14,11 @@ public abstract record ProgressEvent(Guid Id)
     internal abstract ProgressEvent ArrivedAt(DateTimeOffset arrival);
 
     // The course may have dropped an item or lesson since, or be older than the browser's. So only the form counts.
-    protected static string? FindProblem(string id, DateTimeOffset at)
-    {
-        if (!CourseId.IsValid(id))
-        {
-            return "not an id of an item, a lesson or a practice";
-        }
+    protected static string? FindProblem(string id, DateTimeOffset at) =>
+        CourseId.IsValid(id) ? FindProblem(at) : "not an id of an item, a lesson or a practice";
 
-        return at < DateTimeOffset.UnixEpoch ? "a time before 1970" : null;
-    }
+    protected static string? FindProblem(DateTimeOffset at) =>
+        at < DateTimeOffset.UnixEpoch ? "a time before 1970" : null;
 
     /// <summary>In whole milliseconds, as browsers count, because Postgres can't keep the smallest parts of a second.</summary>
     protected static DateTimeOffset Earliest(DateTimeOffset at, DateTimeOffset arrival) =>
@@ -66,4 +62,25 @@ public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEv
     };
 
     private static DateOnly UtcDay(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
+}
+
+/// <param name="Settings">All of them, so the last change counts and the ones before it don't matter.</param>
+public sealed record SettingsChanged(Guid Id, LearnerSettings Settings, DateTimeOffset At) : ProgressEvent(Id)
+{
+    private const int MaxDailyGoal = 1000;
+    private const int MaxLevel = 100;
+
+    internal override string? FindProblem()
+    {
+        if (Settings.DailyGoal is < 1 or > MaxDailyGoal)
+        {
+            return "an impossible daily goal";
+        }
+
+        return Settings.Start is { } start && (start.Level is < 1 or > MaxLevel || !CourseId.IsValid(start.Reason))
+            ? "an impossible starting point"
+            : FindProblem(At);
+    }
+
+    internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) => this with { At = Earliest(At, arrival) };
 }

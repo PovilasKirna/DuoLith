@@ -87,6 +87,38 @@ public sealed class SaveEventsTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task ALateCopyOfAnOldSettingsChangeUndoesNothing()
+    {
+        var learner = await FindLearnerAsync();
+        var first = Changed(new LearnerSettings(10, SoundEffects: true, Haptics: true, new StartingPoint("family", 1)));
+        var second = Changed(new LearnerSettings(50, SoundEffects: false, Haptics: false, new StartingPoint("family", 3)));
+
+        await SaveAsync(learner, first);
+        await SaveAsync(learner, Answered("w-kava"), second);
+        var saved = await SaveAsync(learner, first);
+
+        Assert.Equal(second.Settings, saved.Settings);
+        Assert.Equal(2, saved.Revision);
+        Assert.Equal(second.Settings, (await ReadAsync(learner))!.Settings);
+        Assert.Equal("0 10 family 1, 2 50 family 3", await Database.QueryAsync<string>(
+            """
+            SELECT string_agg(concat_ws(' ', position, daily_goal, learning_reason, start_level), ', ' ORDER BY position)
+            FROM progress.settings_changes
+            """));
+    }
+
+    [PostgresFact]
+    public async Task TheLastSettingsOfABatchCount()
+    {
+        var saved = await SaveAsync(
+            await FindLearnerAsync(),
+            Changed(LearnerSettings.Default with { DailyGoal = 50 }),
+            Changed(LearnerSettings.Default with { DailyGoal = 30 }));
+
+        Assert.Equal(LearnerSettings.Default with { DailyGoal = 30 }, saved.Settings);
+    }
+
+    [PostgresFact]
     public async Task NothingIsSavedForSomeoneUnknown() =>
         Assert.Null(await SendAsync(Guid.NewGuid(), Answered("w-kava")));
 

@@ -67,6 +67,8 @@ public abstract class ProgressTest : DatabaseTest
     protected static LessonFinished Finished(string lesson, DateTimeOffset? at = null, DateOnly? day = null) =>
         new(Guid.NewGuid(), new FinishedLesson(lesson, IsPractice: false, Mistakes: 1, at ?? Now, day ?? Today));
 
+    protected static SettingsChanged Changed(LearnerSettings settings) => new(Guid.NewGuid(), settings, Now);
+
     // Records compare dictionaries by reference, so each part is compared by itself.
     protected static void AssertSame(LearnerProgress expected, LearnerProgress actual)
     {

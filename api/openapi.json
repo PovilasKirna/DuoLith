@@ -619,7 +619,8 @@
           "nextHeartAt",
           "lessonsDone",
           "xpByDay",
-          "items"
+          "items",
+          "settings"
         ],
         "type": "object",
         "properties": {
@@ -657,6 +658,9 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/ItemStrength"
             }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
           }
         }
       },
@@ -671,13 +675,17 @@
           },
           {
             "$ref": "#/components/schemas/SentEventSentLesson"
+          },
+          {
+            "$ref": "#/components/schemas/SentEventSentSettings"
           }
         ],
         "discriminator": {
           "propertyName": "kind",
           "mapping": {
             "answer": "#/components/schemas/SentEventSentAnswer",
-            "lesson": "#/components/schemas/SentEventSentLesson"
+            "lesson": "#/components/schemas/SentEventSentLesson",
+            "settings": "#/components/schemas/SentEventSentSettings"
           }
         }
       },
@@ -778,6 +786,80 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentSettings": {
+        "required": [
+          "settings",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "settings"
+            ],
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Settings": {
+        "required": [
+          "dailyGoal",
+          "soundEffects",
+          "haptics",
+          "start"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyGoal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soundEffects": {
+            "type": "boolean"
+          },
+          "haptics": {
+            "type": "boolean"
+          },
+          "start": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Start"
+              }
+            ]
+          }
+        }
+      },
+      "Start": {
+        "required": [
+          "reason",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

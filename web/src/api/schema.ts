@@ -229,8 +229,12 @@ export interface components {
       items: {
         [key: string]: components['schemas']['ItemStrength'];
       };
+      settings: components['schemas']['Settings'];
     };
-    SentEvent: components['schemas']['SentEventSentAnswer'] | components['schemas']['SentEventSentLesson'];
+    SentEvent:
+      | components['schemas']['SentEventSentAnswer']
+      | components['schemas']['SentEventSentLesson']
+      | components['schemas']['SentEventSentSettings'];
     SentEvents: {
       events: components['schemas']['SentEvent'][];
       guestKey?: null | string;
@@ -260,6 +264,27 @@ export interface components {
       id: string;
       /** Format: date-time */
       at: string;
+    };
+    SentEventSentSettings: {
+      /** @enum {string} */
+      kind: 'settings';
+      settings: components['schemas']['Settings'];
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    Settings: {
+      /** Format: int32 */
+      dailyGoal: number;
+      soundEffects: boolean;
+      haptics: boolean;
+      start: null | components['schemas']['Start'];
+    };
+    Start: {
+      reason: string;
+      /** Format: int32 */
+      level: number;
     };
     Topic: {
       id: string;

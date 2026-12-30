@@ -19,6 +19,9 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     private const string Lesson =
         """{ "kind": "lesson", "id": "ID", "lessonId": "raides-1", "isPractice": false, "mistakes": 0, "at": "2026-12-29T22:30:00Z", "day": "2026-12-30" }""";
 
+    private const string Settings =
+        """{ "kind": "settings", "id": "ID", "at": "2026-12-29T22:50:00Z", "settings": { "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 } } }""";
+
     // Every client is a browser with its own cookies.
     private readonly HttpClient _browser = NewBrowser(released.Api);
 
@@ -37,7 +40,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     [PostgresFact]
     public async Task TheFirstEventsMakeAGuestWhoIsKnownFromThenOn()
     {
-        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer));
+        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(Settings));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
@@ -50,7 +53,10 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
             {
               "revision": 1, "hearts": 4, "nextHeartAt": "2026-12-29T23:10:00+00:00",
               "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-12-30": 15 },
-              "items": { "w-kate": { "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00" } }
+              "items": { "w-kate": { "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00" } },
+              "settings": {
+                "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 }
+              }
             }
             """,
             progress);
@@ -154,6 +160,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         Body(New(Answer).Replace("\"isRight\": false,", "", StringComparison.Ordinal)),
         Body(New(Answer).Replace("\"w-kate\"", "null", StringComparison.Ordinal)),
         Body(New(Lesson).Replace("raides-1", "Not an id", StringComparison.Ordinal)),
+        Body(New(Settings).Replace("\"haptics\": true,", "", StringComparison.Ordinal)),
         Body(New(Lesson)).Replace("KEY", "short", StringComparison.Ordinal),
     ];
 

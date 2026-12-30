@@ -413,6 +413,50 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("item_memory", "progress");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredSettings", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<int>("DailyGoal")
+                        .HasColumnType("integer")
+                        .HasColumnName("daily_goal");
+
+                    b.Property<bool>("Haptics")
+                        .HasColumnType("boolean")
+                        .HasColumnName("haptics");
+
+                    b.Property<string>("LearningReason")
+                        .HasColumnType("text")
+                        .HasColumnName("learning_reason");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<bool>("SoundEffects")
+                        .HasColumnType("boolean")
+                        .HasColumnName("sound_effects");
+
+                    b.Property<int?>("StartLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("start_level");
+
+                    b.HasKey("LearnerId", "EventId")
+                        .HasName("pk_settings_changes");
+
+                    b.ToTable("settings_changes", "progress");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -514,6 +558,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_item_memory_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredSettings", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_settings_changes_learners_learner_id");
                 });
 #pragma warning restore 612, 618
         }

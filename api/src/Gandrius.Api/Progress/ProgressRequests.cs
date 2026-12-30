@@ -16,6 +16,7 @@ internal sealed record SentEvents(IReadOnlyList<SentEvent> Events, string? Guest
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(SentAnswer), "answer")]
 [JsonDerivedType(typeof(SentLesson), "lesson")]
+[JsonDerivedType(typeof(SentSettings), "settings")]
 internal abstract record SentEvent(Guid Id, DateTimeOffset At)
 {
     public abstract ProgressEvent ToEvent();
@@ -36,4 +37,10 @@ internal sealed record SentLesson(
 {
     public override ProgressEvent ToEvent() =>
         new LessonFinished(Id, new FinishedLesson(LessonId, IsPractice, Mistakes, At, Day));
+}
+
+/// <param name="Settings">All of them, also the ones that stayed the same.</param>
+internal sealed record SentSettings(Guid Id, DateTimeOffset At, Settings Settings) : SentEvent(Id, At)
+{
+    public override ProgressEvent ToEvent() => new SettingsChanged(Id, Settings.ToLearnerSettings(), At);
 }

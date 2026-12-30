@@ -1,7 +1,7 @@
 namespace Gandrius.Infrastructure.Progress;
 
 /* The history: rows are only added. Events can have the same time, so Position says in which order they were applied. It
-   counts the answers and finished lessons of a learner together. */
+   counts all events of a learner together. */
 
 internal sealed record StoredAnswer(
     Guid LearnerId,
@@ -24,6 +24,17 @@ internal sealed record StoredLesson(
     int Xp,
     DateTimeOffset FinishedAt,
     DateOnly Day);
+
+internal sealed record StoredSettings(
+    Guid LearnerId,
+    Guid EventId,
+    int Position,
+    int DailyGoal,
+    bool SoundEffects,
+    bool Haptics,
+    string? LearningReason,
+    int? StartLevel,
+    DateTimeOffset ChangedAt);
 
 /* The state, which follows from the history. */
 

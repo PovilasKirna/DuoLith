@@ -13,7 +13,8 @@ internal sealed record ProgressSnapshot(
     DateTimeOffset? NextHeartAt,
     IReadOnlyDictionary<string, int> LessonsDone,
     IReadOnlyDictionary<DateOnly, int> XpByDay,
-    IReadOnlyDictionary<string, ItemStrength> Items);
+    IReadOnlyDictionary<string, ItemStrength> Items,
+    Settings Settings);
 
 /// <param name="Strength">0 to 5.</param>
 internal sealed record ItemStrength(int Strength, DateTimeOffset DueAt);
@@ -27,5 +28,12 @@ internal static class ProgressMapping
         saved.Progress.LessonsDone,
         saved.Progress.XpByDay,
         saved.Progress.Items.ToDictionary(
-            item => item.Key, item => new ItemStrength(item.Value.Strength, item.Value.DueAt)));
+            item => item.Key, item => new ItemStrength(item.Value.Strength, item.Value.DueAt)),
+        saved.Settings.ToResponse());
+
+    private static Settings ToResponse(this LearnerSettings settings) => new(
+        settings.DailyGoal,
+        settings.SoundEffects,
+        settings.Haptics,
+        settings.Start is { } start ? new Start(start.Reason, start.Level) : null);
 }
