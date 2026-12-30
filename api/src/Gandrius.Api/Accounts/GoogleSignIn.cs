@@ -66,7 +66,7 @@ internal static partial class GoogleSignIn
         {
             var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
             var learner = await services.GetRequiredService<IAccountStore>().SignInAsync(
-                WhoIs(context.Principal!), await http.ReadLearnerAsync(), now, http.RequestAborted);
+                WhoIs(context.Principal!), (await http.ReadLearnerAsync())?.Id, now, http.RequestAborted);
             await http.RememberLearnerAsync(learner, signedInAt: now);
             context.Response.Redirect(context.ReturnUri ?? "/");
             context.HandleResponse();
