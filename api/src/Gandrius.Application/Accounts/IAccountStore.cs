@@ -1,0 +1,20 @@
+using Gandrius.Application.Progress;
+
+namespace Gandrius.Application.Accounts;
+
+public interface IAccountStore
+{
+    /// <summary>
+    /// Finds the account of this person, or makes one. A new account gets the guest's learner, whose key and cookies end
+    /// with it. Without a guest, or when that learner already has an account, it gets a new learner. Signing in brings back
+    /// an account that was marked as deleted.
+    /// </summary>
+    /// <param name="guest">Who the browser's cookie belongs to.</param>
+    Task<RememberedLearner> SignInAsync(
+        ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
+/// <summary>Who someone has shown to be, in one of the ways to sign in.</summary>
+/// <param name="Id">What this way calls the person. Unlike an email address, it never moves to someone else.</param>
+/// <param name="VerifiedEmail">Only for emails about the account. Nobody is recognised by it.</param>
+public sealed record ProvenIdentity(string Way, string Id, string? VerifiedEmail);

@@ -37,10 +37,10 @@ internal static class LearnerCookie
     }
 
     /// <summary>Returns null without a cookie, and with one that is too old, was ended, or isn't from this API.</summary>
-    public static async Task<Guid?> ReadLearnerAsync(this HttpContext context)
+    public static async Task<RememberedLearner?> ReadLearnerAsync(this HttpContext context)
     {
         var result = await context.AuthenticateAsync(Scheme);
-        return result.Principal is { } person ? Read(person)?.Id : null;
+        return result.Principal is { } person ? Read(person) : null;
     }
 
     public static Task RememberLearnerAsync(this HttpContext context, RememberedLearner learner)

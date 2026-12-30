@@ -6,15 +6,20 @@ public interface ILearnerStore
 {
     Task<RememberedLearner?> FindAsync(GuestKey key, CancellationToken cancellationToken);
 
-    /// <summary>Requests with the same key get the same learner, also when they come at once.</summary>
-    Task<RememberedLearner> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>
+    /// Requests with the same key get the same learner, also when they come at once. Null for a key that has ended.
+    /// </summary>
+    Task<RememberedLearner?> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>False when the learner is gone, or has another stamp by now.</summary>
     Task<bool> IsStillValidAsync(RememberedLearner learner, CancellationToken cancellationToken);
 
-    /// <summary>Marks learners as deleted. Everything saved for them stays, and a visit takes the mark away.</summary>
+    /// <summary>
+    /// Marks guests as deleted. Everything saved for them stays, and a visit takes the mark away. People with an account are
+    /// never marked for staying away.
+    /// </summary>
     /// <returns>How many.</returns>
-    Task<int> MarkNotSeenSinceAsync(DateTimeOffset time, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<int> MarkGuestsNotSeenSinceAsync(DateTimeOffset time, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Notes that the learner was here, at most once a day.</summary>
     Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
@@ -25,16 +30,16 @@ public interface ILearnerStore
     /// <summary>
     /// Saves all new events of the batch and what follows from them, or nothing. When one of them happened before an
     /// event that is already saved, everything is worked out again. Batches of one learner wait for each other. Returns
-    /// null when there is no such learner.
+    /// null when the learner is gone, or has another stamp by now.
     /// </summary>
-    Task<SavedProgress?> SaveAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken);
+    Task<SavedProgress?> SaveAsync(RememberedLearner learner, EventBatch batch, CancellationToken cancellationToken);
 
     /// <summary>
     /// Takes over the progress when the learner has none yet. The same import again changes nothing. Returns null when
-    /// there is no such learner.
+    /// the learner is gone, or has another stamp by now.
     /// </summary>
     Task<ImportResult?> ImportAsync(
-        Guid learnerId, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken);
+        RememberedLearner learner, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>What a browser's cookie says.</summary>

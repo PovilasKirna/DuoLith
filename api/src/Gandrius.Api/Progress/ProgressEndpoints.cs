@@ -50,9 +50,9 @@ internal static class ProgressEndpoints
             return TypedResults.NoContent();
         }
 
-        await learners.NoteVisitAsync(learner, clock.GetUtcNow(), cancellationToken);
-        return await learners.FindProgressAsync(learner, cancellationToken) is { } saved
-            ? TypedResults.Ok(saved.ToSnapshot(learner))
+        await learners.NoteVisitAsync(learner.Id, clock.GetUtcNow(), cancellationToken);
+        return await learners.FindProgressAsync(learner.Id, cancellationToken) is { } saved
+            ? TypedResults.Ok(saved.ToSnapshot(learner.Id))
             : TypedResults.NoContent();
     }
 
@@ -70,7 +70,7 @@ internal static class ProgressEndpoints
             return Problem(StatusCodes.Status400BadRequest, problem);
         }
 
-        Guid? learner;
+        RememberedLearner? learner;
         if (sent.GuestKey is null)
         {
             learner = await context.ReadLearnerAsync();
@@ -85,20 +85,31 @@ internal static class ProgressEndpoints
         }
         else
         {
-            var guest = await learners.FindAsync(key, cancellationToken);
-            if (guest is null && !newGuests.Allows(context.Connection.RemoteIpAddress))
+            learner = await learners.FindAsync(key, cancellationToken);
+            if (learner is null && !newGuests.Allows(context.Connection.RemoteIpAddress))
             {
                 return Problem(StatusCodes.Status429TooManyRequests, "Too many new guests from this address. Try again later.");
             }
 
-            guest ??= await createGuest.ExecuteAsync(key, cancellationToken);
-            await context.RememberLearnerAsync(guest);
-            learner = guest.Id;
+            learner ??= await createGuest.ExecuteAsync(key, cancellationToken);
+            if (learner is null)
+            {
+                return Problem(StatusCodes.Status401Unauthorized, "This guest has an account now. Sign in.");
+            }
         }
 
-        return learner is { } id && await saveEvents.ExecuteAsync(id, events, cancellationToken) is { } saved
-            ? TypedResults.Ok(saved.ToSnapshot(id))
-            : Problem(StatusCodes.Status401Unauthorized, "Send the guest key.");
+        if (learner is null || await saveEvents.ExecuteAsync(learner, events, cancellationToken) is not { } saved)
+        {
+            return Problem(StatusCodes.Status401Unauthorized, "Send the guest key.");
+        }
+
+        if (sent.GuestKey is not null)
+        {
+            // Not before saving: someone can have signed in meanwhile, and this would take the place of their new cookie.
+            await context.RememberLearnerAsync(learner);
+        }
+
+        return TypedResults.Ok(saved.ToSnapshot(learner.Id));
     }
 
     private static async Task<Results<Ok<ProgressSnapshot>, ProblemHttpResult>> ImportProgressAsync(
@@ -119,23 +130,23 @@ internal static class ProgressEndpoints
             return Problem(StatusCodes.Status409Conflict, SomeoneElse);
         }
 
-        if (learner is not { } id
-            || await learners.ImportAsync(id, import, clock.GetUtcNow(), cancellationToken) is not { } result)
+        if (learner is null
+            || await learners.ImportAsync(learner, import, clock.GetUtcNow(), cancellationToken) is not { } result)
         {
             return Problem(StatusCodes.Status401Unauthorized, "Send events with the guest key first. The list can be empty.");
         }
 
         return result.IsRefused
             ? Problem(StatusCodes.Status409Conflict, "This guest already has progress.")
-            : TypedResults.Ok(result.Saved.ToSnapshot(id));
+            : TypedResults.Ok(result.Saved.ToSnapshot(learner.Id));
     }
 
     /// <summary>
     /// All tabs share the cookie. When someone signs in or out in one of them, another can still have events of the learner
     /// before.
     /// </summary>
-    private static bool IsSomeoneElse(Guid? sender, Guid? learner) =>
-        sender is not null && learner is not null && sender != learner;
+    private static bool IsSomeoneElse(Guid? sender, RememberedLearner? learner) =>
+        sender is not null && learner is not null && sender != learner.Id;
 
     private static ProblemHttpResult Problem(int status, string detail) =>
         TypedResults.Problem(detail, statusCode: status);

@@ -105,7 +105,7 @@ public sealed class LearnerTests : ProgressTest
         await NoteLastVisitAsync(gone, "2025-12-28 18:29Z");
         await NoteLastVisitAsync(stays, "2025-12-28 18:31Z");
 
-        await RunAsync<CreateGuest, RememberedLearner>(create => create.ExecuteAsync(NewKey(), default));
+        await RunAsync<CreateGuest, RememberedLearner?>(create => create.ExecuteAsync(NewKey(), default));
 
         Assert.Equal(gone, await ReadMarkedAsync());
         AssertSame(before!.Progress, (await ReadAsync(gone))!.Progress);
@@ -121,7 +121,7 @@ public sealed class LearnerTests : ProgressTest
     {
         var learner = await FindLearnerAsync();
         await NoteLastVisitAsync(learner, "2025-12-28 18:29Z");
-        await RunAsync<CreateGuest, RememberedLearner>(create => create.ExecuteAsync(NewKey(), default));
+        await RunAsync<CreateGuest, RememberedLearner?>(create => create.ExecuteAsync(NewKey(), default));
         Assert.Equal(learner, await ReadMarkedAsync());
 
         await RunAsync<ILearnerStore>(learners => learners.NoteVisitAsync(learner, Now, default));

@@ -1,8 +1,10 @@
 using System.Data;
 using Gandrius.Domain.Course;
+using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Progress;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -10,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Gandrius.Infrastructure.Database;
 
 internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> options)
-    : DbContext(options), IDataProtectionKeyContext
+    : IdentityUserContext<Account, Guid>(options), IDataProtectionKeyContext
 {
     public DbSet<Level> Levels => Set<Level>();
 
@@ -41,6 +43,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public DbSet<LessonDone> LessonsDone => Set<LessonDone>();
 
     public DbSet<DailyXp> DailyXp => Set<DailyXp>();
+
+    public DbSet<EndedGuestKey> EndedGuestKeys => Set<EndedGuestKey>();
 
     /// <summary>Protect the guests' cookies. ASP.NET Core makes a new one every 90 days.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -83,8 +87,17 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             },
             cancellationToken);
 
+    /// <summary>
+    /// Whoever changes something about a learner waits here for the one before, until the end of the transaction.
+    /// </summary>
+    public Task<Learner?> LockLearnerAsync(Guid id, CancellationToken cancellationToken) =>
+        Learners
+            .FromSql($"SELECT * FROM progress.learners WHERE id = {id} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GandriusDbContext).Assembly);
         modelBuilder.Entity<DataProtectionKey>().ToTable("data_protection_keys", "hosting");
     }

@@ -107,5 +107,5 @@ public sealed class ImportTests : ProgressTest
     [PostgresFact]
     public async Task NothingIsImportedForSomeoneUnknown() =>
         Assert.Null(await RunAsync<ILearnerStore, ImportResult?>(learners =>
-            learners.ImportAsync(Guid.NewGuid(), Check(FromBrowser, Guid.NewGuid()), Now, default)));
+            learners.ImportAsync(new(Guid.NewGuid(), Guid.NewGuid()), Check(FromBrowser, Guid.NewGuid()), Now, default)));
 }

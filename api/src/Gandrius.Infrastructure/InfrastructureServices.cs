@@ -1,5 +1,7 @@
+using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
+using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Grammar;
@@ -21,6 +23,8 @@ public static class InfrastructureServices
     {
         // The container keeps no files, so these keys would be lost with it, and every guest's cookie with them.
         services.AddDataProtection().SetApplicationName("Gandrius").PersistKeysToDbContext<GandriusDbContext>();
+        services.AddIdentityCore<Account>(options => AccountTables.Configure(options.Stores))
+            .AddEntityFrameworkStores<GandriusDbContext>();
         return services.AddStores(direct);
     }
 
@@ -33,6 +37,7 @@ public static class InfrastructureServices
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()
         .AddScoped<ILearnerStore, LearnerStore>()
+        .AddScoped<IAccountStore, AccountStore>()
         .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
 
