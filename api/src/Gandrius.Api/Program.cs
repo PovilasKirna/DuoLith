@@ -5,6 +5,7 @@ using Gandrius.Api.Course;
 using Gandrius.Api.Health;
 using Gandrius.Api.Hosting;
 using Gandrius.Api.Progress;
+using Gandrius.Api.Reminders;
 using Gandrius.Application;
 using Gandrius.Infrastructure;
 
@@ -62,6 +63,7 @@ api.MapHealth();
 api.MapCourse();
 api.MapProgress();
 api.MapAccount();
+api.MapReminders();
 
 app.Run();
 return 0;

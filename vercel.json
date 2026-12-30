@@ -16,6 +16,9 @@
       "entrypoint": "Dockerfile"
     }
   },
+  "schedules": {
+    "emails": { "schedule": "0 * * * *", "path": "/api/emails/send" }
+  },
   "redirects": [
     {
       "source": "/:path*",

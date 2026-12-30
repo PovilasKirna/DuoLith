@@ -22,6 +22,7 @@ Why things are the way they are, one decision per file. [0001](0001-record-decis
 | [0016](0016-ways-to-sign-in.md) | Google, an emailed code or a passkey, on ASP.NET Core Identity |
 | [0017](0017-our-own-component-set.md) | Our own component set, as a shadcn registry |
 | [0018](0018-licences.md) | Open code, lessons with credit, and a name of our own |
+| [0019](0019-vercel-starts-the-emails.md) | Vercel starts the emails, every hour |
 
 ## Template
 
