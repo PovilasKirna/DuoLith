@@ -110,28 +110,52 @@ test('without a connection', async ({ page }) => {
   await inspect(page, 'nothing can load');
 });
 
-test('signing in and out', async ({ page }) => {
-  let waysToSignIn: object[] = [];
-  let learner: string | null = null;
-  let isNew = false;
-  let hasTwoSteps = false;
-  let needsSecondStep = false;
-  let isOffline = false;
+const LEARNER = '01a2c310-fc40-7a0b-a501-315501960732';
+
+/** Answers what a test sets, also when it changes later. */
+async function answerAccount(page: Page) {
+  const state = {
+    isOffline: false,
+    account: {
+      learner: null as string | null,
+      waysToSignIn: [] as object[],
+      hasJustSignedIn: false,
+      isOfferDue: false,
+      hasTwoSteps: false,
+      needsSecondStep: false,
+      offered: ['google', 'email', 'passkey'],
+    },
+  };
   await page.route('**/api/account', (route) =>
-    isOffline
-      ? route.abort()
-      : route.fulfill({
-          json: {
-            learner,
-            waysToSignIn,
-            hasJustSignedIn: isNew,
-            isOfferDue: isNew,
-            hasTwoSteps,
-            needsSecondStep,
-            offered: ['google', 'email', 'passkey'],
-          },
-        }),
+    state.isOffline ? route.abort() : route.fulfill({ json: state.account }),
   );
+  return state;
+}
+
+/** Someone with an account, on the settings page. */
+async function openAccount(page: Page) {
+  const state = await answerAccount(page);
+  Object.assign(state.account, {
+    learner: LEARNER,
+    waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
+  });
+  await page.route(/api\/progress/, (route) => route.abort());
+  await page.route('**/api/account/passkeys', (route) =>
+    route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
+  );
+  await page.goto('/privacy');
+  await page.evaluate((id) => {
+    const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
+    localStorage.setItem('gandrius-progress', JSON.stringify({ ...saved, learner: id }));
+  }, LEARNER);
+  await page.goto('/settings');
+  await expect(page.getByText('ona@example.com')).toBeVisible();
+  await expect(page.getByText('Safari on an iPhone')).toBeVisible();
+  return state;
+}
+
+test('before signing in', async ({ page }) => {
+  await answerAccount(page);
   await page.goto('/welcome');
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await inspect(page, 'welcome with an account');
@@ -144,20 +168,10 @@ test('signing in and out', async ({ page }) => {
   await page.goto('/settings/notifications');
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   await inspect(page, 'notifications of a guest');
+});
 
-  learner = '01a2c310-fc40-7a0b-a501-315501960732';
-  waysToSignIn = [{ way: 'google', address: 'ona@example.com' }];
-  await page.route(/api\/progress/, (route) => route.abort());
-  await page.evaluate((id) => {
-    const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
-    localStorage.setItem('gandrius-progress', JSON.stringify({ ...saved, learner: id }));
-  }, learner);
-  await page.route('**/api/account/passkeys', (route) =>
-    route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
-  );
-  await page.goto('/settings');
-  await expect(page.getByText('ona@example.com')).toBeVisible();
-  await expect(page.getByText('Safari on an iPhone')).toBeVisible();
+test('the settings of an account', async ({ page }) => {
+  await openAccount(page);
   await inspect(page, 'settings of an account');
   await press(page, 'Add your email');
   await inspect(page, 'signing in again');
@@ -189,31 +203,36 @@ test('signing in and out', async ({ page }) => {
   await press(page, 'Close');
   await press(page, /^Remove the passkey/);
   await inspect(page, 'removing a passkey');
+});
 
+test('what a signed-in person is asked', async ({ page }) => {
+  const { account } = await openAccount(page);
   // Settings are saved like answers, and nothing can be sent.
-  await page.goto('/settings');
   await page.getByRole('switch', { name: /^Sound effects/ }).click();
   await press(page, 'Sign out');
   await expect(page.getByRole('dialog', { name: /^Your last answers/ })).toBeVisible();
   await inspect(page, 'signing out with unsaved answers');
   await press(page, 'Stay signed in');
-  const guest = await page.evaluate((account) => {
+  const guest = await page.evaluate((id) => {
     const saved = localStorage.getItem('gandrius-guest') ?? '{}';
     localStorage.setItem(
       'gandrius-guest',
-      JSON.stringify({ import: null, ...JSON.parse(saved), key: 'a', account }),
+      JSON.stringify({ import: null, ...JSON.parse(saved), key: 'a', account: id }),
     );
     return saved;
-  }, learner);
+  }, LEARNER);
   await page.goto('/settings');
   await expect(page.getByRole('dialog', { name: /^Add the progress/ })).toBeVisible();
   await inspect(page, 'adding the progress of a guest');
   await page.evaluate((saved) => localStorage.setItem('gandrius-guest', saved), guest);
-  isNew = true;
+  Object.assign(account, { hasJustSignedIn: true, isOfferDue: true });
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
   await inspect(page, 'offering a passkey');
+});
 
+test('signing in with two steps', async ({ page }) => {
+  const state = await openAccount(page);
   await page.route('**/api/account/two-step/new?*', (route) =>
     route.fulfill({
       json: { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Gandrius?secret=JBSWY3DPEHPK3PXP' },
@@ -251,16 +270,16 @@ test('signing in and out', async ({ page }) => {
   // Nobody can see them again, so the way out is after all of them.
   await expect(page.getByRole('button', { name: 'I’ve saved them' })).not.toBeInViewport();
   if (usual) await page.setViewportSize(usual);
-  hasTwoSteps = true;
+  state.account.hasTwoSteps = true;
   await page.goto('/settings');
   await press(page, 'Switch off two-step sign-in');
   await inspect(page, 'switching off the second step');
-  isOffline = true;
+  state.isOffline = true;
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible();
   await inspect(page, 'signed in without a connection');
-  isOffline = false;
-  needsSecondStep = true;
+  state.isOffline = false;
+  state.account.needsSecondStep = true;
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'One more step' })).toBeVisible();
   await inspect(page, 'the second step');
