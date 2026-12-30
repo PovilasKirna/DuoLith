@@ -17,6 +17,7 @@ import { AccountDialogs } from '@/account/AccountDialogs';
 import { AddEmailPage } from '@/account/AddEmailPage';
 import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
+import { TwoStepPage } from '@/account/TwoStepPage';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
@@ -293,7 +294,7 @@ const signedInRoute = createRoute({
   component: function SignedInPlace() {
     const page = pageFor(signedInRoute.useSearch());
     const navigate = useNavigate();
-    return <SignedInPage onDone={() => void navigate({ to: page, replace: true })} />;
+    return <SignedInPage returnTo={page} onDone={() => void navigate({ to: page, replace: true })} />;
   },
 });
 
@@ -303,6 +304,15 @@ const addEmailRoute = createRoute({
   component: function AddEmailPlace() {
     const navigate = useNavigate();
     return <AddEmailPage onDone={() => void navigate({ to: '/settings', replace: true })} />;
+  },
+});
+
+const twoStepRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/two-step',
+  component: function TwoStepPlace() {
+    const navigate = useNavigate();
+    return <TwoStepPage onDone={() => void navigate({ to: '/settings', replace: true })} />;
   },
 });
 
@@ -316,6 +326,7 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   signedInRoute,
   addEmailRoute,
+  twoStepRoute,
 ]);
 
 type Options = { load: CourseLoader; history?: RouterHistory };

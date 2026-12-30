@@ -12,6 +12,8 @@ const GUEST: Account = {
   waysToSignIn: [],
   hasJustSignedIn: false,
   isOfferDue: false,
+  hasTwoSteps: false,
+  needsSecondStep: false,
   offered: ['google'],
 };
 const ACCOUNT: Account = {
@@ -19,6 +21,8 @@ const ACCOUNT: Account = {
   waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
   hasJustSignedIn: true,
   isOfferDue: false,
+  hasTwoSteps: false,
+  needsSecondStep: false,
   offered: ['google'],
 };
 
@@ -199,7 +203,7 @@ describe('adding another way to sign in', () => {
     });
     await waitFor(() => expect(path()).toBe('/settings'));
     expect(await screen.findByText('ona@example.org')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Add (Google|your email)$/ })).not.toBeInTheDocument();
     expect(service.checkCode).not.toHaveBeenCalled();
     expect(sessionStorage).toHaveLength(0);
   });
@@ -289,7 +293,7 @@ describe('adding another way to sign in', () => {
   test('only ways that work here are offered', async () => {
     await settings(fakeAccount(ACCOUNT).service);
     await screen.findByText('ona@example.com');
-    expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Add (Google|your email)$/ })).not.toBeInTheDocument();
   });
 
   test('a guest who opens the page for the address gets to the settings', async () => {

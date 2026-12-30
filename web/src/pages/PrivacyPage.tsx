@@ -48,6 +48,10 @@ export function PrivacyPage() {
           If you add a passkey, we keep its public half, the browser that made it, and when. Your face, finger
           or PIN stay on your phone or computer, and we never see them.
         </p>
+        <p>
+          If you add an authenticator app, we keep the key that it has and your recovery codes, encrypted,
+          until you switch it off.
+        </p>
       </Part>
 
       <Part title="Why">

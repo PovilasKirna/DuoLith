@@ -185,12 +185,38 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
             $"otpauth://totp/Gandrius:ona%40example.com?secret={secret}&issuer=Gandrius&digits=6&period=30",
             made.GetProperty("uri").GetString());
 
-        using var wrong = await _browser.PostAsJsonAsync($"{Url}?learner={learner}", new { code = new FakeApp(secret).ShowWrong() });
+        using var wrong = await _browser.PostAsJsonAsync($"{Url}?learner={learner}", new { code = new FakeApp(secret).ShowWrong(), secret });
         Assert.Equal("wrong", await ReadResultAsync(wrong));
 
         Assert.False(await IsAsync(_browser, "hasTwoSteps"));
         using var other = NewBrowser(_api!);
         Assert.Equal(learner, await SignInAsync(other));
+    }
+
+    [PostgresFact]
+    public async Task ATabWithAnOldSecretHearsThatItWasReplaced()
+    {
+        var learner = await SignInAsync(_browser);
+        var old = await StartAsync();
+        var current = await StartAsync();
+
+        Assert.Equal("replaced", await SendAsync(new { code = new FakeApp(old).Show(), secret = old }));
+        Assert.Equal("wrong", await SendAsync(new { code = new FakeApp(current).ShowWrong(), secret = current }));
+
+        // They looked at the other tab for the code.
+        Assert.Equal("on", await SendAsync(new { code = new FakeApp(current).Show(), secret = old }));
+
+        async Task<string> StartAsync()
+        {
+            using var started = await _browser.PostAsync($"{Url}/new?learner={learner}", content: null);
+            return (await started.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("secret").GetString()!;
+        }
+
+        async Task<string?> SendAsync(object body)
+        {
+            using var response = await _browser.PostAsJsonAsync($"{Url}?learner={learner}", body);
+            return await ReadResultAsync(response);
+        }
     }
 
     [PostgresFact]
@@ -239,7 +265,7 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         ])
         {
             using var start = await browser.PostAsync($"{Url}/new?learner={whose}", content: null);
-            using var on = await browser.PostAsJsonAsync($"{Url}?learner={whose}", new { code = "012345" });
+            using var on = await browser.PostAsJsonAsync($"{Url}?learner={whose}", new { code = "012345", secret = "JBSWY3DPEHPK3PXP" });
             using var off = await browser.DeleteAsync($"{Url}?learner={whose}");
             Assert.Equal([expected, expected, expected], [start.StatusCode, on.StatusCode, off.StatusCode]);
         }
@@ -281,7 +307,7 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
             (HttpMethod.Delete, $"{Url}?learner={learner}", signedIn, HttpStatusCode.NotFound),
         ])
         {
-            using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(new { code = app.Show(1) }) };
+            using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(new { code = app.Show(1), secret = "JBSWY3DPEHPK3PXP" }) };
             request.Headers.Add("Cookie", cookie);
             using var response = await browser.SendAsync(request);
             Assert.Equal(expected, response.StatusCode);
@@ -364,8 +390,9 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     {
         var learner = await SignInAsync(_browser);
         using var started = await _browser.PostAsync($"{Url}/new?learner={learner}", content: null);
-        var app = new FakeApp((await started.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("secret").GetString()!);
-        using var response = await _browser.PostAsJsonAsync($"{Url}?learner={learner}", new { code = app.Shown = app.Show() });
+        var secret = (await started.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("secret").GetString()!;
+        var app = new FakeApp(secret);
+        using var response = await _browser.PostAsJsonAsync($"{Url}?learner={learner}", new { code = app.Shown = app.Show(), secret });
         var on = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("on", on.GetProperty("result").GetString());
         return (learner, app, [.. on.GetProperty("recoveryCodes").EnumerateArray().Select(code => code.GetString()!)]);

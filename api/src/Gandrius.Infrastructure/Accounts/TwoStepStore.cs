@@ -40,7 +40,7 @@ internal sealed class TwoStepStore(
             cancellationToken);
 
     public Task<SwitchedOn> SwitchOnAsync(
-        RememberedLearner learner, string code, DateTimeOffset now, CancellationToken cancellationToken) =>
+        RememberedLearner learner, string code, string secret, DateTimeOffset now, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
             {
@@ -57,7 +57,8 @@ internal sealed class TwoStepStore(
                 var digits = string.Concat(code.Where(char.IsAsciiDigit));
                 if (!await check.IsFromAppAsync(account, digits, now, cancellation))
                 {
-                    return new SwitchedOn(TwoStepOutcome.Wrong);
+                    var isCurrent = await accounts.GetAuthenticatorKeyAsync(account) == secret;
+                    return new SwitchedOn(isCurrent ? TwoStepOutcome.Wrong : TwoStepOutcome.Replaced);
                 }
 
                 AccountStore.Check(await accounts.SetTwoFactorEnabledAsync(account, true));

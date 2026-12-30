@@ -18,7 +18,9 @@ import { GoogleButton, useSignIn } from './GoogleButton';
 import { Passkeys, usePasskeys } from './Passkeys';
 import { SignInAgain } from './SignInAgain';
 import { arePasskeysOffered, SignInButtons, waysOffered } from './SignInButtons';
+import { TwoSteps } from './TwoSteps';
 import { useAccount } from './useAccount';
+import { useIfJustSignedIn } from './useIfJustSignedIn';
 
 const NAMES: Record<string, string> = { google: 'Google', email: 'Email' };
 
@@ -73,6 +75,9 @@ export function AccountSettings() {
           onChange={read}
         />
       )}
+      {account.learner && account.offered.length > 0 && (
+        <TwoSteps account={account} learner={account.learner} own={own} />
+      )}
       <SignOut />
       <DeleteAccount own={own} />
     </Section>
@@ -91,43 +96,30 @@ type AddWayProps = { way: string; learner: string; own: string[] };
 
 /** Someone who loses their Google account or their address can still get in with the other one. */
 function AddWay({ way, learner, own }: AddWayProps) {
-  const service = useAccountService();
   const navigate = useNavigate();
   const google = useSignIn('/settings', learner);
   const button = useRef<HTMLButtonElement>(null);
-  const [state, setState] = useState<'ready' | 'busy' | 'sign-in-again' | 'failed'>('ready');
-  async function add() {
-    if (!service) return;
-    setState('busy');
-    try {
-      const { hasJustSignedIn } = await service.read();
-      if (!hasJustSignedIn) return setState('sign-in-again');
-      setState('ready');
-      if (way === 'google') google.signIn();
-      else await navigate({ to: '/settings/email' });
-    } catch {
-      setState('failed');
-    }
-  }
-  const isBusy = state === 'busy' || google.isBusy;
-  const problem =
-    state === 'failed' ? 'That didn’t work. Check your connection and try again.' : google.problem;
+  const change = useIfJustSignedIn(() =>
+    way === 'google' ? google.signIn() : navigate({ to: '/settings/email' }),
+  );
+  const isBusy = change.isBusy || google.isBusy;
+  const problem = change.problem ?? google.problem;
   return (
     <>
       {way === 'google' ? (
-        <GoogleButton ref={button} problem={problem} isBusy={isBusy} signIn={() => void add()}>
+        <GoogleButton ref={button} problem={problem} isBusy={isBusy} signIn={change.start}>
           Add Google
         </GoogleButton>
       ) : (
         <>
-          <Button ref={button} variant="secondary" disabled={isBusy} onClick={() => void add()}>
+          <Button ref={button} variant="secondary" disabled={isBusy} onClick={change.start}>
             <Icon name="mail" size={24} />
             Add your email
           </Button>
           {problem && <Problem>{problem}</Problem>}
         </>
       )}
-      <Dialog open={state === 'sign-in-again'} onOpenChange={(open) => !open && setState('ready')}>
+      <Dialog open={change.mustSignIn} onOpenChange={(open) => !open && change.stop()}>
         <DialogContent uninvited returnTo={button}>
           <SignInAgain ways={own} to="add another way to sign in" />
         </DialogContent>

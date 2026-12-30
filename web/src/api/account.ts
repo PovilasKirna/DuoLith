@@ -1,6 +1,6 @@
 import { type AccountService, type SignInProblem, UnsavedAnswers } from '@/app/services';
 import { inTurn, type ProgressSync } from '@/engine/progress-sync';
-import { api } from './client';
+import { api, timeout } from './client';
 import { forgetCode, markCodeSent, wasReplaced } from './latest-code';
 import {
   addPasskey,
@@ -10,6 +10,7 @@ import {
   removePasskey,
   signInWithPasskey,
 } from './passkeys';
+import { finishSignIn, startTwoSteps, switchOffTwoSteps, switchOnTwoSteps } from './two-step';
 
 const PROBLEMS = ['cancelled', 'not-added', 'taken', 'has-another', 'too-long-ago'] as const;
 
@@ -24,8 +25,6 @@ export function takeSignInProblem(): SignInProblem | null {
   history.replaceState(history.state, '', address);
   return PROBLEMS.find((known) => known === problem) ?? 'failed';
 }
-
-const timeout = () => AbortSignal.timeout(30_000);
 
 export function createAccountService(sync: ProgressSync, problem: SignInProblem | null): AccountService {
   async function read() {
@@ -100,6 +99,13 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
     addPasskey,
     answerOffer,
     removePasskey,
+    async finishSignIn(code) {
+      await sendLastAnswers();
+      return finishSignIn(code);
+    },
+    startTwoSteps,
+    switchOnTwoSteps,
+    switchOffTwoSteps,
     open: (page) => location.assign(page),
     leave: sync.leave,
     isAsked: sync.isAsked,

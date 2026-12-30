@@ -45,7 +45,7 @@ Signing in with one starts with a question that is different each time, and the 
 
 Who the first step has shown someone to be is in an encrypted cookie, for 10 minutes at most. Until the second step is done, nothing about the account changes, and a guest stays a guest. The secret of the app and the recovery codes are encrypted with the same keys as the cookies, so a copy of the database doesn't have them. If the certificate for those keys is ever lost, whoever uses two steps needs a passkey to get in.
 
-After the first sign-in, one page offers a passkey and then two steps, or "Not now". It comes after the question about joining, and once for each account. Google and the emailed code always lead to `/signed-in`, which goes straight on when there is nothing to offer. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
+After the first sign-in, one page offers a passkey or a second step, or "Not now". A browser that can't use passkeys only offers the second step. It comes after the question about joining, and once for each account. Google and the emailed code always lead to `/signed-in`. It asks for the second step if there is one, and goes straight on when there is nothing to offer. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
 
 ## Emails about the account
 

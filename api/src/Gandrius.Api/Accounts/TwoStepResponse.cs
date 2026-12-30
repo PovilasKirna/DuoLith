@@ -29,7 +29,9 @@ internal sealed record AuthenticatorResponse(
     [property: Description("For an app that can’t scan the picture, in base32.")] string Secret,
     [property: Description("What the QR code says.")] string Uri);
 
-internal sealed record SentAppCode([property: Description("Six digits from the authenticator app.")] string Code);
+internal sealed record SentAppCode(
+    [property: Description("Six digits from the authenticator app.")] string Code,
+    [property: Description("The secret that this page shows. Another tab can have made a new one since.")] string Secret);
 
 internal sealed record TwoStepResponse(
     TwoStepResult Result,
@@ -37,6 +39,7 @@ internal sealed record TwoStepResponse(
     IReadOnlyList<string>? RecoveryCodes = null);
 
 [JsonConverter(typeof(JsonStringEnumConverter<TwoStepResult>))]
+[Description("With “replaced”, another tab or device made a new secret, and they have to start again.")]
 internal enum TwoStepResult
 {
     [JsonStringEnumMemberName("on")]
@@ -44,4 +47,7 @@ internal enum TwoStepResult
 
     [JsonStringEnumMemberName("wrong")]
     Wrong,
+
+    [JsonStringEnumMemberName("replaced")]
+    Replaced,
 }

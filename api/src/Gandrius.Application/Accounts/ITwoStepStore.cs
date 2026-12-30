@@ -15,8 +15,9 @@ public interface ITwoStepStore
 
     /// <summary>Asks for the second step from now on, and ends all cookies.</summary>
     /// <param name="code">From the app.</param>
+    /// <param name="secret">The one on the screen that asks.</param>
     Task<SwitchedOn> SwitchOnAsync(
-        RememberedLearner learner, string code, DateTimeOffset now, CancellationToken cancellationToken);
+        RememberedLearner learner, string code, string secret, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Forgets the app and the recovery codes, and ends all cookies. When it's off already, nothing changes.</summary>
     /// <returns>Null when this cookie had ended already.</returns>
@@ -42,6 +43,9 @@ public enum TwoStepOutcome
 
     /// <summary>The code isn't the one that the app shows now.</summary>
     Wrong,
+
+    /// <summary>Another tab or device started again, and got a new secret. An app with this one can't show the right code.</summary>
+    Replaced,
 
     /// <summary>To change the app, it has to be switched off first.</summary>
     AlreadyOn,
