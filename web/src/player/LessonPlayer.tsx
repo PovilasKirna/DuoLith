@@ -8,6 +8,7 @@ import { isListening, lineAfterAnswer, useSayOnce, useSpeech } from '@/exercises
 import { cn } from '@/lib/cn';
 import type { Attempt, Reply, Step, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
+import { ScrollArea } from '@/ui/ScrollArea';
 import { AnswerFeedback, PausedFeedback } from './Feedback';
 import { KeyHint } from './KeyHint';
 import { StepLabel } from './StepLabel';
@@ -183,7 +184,7 @@ function StepScreen({
           />
         )}
         <div className="relative mx-auto flex max-h-[70dvh] max-w-[65rem] flex-col px-[20px] pt-[14px] pb-[max(26px,env(safe-area-inset-bottom))] short:pt-2 short:pb-[max(16px,env(safe-area-inset-bottom))] md:min-h-33.5 md:flex-row md:items-center md:justify-between md:gap-4 md:py-6">
-          <div role="status" className="min-h-0 overflow-y-auto md:max-h-full">
+          <ScrollArea role="status" className="md:max-h-full">
             {paused && <PausedFeedback />}
             {verdict && !paused && (
               <AnswerFeedback
@@ -195,7 +196,7 @@ function StepScreen({
                 speech={speech}
               />
             )}
-          </div>
+          </ScrollArea>
           {over ? (
             <ContinueButton tone={tone} onClick={onContinue} />
           ) : (

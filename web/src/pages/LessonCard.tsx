@@ -7,6 +7,7 @@ import { kindName } from '@/layout/stepKind';
 import type { Lesson, Topic } from '@/types';
 import { Button, Buttons } from '@/ui/Button';
 import { PopoverContent } from '@/ui/Popover';
+import { ScrollArea } from '@/ui/ScrollArea';
 
 type Props = {
   lesson: Lesson;
@@ -24,18 +25,20 @@ export function LessonCard({ lesson, topic, state, progress, comesFirst }: Props
   const isLocked = state === 'locked';
   return (
     <PopoverContent aria-labelledby={heading}>
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-        <div>
-          <h3 id={heading} lang="lt" className="text-xl leading-tight font-bold">
-            {topic.name}
-          </h3>
-          <p className="mt-1 text-muted">
-            {[kindName[lesson.kind], howFar(state, progress)].filter(Boolean).join(' · ')}
-          </p>
+      <ScrollArea>
+        <div className="flex flex-col gap-3">
+          <div>
+            <h3 id={heading} lang="lt" className="text-xl leading-tight font-bold">
+              {topic.name}
+            </h3>
+            <p className="mt-1 text-muted">
+              {[kindName[lesson.kind], howFar(state, progress)].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          <p>{isLocked ? comesFirst : <Advice lesson={lesson} state={state} progress={progress} />}</p>
+          {!isLocked && hearts === 0 && <p>You’re out of hearts. A short practice wins one back.</p>}
         </div>
-        <p>{isLocked ? comesFirst : <Advice lesson={lesson} state={state} progress={progress} />}</p>
-        {!isLocked && hearts === 0 && <p>You’re out of hearts. A short practice wins one back.</p>}
-      </div>
+      </ScrollArea>
       {!isLocked && (
         <Buttons>
           {hearts > 0 ? (
