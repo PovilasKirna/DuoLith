@@ -26,6 +26,7 @@ import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
+import { kindName } from '@/layout/stepKind';
 import { useTitle } from '@/layout/useTitle';
 import { Onboarding, type OnboardingResult } from '@/onboarding/Onboarding';
 import { PlacementTest } from '@/onboarding/PlacementTest';
@@ -217,7 +218,7 @@ const lessonRoute = createRoute({
     const topic = findTopic(course, lesson?.topicId ?? undefined);
     const navigate = useNavigate();
     const visit = useVisit();
-    useTitle(topic && lesson ? `${topic.topic.name}, ${lesson.name.toLowerCase()}` : 'Lesson');
+    useTitle(topic && lesson ? `${topic.topic.name}, ${kindName[lesson.kind].toLowerCase()}` : 'Lesson');
     if (!lesson) return <NotFoundPage />;
     const toPath = () =>
       navigate({ to: '/learn/$level', params: { level: lesson.level ?? 1 }, replace: true });

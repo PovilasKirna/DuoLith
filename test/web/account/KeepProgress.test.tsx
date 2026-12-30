@@ -74,11 +74,11 @@ async function finishLesson({
   return { onDone, service };
 }
 
-test.each([2, 9, 29])('after %i lessons, the next one ends with an offer to sign in', async (before) => {
+test.each([2, 9, 29])('after %i steps, the next one ends with an offer to sign in', async (before) => {
   const { onDone, service } = await finishLesson({ before });
   await press('Continue');
   expect(screen.getByRole('heading', { name: 'Keep your progress' })).toBeInTheDocument();
-  expect(screen.getByText(`You’ve finished ${before + 1} lessons`, { exact: false })).toBeInTheDocument();
+  expect(screen.getByText(`You’ve finished ${before + 1} steps`, { exact: false })).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Not now' })).toHaveFocus());
   await press('Continue with Google');
   expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/signed-in', undefined);

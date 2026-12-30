@@ -10,7 +10,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: 'key bg-amber text-on-amber [--key-edge:var(--color-amber-edge)]',
-        secondary: 'key border-2 border-line bg-panel text-ink [--key-edge:var(--color-edge)]',
+        secondary: 'key border-2 border-line bg-ground text-ink [--key-edge:var(--color-edge)]',
         success: 'key bg-meadow text-white [--key-edge:var(--color-meadow-edge)]',
         destructive: 'key bg-brick text-white [--key-edge:var(--color-brick-edge)]',
         /** For anything that makes a sound. */

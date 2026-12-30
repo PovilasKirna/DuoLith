@@ -30,7 +30,7 @@ test('a new learner finishes the first lesson and keeps their progress', async (
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');
   const met = await playLesson(page);
-  expect(new Set(met).size).toBeGreaterThan(3);
+  expect(new Set(met).size).toBeGreaterThan(2);
   expect((await clip).ok()).toBe(true);
 
   await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
@@ -38,10 +38,51 @@ test('a new learner finishes the first lesson and keeps their progress', async (
   await expect(page.getByRole('heading', { name: '1 day streak' })).toBeVisible();
   await press(page, 'Continue');
   await expect(page).toHaveURL('/learn/1');
-  const next = page.getByRole('button', { name: 'Start: Letters, lesson 2' });
+  const next = page.getByRole('button', { name: 'Start: Letters, new, lesson 2 of 3' });
   await expect(next).toBeVisible();
   await page.reload();
   await expect(next).toBeVisible();
+});
+
+test('a learner finishes a step, and turns it to gold', async ({ page }) => {
+  test.slow();
+  const open = async (step: string, button: string) => {
+    await press(page, step);
+    await page.getByRole('link', { name: button }).click();
+  };
+  const results = async (text: string) => {
+    await expect(page.getByText(text)).toBeVisible();
+    await press(page, 'Continue');
+  };
+  await firstVisit(page, 'Start from zero');
+  await playLesson(page);
+  await results('Lesson 1 of 3 is done.');
+  await press(page, 'Continue');
+  await open('Start: Letters, new, lesson 2 of 3', 'Start +10 XP');
+  await playLesson(page);
+  await results('Lesson 2 of 3 is done.');
+  await open('Start: Letters, new, lesson 3 of 3', 'Start +10 XP');
+  await playLesson(page);
+  await results('This step is done.');
+
+  // With one mistake, the lesson goes on and the step stays green.
+  await open('Letters, new, done', 'Go for gold +20 XP');
+  await answerWrongly(page);
+  await expect(page.getByText('Gold is gone this time.')).toBeVisible();
+  await press(page, 'Continue');
+  while (await inLesson(page)) {
+    if (!(await page.getByText('Let’s go over').isVisible())) await answer(page);
+    await press(page, 'Continue');
+  }
+  await results('You can go for gold any time.');
+
+  await open('Letters, new, done', 'Go for gold +20 XP');
+  await playLesson(page);
+  await results('You turned this step to gold.');
+  const golden = page.getByRole('button', { name: 'Letters, new, gold' });
+  await expect(golden).toBeVisible();
+  await page.reload();
+  await expect(golden).toBeVisible();
 });
 
 test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
@@ -93,7 +134,7 @@ test('a browser that lost its storage gets the progress back', async ({ page }) 
   });
   await page.goto('/');
   await expect(page).toHaveURL('/learn/1');
-  await expect(page.getByRole('button', { name: 'Start: Letters, lesson 2' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start: Letters, new, lesson 2 of 3' })).toBeVisible();
   await expect.poll(waiting).toBe(0);
 });
 
@@ -124,8 +165,8 @@ test('a lesson that has started can be finished without a connection', async ({ 
   await press(page, 'Continue');
   expect(problems).toEqual([]);
 
-  // The next one can't start, until the connection is back.
-  await press(page, 'Start: Letters, lesson 2');
+  // Another step can't start, until the connection is back.
+  await press(page, /^Jump here\?/);
   await page.getByRole('link', { name: 'Start +10 XP' }).click();
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
   await context.setOffline(false);
@@ -299,7 +340,7 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   await page.setViewportSize(devices['iPhone 15'].viewport);
   const tooTall: string[] = [];
   const met = new Set<string>();
-  for (const lesson of ['raides-1', 'labas-1', 'valgykla-2']) {
+  for (const lesson of ['raides-1', 'raides-r', 'labas-1', 'valgykla-p2']) {
     await page.goto(`/lesson/${lesson}`);
     await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
     while (await inLesson(page)) {

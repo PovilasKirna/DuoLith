@@ -35,8 +35,13 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
 
       <Part title="While you learn">
         <List>
-          <li>Your answers: the line, what you picked or typed, whether it was right, and when</li>
-          <li>The lessons you finished, your XP, your hearts, and when each word comes back</li>
+          <li>
+            Your answers: the line, the step it was in, what you picked or typed, whether it was right, and
+            when
+          </li>
+          <li>
+            The lessons you finished, what turned to gold, your XP, your hearts, and when each word comes back
+          </li>
           <li>Your settings, and what you said on your first visit</li>
         </List>
         <p>

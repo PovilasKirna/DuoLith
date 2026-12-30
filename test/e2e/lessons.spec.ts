@@ -3,7 +3,10 @@ import { expect, test } from '@playwright/test';
 import type { CourseData } from '../../web/src/types';
 import { listen, playLesson } from './learner';
 
-/* Plays every lesson and review of the course in the real app. Split it with --shard. */
+/*
+ * Plays the first lesson of every step in the real app. The one of a test has every line of its section, without help.
+ * test/web/engine/lessons.test.ts looks at all the other lessons. Split it with --shard.
+ */
 
 const { levels } = JSON.parse(readFileSync('web/src/content/course.json', 'utf8')) as CourseData;
 const topics = levels.flatMap((level) => level.topics);

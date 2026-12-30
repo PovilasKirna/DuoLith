@@ -56,7 +56,7 @@ From top to bottom:
 
 1. **Not now, or another way to do the same,** is a link.
 2. **Other ways to go on** are white (`secondary`).
-3. **One main button,** in amber. When there's only one button, it's this one.
+3. **One main button,** in amber. When there's only one button, it's this one, except where amber means gold.
 
 **Which one is the main button?** The one that keeps people learning:
 
@@ -69,6 +69,7 @@ From top to bottom:
 
 - **It's easy to stay, and never hard to leave.** The other choice is always there, has the full size and says plainly what it does.
 - **On a page that people opened to stop something,** such as the one behind "unsubscribe" in an email, stopping is the main button. They have decided already.
+- **On the path and after a lesson, amber only ever means gold.** The button for a lesson that can turn a step to gold is the main one. A card without gold to win has only a white button, and the page after a lesson is amber only when the step has turned to gold.
 - **When all the choices are equal,** such as ways to sign in, all are white, and the one that most people use is the lowest.
 
 ### Size and space
@@ -145,6 +146,7 @@ Editors work here for an hour, mostly on a computer, with many lines at once. So
 - `test/e2e/accessibility.spec.ts` opens every page and dialog. Add new ones there. On each it checks:
   - contrast, names and roles, in light and dark;
   - with `test/e2e/buttons.ts`, that a group has one main button at most, that it's the lowest, and that links are the highest;
+  - with the same file, that a card on the path has an amber button only when there's gold to win;
   - with the same file, that every button has one line of text, that buttons are 54 pixels high, and that there are 16 between them, also next to rows. On a phone, on the smallest phone (320 × 568) and on a computer.
 
 Look at the rest yourself, on a phone (390 × 844), the smallest phone (320 × 568) and a computer.

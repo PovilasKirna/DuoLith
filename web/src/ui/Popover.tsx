@@ -9,10 +9,11 @@ export function PopoverContent({ className, ...rest }: ComponentProps<typeof Rad
   return (
     <Radix.Portal>
       <Radix.Content
+        data-slot="popover"
         sideOffset={14}
-        collisionPadding={12}
+        collisionPadding={{ top: 12, bottom: 12, left: 20, right: 20 }}
         className={cn(
-          'z-20 flex max-h-(--radix-popover-content-available-height) w-[min(20rem,calc(100vw-24px))] flex-col gap-3 rounded-3xl border-2 border-line bg-panel p-4 pb-5 text-ink shadow-xl outline-none',
+          'z-20 flex max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-40px))] flex-col gap-3 rounded-3xl border-2 border-line bg-panel p-5 text-ink shadow-xl outline-none',
           className,
         )}
         {...rest}

@@ -4,10 +4,10 @@ import { MainButton, Message, Screen } from '@/ui/Screen';
 import { SignInButtons, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
-/** How many finished lessons it takes to offer it, and to offer it again. */
+/** How many finished steps it takes to offer it, and to offer it again. */
 const OFFERS = [3, 10, 30];
 
-/** The ways to offer, now that there were `before` finished lessons and maybe one more since. Mostly none. */
+/** The ways to offer, now that there were `before` finished steps and maybe one more since. Mostly none. */
 export function useSignInOffer(before: number): string[] {
   const now = Object.keys(useProgress().progress.lessonsDone).length;
   const isTime = OFFERS.some((count) => before < count && count <= now);
@@ -38,7 +38,7 @@ export function KeepProgress({ ways, onContinue }: { ways: string[]; onContinue:
       }
     >
       <Message mood="happy" label="A happy stork" id="keep" title="Keep your progress">
-        You’ve finished {count} lessons, and only this browser can open them. Sign in, and you can go on from
+        You’ve finished {count} steps, and only this browser can open them. Sign in, and you can go on from
         any device.
       </Message>
     </Screen>

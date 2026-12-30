@@ -1,7 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { useCourse, useProgress } from '@/app/services';
-import { currentLesson, lessonsIn } from '@/layout/coursePath';
+import { currentLesson, lessonsIn, placeOf } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
 import { TopBar } from '@/layout/TopBar';
 import { useIsWide } from '@/layout/useMedia';
@@ -14,11 +14,9 @@ import { TopicSection } from './TopicSection';
 /** The path through one level. */
 export function LearnPage({ level }: { level: Level }) {
   const course = useCourse();
-  const { isDone } = useProgress();
+  const { stepProgress } = useProgress();
   const wide = useIsWide();
-  const lessons = lessonsIn(level);
-  const current = currentLesson(lessons, isDone);
-  const currentTopic = level.topics.findIndex((topic) => topic.id === current?.topicId);
+  const current = currentLesson(lessonsIn(level), stepProgress);
   const next = course.levels.find(({ number }) => number === level.number + 1);
   const path = useScrollToCurrent(level.number);
   useTitle(`Level ${level.number}`);
@@ -36,19 +34,19 @@ export function LearnPage({ level }: { level: Level }) {
         <h1 className="sr-only">
           Level {level.number}: {level.name}
         </h1>
-        {level.topics.map((topic, i) => (
+        {level.topics.map((topic) => (
           <TopicSection
             key={topic.id}
             topic={topic}
             current={current}
-            place={i === currentTopic ? 'now' : currentTopic >= 0 && i > currentTopic ? 'later' : 'earlier'}
+            place={placeOf(topic, level, current)}
           />
         ))}
         {!current && (
           <div className="flex flex-col items-center gap-4 text-center text-lg">
             <p>You’ve finished level {level.number}.</p>
             {next && (
-              <Button asChild>
+              <Button asChild variant="secondary">
                 <Link to="/learn/$level" params={{ level: next.number }}>
                   Go to level {next.number}
                 </Link>
