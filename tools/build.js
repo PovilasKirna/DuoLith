@@ -309,7 +309,8 @@ for (const b of BOOKS)
     for (const i of (t.pr || []).flat())
       if (!ids.has(i)) errs.push(`${t.id}: Practice uses unknown line ${i}`);
     // The API checks the rest: CourseDraft.cs that the lists are right, CourseChecker.cs that every word was taught.
-    if (t.pr && t.pr.length !== t.ls?.length) errs.push(`${t.id}: needs a list of Practice for each lesson`);
+    if (t.pr?.length && t.pr.length !== t.ls?.length)
+      errs.push(`${t.id}: needs a list of Practice for each lesson`);
   }
 // every drill has its answer among its options, and every Lithuanian word is in the dictionary
 const isWord = require('./words.js')(root),

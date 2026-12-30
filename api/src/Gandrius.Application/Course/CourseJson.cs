@@ -61,7 +61,7 @@ public static class CourseJson
         if (type.Type == typeof(ReleasedTopic))
         {
             type.Properties.Single(property => property.Name == "practice").ShouldSerialize =
-                (_, practice) => practice is IReadOnlyList<IReadOnlyList<string>> { Count: > 0 };
+                (_, practice) => practice is IReadOnlyList<IReadOnlyList<string>> lists && lists.Any(list => list.Count > 0);
         }
     }
 }
