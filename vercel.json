@@ -29,6 +29,10 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
+    {
+      "source": "/recordings/:hash([0-9a-f]{64}).mp3",
+      "destination": "https://gylexop2a8tfuhsz.public.blob.vercel-storage.com/recordings/:hash.mp3"
+    },
     { "source": "/(.*)", "destination": { "service": "web" } }
   ],
   "headers": [

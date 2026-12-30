@@ -2,6 +2,7 @@ using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
 using Gandrius.Application.Emails;
 using Gandrius.Application.Progress;
+using Gandrius.Application.Recordings;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
@@ -9,6 +10,7 @@ using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Grammar;
 using Gandrius.Infrastructure.Progress;
+using Gandrius.Infrastructure.Recordings;
 using Gandrius.Infrastructure.Reminders;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -60,6 +62,12 @@ public static class InfrastructureServices
                     resend.CanSend || !orToLog ? resend : ActivatorUtilities.CreateInstance<LoggedEmails>(provider);
                 return new CountedEmails(sender, provider.GetRequiredService<IEmailCounter>());
             });
+    }
+
+    public static IServiceCollection AddRecordings(this IServiceCollection services)
+    {
+        services.AddHttpClient<IRecordingFiles, VercelBlob>(VercelBlob.Configure);
+        return services;
     }
 
     private static IServiceCollection AddStores(this IServiceCollection services, bool direct) => services
