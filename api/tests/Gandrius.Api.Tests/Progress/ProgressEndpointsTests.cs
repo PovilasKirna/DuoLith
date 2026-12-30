@@ -58,7 +58,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
-        Assert.Matches("^__Host-guest=.+; expires=.+; path=/; secure; samesite=lax; httponly$", cookie);
+        Assert.Matches("^__Host-learner=.+; expires=.+; path=/; secure; samesite=lax; httponly$", cookie);
 
         var progress = await response.Content.ReadAsStringAsync();
         AssertJson(
@@ -195,7 +195,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         using var progress = await GetWithCookieAsync(NewBrowser(later), CookieOf(first));
         using var course = await GetWithCookieAsync(NewBrowser(later), CookieOf(first), "/api/course");
 
-        Assert.StartsWith("__Host-guest=", CookieOf(progress), StringComparison.Ordinal);
+        Assert.StartsWith("__Host-learner=", CookieOf(progress), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, course.StatusCode);
         Assert.False(course.Headers.Contains("Set-Cookie"));
         Assert.True(course.Headers.CacheControl?.Public);

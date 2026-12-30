@@ -9,17 +9,17 @@ namespace Gandrius.Api.Progress;
 /// Remembers which learner a browser belongs to. Only this API can read or make the cookie. It holds the learner's id,
 /// not the guest key, so signing in later can end the key and keep the learner. The stamp in it lets the API end cookies.
 /// </summary>
-internal static class GuestCookie
+internal static class LearnerCookie
 {
-    private const string Scheme = "guest";
+    private const string Scheme = "learner";
     private const string Stamp = "stamp";
 
     // The longest that Chrome keeps a cookie. It starts again when more than half of it is over.
     private static readonly TimeSpan Lifetime = TimeSpan.FromDays(400);
 
-    public static IServiceCollection AddGuestCookie(this IServiceCollection services)
+    public static IServiceCollection AddLearnerCookie(this IServiceCollection services)
     {
-        // Only endpoints that ask who the guest is may read the cookie. By default, every request does, and then renews an
+        // Only endpoints that ask who the learner is may read the cookie. By default, every request does, and then renews an
         // old cookie. The course is the same for everyone, and shared caches don't keep an answer with a cookie in it.
         AppContext.SetSwitch("Microsoft.AspNetCore.Authentication.SuppressAutoDefaultScheme", true);
         services.AddAuthentication().AddCookie(Scheme, options =>
@@ -37,13 +37,13 @@ internal static class GuestCookie
     }
 
     /// <summary>Returns null without a cookie, and with one that is too old, was ended, or isn't from this API.</summary>
-    public static async Task<Guid?> ReadGuestAsync(this HttpContext context)
+    public static async Task<Guid?> ReadLearnerAsync(this HttpContext context)
     {
         var result = await context.AuthenticateAsync(Scheme);
-        return result.Principal is { } guest ? Read(guest)?.Id : null;
+        return result.Principal is { } person ? Read(person)?.Id : null;
     }
 
-    public static Task RememberGuestAsync(this HttpContext context, RememberedLearner learner)
+    public static Task RememberLearnerAsync(this HttpContext context, RememberedLearner learner)
     {
         var claims = new Claim[]
         {
@@ -59,17 +59,17 @@ internal static class GuestCookie
     private static async Task RefuseEndedAsync(CookieValidatePrincipalContext context)
     {
         var learners = context.HttpContext.RequestServices.GetRequiredService<ILearnerStore>();
-        if (context.Principal is not { } guest
-            || Read(guest) is not { } learner
+        if (context.Principal is not { } person
+            || Read(person) is not { } learner
             || !await learners.IsStillValidAsync(learner, context.HttpContext.RequestAborted))
         {
             context.RejectPrincipal();
         }
     }
 
-    private static RememberedLearner? Read(ClaimsPrincipal guest) =>
-        Guid.TryParse(guest.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-        && Guid.TryParse(guest.FindFirstValue(Stamp), out var stamp)
+    private static RememberedLearner? Read(ClaimsPrincipal person) =>
+        Guid.TryParse(person.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+        && Guid.TryParse(person.FindFirstValue(Stamp), out var stamp)
             ? new RememberedLearner(id, stamp)
             : null;
 }

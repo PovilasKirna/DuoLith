@@ -45,7 +45,7 @@ internal static class ProgressEndpoints
     private static async Task<Results<Ok<ProgressSnapshot>, NoContent>> GetProgressAsync(
         HttpContext context, ILearnerStore learners, TimeProvider clock, CancellationToken cancellationToken)
     {
-        if (await context.ReadGuestAsync() is not { } learner)
+        if (await context.ReadLearnerAsync() is not { } learner)
         {
             return TypedResults.NoContent();
         }
@@ -73,7 +73,7 @@ internal static class ProgressEndpoints
         Guid? learner;
         if (sent.GuestKey is null)
         {
-            learner = await context.ReadGuestAsync();
+            learner = await context.ReadLearnerAsync();
             if (IsSomeoneElse(sent.Learner, learner))
             {
                 return Problem(StatusCodes.Status409Conflict, SomeoneElse);
@@ -92,7 +92,7 @@ internal static class ProgressEndpoints
             }
 
             guest ??= await createGuest.ExecuteAsync(key, cancellationToken);
-            await context.RememberGuestAsync(guest);
+            await context.RememberLearnerAsync(guest);
             learner = guest.Id;
         }
 
@@ -113,7 +113,7 @@ internal static class ProgressEndpoints
             return Problem(StatusCodes.Status400BadRequest, problem);
         }
 
-        var learner = await context.ReadGuestAsync();
+        var learner = await context.ReadLearnerAsync();
         if (IsSomeoneElse(sent.Learner, learner))
         {
             return Problem(StatusCodes.Status409Conflict, SomeoneElse);

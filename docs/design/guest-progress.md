@@ -63,7 +63,7 @@ sequenceDiagram
 
 Opening the site creates nothing on the server. The browser makes a random **guest key** and stores it, and every tab uses the same one. When there's something to save and the browser has no cookie that the API knows, it first sends the key with an empty list of events. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner. The events are checked first, so a refused request creates nobody.
 
-The answer sets a cookie, `__Host-guest`: `HttpOnly`, `Secure`, `SameSite=Lax`, with the path `/`. It's an ASP.NET Core authentication cookie holding only the learner's id and a stamp, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
+The answer sets a cookie, `__Host-learner`: `HttpOnly`, `Secure`, `SameSite=Lax`, with the path `/`. It's an ASP.NET Core authentication cookie holding only the learner's id and a stamp, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
 
 The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. Browsers send the cookie to every address of the app, but only the progress endpoints read or renew it. The course is the same for everyone, and shared caches keep it.
 
