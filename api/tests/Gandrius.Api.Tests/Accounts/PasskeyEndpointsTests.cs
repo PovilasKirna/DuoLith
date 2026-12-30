@@ -272,10 +272,17 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
-    public async Task NobodyWhoHasAPasskeyIsOfferedOne()
+    public async Task SomeoneWhoAddedAPasskeyHasAnsweredToo()
     {
-        await AddAsync(_browser, await SignInWithGoogleAsync(_browser), _phone);
+        var learner = await SignInWithGoogleAsync(_browser);
+        await AddAsync(_browser, learner, _phone);
+        Assert.False(await IsOfferDueAsync(_browser));
 
+        var passkeys = await _browser.GetFromJsonAsync<JsonElement>("/api/account/passkeys");
+        var id = passkeys[0].GetProperty("id").GetString();
+        using var removed = await _browser.DeleteAsync($"/api/account/passkeys/{id}?learner={learner}");
+
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         Assert.False(await IsOfferDueAsync(_browser));
     }
 

@@ -5,6 +5,7 @@ import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
 import { NO_CONNECTION, useAttempt } from './emailCode';
 import { whyNot } from './GoogleButton';
+import { useBackAgain } from './useBackAgain';
 
 const PROBLEMS = {
   // Browsers don't say which of these it was, so that no website can find out who has a passkey.
@@ -18,6 +19,7 @@ export function usePasskey(returnTo: string) {
   const service = useAccountService();
   const { problem, isBusy, run, forget } = useAttempt();
   const [isDone, setDone] = useState(false);
+  useBackAgain(() => setDone(false));
   return {
     problem,
     /** Also until the page has loaded again. */
