@@ -39,7 +39,11 @@ export default defineConfig({
     setupFiles: [resolve(tests, 'helpers/setup.ts')],
     // A test in the wrong folder is noticed while watching too.
     watchTriggerPatterns: [
-      { pattern: /\/web\/.*\.(test|spec)\.\w+$/, testsToRun: () => resolve(tests, 'folders.test.ts') },
+      {
+        pattern: /\.(test|spec)\.\w+$/,
+        // For the others, Vitest decides itself.
+        testsToRun: (file) => (file.startsWith(`${root}/`) ? resolve(tests, 'folders.test.ts') : undefined),
+      },
     ],
   },
 });
