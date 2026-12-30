@@ -79,6 +79,29 @@ test('the pages around lessons', async ({ page }) => {
   }
 });
 
+test('signing in and out', async ({ page }) => {
+  let waysToSignIn: object[] = [];
+  await page.route('**/api/account', (route) =>
+    route.fulfill({ json: { learner: null, waysToSignIn, offered: ['google'] } }),
+  );
+  await page.goto('/welcome');
+  await expect(page.getByRole('button', { name: 'I have an account' })).toBeVisible();
+  await inspect(page, 'welcome with an account');
+  await page.goto('/settings?sign-in=failed');
+  await expect(page.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeVisible();
+  await inspect(page, 'sign-in problem');
+  await press(page, 'OK');
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await inspect(page, 'settings of a guest');
+
+  waysToSignIn = [{ way: 'google', address: 'ona@example.com' }];
+  await page.goto('/settings');
+  await expect(page.getByText('ona@example.com')).toBeVisible();
+  await inspect(page, 'settings of an account');
+  await press(page, 'Delete account');
+  await inspect(page, 'deleting an account');
+});
+
 test('the path of every level, each in its own colour', async ({ page, isMobile }) => {
   for (const level of [1, 2, 3, 4, 5, 6, 7]) {
     await page.goto(`/learn/${level}`);

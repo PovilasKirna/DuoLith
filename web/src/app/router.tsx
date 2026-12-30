@@ -13,6 +13,8 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { useState } from 'react';
+import { AccountDialogs } from '@/account/AccountDialogs';
+import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
@@ -87,6 +89,7 @@ const shellRoute = createRoute({
     return (
       <Shell level={level} tabsOnPhone={!params.topicId}>
         <Outlet />
+        <AccountDialogs />
       </Shell>
     );
   },
@@ -166,17 +169,10 @@ const welcomeRoute = createRoute({
         void navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
     }
     return (
-      <Onboarding
-        onDone={done}
-        footer={
-          <Link
-            to="/privacy"
-            className="-my-2 grid min-h-11 place-items-center self-center px-3 font-semibold text-pick-text"
-          >
-            What we save
-          </Link>
-        }
-      />
+      <>
+        <Onboarding onDone={done} footer={<WelcomeLinks />} />
+        <AccountDialogs />
+      </>
     );
   },
 });

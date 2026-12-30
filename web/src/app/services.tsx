@@ -95,7 +95,56 @@ export interface Judge {
   english(text: string, item: Item): Verdict;
 }
 
-export type Services = { course: Course; sound: Sound; progress: ProgressStore; judge: Judge };
+export type Account = {
+  /** Null when the server doesn't know this browser. */
+  learner: string | null;
+  /** Empty for a guest. */
+  waysToSignIn: { way: string; address: string | null }[];
+  /** The ways that work here. */
+  offered: string[];
+};
+
+export type LeaveOptions = {
+  /** Whose account was on the screen. */
+  learner: string;
+  /** Also deletes the account. */
+  isDeleting?: boolean;
+  /** Signs out even if that loses something that couldn't be sent. */
+  isForced?: boolean;
+};
+
+/** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
+export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
+
+export type SignInProblem = 'cancelled' | 'failed';
+
+/** The page can't close now, because the last answers are nowhere else. */
+export class UnsavedAnswers extends Error {}
+
+export interface AccountService {
+  /** Why the learner came back from Google without having signed in. */
+  problem: SignInProblem | null;
+  /** Throws without a connection. */
+  read(): Promise<Account>;
+  /** Leaves the app, and comes back to this page. Throws without a connection, or `UnsavedAnswers`. */
+  signIn(returnTo: string): Promise<void>;
+  leave(options: LeaveOptions): Promise<LeaveResult>;
+  /** Whether someone has to say if a guest's progress goes to the account that they signed in to. */
+  isAsked(): boolean;
+  /** Calls back when that can have changed, also in another tab. */
+  subscribe(listener: () => void): () => void;
+  /** Throws when the browser has no space left to note it. */
+  answer(add: boolean): Promise<void>;
+}
+
+export type Services = {
+  course: Course;
+  sound: Sound;
+  progress: ProgressStore;
+  judge: Judge;
+  /** Null when this browser can't keep its progress on the server. */
+  account: AccountService | null;
+};
 
 const ServicesContext = createContext<Services | null>(null);
 
@@ -112,3 +161,4 @@ export const useCourse = () => useServices().course;
 export const useSound = () => useServices().sound;
 export const useProgress = () => useServices().progress;
 export const useJudge = () => useServices().judge;
+export const useAccountService = () => useServices().account;

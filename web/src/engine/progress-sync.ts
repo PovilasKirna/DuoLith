@@ -1,3 +1,4 @@
+import type { AccountService, LeaveOptions, LeaveResult } from '@/app/services';
 import { GUEST_KEY, type Guest, isAnswered, isAsked, newGuest, readGuest, saveGuest } from './guest';
 import type { Outbox, ProgressEvent } from './outbox';
 import { progressToImport, type SentImport, type Snapshot } from './progress-sent';
@@ -36,6 +37,13 @@ export type ProgressServer = {
 };
 
 const LOCK = 'gandrius-progress';
+
+/**
+ * One request with the cookie at a time, in all tabs. An answer can renew the cookie, and one that arrives after signing
+ * out would bring it back.
+ */
+export const inTurn = <T>(work: () => Promise<T>): Promise<T> => navigator.locks.request(LOCK, work);
+
 const MAX_EVENTS = 200;
 /** Browsers refuse a request of more than 64 KiB that has to go on after the page is closed. */
 const MAX_BYTES = 60_000;
@@ -61,31 +69,21 @@ export const canSync = (storage: Storage | null): storage is Storage =>
 export type ProgressSync = {
   /** Sends what is waiting. */
   send(): Promise<void>;
-  /** Whether someone has to say if a guest's progress goes to the account that they signed in to. */
-  isAsked(): boolean;
-  /** Calls back when that can have changed, also in another tab. */
-  subscribe(listener: () => void): () => void;
-  answer(add: boolean): Promise<void>;
-  leave(options: LeaveOptions): Promise<LeaveResult>;
-};
-
-export type LeaveOptions = {
-  /** Whose account was on the screen. */
-  learner: string;
-  /** Also deletes the account. */
-  isDeleting?: boolean;
-  /** Signs out even if that loses something that couldn't be sent. */
-  isForced?: boolean;
-};
-
-/** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
-export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
+  /** Whether closing the page loses something, because it's neither on the server nor in storage. */
+  wouldLoseSomething(): boolean;
+} & Pick<AccountService, 'isAsked' | 'subscribe' | 'answer' | 'leave'>;
 
 /**
  * Sends what is waiting, now and when the page is hidden. Call this before anything is recorded, because it decides what
- * an import has to contain.
+ * an import has to contain. When storage is full, it's null and progress lasts until the page is closed.
  */
-export function startSync({ store, outbox, aside, server, storage = localStorage }: Options): ProgressSync {
+export function startSync({
+  store,
+  outbox,
+  aside,
+  server,
+  storage = localStorage,
+}: Options): ProgressSync | null {
   const progress = () => store.getSnapshot().progress;
   const newImport = () => ({
     id: crypto.randomUUID(),
@@ -337,7 +335,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     do {
       isAskedAgain = false;
       // One tab at a time, so that events arrive in order, and what the server answers is never older than what we have.
-      await navigator.locks.request(LOCK, sendAll);
+      await inTurn(sendAll);
     } while (isAskedAgain);
   }
 
@@ -356,7 +354,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     return running;
   }
 
-  function answer(add: boolean): Promise<void> {
+  async function answer(add: boolean): Promise<void> {
     if (isAsked(guest())) save({ ...guest(), add });
     isStale = true;
     return send();
@@ -378,9 +376,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
 
   async function leave(options: LeaveOptions): Promise<LeaveResult> {
     if (navigator.onLine === false) return 'failed';
-    const result = await navigator.locks
-      .request(LOCK, () => leaveNow(options))
-      .catch(() => 'failed' as const);
+    const result = await inTurn(() => leaveNow(options)).catch(() => 'failed' as const);
     isStale = true;
     // A guest who never joined the account is back now.
     if (result === 'done' || result === 'gone') await send();
@@ -391,6 +387,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     send,
     answer,
     leave,
+    wouldLoseSomething: () => outbox.isAnythingUnsaved() || aside.isAnythingUnsaved(),
     isAsked: () => isAsked(readGuest(storage)),
     subscribe(listener) {
       if (!listeners.size) window.addEventListener('storage', onStorage);
@@ -404,9 +401,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   try {
     guest();
   } catch {
-    // Storage is full, so progress lasts until the page is closed.
-    const nothing = () => Promise.resolve();
-    return { ...sync, send: nothing, answer: nothing, leave: () => Promise.resolve('failed') };
+    return null;
   }
   document.addEventListener('visibilitychange', () => {
     const isShown = document.visibilityState === 'visible';

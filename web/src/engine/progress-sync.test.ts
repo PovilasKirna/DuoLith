@@ -181,12 +181,9 @@ function loseNextAnswer() {
 function open(server: ProgressServer) {
   const outbox = createOutbox(localStorage);
   const store = createProgressStore({ course, outbox });
-  const { send: sync, ...rest } = startSync({
-    store,
-    outbox,
-    aside: createOutbox(localStorage, ASIDE),
-    server,
-  });
+  const started = startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server });
+  if (!started) throw new Error('Storage is full');
+  const { send: sync, ...rest } = started;
   return {
     store,
     outbox,
@@ -827,6 +824,20 @@ describe('signing in', () => {
     expect(outbox.isEmpty()).toBe(true);
   });
 
+  test('an answer that can’t be saved is still asked for', async () => {
+    await comeBack();
+    const { sync, answer, progress } = open(online.server);
+    await sync();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    await expect(answer(true)).rejects.toThrow('Full');
+    full.mockRestore();
+    expect(isAsked(readGuest(localStorage))).toBe(true);
+    await answer(true);
+    expect(progress().lessonsDone).toEqual({ 'labas-1': 3, 'raides-1': 1 });
+  });
+
   test('a no is final, also when nobody heard of it', async () => {
     online.signIn('ona');
     online.loseCookie();
@@ -1127,14 +1138,17 @@ describe('progress from before the server kept it', () => {
       if (key === GUEST_KEY) throw new DOMException('Full', 'QuotaExceededError');
       setItem.call(this, key, value);
     });
-    open(online.server).now().finishLesson(lesson());
+    const outbox = createOutbox(localStorage);
+    const store = createProgressStore({ course, outbox });
+    startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server: online.server });
+    store.getSnapshot().finishLesson(lesson());
     full.mockRestore();
 
-    const { sync, progress, outbox } = open(online.server);
+    const { sync, progress, ...later } = open(online.server);
     await sync();
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 5 });
     expect(progress().lessonsDone).toEqual({ 'raides-1': 5 });
-    expect(outbox.isEmpty()).toBe(true);
+    expect(later.outbox.isEmpty()).toBe(true);
   });
 
   test('counts once, also when the answer got lost', async () => {
@@ -1378,14 +1392,36 @@ test('without storage or a safe address, progress stays in the browser', () => {
   });
 });
 
-test('when storage is full, nothing is sent and the app works', async () => {
+test('what fits nowhere is only safe once it was sent', async () => {
+  const outbox = createOutbox(localStorage);
+  const store = createProgressStore({ course, outbox });
+  const sync = startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server: online.server });
+  store.getSnapshot().finishLesson(lesson());
+  await sync?.send();
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new DOMException('Full', 'QuotaExceededError');
   });
-  const { sync, now } = open(online.server);
-  now().finishLesson(lesson());
-  await sync();
-  expect(now().xpToday).toBe(15);
+  online.isClosed = true;
+  store.getSnapshot().finishLesson(lesson());
+  await sync?.send();
+  expect(sync?.wouldLoseSomething()).toBe(true);
+  online.isClosed = false;
+  await sync?.send();
+  expect(sync?.wouldLoseSomething()).toBe(false);
+});
+
+test('when storage is full, nobody can sign in, nothing is sent and the app works', () => {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  });
+  const outbox = createOutbox(localStorage);
+  const store = createProgressStore({ course, outbox });
+  // Without this, the page doesn't offer to sign in, which could lose the guest's progress.
+  expect(
+    startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server: online.server }),
+  ).toBeNull();
+  store.getSnapshot().finishLesson(lesson());
+  expect(store.getSnapshot().xpToday).toBe(15);
   expect(online.log).toEqual([]);
   expect(localStorage.getItem(GUEST_KEY)).toBeNull();
 });

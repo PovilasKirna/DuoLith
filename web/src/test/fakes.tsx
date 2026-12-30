@@ -74,6 +74,7 @@ export function renderWith(ui: ReactElement, services: Partial<Services> = {}, o
     sound: fakeSound(),
     progress: fakeProgress(),
     judge: fakeJudge,
+    account: null,
     ...services,
   };
   return { services: all, ...render(<ServicesProvider services={all}>{ui}</ServicesProvider>, options) };
