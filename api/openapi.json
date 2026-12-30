@@ -1692,6 +1692,48 @@
           }
         }
       }
+    },
+    "/api/admin/me": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Who is asking, and what they may do.",
+        "description": "A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.",
+        "operationId": "GetMe",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2223,6 +2265,29 @@
           }
         }
       },
+      "MemberResponse": {
+        "required": [
+          "name",
+          "role",
+          "rights"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the others see."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "rights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Right"
+            }
+          }
+        }
+      },
       "PasskeyOptions": {
         "required": [
           "options"
@@ -2384,6 +2449,24 @@
             "$ref": "#/components/schemas/Settings"
           }
         }
+      },
+      "Right": {
+        "enum": [
+          "check-lines",
+          "make-recordings",
+          "edit-course",
+          "decide-answers",
+          "see-insights",
+          "release",
+          "manage-people",
+          "see-history"
+        ]
+      },
+      "Role": {
+        "enum": [
+          "editor",
+          "admin"
+        ]
       },
       "SecondStepResponse": {
         "required": [
@@ -3071,6 +3154,9 @@
     },
     {
       "name": "Emails"
+    },
+    {
+      "name": "Admin"
     }
   ]
 }

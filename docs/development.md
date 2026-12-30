@@ -102,6 +102,7 @@ dotnet run --project src/Gandrius.Api -- deploy ..   # those three together, whi
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
 dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
 dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
+dotnet run --project src/Gandrius.Api -- make-admin <learner id> <name>  # lets them into the admin panel
 dotnet test
 dotnet format --verify-no-changes                    # code style, also checked on every pull request
 docker build -t gandrius-api .                       # the image Vercel runs

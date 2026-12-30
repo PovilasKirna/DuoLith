@@ -3,6 +3,7 @@ using System.Data;
 using Gandrius.Application.Progress;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Accounts;
+using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Progress;
@@ -61,6 +62,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public DbSet<SentEmail> SentEmails => Set<SentEmail>();
 
     public DbSet<EmailCount> EmailCounts => Set<EmailCount>();
+
+    public DbSet<StoredMember> Members => Set<StoredMember>();
+
+    public DbSet<StoredChange> Changes => Set<StoredChange>();
 
     /// <summary>Protect the guests' cookies. ASP.NET Core makes a new one every 90 days.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

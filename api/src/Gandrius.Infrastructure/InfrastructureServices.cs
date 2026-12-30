@@ -1,10 +1,12 @@
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Admin;
 using Gandrius.Application.Course;
 using Gandrius.Application.Emails;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Recordings;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Accounts;
+using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Email;
@@ -81,6 +83,7 @@ public static class InfrastructureServices
         .AddSingleton<ReleaseCache>()
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IAccountStore, AccountStore>()
+        .AddScoped<IMemberStore, MemberStore>()
         .AddScoped<SecondStepCheck>()
         .AddScoped<UsedAnswers>()
         .AddScoped<ITwoStepStore, TwoStepStore>()
