@@ -13,6 +13,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { useState } from 'react';
+import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
 import { useTitle } from '@/layout/useTitle';
@@ -44,8 +45,7 @@ const homeRoute = createRoute({
   component: function Home() {
     const course = useCourse();
     const store = useProgress();
-    const { start, lessonsDone } = store.progress;
-    if (!start && !Object.keys(lessonsDone).length) return <Navigate to="/welcome" replace />;
+    if (!hasStarted(store.progress)) return <Navigate to="/welcome" replace />;
     return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
   },
 });
@@ -133,12 +133,18 @@ const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
   component: function Welcome() {
-    const { begin } = useProgress();
+    const { begin, progress } = useProgress();
     const course = useCourse();
     const navigate = useNavigate();
+    const [isNew] = useState(!hasStarted(progress));
+    const [isDone, setDone] = useState(false);
     useTitle('Learn Lithuanian');
 
+    // The server knew this learner, although the browser had forgotten them.
+    if (isNew && !isDone && hasStarted(progress)) return <Navigate to="/" replace />;
+
     function done({ reason, dailyGoal, start }: OnboardingResult) {
+      setDone(true);
       begin({ reason, dailyGoal, level: 1 });
       const [first] = course.levels.flatMap((level) => lessonsIn(level));
       if (start === 'placement') void navigate({ to: '/placement', replace: true });

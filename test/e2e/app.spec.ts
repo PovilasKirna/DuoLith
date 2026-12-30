@@ -77,6 +77,26 @@ test('a refresh goes on with the lesson, and counts it once', async ({ page }) =
   await expect.poll(share).toBe('0');
 });
 
+test('a browser that lost its storage gets the progress back', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  const waiting = () =>
+    page.evaluate(
+      () => Object.keys(localStorage).filter((name) => name.startsWith('gandrius-event-')).length,
+    );
+  await expect.poll(waiting).toBe(0);
+
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.goto('/');
+  await expect(page).toHaveURL('/learn/1');
+  await expect(page.getByRole('button', { name: 'Start: Letters, lesson 2' })).toBeVisible();
+  await expect.poll(waiting).toBe(0);
+});
+
 test('a lesson that has started can be finished without a connection', async ({ page, context }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
