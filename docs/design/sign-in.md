@@ -138,7 +138,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | --- | --- |
 | Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, the address from Google, and when the offer after the first sign-in was answered. A login is Google's id for the person, or an email address that got a code |
 | `email_codes` | New: hashes of the address, the code, the browser's secret and where the request came from, wrong tries, when it was made and when it ended. The API removes rows that are older than a day, every hour while it runs. It sleeps when nobody uses it, so a row can stay until the next visit |
-| `used_answers` | New: a hash of each answered question about a passkey and each used code from an app, and when that was. The next one removes those from more than 10 minutes ago |
+| `used_passkey_questions` | New: a hash of each answered question about a passkey and each used code from an app, and when that was. It keeps its first name, because the API before a release still uses it. The next one removes those from more than 10 minutes ago |
 | `imports` | Several for each learner: their own, and those of guests who joined |
 | `answers`, `placement_answers`, `finished_lessons`, `imports` | The guest that a row was copied from. The [insights](guest-progress.md) count the copies and not the guest's own rows, so a person counts once |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |

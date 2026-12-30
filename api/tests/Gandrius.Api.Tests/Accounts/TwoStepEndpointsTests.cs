@@ -273,14 +273,15 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         using var online = _api!.WithWebHostBuilder(host => host.UseEnvironment("Production"));
         using var browser = NewBrowser(online);
 
-        foreach (var (url, cookie, expected) in ((string, string, HttpStatusCode)[])
+        foreach (var (method, url, cookie, expected) in ((HttpMethod, string, string, HttpStatusCode)[])
         [
-            ("/api/account/second-step", firstStep, HttpStatusCode.OK),
-            ($"{Url}/new?learner={learner}", signedIn, HttpStatusCode.NotFound),
-            ($"{Url}?learner={learner}", signedIn, HttpStatusCode.NotFound),
+            (HttpMethod.Post, "/api/account/second-step", firstStep, HttpStatusCode.OK),
+            (HttpMethod.Post, $"{Url}/new?learner={learner}", signedIn, HttpStatusCode.NotFound),
+            (HttpMethod.Post, $"{Url}?learner={learner}", signedIn, HttpStatusCode.NotFound),
+            (HttpMethod.Delete, $"{Url}?learner={learner}", signedIn, HttpStatusCode.NotFound),
         ])
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(new { code = app.Show(1) }) };
+            using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(new { code = app.Show(1) }) };
             request.Headers.Add("Cookie", cookie);
             using var response = await browser.SendAsync(request);
             Assert.Equal(expected, response.StatusCode);

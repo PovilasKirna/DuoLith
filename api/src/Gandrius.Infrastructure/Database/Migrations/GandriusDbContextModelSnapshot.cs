@@ -323,9 +323,9 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnName("used_at");
 
                     b.HasKey("Hash")
-                        .HasName("pk_used_answers");
+                        .HasName("pk_used_passkey_questions");
 
-                    b.ToTable("used_answers", "accounts");
+                    b.ToTable("used_passkey_questions", "accounts");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Course.DraftLexicon", b =>

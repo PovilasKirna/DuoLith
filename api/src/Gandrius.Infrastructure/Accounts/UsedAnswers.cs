@@ -20,7 +20,7 @@ internal sealed class UsedAnswers(GandriusDbContext database)
         await database.UsedAnswers.Where(used => used.UsedAt < ended).ExecuteDeleteAsync(cancellationToken);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(answer));
         return await database.Database.ExecuteSqlAsync(
-            $"INSERT INTO accounts.used_answers (hash, used_at) VALUES ({hash}, {now}) ON CONFLICT DO NOTHING",
+            $"INSERT INTO accounts.used_passkey_questions (hash, used_at) VALUES ({hash}, {now}) ON CONFLICT DO NOTHING",
             cancellationToken) > 0;
     }
 }
