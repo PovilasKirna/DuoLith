@@ -3,7 +3,7 @@ import { useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
-import { NO_CONNECTION, useAttempt } from './emailCode';
+import { NO_CONNECTION, useAttempt } from './FormPage';
 import { whyNot } from './GoogleButton';
 import { useBackAgain } from './useBackAgain';
 
@@ -46,7 +46,7 @@ type Props = Pick<ReturnType<typeof usePasskey>, 'problem' | 'isBusy' | 'signIn'
 export function PasskeyButton({ problem, isBusy, signIn }: Props) {
   return (
     <>
-      <Button variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
+      <Button variant="secondary" disabled={isBusy} onClick={signIn}>
         <Icon name="key" size={24} />
         Use a passkey
       </Button>

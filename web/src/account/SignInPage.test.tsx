@@ -294,6 +294,6 @@ test.each([
 
 test('is found on the first page', async () => {
   const { path } = await open({}, GUEST, '/welcome');
-  await userEvent.click(await screen.findByRole('link', { name: 'I have an account' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'Sign in' }));
   expect(path()).toBe('/sign-in');
 });

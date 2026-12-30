@@ -38,7 +38,7 @@ export function OutOfHearts({ nextHeartAt, onPractise, onLeave }: Props) {
             <Heart key={heart} size={50} empty className="h-auto min-w-0 max-w-[50px] flex-1" />
           ))}
         </div>
-        <h1 id="hearts-title" className="font-extrabold text-3xl leading-[1.1]">
+        <h1 id="hearts-title" tabIndex={-1} className="outline-none font-extrabold text-3xl leading-[1.1]">
           Out of hearts
         </h1>
         <p id="hearts-help" className="text-lg text-muted leading-[1.45]">

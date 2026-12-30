@@ -1,13 +1,13 @@
 import { useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { type Account, useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
-import { MainButton, Screen, Spotlight } from '@/ui/Screen';
+import { MainButton, Message, Screen } from '@/ui/Screen';
 import { AccountDialogs } from './AccountDialogs';
-import { Title } from './emailCode';
+import { Title } from './FormPage';
 import { SecondStep } from './SecondStep';
 import { arePasskeysOffered, type ReturnTo } from './SignInButtons';
 import { useAddPasskey } from './useAddPasskey';
@@ -63,7 +63,7 @@ function SignedIn({ returnTo, onDone, onRetry }: Props & { onRetry: () => void }
 type NoConnectionProps = { onRetry: () => void; onDone: () => void };
 
 const NoConnection = ({ onRetry, onDone }: NoConnectionProps) => (
-  <Message
+  <Offered
     mood="sad"
     title="No connection"
     footer={
@@ -71,22 +71,29 @@ const NoConnection = ({ onRetry, onDone }: NoConnectionProps) => (
         <MainButton aria-describedby="offer-title offer-text" onClick={onRetry}>
           Try again
         </MainButton>
-        <Button variant="link" size="sm" className="self-center" onClick={onDone}>
+        <Button variant="link" onClick={onDone}>
           Go on without it
         </Button>
       </>
     }
   >
     We can’t see yet whether signing in worked, or whether there’s one more step.
-  </Message>
+  </Offered>
 );
 
 /** Until the next page has loaded. */
-export const OnTheWay = () => (
-  <main className="grid min-h-dvh place-content-center px-5">
-    <Title detail="Your progress is on its way.">You’re signed in</Title>
-  </main>
-);
+export function OnTheWay() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The button that they used is gone.
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  return (
+    <Screen>
+      <Title ref={heading} detail="Your progress is on its way.">
+        You’re signed in
+      </Title>
+    </Screen>
+  );
+}
 
 type OfferProps = { learner: string; canUsePasskeys: boolean; hasApp: boolean; onDone: () => void };
 
@@ -112,12 +119,12 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
   const addApp = (
     <>
       <Icon name="lock" size={24} />
-      Add an authenticator app
+      Add an authenticator
     </>
   );
   if (isAdded)
     return (
-      <Message
+      <Offered
         title="Your passkey is ready"
         footer={
           <MainButton key="added" aria-describedby="offer-title offer-text" onClick={onDone}>
@@ -126,10 +133,10 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
         }
       >
         Choose “Use a passkey” the next time you sign in.
-      </Message>
+      </Offered>
     );
   return (
-    <Message
+    <Offered
       title={canUsePasskeys ? 'Sign in faster next time' : 'Keep your account safe'}
       footer={
         <>
@@ -151,33 +158,27 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
               {addApp}
             </MainButton>
           )}
-          <Button variant="link" size="sm" className="self-center" disabled={isBusy} onClick={decline}>
+          <Button variant="link" disabled={isBusy} onClick={decline}>
             Not now
           </Button>
         </>
       }
     >
       {canUsePasskeys
-        ? `With a passkey, your face, finger or PIN is enough.${hasApp ? '' : ' An authenticator app makes signing in safer: you also type its code.'}`
+        ? `A passkey only needs your face, finger or PIN.${hasApp ? '' : ' An authenticator app asks for a code too.'}`
         : 'With an authenticator app, you also type its code after Google or your email.'}
-    </Message>
+    </Offered>
   );
 }
 
-type MessageProps = { mood?: 'happy' | 'sad'; title: string; footer: ReactNode; children: ReactNode };
+type OfferedProps = { mood?: 'happy' | 'sad'; title: string; footer: ReactNode; children: ReactNode };
 
-function Message({ mood = 'happy', title, footer, children }: MessageProps) {
+function Offered({ mood = 'happy', title, footer, children }: OfferedProps) {
   return (
     <Screen footer={footer}>
-      <div className="flex flex-col items-center gap-4.5 text-center">
-        <Spotlight mood={mood} label={`A ${mood} stork`} />
-        <h1 id="offer-title" className="text-balance font-extrabold text-3xl leading-[1.15]">
-          {title}
-        </h1>
-        <p id="offer-text" className="text-balance text-lg text-muted leading-[1.45]">
-          {children}
-        </p>
-      </div>
+      <Message mood={mood} label={`A ${mood} stork`} id="offer" title={title}>
+        {children}
+      </Message>
     </Screen>
   );
 }

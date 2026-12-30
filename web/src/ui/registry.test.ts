@@ -44,6 +44,16 @@ test('every component is in the registry, except those with the stork or the cou
   for (const name of components) expect(listed).toContain(`web/src/ui/${name}`);
 });
 
+test('a full page is a Screen, which has its buttons where people expect them', () => {
+  // The tabs, the player of the lessons, and the first page with its picture have a layout of their own.
+  const others = ['layout/Shell.tsx', 'onboarding/Welcome.tsx', 'player/LessonPlayer.tsx', 'ui/Screen.tsx'];
+  const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll(sep, '/'))
+    .filter((path) => path.endsWith('.tsx') && !path.includes('.test.'))
+    .filter((path) => readFileSync(`web/src/${path}`, 'utf8').includes('<main'));
+  expect(own.sort()).toEqual(others);
+});
+
 test('pages use the components instead of making their own controls', () => {
   const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
     .map((path) => path.replaceAll(sep, '/'))
@@ -54,4 +64,22 @@ test('pages use the components instead of making their own controls', () => {
       ),
     );
   expect(own).toEqual([]);
+});
+
+test('pages place a button, and leave its size, spacing and letters to ui/Button', () => {
+  // Small controls in a bar, where there's little room.
+  const bars = ['layout/SidePanel.tsx', 'layout/Stats.tsx', 'layout/TopBar.tsx', 'pages/TopicSection.tsx'];
+  const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll(sep, '/'))
+    .filter((path) => path.endsWith('.tsx') && !path.includes('.test.') && !path.startsWith('ui/'))
+    .filter((path) => {
+      const code = readFileSync(`web/src/${path}`, 'utf8');
+      const looks = [...code.matchAll(/<(?:Main|Google)?Button\b[^>]*?className="([^"]*)"/g)];
+      return looks.some(([, look = '']) =>
+        /(^|[\s:])-?((p[xytrbl]?|m[ytb]|h|min-h|w|min-w|size|gap|rounded|font|border|shadow)-|text-(xs|sm|base|lg|\d?xl)\b)/.test(
+          look.replace('mt-auto', ''),
+        ),
+      );
+    });
+  expect(own.sort()).toEqual(bars);
 });

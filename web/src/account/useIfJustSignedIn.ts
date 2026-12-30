@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAccountService } from '@/app/services';
-import { NO_CONNECTION } from './emailCode';
+import { NO_CONNECTION } from './FormPage';
 
 /** Asks first whether the last sign-in is recent enough to change the account, so that nobody finds out at the end. */
 export function useIfJustSignedIn(go: () => unknown) {

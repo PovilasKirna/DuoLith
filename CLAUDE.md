@@ -6,6 +6,7 @@ A Duolingo-style app for learning Lithuanian: a React site in `web/`, a C# API i
 - `docs/plan.md`: what we're building, in what order.
 - `docs/adr/`: why things are the way they are. Read the ones that touch your change.
 - `docs/design/`: designs for larger features.
+- `docs/design/guidelines.md`: how pages, buttons, dialogs and words look and behave. **Read it before you change anything people see.**
 
 ## Before writing code
 

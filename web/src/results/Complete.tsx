@@ -40,7 +40,12 @@ export function Complete(props: Props) {
       <Confetti />
       <div className="flex flex-col items-center gap-5.5 text-center">
         <Spotlight large mood="happy" label="A happy stork" />
-        <h1 id="complete-praise" lang="lt" className="font-extrabold text-4xl leading-[1.1]">
+        <h1
+          id="complete-praise"
+          lang="lt"
+          tabIndex={-1}
+          className="outline-none font-extrabold text-4xl leading-[1.1]"
+        >
           {reward.perfect ? 'Puiku!' : 'Šaunu!'}
         </h1>
         <p id="complete-lesson" className="text-balance text-lg leading-snug">

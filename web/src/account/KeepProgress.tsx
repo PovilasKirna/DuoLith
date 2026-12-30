@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useProgress } from '@/app/services';
-import { MainButton, Screen, Spotlight } from '@/ui/Screen';
+import { MainButton, Message, Screen } from '@/ui/Screen';
 import { SignInButtons, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
@@ -31,22 +31,16 @@ export function KeepProgress({ ways, onContinue }: { ways: string[]; onContinue:
         <>
           <SignInButtons ways={ways} returnTo="/" />
           {/* It has the focus, so that pressing Enter through the results doesn't end at Google. */}
-          <MainButton variant="secondary" aria-describedby="keep-title keep-text" onClick={onContinue}>
+          <MainButton variant="link" aria-describedby="keep-title keep-text" onClick={onContinue}>
             Not now
           </MainButton>
         </>
       }
     >
-      <div className="flex flex-col items-center gap-4.5 text-center">
-        <Spotlight mood="happy" label="A happy stork" />
-        <h1 id="keep-title" className="text-balance font-extrabold text-3xl leading-[1.15]">
-          Keep your progress
-        </h1>
-        <p id="keep-text" className="text-balance text-lg text-muted leading-[1.45]">
-          You’ve finished {count} lessons, and only this browser can open them. Sign in, and you can go on
-          from any device.
-        </p>
-      </div>
+      <Message mood="happy" label="A happy stork" id="keep" title="Keep your progress">
+        You’ve finished {count} lessons, and only this browser can open them. Sign in, and you can go on from
+        any device.
+      </Message>
     </Screen>
   );
 }

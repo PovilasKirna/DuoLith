@@ -15,7 +15,7 @@ export function SettingsPage() {
   const name = goalName(dailyGoal);
   useTitle('Settings');
   return (
-    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-[18px] px-[20px] pt-[26px] pb-8 lg:px-0">
+    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-4 px-[20px] pt-[26px] pb-8 lg:px-0">
       <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">Settings</h1>
       <GoalDialog
         trigger={
@@ -46,7 +46,7 @@ export function SettingsPage() {
         />
       )}
       <AccountSettings />
-      <Button asChild variant="link" size="sm" className="self-center">
+      <Button asChild variant="link">
         <Link to="/privacy">What we save</Link>
       </Button>
     </div>

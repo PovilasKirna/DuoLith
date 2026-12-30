@@ -25,7 +25,7 @@ export function Missed({ count, bar, onContinue }: Props) {
     >
       <div className="flex flex-col gap-[clamp(1rem,8vh,4.5rem)]">
         <Card asChild className="mx-1 block px-6 py-5.5 font-semibold text-2xl leading-[1.35]">
-          <h1 id="missed-message">
+          <h1 id="missed-message" tabIndex={-1} className="outline-none">
             Nearly done. Let’s go over the {count === 1 ? 'one' : count} you missed.
           </h1>
         </Card>
