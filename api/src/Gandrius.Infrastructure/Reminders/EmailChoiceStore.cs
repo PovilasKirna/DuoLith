@@ -41,35 +41,51 @@ internal sealed class EmailChoiceStore(GandriusDbContext database) : IEmailChoic
                     database.Add(row);
                 }
 
-                var at = now.ToUniversalTime();
-                row.StreakReminderSince = choices.StreakReminder ? row.StreakReminderSince ?? at : null;
-                row.WeeklySummarySince = choices.WeeklySummary ? row.WeeklySummarySince ?? at : null;
-                row.BeenAwaySince = choices.BeenAway ? row.BeenAwaySince ?? at : null;
-                row.TimeZone = choices.IsAnyOn ? choices.TimeZone : null;
+                Change(row, choices, now);
                 await database.SaveChangesAsync(cancellation);
                 return true;
             },
             cancellationToken);
 
     public Task SwitchOffAsync(
-        byte[] offKey, IReadOnlyCollection<EmailKind> kinds, CancellationToken cancellationToken)
-    {
-        var (streak, week, away) = (
-            kinds.Contains(EmailKind.StreakReminder),
-            kinds.Contains(EmailKind.WeeklySummary),
-            kinds.Contains(EmailKind.BeenAway));
+        byte[] offKey, IReadOnlyCollection<EmailKind> kinds, CancellationToken cancellationToken) =>
+        database.InTransactionAsync(
+            async cancellation =>
+            {
+                var learnerId = await (from row in database.EmailChoices
+                                       where row.OffKey == offKey
+                                       join account in database.Users on row.UserId equals account.Id
+                                       select (Guid?)account.LearnerId).SingleOrDefaultAsync(cancellation);
+                if (learnerId is not { } id)
+                {
+                    return false;
+                }
 
-        // In one statement, so that nothing can come in between.
-        return database.EmailChoices.Where(row => row.OffKey == offKey).ExecuteUpdateAsync(
-            set => set
-                .SetProperty(row => row.StreakReminderSince, row => streak ? null : row.StreakReminderSince)
-                .SetProperty(row => row.WeeklySummarySince, row => week ? null : row.WeeklySummarySince)
-                .SetProperty(row => row.BeenAwaySince, row => away ? null : row.BeenAwaySince)
-                .SetProperty(
-                    row => row.TimeZone,
-                    row => (streak || row.StreakReminderSince == null)
-                        && (week || row.WeeklySummarySince == null)
-                        && (away || row.BeenAwaySince == null) ? null : row.TimeZone),
+                // Like saving, so that they wait for each other.
+                await database.LockLearnerAsync(id, cancellation);
+                if (await database.EmailChoices.SingleOrDefaultAsync(row => row.OffKey == offKey, cancellation) is not { } choices)
+                {
+                    return false;
+                }
+
+                var left = new EmailChoices(
+                    choices.StreakReminderSince is not null && !kinds.Contains(EmailKind.StreakReminder),
+                    choices.WeeklySummarySince is not null && !kinds.Contains(EmailKind.WeeklySummary),
+                    choices.BeenAwaySince is not null && !kinds.Contains(EmailKind.BeenAway),
+                    choices.TimeZone);
+                Change(choices, left, now: default);
+                await database.SaveChangesAsync(cancellation);
+                return true;
+            },
             cancellationToken);
+
+    /// <param name="now">For the ones that weren't on yet.</param>
+    private static void Change(StoredEmailChoices row, EmailChoices choices, DateTimeOffset now)
+    {
+        var at = now.ToUniversalTime();
+        row.StreakReminderSince = choices.StreakReminder ? row.StreakReminderSince ?? at : null;
+        row.WeeklySummarySince = choices.WeeklySummary ? row.WeeklySummarySince ?? at : null;
+        row.BeenAwaySince = choices.BeenAway ? row.BeenAwaySince ?? at : null;
+        row.TimeZone = choices.IsAnyOn ? choices.TimeZone : null;
     }
 }

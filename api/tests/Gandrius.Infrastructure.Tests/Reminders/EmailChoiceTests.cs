@@ -100,6 +100,24 @@ public sealed class EmailChoiceTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task ALinkAndASaveAtOnceLeaveATimeZoneOnlyWhenAnEmailIsOn()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona, StreakOnly);
+        var key = await ReadAsync<byte[]>("off_key");
+        for (var round = 0; round < 40; round++)
+        {
+            await SaveAsync(ona, StreakOnly);
+            await Task.WhenAll(
+                SaveAsync(ona, StreakOnly with { TimeZone = "America/New_York" }),
+                SwitchOffAsync(key, EmailKind.StreakReminder));
+
+            var saved = await FindAsync(ona.Id);
+            Assert.Equal(saved.IsAnyOn, saved.TimeZone is not null);
+        }
+    }
+
+    [PostgresFact]
     public async Task ARequestFromBeforeTheAccountWasDeletedSavesNothing()
     {
         var before = await SignInAsync(Ona, guest: null);
