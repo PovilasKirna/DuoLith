@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { UnsavedAnswers } from '@/app/services';
 import type { ProgressSync } from '@/engine/progress-sync';
 import { createAccountService, takeSignInProblem } from './account';
 
@@ -33,7 +34,7 @@ test.each([true, false])('nobody goes to Google when that loses answers: %s', as
   vi.stubGlobal('fetch', async () => Response.json({ learner: null, waysToSignIn: [], offered: [] }));
   const sync = { send: async () => {}, wouldLoseSomething: () => wouldLoseSomething } as ProgressSync;
   const going = createAccountService(sync, null).signIn('/words');
-  if (wouldLoseSomething) await expect(going).rejects.toThrow('only in this page');
+  if (wouldLoseSomething) await expect(going).rejects.toThrow(UnsavedAnswers);
   else await going;
   expect(assign.mock.calls).toEqual(wouldLoseSomething ? [] : [['/api/account/google?returnTo=%2Fwords']]);
 });
@@ -54,7 +55,7 @@ test('nobody signs in with a code when that loses answers', async () => {
   vi.stubGlobal('fetch', fetched);
   const sync = { send: async () => {}, wouldLoseSomething: () => true } as ProgressSync;
   const checking = createAccountService(sync, null).checkCode({ email: 'a', code: '1', mayCreate: false });
-  await expect(checking).rejects.toThrow('only in this page');
+  await expect(checking).rejects.toThrow(UnsavedAnswers);
   expect(fetched).not.toHaveBeenCalled();
 });
 

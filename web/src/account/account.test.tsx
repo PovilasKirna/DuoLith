@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
-import type { Account, AccountService, LeaveResult } from '@/app/services';
+import { type Account, type AccountService, type LeaveResult, UnsavedAnswers } from '@/app/services';
 import { renderAt } from '@/pages/renderAt';
 import { fakeAccount } from '@/test/fakes';
 
@@ -134,6 +134,14 @@ describe('in the settings', () => {
     vi.mocked(service.read).mockRejectedValueOnce(new Error('No connection'));
     await comeBack();
     expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+  });
+
+  test('answers that are only in this page keep it from closing, and it says so', async () => {
+    const { service } = fakeAccount(GUEST, { signIn: vi.fn().mockRejectedValue(new UnsavedAnswers()) });
+    await settings(service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your last answers aren’t saved yet');
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
   });
 
   test('going back from Google makes the button work again', async () => {
