@@ -365,7 +365,7 @@
         "tags": [
           "Account"
         ],
-        "summary": "How the learner that the cookie belongs to can sign in, or nothing for a guest.",
+        "summary": "How the learner that the cookie belongs to can sign in, and which ways there are.",
         "operationId": "GetAccount",
         "responses": {
           "403": {
@@ -387,9 +387,6 @@
                 }
               }
             }
-          },
-          "204": {
-            "description": "No Content"
           }
         }
       },
@@ -528,15 +525,33 @@
     "schemas": {
       "AccountResponse": {
         "required": [
-          "waysToSignIn"
+          "learner",
+          "waysToSignIn",
+          "offered"
         ],
         "type": "object",
         "properties": {
+          "learner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who the cookie belongs to, also when it’s a guest. Null without a cookie that counts.",
+            "format": "uuid"
+          },
           "waysToSignIn": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WayToSignInResponse"
-            }
+            },
+            "description": "How this learner can sign in. Empty for a guest."
+          },
+          "offered": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ways that are set up here, for anyone."
           }
         }
       },

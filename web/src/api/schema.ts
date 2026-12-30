@@ -147,7 +147,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** How the learner that the cookie belongs to can sign in, or nothing for a guest. */
+    /** How the learner that the cookie belongs to can sign in, and which ways there are. */
     get: operations['GetAccount'];
     put?: never;
     post?: never;
@@ -203,7 +203,15 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     AccountResponse: {
+      /**
+       * Format: uuid
+       * @description Who the cookie belongs to, also when it’s a guest. Null without a cookie that counts.
+       */
+      learner: null | string;
+      /** @description How this learner can sign in. Empty for a guest. */
       waysToSignIn: components['schemas']['WayToSignInResponse'][];
+      /** @description The ways that are set up here, for anyone. */
+      offered: string[];
     };
     CourseItems: {
       /** Format: int32 */
@@ -777,13 +785,6 @@ export interface operations {
         content: {
           'application/json': components['schemas']['AccountResponse'];
         };
-      };
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
       };
       /** @description Forbidden */
       403: {
