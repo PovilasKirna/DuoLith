@@ -100,6 +100,8 @@ export type Account = {
   learner: string | null;
   /** Empty for a guest. */
   waysToSignIn: { way: string; address: string | null }[];
+  /** Changing the account needs a sign-in from the last ten minutes. */
+  hasJustSignedIn: boolean;
   /** The ways that work here. */
   offered: string[];
 };
@@ -116,11 +118,19 @@ export type LeaveOptions = {
 /** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
 export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
 
-export type SignInProblem = 'cancelled' | 'failed';
+/** The ones after "failed" are for someone who is signed in and wanted to add Google. */
+export type SignInProblem = 'cancelled' | 'failed' | 'not-added' | 'taken' | 'has-another' | 'too-long-ago';
 
 export type CodeAnswer = {
   /** With "no-account", the code still works. With "ended", only a new one helps. */
   result: 'signed-in' | 'no-account' | 'wrong' | 'ended';
+  /** After a wrong code. */
+  triesLeft?: number | null;
+};
+
+export type AddAnswer = {
+  /** With "wrong", the code still works, and with "too-long-ago" too. */
+  result: 'added' | 'taken' | 'has-another' | 'wrong' | 'ended' | 'too-long-ago' | 'signed-out';
   /** After a wrong code. */
   triesLeft?: number | null;
 };
@@ -133,8 +143,11 @@ export interface AccountService {
   problem: SignInProblem | null;
   /** Throws without a connection. */
   read(): Promise<Account>;
-  /** Leaves the app, and comes back to this page. Throws without a connection, or `UnsavedAnswers`. */
-  signIn(returnTo: string): Promise<void>;
+  /**
+   * Leaves the app, and comes back to this page. With `addTo`, that learner's account gets Google as another way to sign
+   * in. Throws without a connection, or `UnsavedAnswers`.
+   */
+  signIn(returnTo: string, addTo?: string): Promise<void>;
   /** Emails six digits. `wait` is in seconds, when it's too soon. Throws without a connection. */
   sendCode(email: string): Promise<'sent' | 'no-address' | 'not-sent' | { wait: number }>;
   /**
@@ -142,6 +155,8 @@ export interface AccountService {
    * connection, or `UnsavedAnswers`.
    */
   checkCode(sent: { email: string; code: string; mayCreate: boolean }): Promise<CodeAnswer>;
+  /** Lets the address that got the code sign in to this learner's account too. Throws without a connection. */
+  addEmail(sent: { email: string; code: string; learner: string }): Promise<AddAnswer>;
   /** Loads the app again on this page, with whoever is signed in now. */
   open(page: string): void;
   leave(options: LeaveOptions): Promise<LeaveResult>;

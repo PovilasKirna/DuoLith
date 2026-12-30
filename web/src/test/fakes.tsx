@@ -81,6 +81,7 @@ export function fakeAccount(account: Account | null, options: Partial<AccountSer
     signIn: vi.fn(async () => {}),
     sendCode: vi.fn(async () => 'sent' as const),
     checkCode: vi.fn(async () => ({ result: 'signed-in' as const })),
+    addEmail: vi.fn(async () => ({ result: 'added' as const })),
     open: vi.fn(),
     leave: vi.fn(async (): Promise<LeaveResult> => 'done'),
     isAsked: () => isAsked,

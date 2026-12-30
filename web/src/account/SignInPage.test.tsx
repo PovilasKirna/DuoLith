@@ -6,7 +6,12 @@ import { renderAt } from '@/pages/renderAt';
 import { fakeAccount } from '@/test/fakes';
 import { justSent, saveSentCode } from './sentCode';
 
-const GUEST: Account = { learner: null, waysToSignIn: [], offered: ['google', 'email'] };
+const GUEST: Account = {
+  learner: null,
+  waysToSignIn: [],
+  hasJustSignedIn: false,
+  offered: ['google', 'email'],
+};
 
 beforeEach(() => sessionStorage.clear());
 afterEach(() => vi.useRealTimers());

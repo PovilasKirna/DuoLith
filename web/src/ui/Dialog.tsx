@@ -1,5 +1,5 @@
 import { Dialog as Radix } from 'radix-ui';
-import { type ComponentProps, useRef } from 'react';
+import { type ComponentProps, type RefObject, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -13,13 +13,15 @@ export const DialogClose = Radix.Close;
 type ContentProps = ComponentProps<typeof Radix.Content> & {
   /** For a dialog that opens by itself, without a DialogTrigger. */
   uninvited?: boolean;
+  /** The button an uninvited one goes back to. A button that is switched off for a moment loses the focus by itself. */
+  returnTo?: RefObject<HTMLElement | null>;
 };
 
 /**
  * A sheet at the bottom on phones and a card in the middle elsewhere. Needs a DialogTitle, and a DialogDescription or
  * `aria-describedby={undefined}`.
  */
-export function DialogContent({ uninvited, className, children, ...rest }: ContentProps) {
+export function DialogContent({ uninvited, returnTo, className, children, ...rest }: ContentProps) {
   const before = useRef<Element>(null);
   const focus: Pick<ContentProps, 'onOpenAutoFocus' | 'onCloseAutoFocus'> = {
     onOpenAutoFocus(event) {
@@ -31,7 +33,7 @@ export function DialogContent({ uninvited, className, children, ...rest }: Conte
     onCloseAutoFocus(event) {
       // Back to where they were, or to the page when that's gone. Without a trigger, the focus would be lost.
       event.preventDefault();
-      const { current } = before;
+      const current = returnTo?.current ?? before.current;
       const isThere = current instanceof HTMLElement && current !== document.body && current.isConnected;
       // Some pages have it on the page and some on its heading.
       const page = document.querySelector<HTMLElement>('main[tabindex], main h1[tabindex]');

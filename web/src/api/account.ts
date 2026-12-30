@@ -3,6 +3,8 @@ import { inTurn, type ProgressSync } from '@/engine/progress-sync';
 import { api } from './client';
 import { forgetCode, markCodeSent, wasReplaced } from './latest-code';
 
+const PROBLEMS = ['cancelled', 'not-added', 'taken', 'has-another', 'too-long-ago'] as const;
+
 /**
  * Coming back from Google without success, the address says why. Takes it out, so that a refresh doesn't say it again.
  */
@@ -12,7 +14,7 @@ export function takeSignInProblem(): SignInProblem | null {
   if (problem === null) return null;
   address.searchParams.delete('sign-in');
   history.replaceState(history.state, '', address);
-  return problem === 'cancelled' ? 'cancelled' : 'failed';
+  return PROBLEMS.find((known) => known === problem) ?? 'failed';
 }
 
 const timeout = () => AbortSignal.timeout(30_000);
@@ -33,11 +35,12 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
   return {
     problem,
     read,
-    async signIn(returnTo) {
+    async signIn(returnTo, addTo) {
       // If we can't be reached now, the browser would only show an error page.
       await read();
       await sendLastAnswers();
-      location.assign(`/api/account/google?returnTo=${encodeURIComponent(returnTo)}`);
+      const query = new URLSearchParams({ returnTo, ...(addTo && { addTo }) });
+      location.assign(`/api/account/google?${query}`);
     },
     async sendCode(email) {
       // In turn, because the answer to an older check can remove the cookie that a new code needs.
@@ -66,6 +69,20 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
         return data;
       });
     },
+    addEmail: ({ learner, ...sent }) =>
+      inTurn(async () => {
+        if (wasReplaced()) return { result: 'ended' };
+        const { data, response } = await api.POST('/api/account/code/add', {
+          params: { query: { learner } },
+          body: sent,
+          signal: timeout(),
+        });
+        if (response.status === 403) return { result: 'too-long-ago' };
+        if (response.status === 401 || response.status === 409) return { result: 'signed-out' };
+        if (!data) throw new Error(`Adding the address: ${response.status}`);
+        if (data.result !== 'wrong') forgetCode();
+        return data;
+      }),
     open: (page) => location.assign(page),
     leave: sync.leave,
     isAsked: sync.isAsked,

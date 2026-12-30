@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { type LeaveOptions, useAccountService, useProgress } from '@/app/services';
 import { Button } from '@/ui/Button';
 import {
@@ -14,8 +14,11 @@ import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
 import { TextLink } from '@/ui/TextLink';
+import { GoogleButton, useSignIn } from './GoogleButton';
 import { SignInButtons, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
+
+const NAMES: Record<string, string> = { google: 'Google', email: 'Email' };
 
 /** Signing in for a guest. For others, their address, signing out and deleting. */
 export function AccountSettings() {
@@ -37,6 +40,9 @@ export function AccountSettings() {
         <SignInButtons ways={ways} returnTo="/settings" />
       </Section>
     ) : null;
+  const isOwn = (way: string) => account.waysToSignIn.some((each) => each.way === way);
+  const own = ways.filter(isOwn);
+  const missing = ways.find((way) => !isOwn(way));
   return (
     <Section>
       {account.waysToSignIn.map(({ way, address }) => (
@@ -44,14 +50,14 @@ export function AccountSettings() {
           <RowIcon colour="bg-baltic">
             <Icon name="person" size={30} />
           </RowIcon>
-          <RowText
-            title={way === 'google' ? 'Signed in with Google' : 'Signed in with email'}
-            detail={address ?? 'Google didn’t confirm an address'}
-          />
+          <RowText title={NAMES[way] ?? way} detail={address ?? 'Google didn’t confirm an address'} />
         </Row>
       ))}
+      {account.learner && missing && (
+        <AddWay key={missing} way={missing} learner={account.learner} own={own} />
+      )}
       <SignOut />
-      <DeleteAccount ways={ways.filter((way) => account.waysToSignIn.some((own) => own.way === way))} />
+      <DeleteAccount own={own} />
     </Section>
   );
 }
@@ -61,6 +67,70 @@ function Section({ children }: { children: ReactNode }) {
     <section aria-label="Account" className="flex flex-col gap-3">
       {children}
     </section>
+  );
+}
+
+type AddWayProps = { way: string; learner: string; own: string[] };
+
+/** Someone who loses their Google account or their address can still get in with the other one. */
+function AddWay({ way, learner, own }: AddWayProps) {
+  const service = useAccountService();
+  const navigate = useNavigate();
+  const google = useSignIn('/settings', learner);
+  const button = useRef<HTMLButtonElement>(null);
+  const [state, setState] = useState<'ready' | 'busy' | 'sign-in-again' | 'failed'>('ready');
+  async function add() {
+    if (!service) return;
+    setState('busy');
+    try {
+      const { hasJustSignedIn } = await service.read();
+      if (!hasJustSignedIn) return setState('sign-in-again');
+      setState('ready');
+      if (way === 'google') google.signIn();
+      else await navigate({ to: '/settings/email' });
+    } catch {
+      setState('failed');
+    }
+  }
+  const isBusy = state === 'busy' || google.isBusy;
+  const problem =
+    state === 'failed' ? 'That didn’t work. Check your connection and try again.' : google.problem;
+  return (
+    <>
+      {way === 'google' ? (
+        <GoogleButton ref={button} problem={problem} isBusy={isBusy} signIn={() => void add()}>
+          Add Google
+        </GoogleButton>
+      ) : (
+        <>
+          <Button ref={button} variant="secondary" disabled={isBusy} onClick={() => void add()}>
+            <Icon name="mail" size={24} />
+            Add your email
+          </Button>
+          {problem && <Problem>{problem}</Problem>}
+        </>
+      )}
+      <Dialog open={state === 'sign-in-again'} onOpenChange={(open) => !open && setState('ready')}>
+        <DialogContent uninvited returnTo={button}>
+          <SignInAgain ways={own} to="add another way to sign in" />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** @param to What needs it. */
+function SignInAgain({ ways, to }: { ways: string[]; to: string }) {
+  return (
+    <>
+      <DialogTitle>Is it you?</DialogTitle>
+      <DialogDescription>
+        {ways.length
+          ? `Sign in again first. After that, you have ten minutes to ${to}.`
+          : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
+      </DialogDescription>
+      <SignInButtons ways={ways} returnTo="/settings" />
+    </>
   );
 }
 
@@ -81,14 +151,15 @@ function useLeave() {
 
 function SignOut() {
   const { state, leave, stay } = useLeave();
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Button variant="secondary" disabled={state === 'busy'} onClick={() => void leave()}>
+      <Button ref={button} variant="secondary" disabled={state === 'busy'} onClick={() => void leave()}>
         Sign out
       </Button>
       {state === 'failed' && <Problem>There’s no connection right now, so you can’t sign out.</Problem>}
       <Dialog open={state === 'unsent'} onOpenChange={(open) => !open && stay()}>
-        <DialogContent uninvited>
+        <DialogContent uninvited returnTo={button}>
           <DialogTitle>Your last answers aren’t saved yet</DialogTitle>
           <DialogDescription>We can’t save them right now. If you sign out, they’re lost.</DialogDescription>
           <Button onClick={stay}>Stay signed in</Button>
@@ -101,8 +172,8 @@ function SignOut() {
   );
 }
 
-/** @param ways Those of this account that work here. */
-function DeleteAccount({ ways }: { ways: string[] }) {
+/** @param own The ways of this account that work here. */
+function DeleteAccount({ own }: { own: string[] }) {
   const { state, leave, stay } = useLeave();
   return (
     <Dialog onOpenChange={(open) => !open && stay()}>
@@ -113,15 +184,7 @@ function DeleteAccount({ ways }: { ways: string[] }) {
       </DialogTrigger>
       <DialogContent>
         {state === 'sign-in-again' ? (
-          <>
-            <DialogTitle>Is it you?</DialogTitle>
-            <DialogDescription>
-              {ways.length
-                ? 'Sign in again first. After that, you have ten minutes to delete your account.'
-                : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
-            </DialogDescription>
-            <SignInButtons ways={ways} returnTo="/settings" />
-          </>
+          <SignInAgain ways={own} to="delete your account" />
         ) : (
           <>
             <DialogTitle>Delete your account?</DialogTitle>

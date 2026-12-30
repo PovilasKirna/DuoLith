@@ -15,7 +15,7 @@ import { fakeAccount, fakeCourse, fakeSound } from '@/test/fakes';
 import type { Lesson } from '@/types';
 
 const sound = fakeSound();
-const GUEST: Account = { learner: null, waysToSignIn: [], offered: ['google'] };
+const GUEST: Account = { learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: ['google'] };
 
 type AppProps = {
   course: Course;
@@ -73,7 +73,7 @@ test.each([2, 9, 29])('after %i lessons, the next one ends with an offer to sign
   expect(screen.getByText(`You’ve finished ${before + 1} lessons`, { exact: false })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Not now' })).toHaveFocus();
   await press('Continue with Google');
-  expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/');
+  expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/', undefined);
   expect(onDone).not.toHaveBeenCalled();
 });
 
