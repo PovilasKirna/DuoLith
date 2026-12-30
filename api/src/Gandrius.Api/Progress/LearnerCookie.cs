@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Gandrius.Application.Progress;
 using Microsoft.AspNetCore.Authentication;
@@ -13,6 +14,7 @@ internal static class LearnerCookie
 {
     private const string Scheme = "learner";
     private const string Stamp = "stamp";
+    private const string SignedInAt = "signed-in-at";
 
     // The longest that Chrome keeps a cookie. It starts again when more than half of it is over.
     private static readonly TimeSpan Lifetime = TimeSpan.FromDays(400);
@@ -43,13 +45,31 @@ internal static class LearnerCookie
         return result.Principal is { } person ? Read(person) : null;
     }
 
-    public static Task RememberLearnerAsync(this HttpContext context, RememberedLearner learner)
+    /// <summary>When someone last signed in on this browser. Null for a guest.</summary>
+    public static async Task<DateTimeOffset?> ReadSignInTimeAsync(this HttpContext context)
     {
-        var claims = new Claim[]
+        var result = await context.AuthenticateAsync(Scheme);
+        return long.TryParse(result.Principal?.FindFirstValue(SignedInAt), CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : null;
+    }
+
+    public static Task ForgetLearnerAsync(this HttpContext context) => context.SignOutAsync(Scheme);
+
+    /// <param name="signedInAt">Null for a guest.</param>
+    public static Task RememberLearnerAsync(
+        this HttpContext context, RememberedLearner learner, DateTimeOffset? signedInAt = null)
+    {
+        var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, learner.Id.ToString()),
             new(Stamp, learner.Stamp.ToString()),
         };
+        if (signedInAt is { } time)
+        {
+            claims.Add(new(SignedInAt, time.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
+        }
+
         return context.SignInAsync(
             Scheme,
             new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme)),

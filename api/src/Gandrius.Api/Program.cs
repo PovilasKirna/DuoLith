@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Gandrius.Api;
+using Gandrius.Api.Accounts;
 using Gandrius.Api.Course;
 using Gandrius.Api.Health;
 using Gandrius.Api.Hosting;
@@ -34,6 +35,7 @@ builder.Services.AddProblemDetails();
 // Without this, a malformed request is an unexpected error in development, and only elsewhere a 400.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddLearnerCookie();
+builder.Services.AddGoogleSignIn(builder.Configuration);
 builder.Services.AddSingleton<NewGuestLimit>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand);
@@ -48,11 +50,15 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseOnlyThisSite();
 
+// Answers when Google sends someone back. It reads no cookie for other requests.
+app.UseAuthentication();
+
 var api = app.MapGroup("/api");
 api.MapOpenApi("/openapi/{documentName}.json");
 api.MapHealth();
 api.MapCourse();
 api.MapProgress();
+api.MapAccount();
 
 app.Run();
 return 0;

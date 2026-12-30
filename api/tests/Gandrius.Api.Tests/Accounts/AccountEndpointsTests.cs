@@ -1,0 +1,330 @@
+using System.Buffers.Text;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Web;
+using Gandrius.Api.Tests.Course;
+using Gandrius.Tests.Support;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Gandrius.Api.Tests.Accounts;
+
+public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisposable
+{
+    private readonly ReleasedCourse _released;
+    private readonly WebApplicationFactory<Program>? _api;
+
+    // Every client is a browser with its own cookies.
+    private readonly HttpClient _browser = new();
+
+    // Every test has people of its own.
+    private readonly string _ona = Person();
+
+    public AccountEndpointsTests(ReleasedCourse released)
+    {
+        _released = released;
+        if (TestDatabase.IsAvailable)
+        {
+            _api = FakeGoogle.AddTo(released.Api);
+            _browser = NewBrowser();
+        }
+    }
+
+    public void Dispose()
+    {
+        _browser.Dispose();
+        _api?.Dispose();
+    }
+
+    [PostgresFact]
+    public async Task GoogleIsAskedOnlyWhoItIsAndTheAddress()
+    {
+        using var response = await _browser.GetAsync("/api/account/google?returnTo=/words");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("accounts.google.com", response.Headers.Location!.Host);
+        var query = HttpUtility.ParseQueryString(response.Headers.Location.Query);
+        Assert.Equal("openid email", query["scope"]);
+        Assert.Equal("our-id", query["client_id"]);
+        Assert.Equal("https://localhost/api/account/google/callback", query["redirect_uri"]);
+        Assert.Equal("S256", query["code_challenge_method"]);
+
+        // With this name, no other site under the same domain can put one in the browser.
+        Assert.Matches(
+            "^__Host-google-.+; path=/; secure; samesite=lax; httponly$",
+            Assert.Single(response.Headers.GetValues("Set-Cookie")));
+    }
+
+    [PostgresFact]
+    public async Task AGuestWhoSignsInKeepsTheirProgressAndGoesBackToThePage()
+    {
+        var key = NewKey();
+        var guest = await StartAsync(_browser, key);
+
+        Assert.Equal("/words?sort=new", await SignInAsync(_browser, _ona, "/words?sort=new"));
+
+        Assert.Equal(guest, await ReadLearnerAsync(_browser));
+        AssertWays("""{ "waysToSignIn": [{ "way": "google", "address": "ona@example.com" }] }""", await ReadAccountAsync(_browser));
+        using var late = await SendKeyAsync(NewBrowser(), key);
+        Assert.Equal(HttpStatusCode.Unauthorized, late.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task AnotherDeviceGetsTheSameLearner()
+    {
+        var guest = await StartAsync(_browser, NewKey());
+        await SignInAsync(_browser, _ona);
+        using var phone = NewBrowser();
+        await StartAsync(phone, NewKey());
+
+        await SignInAsync(phone, _ona);
+
+        Assert.Equal(guest, await ReadLearnerAsync(phone));
+        Assert.Equal(guest, await ReadLearnerAsync(_browser));
+    }
+
+    [PostgresFact]
+    public async Task AnAddressThatGoogleHasNotVerifiedIsNotKept()
+    {
+        await SignInAsync(_browser, _ona.Replace("true", "false", StringComparison.Ordinal));
+
+        AssertWays("""{ "waysToSignIn": [{ "way": "google", "address": null }] }""", await ReadAccountAsync(_browser));
+    }
+
+    [PostgresFact]
+    public async Task AGuestHasNoAccount()
+    {
+        Assert.Null(await ReadAccountAsync(_browser));
+        await StartAsync(_browser, NewKey());
+        Assert.Null(await ReadAccountAsync(_browser));
+
+        using var response = await _browser.DeleteAsync("/api/account");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task WhoeverCancelsIsStillAGuestAndHearsAboutIt()
+    {
+        var guest = await StartAsync(_browser, NewKey());
+        var state = await GoToGoogleAsync(_browser, "/words?sort=new");
+
+        using var response = await _browser.GetAsync($"/api/account/google/callback?error=access_denied&state={state}");
+
+        Assert.Equal("/words?sort=new&sign-in=cancelled", response.Headers.Location?.OriginalString);
+        Assert.Equal(guest, await ReadLearnerAsync(_browser));
+        Assert.Null(await ReadAccountAsync(_browser));
+    }
+
+    [PostgresFact]
+    public async Task ACallbackCountsOnceAndOnlyInTheBrowserThatAsked()
+    {
+        var callback = $"/api/account/google/callback?code={Uri.EscapeDataString(_ona)}&state=";
+        var state = await GoToGoogleAsync(_browser, "/words");
+
+        using var someoneElse = NewBrowser();
+        foreach (var (browser, address, expected) in ((HttpClient, string, string)[])
+            [
+                (someoneElse, callback + state, "/words?sign-in=failed"),
+                (_browser, callback + "made-up", "/?sign-in=failed"),
+                (_browser, callback, "/?sign-in=failed"),
+                (_browser, callback + state, "/words"),
+                (_browser, callback + state, "/words?sign-in=failed"),
+            ])
+        {
+            using var response = await browser.GetAsync(address);
+            Assert.Equal(expected, response.Headers.Location?.OriginalString);
+        }
+
+        Assert.Null(await ReadAccountAsync(someoneElse));
+        Assert.NotNull(await ReadAccountAsync(_browser));
+    }
+
+    [PostgresFact]
+    public async Task WhenSavingFailsTheLearnerIsNotLeftWithAnErrorInJson()
+    {
+        var state = await GoToGoogleAsync(_browser, "/words");
+
+        using var response = await _browser.GetAsync(
+            $"/api/account/google/callback?code={Uri.EscapeDataString("""{ "email": "ona@example.com" }""")}&state={state}");
+
+        Assert.Equal("/words?sign-in=failed", response.Headers.Location?.OriginalString);
+    }
+
+    [PostgresFact]
+    public async Task WhenGoogleCannotBeReachedTheyGoBackToThePage() =>
+        Assert.Equal("/words?sign-in=failed", await SignInAsync(_browser, FakeGoogle.Unreachable, "/words"));
+
+    [PostgresTheory]
+    [InlineData("https://example.com")]
+    [InlineData("//example.com")]
+    [InlineData("/\\example.com")]
+    [InlineData("words")]
+    [InlineData("~/words")]
+    public async Task ComesBackToThisSiteOnly(string page)
+    {
+        using var response = await _browser.GetAsync($"/api/account/google?returnTo={Uri.EscapeDataString(page)}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task AnotherSiteCannotStartASignIn()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/account/google");
+        request.Headers.Add("Sec-Fetch-Site", "cross-site");
+        using var response = await _browser.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task WithoutAClientIdTheApiWorksAndGoogleDoesNot()
+    {
+        using var browser = NewBrowser(_released.Api);
+
+        using var response = await browser.GetAsync("/api/account/google");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Null(await ReadAccountAsync(browser));
+    }
+
+    [PostgresFact]
+    public async Task SigningOutOnlyForgetsThisBrowser()
+    {
+        await SignInAsync(_browser, _ona);
+        using var phone = NewBrowser();
+        await SignInAsync(phone, _ona);
+
+        using var response = await _browser.PostAsync("/api/account/sign-out", content: null);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Null(await ReadLearnerAsync(_browser));
+        Assert.NotNull(await ReadLearnerAsync(phone));
+    }
+
+    [PostgresFact]
+    public async Task ADeletedAccountIsSignedOutEverywhereAndComesBackWithTheNextSignIn()
+    {
+        var learner = await StartAsync(_browser, NewKey());
+        await SignInAsync(_browser, _ona);
+        using var phone = NewBrowser();
+        await SignInAsync(phone, _ona);
+
+        using var response = await _browser.DeleteAsync("/api/account");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Null(await ReadLearnerAsync(_browser));
+        Assert.Null(await ReadLearnerAsync(phone));
+        Assert.True(await IsDeletedAsync(learner));
+
+        await SignInAsync(phone, _ona);
+        Assert.Equal(learner, await ReadLearnerAsync(phone));
+        Assert.False(await IsDeletedAsync(learner));
+    }
+
+    [PostgresFact]
+    public async Task DeletingNeedsASignInFromTheLastTenMinutes()
+    {
+        await SignInAsync(_browser, _ona);
+        var learner = await ReadLearnerAsync(_browser);
+        var cookie = await CopyCookieAsync(_ona);
+        using var later = _api!.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
+            services.AddSingleton<TimeProvider>(new LaterClock(TimeSpan.FromMinutes(11)))));
+        using var request = new HttpRequestMessage(HttpMethod.Delete, "/api/account");
+        request.Headers.Add("Cookie", cookie);
+
+        using var response = await NewBrowser(later).SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.False(await IsDeletedAsync(learner));
+    }
+
+    [PostgresFact]
+    public async Task TheCourseIsTheSameForSomeoneWhoIsSignedIn()
+    {
+        await SignInAsync(_browser, _ona);
+
+        using var mine = await _browser.GetAsync("/api/course");
+        using var guests = await NewBrowser().GetAsync("/api/course");
+
+        Assert.False(mine.Headers.Contains("Set-Cookie"));
+        Assert.Equal(guests.Headers.ToString(), mine.Headers.ToString());
+        Assert.Equal(await guests.Content.ReadAsStringAsync(), await mine.Content.ReadAsStringAsync());
+    }
+
+    private static string Person() =>
+        $$"""{ "sub": "{{Guid.NewGuid():N}}", "email": "ona@example.com", "email_verified": true, "name": "Ona" }""";
+
+    private static string NewKey() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+
+    private static async Task<HttpResponseMessage> SendKeyAsync(HttpClient browser, string key) =>
+        await browser.PostAsJsonAsync("/api/progress/events", new { guestKey = key, events = Array.Empty<object>() });
+
+    private static async Task<string> StartAsync(HttpClient browser, string key)
+    {
+        using var response = await SendKeyAsync(browser, key);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("learner").GetString()!;
+    }
+
+    private static async Task<string> GoToGoogleAsync(HttpClient browser, string returnTo)
+    {
+        using var response = await browser.GetAsync($"/api/account/google?returnTo={Uri.EscapeDataString(returnTo)}");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return Uri.EscapeDataString(HttpUtility.ParseQueryString(response.Headers.Location!.Query)["state"]!);
+    }
+
+    /// <returns>Where the browser goes in the end.</returns>
+    private static async Task<string?> SignInAsync(HttpClient browser, string person, string returnTo = "/")
+    {
+        var state = await GoToGoogleAsync(browser, returnTo);
+        using var response = await browser.GetAsync(
+            $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
+        return response.Headers.Location?.OriginalString;
+    }
+
+    private static async Task<string?> ReadLearnerAsync(HttpClient browser)
+    {
+        using var response = await browser.GetAsync("/api/progress");
+        return response.StatusCode == HttpStatusCode.NoContent
+            ? null
+            : (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("learner").GetString();
+    }
+
+    private static async Task<string?> ReadAccountAsync(HttpClient browser)
+    {
+        using var response = await browser.GetAsync("/api/account");
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        return response.StatusCode == HttpStatusCode.NoContent ? null : await response.Content.ReadAsStringAsync();
+    }
+
+    private static void AssertWays(string expected, string? actual) =>
+        Assert.True(JsonElement.DeepEquals(JsonElement.Parse(expected), JsonElement.Parse(actual!)), actual);
+
+    private static HttpClient NewBrowser(WebApplicationFactory<Program> api) => api.CreateClient(
+        new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+
+    private HttpClient NewBrowser() => NewBrowser(_api!);
+
+    /// <summary>The cookie of someone who has just signed in, to use in another copy of the API.</summary>
+    private async Task<string> CopyCookieAsync(string person)
+    {
+        using var browser = NewBrowser();
+        var state = await GoToGoogleAsync(browser, "/");
+        using var response = await browser.GetAsync(
+            $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
+        return response.Headers.GetValues("Set-Cookie")
+            .Single(cookie => cookie.StartsWith("__Host-learner=", StringComparison.Ordinal)).Split(';')[0];
+    }
+
+    private Task<bool> IsDeletedAsync(string? learner) => _released.Database.QueryAsync<bool>(
+        $"SELECT deleted_at IS NOT NULL FROM progress.learners WHERE id = '{learner}'");
+
+    private sealed class LaterClock(TimeSpan later) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + later;
+    }
+}

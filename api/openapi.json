@@ -359,10 +359,115 @@
           }
         }
       }
+    },
+    "/api/account": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "How the learner that the cookie belongs to can sign in, or nothing for a guest.",
+        "operationId": "GetAccount",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Marks the account as deleted and signs out every device. Signing in again brings it back.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "DeleteAccount",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/sign-out": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Removes the cookie. Other devices stay signed in.",
+        "operationId": "SignOut",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountResponse": {
+        "required": [
+          "waysToSignIn"
+        ],
+        "type": "object",
+        "properties": {
+          "waysToSignIn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WayToSignInResponse"
+            }
+          }
+        }
+      },
       "CourseItems": {
         "required": [
           "version",
@@ -1155,6 +1260,26 @@
             }
           }
         }
+      },
+      "WayToSignInResponse": {
+        "required": [
+          "way",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "way": {
+            "type": "string",
+            "description": "Only “google” until there are more."
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What Google says the address is. Null when Google hasn’t verified it."
+          }
+        }
       }
     }
   },
@@ -1167,6 +1292,9 @@
     },
     {
       "name": "Progress"
+    },
+    {
+      "name": "Account"
     }
   ]
 }
