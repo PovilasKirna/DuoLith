@@ -65,7 +65,10 @@ Someone who gets in can change what every learner sees, or read their addresses.
 - **A strong sign-in, each time.** The panel opens after signing in with a passkey or with two steps. Google or a code alone isn't enough, also when the account has a passkey.
 - **New keys need an old one.** Someone with a role can only add a passkey, or change the two steps, with one they already have. Otherwise whoever reads their emails could make themselves a key.
 - **No role without a key.** The role can only be given once the passkey or the two steps are there.
-- **Lost everything?** Another admin takes the role away. They sign in as a learner, add a new key, and get the role back. If the only admin loses everything, the command helps.
+- **Lost every key?** Another admin first takes the role away.
+  - Someone who only had passkeys can still sign in with Google or a code, as a learner. They add a new passkey and get the role back.
+  - Someone with two steps who has also lost the app and the recovery codes [can't get back in](sign-in.md), and an admin can't change that. Otherwise a stolen admin account could open every other one. They make a new account with another address, and that one gets the role. Their progress stays with the old one.
+  - If it was the only admin, the command that makes the first one gives the role to the new account.
 - **There's always an admin.** The last one can't be removed, and can't delete their account.
 - **An email to all admins** when a role is given or taken, and to the person it's about. It uses the same emails and counts as the others.
 - **The history can't be changed** from the panel. It keeps who, what, when, and old and new, but no names or addresses, only which account it was. So erasing someone still erases them, and their changes then say "somebody who left".
