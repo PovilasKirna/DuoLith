@@ -22,11 +22,12 @@ A learner stays the centre of everything. An account is a way back to a learner,
 
 The cookie from [guest progress](guest-progress.md#who-the-guest-is) already says which learner a browser belongs to. Signing in gives the browser that same cookie, for the learner of the account. So saving progress works the same for guests and accounts.
 
-Three things change:
+Four things change:
 
 - **The cookie gets a stamp**, and the learner has the same one. When a guest signs in for the first time, the stamp changes. Anyone who had the old cookie or guest key is then out.
 - **The cookie's path becomes `/api`**, because the account endpoints need it too. The course must stay the same for everyone in shared caches, so only the progress and account endpoints read or renew the cookie.
 - **A guest key that has ended stays known as ended**, also when its learner is deleted. A late request with it gets a 401. Without that, it would make a new, empty guest.
+- **The browser says whose events it sends.** The API's progress comes with an id of the learner. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409.
 
 ## Signing in
 
@@ -57,9 +58,19 @@ sequenceDiagram
 | They cancel at Google, or it fails | They're still a guest, with a message |
 | The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
 
-**Signing out** sends the outbox first, then removes the cookie and everything saved in the browser. The next person starts as a new guest. If the outbox can't be sent, the app says what would be lost and lets the learner choose.
+**Signing out** sends the outbox first. Then the API removes the cookie, and only when that has worked does the browser delete what it saved. The next person starts as a new guest. Without a connection nobody can sign out, because only the API can remove the cookie, and the app says so. If there is a connection but some events can't be sent, the app says what would be lost and lets the learner choose.
 
 **Deleting the account** deletes the learner with everything saved for them, after a confirmation. The 12-month clean-up is only for guests.
+
+## Several tabs
+
+All tabs share the cookie, so signing in or out in one of them changes the learner for all. Each tab notices by the learner's id, in storage or in an answer from the API. Then:
+
+- **It takes over the new learner's progress whole.** A higher revision only means newer for the same learner, so it isn't compared.
+- **It ignores answers that still arrive for the learner before.**
+- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the outbox. If the learner joins, those events are sent to the account. If not, they're deleted together with the guest.
+
+The browser keeps the guest key until the question about joining is settled.
 
 ## Several devices
 
@@ -69,6 +80,8 @@ So the API compares the oldest new event with the newest one it already has:
 
 - **It's newer:** apply it to the totals, as now. This is nearly always the case.
 - **It's older:** work everything out again. Start from the import, if there is one, and apply the whole history by time. Events with the same time keep the order in which they were saved.
+
+A learner's history has positions, which say in which order events were saved. When a guest joins, their events get new positions after the last one of the account, in the order they had. So at the same time, the account's events come first, and working everything out again always gives the same result.
 
 Everything means the strength of words, hearts, finished lessons and XP. The XP saved with each lesson is worked out again too, not added up, because an older first time can turn up. Each lesson uses the course version that was saved with it.
 
@@ -88,7 +101,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | --- | --- |
 | `sign_ins` | New: learner, provider, the provider's id for the person, email address, when. The provider and its id are unique together |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays when the guest or the account is deleted, and then says nothing about anyone |
-| `learners` | The stamp. The hash of the guest key can be empty |
+| `learners` | The stamp, and the id that the browser sees. The hash of the guest key can be empty |
 
 We recognise a person by Google's id, never by their email address, because an address can change hands. The address is only there to show who is signed in. We keep nothing else from Google, and no tokens.
 
@@ -101,6 +114,7 @@ We recognise a person by Google's id, never by their email address, because an a
 | `GET /api/account/google/callback` | Signs in and goes back to that page |
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, or that the app has to ask. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie |
+| `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |
 | `DELETE /api/account` | Deletes everything |
 
 ## Considered instead
@@ -118,8 +132,8 @@ We recognise a person by Google's id, never by their email address, because an a
 ## Steps, one pull request each
 
 1. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
-2. Sign in with Google, the cookie's stamp, and signing out, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, and a course response that stays the same for everyone. It needs a client id and secret from Google, kept in Vercel's settings, that allow the live site, the test site and a local one.
-3. Join a guest to an account that already exists.
-4. The website: a button in the settings, an offer after a few lessons, the question about joining, and signing out.
+2. Sign in with Google, the cookie's stamp, and signing out, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, events for another learner, and a course response that stays the same for everyone. It needs a client id and secret from Google, kept in Vercel's settings, that allow the live site, the test site and a local one.
+3. Join a guest to an account that already exists. Tests: an answer that got lost, and events of both sides with the same time.
+4. The website: a button in the settings, an offer after a few lessons, the question about joining, and signing out. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
 5. Deleting the account, and a page that says what we save.
 6. Email, when there's a domain.
