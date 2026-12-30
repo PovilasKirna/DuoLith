@@ -51,6 +51,10 @@ test('a new passkey is confirmed before it goes on', async () => {
   expect(service.addPasskey).toHaveBeenCalledExactlyOnceWith(ONA);
   expect(await screen.findByRole('heading', { name: 'Your passkey is ready' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveFocus();
+  // Only the button has the focus, so a screen reader says the rest with it.
+  expect(screen.getByRole('button', { name: 'Continue' })).toHaveAccessibleDescription(
+    'Your passkey is ready Choose “Use a passkey” the next time you sign in.',
+  );
   await press('Continue');
   await waitFor(() => expect(path()).toBe('/settings'));
 });
