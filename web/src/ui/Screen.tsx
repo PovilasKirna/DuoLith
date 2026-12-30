@@ -89,14 +89,26 @@ export function MainButton(props: ComponentProps<typeof Button>) {
 }
 
 /** The stork in front of a circle. It shrinks on short screens, so that the words fit. */
-export function Spotlight({ mood, label, large }: { mood?: StorkMood; label: string; large?: boolean }) {
+export function Spotlight({
+  mood,
+  label,
+  large,
+  className,
+}: {
+  mood?: StorkMood;
+  label: string;
+  large?: boolean;
+  /** Another colour for the circle. */
+  className?: string;
+}) {
   return (
     <div
       className={cn(
-        'mx-auto grid aspect-square max-w-full place-items-center rounded-full [&>svg]:h-auto',
+        'mx-auto grid aspect-square max-w-full place-items-center rounded-full bg-soft [&>svg]:h-auto',
         large
-          ? 'w-[clamp(130px,100dvh-540px,300px)] bg-white/25 [&>svg]:w-[87%]'
-          : 'w-[clamp(96px,100dvh-560px,280px)] bg-soft [&>svg]:w-[80%]',
+          ? 'w-[clamp(96px,100dvh-565px,300px)] [&>svg]:w-[87%]'
+          : 'w-[clamp(96px,100dvh-560px,280px)] [&>svg]:w-[80%]',
+        className,
       )}
     >
       <Stork mood={mood} label={label} />

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { useProgress } from '@/app/services';
-import { nodeState } from '@/layout/coursePath';
+import { useCourse, useProgress } from '@/app/services';
+import { type Place, stepState, topicBefore } from '@/layout/coursePath';
+import { kindName } from '@/layout/stepKind';
 import { cn } from '@/lib/cn';
 import type { Lesson, Topic } from '@/types';
 import { Button } from '@/ui/Button';
@@ -8,26 +9,25 @@ import { Icon } from '@/ui/Icon';
 import { Stork } from '@/ui/Stork';
 import { LessonNode } from './LessonNode';
 
-/** How far each button sits from the middle. */
-const zigzag = [
+/** How far each circle sits from the middle. One wave for six steps, so a section can have any number of them. */
+const wave = [
   '-translate-x-[20px]',
   'translate-x-[34px]',
   'translate-x-[58px]',
-  'translate-x-[10px]',
-  '-translate-x-[24px]',
+  'translate-x-[34px]',
+  '-translate-x-[6px]',
+  '-translate-x-[34px]',
 ];
 
 type Props = {
   topic: Topic;
   current: Lesson | null;
-  /** Where the topic is compared with the current one. */
-  place: 'earlier' | 'now' | 'later';
+  place: Place;
 };
 
 export function TopicSection({ topic, current, place }: Props) {
-  const { isDone, isOpen } = useProgress();
+  const { stepProgress, isOpen } = useProgress();
   const { lessons } = topic;
-  const doneCount = lessons.filter((lesson) => isDone(lesson.id)).length;
 
   return (
     <section id={topic.id} aria-labelledby={`${topic.id}-name`} className="scroll-mt-24">
@@ -55,11 +55,12 @@ export function TopicSection({ topic, current, place }: Props) {
       </div>
       <ol className="flex flex-col items-center gap-[18px] pt-5 lg:gap-5 lg:pt-6">
         {lessons.map((lesson, i) => {
-          const state = nodeState(lesson, {
+          const progress = stepProgress(lesson);
+          const state = stepState(lesson, progress, {
             current,
-            isDone: isDone(lesson.id),
+            place,
             isOpen: isOpen(lesson, topic),
-            startsLaterTopic: place === 'later' && i === 0,
+            isFirst: i === 0,
           });
           return (
             <li key={lesson.id} className="relative flex w-full justify-center">
@@ -73,12 +74,13 @@ export function TopicSection({ topic, current, place }: Props) {
                   <Stork />
                 </div>
               )}
-              <div className={zigzag[i % zigzag.length]}>
+              <div className={wave[i % wave.length]}>
                 <LessonNode
                   lesson={lesson}
                   topic={topic}
                   state={state}
-                  topicShare={doneCount / lessons.length}
+                  progress={progress}
+                  comesFirst={<ComesFirst topic={topic} place={place} />}
                 />
               </div>
             </li>
@@ -87,4 +89,19 @@ export function TopicSection({ topic, current, place }: Props) {
       </ol>
     </section>
   );
+}
+
+/** What to do before a locked step of this section. */
+function ComesFirst({ topic: { id, lessons }, place }: Pick<Props, 'topic' | 'place'>) {
+  const { stepProgress } = useProgress();
+  const before = topicBefore(useCourse(), id);
+  if (place === 'later' && before)
+    return (
+      <>
+        <span lang="lt">{before.name}</span> comes first, the section before this one.
+      </>
+    );
+  const next = lessons.findIndex((lesson) => !stepProgress(lesson).isDone);
+  const kind = lessons[next]?.kind ?? 'new';
+  return `${kindName[kind]} comes first, step ${next + 1} of ${lessons.length} in this section.`;
 }

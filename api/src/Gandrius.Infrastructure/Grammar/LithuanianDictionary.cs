@@ -12,10 +12,15 @@ internal sealed class LithuanianDictionary
     private readonly Lazy<WordRules> _rules = new(WordRules.Read);
 
     /// <summary>Whether this is a word in any form. Capitals don't matter.</summary>
-    public bool Has(string word) =>
-        _rules.Value.Has(word)
-        || _rules.Value.Has(word.ToLowerInvariant())
-        || _rules.Value.Has(char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant());
+    public bool Has(string word) => EntriesOf(word).Any();
+
+    /// <summary>
+    /// The stems that this word can come from, each with the prefix that was put in front: "neturi" gives "ne-turėti/…".
+    /// </summary>
+    public IEnumerable<string> EntriesOf(string word) =>
+        new[] { word, word.ToLowerInvariant(), char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant() }
+            .Distinct()
+            .SelectMany(_rules.Value.EntriesOf);
 
     /// <param name="Condition">What the stem must look like for this ending or prefix.</param>
     private sealed record Affix(char Flag, string Strip, string Add, Regex Condition);
@@ -60,23 +65,26 @@ internal sealed class LithuanianDictionary
 
         public static WordRules Read() => new(ReadLines("lt.dic").Skip(1), ReadLines("lt.aff"));
 
-        public bool Has(string word) =>
-            HasStem(word, null)
-            || _prefixes.Any(prefix =>
-                word.StartsWith(prefix.Add, StringComparison.Ordinal)
-                && prefix.Condition.IsMatch(word[prefix.Add.Length..])
-                && HasStem(word[prefix.Add.Length..], prefix.Flag));
+        public IEnumerable<string> EntriesOf(string word) =>
+            StemsOf(word, null).Concat(_prefixes
+                .Where(prefix =>
+                    word.StartsWith(prefix.Add, StringComparison.Ordinal)
+                    && prefix.Condition.IsMatch(word[prefix.Add.Length..]))
+                .SelectMany(prefix =>
+                    StemsOf(word[prefix.Add.Length..], prefix.Flag).Select(stem => $"{prefix.Add}-{stem}")));
 
         /// <param name="prefix">When set, the stem has to accept this prefix too.</param>
-        private bool HasStem(string word, char? prefix) =>
-            _flagsByStem[word].Any(flags => Accepts(flags, prefix))
-            || Enumerable.Range(0, word.Length + 1).Any(end => _suffixes[word[end..]].Any(suffix =>
-            {
-                var stem = word[..end] + suffix.Strip;
-                return _flagsByStem[stem].Any(flags => flags.Contains(suffix.Flag) && Accepts(flags, prefix))
-                    && (prefix is null || !_withoutPrefix.Contains(suffix.Flag))
-                    && suffix.Condition.IsMatch(stem);
-            }));
+        private IEnumerable<string> StemsOf(string word, char? prefix) =>
+            _flagsByStem[word].Where(flags => Accepts(flags, prefix)).Select(flags => $"{word}/{flags}")
+                .Concat(Enumerable.Range(0, word.Length + 1).SelectMany(end => _suffixes[word[end..]].SelectMany(suffix =>
+                {
+                    var stem = word[..end] + suffix.Strip;
+                    return _flagsByStem[stem]
+                        .Where(flags => flags.Contains(suffix.Flag) && Accepts(flags, prefix)
+                            && (prefix is null || !_withoutPrefix.Contains(suffix.Flag))
+                            && suffix.Condition.IsMatch(stem))
+                        .Select(flags => $"{stem}/{flags}");
+                })));
 
         private static bool Accepts(string flags, char? prefix) => prefix is null || flags.Contains(prefix.Value);
 

@@ -18,6 +18,7 @@ internal sealed class ProgressTables :
     IEntityTypeConfiguration<StoredImport>,
     IEntityTypeConfiguration<StoredMemory>,
     IEntityTypeConfiguration<LessonDone>,
+    IEntityTypeConfiguration<StepParts>,
     IEntityTypeConfiguration<DailyXp>
 {
     private const string Schema = "progress";
@@ -39,8 +40,12 @@ internal sealed class ProgressTables :
     public void Configure(EntityTypeBuilder<StoredPlacementAnswer> builder) =>
         BelongsToLearner(builder, "placement_answers", answer => new { answer.LearnerId, answer.EventId });
 
-    public void Configure(EntityTypeBuilder<StoredLesson> builder) =>
+    public void Configure(EntityTypeBuilder<StoredLesson> builder)
+    {
         BelongsToLearner(builder, "finished_lessons", lesson => new { lesson.LearnerId, lesson.EventId });
+        // While a new version is going live, the one before it still adds rows, without this.
+        builder.Property(lesson => lesson.IsHard).HasDefaultValue(false);
+    }
 
     public void Configure(EntityTypeBuilder<StoredSettings> builder) =>
         BelongsToLearner(builder, "settings_changes", change => new { change.LearnerId, change.EventId });
@@ -57,6 +62,9 @@ internal sealed class ProgressTables :
 
     public void Configure(EntityTypeBuilder<LessonDone> builder) =>
         BelongsToLearner(builder, "lessons_done", lesson => new { lesson.LearnerId, lesson.LessonId });
+
+    public void Configure(EntityTypeBuilder<StepParts> builder) =>
+        BelongsToLearner(builder, "step_parts", step => new { step.LearnerId, step.LessonId });
 
     public void Configure(EntityTypeBuilder<DailyXp> builder) =>
         BelongsToLearner(builder, "daily_xp", xp => new { xp.LearnerId, xp.Day });

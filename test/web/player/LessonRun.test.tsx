@@ -1,4 +1,4 @@
-import { fakeCourse, renderWith } from '@test/helpers/fakes';
+import { fakeCourse, fakeProgress, renderWith } from '@test/helpers/fakes';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
@@ -42,7 +42,13 @@ test('a missed line comes back after the interlude, and both answers are saved',
   await press('s');
   await press('Check');
   expect(progress.recordAnswer).toHaveBeenLastCalledWith(
-    { itemId: 'l-suo', ok: false, repeat: false, attempt: { exercise: 'letter', given: 's' } },
+    {
+      itemId: 'l-suo',
+      ok: false,
+      repeat: false,
+      attempt: { exercise: 'letter', given: 's' },
+      lessonId: 'letters',
+    },
     'new',
   );
   expect(screen.getByText('hearts left').parentElement).toHaveTextContent('4');
@@ -58,7 +64,13 @@ test('a missed line comes back after the interlude, and both answers are saved',
   await press('š');
   await press('Check');
   expect(progress.recordAnswer).toHaveBeenLastCalledWith(
-    { itemId: 'l-suo', ok: true, repeat: true, attempt: { exercise: 'letter', given: 'š' } },
+    {
+      itemId: 'l-suo',
+      ok: true,
+      repeat: true,
+      attempt: { exercise: 'letter', given: 'š' },
+      lessonId: 'letters',
+    },
     'new',
   );
   expect(progress.recordAnswer).toHaveBeenCalledTimes(2);
@@ -74,6 +86,61 @@ test('Can’t listen now is saved, and the lesson goes on in writing', async () 
   await press('Continue');
   expect(screen.getByRole('heading', { name: 'Choose the letter' })).toBeInTheDocument();
   expect(progress.recordAnswer).not.toHaveBeenCalled();
+});
+
+test('the session knows which lesson of the step it is', async () => {
+  const onChange = vi.fn();
+  const step = { ...letters('new'), parts: 3 };
+  renderWith(<LessonRun lesson={step} hard onChange={onChange} onQuit={vi.fn()} renderPhase={() => null} />, {
+    judge,
+    course: fakeCourse(),
+    progress: fakeProgress({ partsDone: { letters: 2 } }),
+  });
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({ play: { part: 3, parts: 3, isHard: true } }),
+  );
+});
+
+test.each([
+  [{}, 1],
+  [{ goldAt: { letters: 1 } }, 0],
+])('a hard lesson says once that gold is gone, unless the step has it: %j', async (before, times) => {
+  renderWith(
+    <LessonRun
+      lesson={letters('review')}
+      onQuit={vi.fn()}
+      renderPhase={(_, goOn) => (
+        <button type="button" onClick={goOn}>
+          Go on
+        </button>
+      )}
+    />,
+    {
+      judge,
+      course: fakeCourse(),
+      progress: fakeProgress(before),
+    },
+  );
+  await press('s');
+  await press('Check');
+  expect(screen.queryAllByText(/^Gold is gone/)).toHaveLength(times);
+  await press('Continue');
+  if (screen.queryByRole('button', { name: 'Go on' })) await press('Go on');
+  expect(screen.queryByText(/^Gold is gone/)).toBeNull();
+});
+
+test('the sound of every line in it is loaded first, also of older ones', () => {
+  const course = fakeCourse();
+  const topics = course.levels.flatMap((level) => level.topics);
+  const lesson = topics[5]?.lessons.find(({ kind }) => kind === 'reminder') as Lesson;
+  const older = topics[2]?.lessons[0]?.itemIds.slice(0, 2) ?? [];
+  const { sound } = renderWith(<LessonRun lesson={lesson} onQuit={vi.fn()} renderPhase={() => null} />, {
+    judge,
+    course,
+    progress: { ...fakeProgress(), dueItems: older },
+  }).services;
+  expect(older).toHaveLength(2);
+  expect(sound.preload).toHaveBeenCalledExactlyOnceWith(expect.arrayContaining(older));
 });
 
 test('practice has no hearts', () => {

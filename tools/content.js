@@ -1,7 +1,8 @@
 /* app/course.js, voice.js and art.js -> web/src/content/*.json, for the React app. Run by `npm run content`. */
 const vm = require('node:vm'),
   fs = require('node:fs'),
-  path = require('node:path');
+  path = require('node:path'),
+  stepsOf = require('./steps.js');
 const root = path.join(__dirname, '..'),
   out = path.join(root, 'web/src/content');
 const read = (f) => fs.readFileSync(path.join(root, 'app', f), 'utf8');
@@ -34,31 +35,18 @@ const items = ITEMS.map((i) => {
     .map(([text, name]) => ({ text, name: name || null }));
   return { kind: 'drill', ...base, options, tip: i.tip };
 });
-/** The same lessons as the API makes, ending with the review. */
-const lessonsIn = (topic, level) => [
-  ...topic.ls.map((itemIds, i) => ({
-    id: `${topic.id}-${i + 1}`,
-    name: `Lesson ${i + 1}`,
-    kind: 'new',
-    itemIds,
-    topicId: topic.id,
-    level,
-  })),
-  {
-    id: `${topic.id}-r`,
-    name: 'Review',
-    kind: 'review',
-    itemIds: [...new Set(topic.ls.flat())],
-    topicId: topic.id,
-    level,
-  },
-];
+const drills = new Set(items.filter(({ kind }) => kind === 'drill').map(({ id }) => id));
+const written = BOOKS.flatMap((b, n) => b.t.filter((t) => t.ls).map((t) => ({ ...t, level: n + 1 })));
+const steps = stepsOf(
+  written.map(({ id, level, ls, pr }) => ({ id, level, lessons: ls, practice: pr })),
+  (id) => drills.has(id),
+);
 const levels = BOOKS.map((b, n) => ({
   number: n + 1,
   name: b.en,
-  topics: b.t
-    .filter((t) => t.ls)
-    .map((t) => ({ id: t.id, name: t.name, translation: t.en, grammar: t.gr, lessons: lessonsIn(t, n + 1) })),
+  topics: written.flatMap(({ id, name, en, gr, level }, i) =>
+    level === n + 1 ? [{ id, name, translation: en, grammar: gr, lessons: steps[i] }] : [],
+  ),
 }));
 const voice = Object.fromEntries(
   Object.entries(SPOKEN).map(([k, [file, start, length, speaker, says, meaning]]) => [

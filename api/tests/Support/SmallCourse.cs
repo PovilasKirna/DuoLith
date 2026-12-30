@@ -15,8 +15,9 @@ internal static class SmallCourse
                 1,
                 0,
                 new TopicDescription("Maistas", "Food", "be + genitive", "kz1.7"),
-                [["w-kava", "p-skanu"], ["d-kava", "d-be-cukraus"]]),
-            new Topic("planas", 1, 1, new TopicDescription("Planas", "Plan", "", "intro"), []),
+                [["w-kava", "p-skanu"], ["d-kava", "d-be-cukraus"]],
+                []),
+            new Topic("planas", 1, 1, new TopicDescription("Planas", "Plan", "", "intro"), [], []),
         ],
         [
             new Line("w-kava", "maistas", 0, new Word("kava", "coffee")),

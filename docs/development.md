@@ -30,14 +30,14 @@ npm run typecheck
 npm run lint         # Biome: formatting and lint rules
 npm run format       # fixes what Biome can
 npm run test:unit
-npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
+npm run test:e2e     # plays the built site in a browser, a lesson of every step too; run `npm run build` first
 ```
 
 The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.povilaskirna.com npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. The course comes from the API. Tests know it from `web/src/content/course.json`, which `npm run content` writes and the site leaves out; one of them checks that both are the same.
 
 `npm ci` also sets up two git hooks. A commit formats and lints the files in it: Biome for TypeScript, CSS and JSON, `dotnet format` for C#. A push runs the type check and the unit tests. Lint rules are in `biome.json`, editor settings in `.editorconfig`, C# style in `api/.editorconfig`. `--no-verify` skips a hook; a pull request checks the same things.
 
-After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course --project account` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. `--project account` reads an emailed code from the log of the API, so stop your own `npm run api` first. `--project accessibility-phone --project accessibility-desktop` checks every page with axe. GitHub Actions runs all of this on every pull request.
+After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course --project account` to `test:e2e` to leave out the run through every step, which takes about five minutes. `--project account` reads an emailed code from the log of the API, so stop your own `npm run api` first. `--project accessibility-phone --project accessibility-desktop` checks every page with axe. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
@@ -137,6 +137,19 @@ Edit a topic in `course/level-N/skills/`, then run the build. **Never change an 
   Translation: 'The dog is next to the bed.'
   Rule: prie
 ```
+
+`Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
+
+```yaml
+Lessons:
+- [1w-suo, 1w-lova]
+- [1d-suo-prie-lovos]
+Practice:
+- []
+- [1p-suo-ant-lovos]
+```
+
+They can only use words that a New step has taught by then, in any form. A deployment stops at one that hasn't been taught, and so does `dotnet test`.
 
 Recording the lines is in [voices.md](voices.md).
 

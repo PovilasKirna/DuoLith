@@ -21,7 +21,8 @@ test('the API serves every lesson and topic in the file', async ({ request }) =>
       const response = await request.get(`/api/course/${overview.version}/topics/${topic.id}`);
       const notes: Schema<'TopicNotes'> = await response.json();
       expect(notes.topic, topic.id).toEqual(topic);
-      const ids = new Set(topic.lessons.flatMap((lesson) => lesson.itemIds));
+      const taught = topic.lessons.filter(({ kind }) => kind === 'new');
+      const ids = new Set(taught.flatMap((lesson) => lesson.itemIds));
       expect(notes.items, topic.id).toEqual([...ids].map(course.item));
     }),
   );

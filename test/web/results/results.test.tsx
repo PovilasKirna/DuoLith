@@ -2,7 +2,7 @@ import { renderWith } from '@test/helpers/fakes';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps, StrictMode } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { Complete } from '@/results/Complete';
 import { Missed } from '@/results/Missed';
 import { OutOfHearts } from '@/results/OutOfHearts';
@@ -23,12 +23,16 @@ const lesson: Lesson = {
   level: 1,
 };
 
-function showComplete(props: Partial<ComponentProps<typeof Complete>> = {}) {
+type Props = ComponentProps<typeof Complete>;
+
+function showComplete(props: Partial<Props> = {}) {
   render(
     <Complete
       lesson={lesson}
       topicName="Raidės"
-      reward={{ xp: 15, firstToday: true, perfect: false, streak: 3 }}
+      play={{ part: 1, parts: 3, isHard: false }}
+      step={{ partsDone: 1, parts: 3, isDone: false, isGold: false }}
+      reward={{ xp: 15, firstToday: true, perfect: false, streak: 3, turnedGold: false, finishedStep: false }}
       right={9}
       total={10}
       xpToday={15}
@@ -42,7 +46,7 @@ function showComplete(props: Partial<ComponentProps<typeof Complete>> = {}) {
 
 test('a finished lesson shows its numbers and what is left of the goal', () => {
   const page = showComplete();
-  for (const text of ['You finished Raidės, lesson 1.', '+15XP', '9 of 10right', '3day streak'])
+  for (const text of ['Raidės · New', 'Lesson 1 of 3 is done.', '+15XP', '9 of 10right', '3day streak'])
     expect(page).toHaveTextContent(text);
   expect(page).toHaveTextContent('5 XP to today’s goal');
   expect(screen.getByRole('progressbar', { name: 'Today’s goal' })).toHaveAttribute('aria-valuenow', '15');
@@ -54,14 +58,56 @@ test('going past the goal fills the bar and no further', () => {
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
 });
 
-test('a review and a practice say so', () => {
-  expect(showComplete({ lesson: { ...lesson, name: 'Review', kind: 'review' } })).toHaveTextContent(
-    'You finished the review of Raidės.',
-  );
+test('a practice says so', () => {
   const practice: Lesson = { ...lesson, id: 'practice', name: 'Practice', kind: 'practice', topicId: null };
-  expect(showComplete({ lesson: practice, topicName: null, hearts: 1 })).toHaveTextContent(
+  expect(showComplete({ lesson: practice, topicName: null, play: null, hearts: 1 })).toHaveTextContent(
     'You finished your practice.You have 1 heart.',
   );
+});
+
+describe('what happened to the step', () => {
+  const reward = {
+    xp: 15,
+    firstToday: true,
+    perfect: true,
+    streak: 3,
+    turnedGold: false,
+    finishedStep: false,
+  };
+  const last = { part: 3, parts: 3, isHard: false };
+  const done = { partsDone: 3, parts: 3, isDone: true, isGold: false };
+
+  test.each<[string, Partial<Props>]>([
+    [
+      'You turned this step to gold.',
+      {
+        play: { ...last, isHard: true },
+        step: { ...done, isGold: true },
+        reward: { ...reward, turnedGold: true, finishedStep: true },
+      },
+    ],
+    ['This step is done.', { play: last, step: done, reward: { ...reward, finishedStep: true } }],
+    [
+      'Done. Go for gold any time.',
+      {
+        play: { ...last, isHard: true },
+        step: done,
+        reward: { ...reward, perfect: false, finishedStep: true },
+      },
+    ],
+    ['You practised it again.', { play: last, step: done, reward }],
+    ['You practised it again. It stays gold.', { play: last, step: { ...done, isGold: true }, reward }],
+  ])('%s', (text, props) => {
+    showComplete(props);
+    expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+    // Gold only ever means gold.
+    const isGolden = props.reward?.turnedGold;
+    expect(screen.getByRole('main').classList.contains('bg-amber')).toBe(!!isGolden);
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveAttribute(
+      'data-variant',
+      isGolden ? 'dark' : 'secondary',
+    );
+  });
 });
 
 test('Enter goes on without reaching for the mouse', async () => {

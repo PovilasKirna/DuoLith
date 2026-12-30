@@ -12,19 +12,22 @@ public sealed class ReleasedCourseTests
         [.. Enumerable.Range(1, 21).Select(n => Word($"w-{n}")), new ReleasedLine("p-1", new Phrase("a", "a", [], []))]);
 
     [Fact]
-    public void NumbersTheLessonsOfATopicAndEndsWithAReview()
-    {
-        var lessons = Course.LessonsOf(Course.FindTopic("raides")!).ToList();
-
-        Assert.Equal(["raides-1", "raides-2", "raides-r"], lessons.Select(lesson => lesson.Id));
-        Assert.Equal(["Lesson 1", "Lesson 2", "Review"], lessons.Select(lesson => lesson.Name));
+    public void ListsTheStepsOfATopicInOrder() =>
         Assert.Equal(
-            [LessonKind.New, LessonKind.New, LessonKind.Review], lessons.Select(lesson => lesson.Kind));
-    }
+            ["seima-1", "seima-p1", "seima-b", "seima-2", "seima-p2", "seima-r"],
+            Course.LessonsOf(Course.FindTopic("seima")!).Select(lesson => lesson.Id));
 
     [Fact]
-    public void AReviewHasEveryLineOfTheTopicOnce() =>
-        Assert.Equal(["w-1", "p-1", "w-2"], Course.FindLesson("raides-r")!.LineIds);
+    public void ATopicTeachesTheLinesOfItsNewStepsOnce()
+    {
+        var topic = Topic("raides", ["w-1", "p-1"], ["w-2", "w-1"]) with { Practice = [["p-2"], []] };
+        var course = new ReleasedCourse(
+            [new ReleasedLevel(1, "One", [topic])],
+            [Word("w-1"), Word("w-2"), Word("p-1"), Word("p-2")]);
+
+        Assert.Equal(["w-1", "p-1", "w-2"], course.LinesTaughtIn(topic).Select(line => line.Id));
+        Assert.Equal(["w-1", "p-1", "w-2", "p-2"], course.FindLesson("raides-r")!.LineIds);
+    }
 
     [Fact]
     public void ALessonKnowsItsTopicAndLevel()
@@ -47,6 +50,8 @@ public sealed class ReleasedCourseTests
     [InlineData("raides")]
     [InlineData("raides-0")]
     [InlineData("raides-3")]
+    [InlineData("raides-p3")]
+    [InlineData("raides-b")]
     [InlineData("nothing-1")]
     public void HasNoOtherLessons(string id) => Assert.Null(Course.FindLesson(id));
 

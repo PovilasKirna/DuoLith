@@ -63,11 +63,62 @@ public sealed class ReleaseCourseTests
     }
 
     [Fact]
+    public async Task ReleasesPracticeSentencesOfTaughtWordsInAnyForm()
+    {
+        var draft = SmallCourse.Create(Sentence("p-kava", "Kavos be cukrus!"));
+        draft.Topics[0].ArrangePractice([[], ["p-kava"]]);
+
+        Assert.Equal(new CourseReleased(1), await ReleaseAsync(draft));
+
+        var course = (await _releases.FindAsync(1, default))!.Course;
+        Assert.Equal([[], ["p-kava"]], course.Levels[0].Topics[0].Practice);
+        Assert.Equal(["p-kava", "d-kava", "d-be-cukraus", "w-kava", "p-skanu"], course.FindLesson("maistas-p2")!.LineIds);
+    }
+
+    [Fact]
+    public async Task AVerbIsOneWordInEveryTense()
+    {
+        var draft = SmallCourse.Create(
+            new Line("w-gerti", "maistas", 8, new Word("gerti", "to drink")), Sentence("p-gere", "Gėrė."));
+        draft.Topics[0].ArrangeLessons([["w-gerti"]]);
+        draft.Topics[0].ArrangePractice([["p-gere"]]);
+
+        Assert.Equal(new CourseReleased(1), await ReleaseAsync(draft));
+    }
+
+    [Fact]
+    public async Task RefusesPracticeWithAWordThatIsTaughtLaterOrNever()
+    {
+        var draft = SmallCourse.Create(Sentence("p-early", "Kava be pieno."), Sentence("p-late", "Kava be pieno."));
+        draft.Topics[0].ArrangePractice([["p-early"], ["p-late"]]);
+
+        var refused = Assert.IsType<CourseRefused>(await ReleaseAsync(draft));
+
+        Assert.Equal(
+            [
+                "p-early: not taught by lesson 1 of maistas: be",
+                "p-early: not taught by lesson 1 of maistas: pieno",
+                "p-late: not taught by lesson 2 of maistas: pieno",
+            ],
+            refused.Problems.Select(problem => problem.ToString()));
+    }
+
+    [Fact]
     public async Task MakesNoNewVersionWhenNothingChanged()
     {
         await ReleaseAsync(SmallCourse.Create());
 
         Assert.Equal(new CourseUnchanged(1), await ReleaseAsync(SmallCourse.Create()));
+    }
+
+    [Fact]
+    public async Task EmptyListsOfPracticeChangeNothing()
+    {
+        await ReleaseAsync(SmallCourse.Create());
+        var draft = SmallCourse.Create();
+        draft.Topics[0].ArrangePractice([[], []]);
+
+        Assert.Equal(new CourseUnchanged(1), await ReleaseAsync(draft));
     }
 
     [Fact]
@@ -87,6 +138,9 @@ public sealed class ReleaseCourseTests
         Assert.Equal(new CourseReleased(3), await ReleaseAsync(draft));
         Assert.False(await goBack.ExecuteAsync(9, default));
     }
+
+    private static Line Sentence(string id, string text) =>
+        new(id, "maistas", 9, new Phrase(text, "", ["Something else."], []));
 
     private Task<ReleaseResult> ReleaseAsync(CourseDraft draft, ICourseGrammar? grammar = null) =>
         new ReleaseCourse(new InMemoryDraftStore(draft), _releases, new CourseChecker(grammar ?? new FakeGrammar()), TimeProvider.System)

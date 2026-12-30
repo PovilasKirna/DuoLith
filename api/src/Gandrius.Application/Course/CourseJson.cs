@@ -19,7 +19,7 @@ public static class CourseJson
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, LeaveOutComputed } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, LeaveOutComputed, LeaveOutEmptyPractice } },
     };
 
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
@@ -52,6 +52,16 @@ public static class CourseJson
         if (type.Type.IsAssignableTo(typeof(LineContent)) && type.Kind == JsonTypeInfoKind.Object)
         {
             type.Properties.Remove(type.Properties.Single(property => property.Name == "lithuanian"));
+        }
+    }
+
+    /// <summary>A course without Practice sentences is written as it was before they existed, so its hash is the same.</summary>
+    private static void LeaveOutEmptyPractice(JsonTypeInfo type)
+    {
+        if (type.Type == typeof(ReleasedTopic))
+        {
+            type.Properties.Single(property => property.Name == "practice").ShouldSerialize =
+                (_, practice) => practice is IReadOnlyList<IReadOnlyList<string>> lists && lists.Any(list => list.Count > 0);
         }
     }
 }

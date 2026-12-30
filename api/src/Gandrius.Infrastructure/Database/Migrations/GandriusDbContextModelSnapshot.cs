@@ -114,6 +114,11 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
+                    b.Property<string>("Practice")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("practice");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "Gandrius.Domain.Course.Topic.Description#TopicDescription", b1 =>
                         {
                             b1.IsRequired();
@@ -515,6 +520,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("lesson_id");
 
+                    b.Property<DateTimeOffset?>("GoldAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gold_at");
+
                     b.Property<int>("Times")
                         .HasColumnType("integer")
                         .HasColumnName("times");
@@ -523,6 +532,26 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasName("pk_lessons_done");
 
                     b.ToTable("lessons_done", "progress");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StepParts", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<string>("LessonId")
+                        .HasColumnType("text")
+                        .HasColumnName("lesson_id");
+
+                    b.Property<int>("Finished")
+                        .HasColumnType("integer")
+                        .HasColumnName("finished");
+
+                    b.HasKey("LearnerId", "LessonId")
+                        .HasName("pk_step_parts");
+
+                    b.ToTable("step_parts", "progress");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredAnswer", b =>
@@ -567,6 +596,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("item_id");
+
+                    b.Property<string>("LessonId")
+                        .HasColumnType("text")
+                        .HasColumnName("lesson_id");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
@@ -633,6 +666,12 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("guest_id");
 
+                    b.Property<bool>("IsHard")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_hard");
+
                     b.Property<bool>("IsPractice")
                         .HasColumnType("boolean")
                         .HasColumnName("is_practice");
@@ -645,6 +684,14 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<int>("Mistakes")
                         .HasColumnType("integer")
                         .HasColumnName("mistakes");
+
+                    b.Property<int?>("Part")
+                        .HasColumnType("integer")
+                        .HasColumnName("part");
+
+                    b.Property<int?>("Parts")
+                        .HasColumnType("integer")
+                        .HasColumnName("parts");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
@@ -1039,6 +1086,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_lessons_done_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StepParts", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_step_parts_learners_learner_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredAnswer", b =>

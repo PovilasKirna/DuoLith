@@ -65,6 +65,12 @@ test('the first visit and the placement test', async ({ page }) => {
   await inspect(page, 'level found');
 });
 
+/** Starts as someone who has learnt something. Call it before the first page. */
+const saveProgress = (page: Page, progress: object) =>
+  page.addInitScript((saved) => {
+    localStorage['gandrius-progress'] ??= JSON.stringify({ version: 1, updatedAt: 1, ...saved });
+  }, progress);
+
 test('the pages around lessons', async ({ page }) => {
   await page.goto('/lesson/raides-1');
   await playLesson(page);
@@ -369,7 +375,8 @@ test('the offer to sign in', async ({ page }) => {
   await page.route('**/api/progress/**', (route) => route.abort());
   // The results don't wait for the account. Someone who is quicker than it goes on without the offer.
   const loaded = page.waitForResponse('**/api/account');
-  await page.goto('/lesson/raides-r'); // It also counts the lessons before it.
+  await saveProgress(page, { partsDone: { 'raides-1': 2 } });
+  await page.goto('/lesson/raides-1');
   await playLesson(page);
   await loaded;
   await press(page, 'Continue');
@@ -391,6 +398,48 @@ test('the path of every level, each in its own colour', async ({ page, isMobile 
     // While it's open, the page behind it is hidden from screen readers on purpose, and axe would call that empty.
     await inspect(page, 'level menu', '[role=menu]');
   }
+});
+
+test('the card of every kind of step', async ({ page }) => {
+  await page.route('**/api/progress/**', (route) => route.abort());
+  await saveProgress(page, {
+    lessonsDone: {
+      'raides-1': 1,
+      'raides-p1': 1,
+      'raides-2': 1,
+      'raides-p2': 1,
+      'labas-1': 1,
+      'labas-p1': 1,
+    },
+    partsDone: { 'labas-b': 1 },
+    goldAt: { 'raides-1': 1 },
+  });
+  await page.goto('/learn/1');
+  for (const [step, buttons] of [
+    ['Letters, new, gold', ['Practise again +5 XP']],
+    ['Letters, practice, done', ['Practise again +5 XP', 'Go for gold +20 XP']],
+    ['Letters, test', ['Take the test +20 XP']],
+    [/^Start: .+, reminder, lesson 2 of 2$/, ['Start +10 XP', 'Hard, for gold +20 XP']],
+    [/my name is…, test, locked$/, []],
+    [/^Jump here\? /, ['Start +10 XP']],
+  ] as const) {
+    await page.getByRole('button', { name: step }).first().click();
+    const card = page.getByRole('dialog');
+    await expect(card).toBeVisible();
+    expect(await card.getByRole('link').allInnerTexts()).toEqual(buttons);
+    await inspect(page, `card of ${step}`);
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+  }
+});
+
+test('a step that turns to gold', async ({ page }) => {
+  await page.route('**/api/progress/**', (route) => route.abort());
+  await saveProgress(page, { partsDone: { 'raides-1': 2 } });
+  await page.goto('/lesson/raides-1?hard=true');
+  await playLesson(page);
+  await expect(page.getByText('You turned this step to gold.')).toBeVisible();
+  await inspect(page, 'golden results');
 });
 
 test('what opens from the numbers at the top', async ({ page }) => {
@@ -425,21 +474,16 @@ async function kindOf(page: Page) {
 
 /** What each lesson asks. If this changes, another lesson may be needed to see every kind. */
 const exercises = {
-  'raides-1': ['Match the pairs', 'What does it mean?', 'Which letter do you hear?', 'Which one is …?'],
+  'raides-r': ['Match the pairs', 'What does it mean?', 'Which letter do you hear?', 'Which one is …?'],
   'labas-1': [
-    'Choose the word',
     'Say it in Lithuanian (tiles)',
+    'Tap what you hear (tiles)',
     'Type it in Lithuanian',
     'Type what you hear',
     'What does it mean? (tiles)',
   ],
-  'valgykla-2': [
-    'Choose the ending',
-    'Say it in Lithuanian (tiles)',
-    'Tap what you hear (tiles)',
-    'What does it mean? (tiles)',
-    'Which one is …?',
-  ],
+  'labas-p2': ['Choose the word', 'Tap what you hear (tiles)', 'Type it in Lithuanian', 'Type what you hear'],
+  'valgykla-2': ['Choose the ending', 'What does it mean?', 'Which one is …?'],
 };
 for (const [lesson, kinds] of Object.entries(exercises))
   test(`the exercises of ${lesson}`, async ({ page, isMobile }) => {

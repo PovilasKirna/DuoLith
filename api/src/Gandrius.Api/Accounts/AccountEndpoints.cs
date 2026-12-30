@@ -100,7 +100,7 @@ internal static class AccountEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> AnswerOfferAsync(
         HttpContext context, IAccountStore accounts, TimeProvider clock, Guid learner, CancellationToken cancellationToken)
     {
-        if (await context.ReadLearnerAsync() is not { } current || await context.ReadSignInTimeAsync() is null)
+        if (await context.ReadLearnerAsync() is not { } current || await context.ReadSignInAsync() is null)
         {
             return RecentSignIn.NobodySignedIn();
         }

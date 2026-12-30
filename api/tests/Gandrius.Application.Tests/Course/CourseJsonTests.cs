@@ -27,6 +27,20 @@ public sealed class CourseJsonTests
             """{"kind":"phrase","text":"Čia ąžuolas.","alternatives":["Tai ąžuolas."],"decoys":[],"translation":"This is an oak."}""",
             CourseJson.Write<LineContent>(new Phrase("Čia ąžuolas.", "This is an oak.", ["Tai ąžuolas."], [])));
 
+    // The hash of a release says whether the course has changed.
+    [Fact]
+    public void ACourseWithoutPracticeIsWrittenAsItWasBeforeThereWasAny()
+    {
+        var topic = new ReleasedTopic("maistas", "Maistas", "Food", "", [["w-1"]]);
+
+        Assert.Equal(
+            """{"id":"maistas","name":"Maistas","translation":"Food","grammar":"","lessons":[["w-1"]]}""",
+            CourseJson.Write(topic));
+        Assert.Empty(CourseJson.Read<ReleasedTopic>(CourseJson.Write(topic)).Practice);
+        Assert.Equal(
+            [["p-1"]], CourseJson.Read<ReleasedTopic>(CourseJson.Write(topic with { Practice = [["p-1"]] })).Practice);
+    }
+
     [Fact]
     public void RefusesALineWithAPartMissing() =>
         Assert.Throws<JsonException>(() => CourseJson.Read<LineContent>("""{"kind":"word","text":"katė"}"""));

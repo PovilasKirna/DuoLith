@@ -33,4 +33,6 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
     }
 
     public bool IsWord(string word) => dictionary.Has(word);
+
+    public IEnumerable<string> EntriesOf(string word) => dictionary.EntriesOf(word);
 }

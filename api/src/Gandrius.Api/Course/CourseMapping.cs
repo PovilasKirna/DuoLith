@@ -24,7 +24,7 @@ internal static class CourseMapping
     public static TopicNotes ToTopicNotes(this Release release, ReleasedTopic topic) => new(
         release.Number,
         ToTopic(topic, release.Course),
-        [.. release.Course.LinesOf(release.Course.LessonsOf(topic).Last()).Select(ToItem)]);
+        [.. release.Course.LinesTaughtIn(topic).Select(ToItem)]);
 
     private static Topic ToTopic(ReleasedTopic topic, ReleasedCourse course) => new(
         topic.Id, topic.Name, topic.Translation, topic.Grammar, [.. course.LessonsOf(topic).Select(ToLesson)]);
@@ -35,9 +35,12 @@ internal static class CourseMapping
         lesson.Kind switch
         {
             Domain.Course.LessonKind.New => LessonKind.New,
+            Domain.Course.LessonKind.Variations => LessonKind.Variations,
+            Domain.Course.LessonKind.Reminder => LessonKind.Reminder,
             Domain.Course.LessonKind.Review => LessonKind.Review,
             _ => throw new UnreachableException(),
         },
+        lesson.Parts,
         lesson.LineIds,
         lesson.TopicId,
         lesson.LevelNumber);

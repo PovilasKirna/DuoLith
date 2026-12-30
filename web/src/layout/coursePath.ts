@@ -1,48 +1,81 @@
-import type { Course, ProgressStore } from '@/app/services';
+import type { Course, ProgressStore, StepProgress } from '@/app/services';
 import type { Lesson, Level, Topic } from '@/types';
 
-type IsDone = (lessonId: string) => boolean;
+type ProgressOf = ProgressStore['stepProgress'];
 
-export type NodeState =
+/** Where a section is, compared with the one that someone is in. */
+export type Place = 'earlier' | 'now' | 'next' | 'later';
+
+export type StepState =
+  | 'gold'
   | 'done'
-  /** The next one to do. There is one for each level until the level is finished. */
+  /** The next one to do, or the one they're in. There is one for each level until the level is finished. */
   | 'current'
   | 'open'
-  /** The first lesson of a topic further on, which lets a learner skip ahead. */
+  /** The first step of the next section, which lets a learner skip ahead. */
   | 'jump'
   | 'locked';
 
 export const lessonsIn = (level: Level): Lesson[] => level.topics.flatMap((topic) => topic.lessons);
 
-/** The lesson after the last finished one, so that a learner who jumped ahead carries on from there. */
-export function currentLesson(lessons: Lesson[], isDone: IsDone): Lesson | null {
-  const last = lessons.findLastIndex((lesson) => isDone(lesson.id));
-  return lessons[last + 1] ?? lessons.find((lesson) => !isDone(lesson.id)) ?? null;
+const isStarted = ({ isDone, partsDone }: StepProgress) => isDone || partsDone > 0;
+
+/** The furthest step that was started, or the one after it. So a learner who jumped ahead carries on from there. */
+export function currentLesson(lessons: Lesson[], progressOf: ProgressOf): Lesson | null {
+  const isDone = (lesson: Lesson) => progressOf(lesson).isDone;
+  const last = lessons.findLastIndex((lesson) => isStarted(progressOf(lesson)));
+  return (
+    lessons.slice(Math.max(0, last)).find((lesson) => !isDone(lesson)) ??
+    lessons.find((lesson) => !isDone(lesson)) ??
+    null
+  );
 }
 
-export function nodeState(
+export function placeOf(topic: Topic, { topics }: Level, current: Lesson | null): Place {
+  const now = topics.findIndex(({ id }) => id === current?.topicId);
+  const ahead = topics.findIndex(({ id }) => id === topic.id) - now;
+  if (now < 0 || ahead < 0) return 'earlier';
+  return ahead === 0 ? 'now' : ahead === 1 ? 'next' : 'later';
+}
+
+export function stepState(
   lesson: Lesson,
-  place: { current: Lesson | null; isOpen: boolean; isDone: boolean; startsLaterTopic: boolean },
-): NodeState {
-  if (place.isDone) return 'done';
-  if (lesson.id === place.current?.id) return 'current';
-  if (!place.isOpen) return 'locked';
-  return place.startsLaterTopic ? 'jump' : 'open';
+  progress: StepProgress,
+  {
+    current,
+    place,
+    isOpen,
+    isFirst,
+  }: { current: Lesson | null; place: Place; isOpen: boolean; isFirst: boolean },
+): StepState {
+  if (progress.isGold) return 'gold';
+  if (progress.isDone) return 'done';
+  if (lesson.id === current?.id) return 'current';
+  if (place === 'next' && isFirst) return 'jump';
+  return isOpen && (place === 'earlier' || place === 'now') ? 'open' : 'locked';
 }
 
 /**
- * The furthest level with a finished lesson, or the one after it once that level is complete. Before the first lesson,
+ * The furthest level with a started step, or the one after it once that level is complete. Before the first lesson,
  * the level found on the first visit.
  */
 export function homeLevel(
   course: Course,
-  { isDone, progress }: Pick<ProgressStore, 'isDone' | 'progress'>,
+  { stepProgress, progress }: Pick<ProgressStore, 'stepProgress' | 'progress'>,
 ): number {
-  const reached = course.levels.findLast((level) => lessonsIn(level).some((lesson) => isDone(lesson.id)));
+  const reached = course.levels.findLast((level) =>
+    lessonsIn(level).some((lesson) => isStarted(stepProgress(lesson))),
+  );
   if (!reached) return progress.start?.level ?? 1;
-  const complete = lessonsIn(reached).every((lesson) => isDone(lesson.id));
+  const complete = lessonsIn(reached).every((lesson) => stepProgress(lesson).isDone);
   const next = course.levels.find((level) => level.number === reached.number + 1);
   return complete && next ? next.number : reached.number;
+}
+
+/** The section before this one, also when that's in another level. */
+export function topicBefore(course: Course, id: string): Topic | undefined {
+  const topics = course.levels.flatMap((level) => level.topics);
+  return topics[topics.findIndex((topic) => topic.id === id) - 1];
 }
 
 export function findTopic(course: Course, id: string | undefined): { topic: Topic; level: Level } | null {

@@ -11,6 +11,7 @@ test('asks the site’s own API, and gives back what it sends', async () => {
       id: 'raides-1',
       name: 'Lesson 1',
       kind: 'new',
+      parts: 3,
       itemIds: ['w-kate'],
       topicId: 'raides',
       level: 1,

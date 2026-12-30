@@ -57,6 +57,24 @@ public sealed class ReleaseStoreTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task AReleaseFromBeforeThereWasPracticeHasAllItsSteps()
+    {
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO course.releases (number, released_at, content_hash, content) VALUES (1, now(), 'old', '{
+              "levels": [{ "number": 1, "name": "First words", "topics": [
+                { "id": "raides", "name": "", "translation": "", "grammar": "", "lessons": [["w-suo"]] }] }],
+              "lines": [{ "id": "w-suo", "content": { "kind": "word", "text": "šuo", "translation": "dog" } }]
+            }')
+            """);
+
+        var course = (await FindAsync(1))!.Course;
+
+        Assert.Equal(
+            ["raides-1", "raides-p1", "raides-r"], course.LessonsOf(course.FindTopic("raides")!).Select(step => step.Id));
+    }
+
+    [PostgresFact]
     public async Task GoingBackAddsToTheHistory()
     {
         await ReleaseAsync();

@@ -20,7 +20,7 @@ test('a link gets the look and stays a link', () => {
       <a href="/words">My words</a>
     </Button>,
   );
-  expect(screen.getByRole('link', { name: 'My words' })).toHaveClass('key', 'bg-panel');
+  expect(screen.getByRole('link', { name: 'My words' })).toHaveClass('key', 'bg-ground');
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
