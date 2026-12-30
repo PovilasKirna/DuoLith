@@ -16,6 +16,12 @@ public interface IAccountStore
     /// <summary>Whether this person has signed in before, also when their account was marked as deleted.</summary>
     Task<bool> ExistsAsync(ProvenIdentity person, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// From now on, this person can sign in to the learner's account too. An account has at most one of each way, so that
+    /// its owner knows which address belongs to which.
+    /// </summary>
+    Task<AddedWay> AddWayAsync(RememberedLearner learner, ProvenIdentity person, CancellationToken cancellationToken);
+
     /// <summary>Empty for a guest.</summary>
     Task<IReadOnlyList<WayToSignIn>> FindWaysToSignInAsync(Guid learnerId, CancellationToken cancellationToken);
 

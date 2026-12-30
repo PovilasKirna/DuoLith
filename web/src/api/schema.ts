@@ -235,6 +235,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/code/add': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * With the code from the email, the address can sign in to this account too.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     */
+    post: operations['AddEmail'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -247,9 +267,24 @@ export interface components {
       learner: null | string;
       /** @description How this learner can sign in. Empty for a guest. */
       waysToSignIn: components['schemas']['WayToSignInResponse'][];
+      /** @description Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that. */
+      hasJustSignedIn: boolean;
       /** @description The ways that are set up here, for anyone. */
       offered: string[];
     };
+    AddResponse: {
+      result: components['schemas']['AddResult'];
+      /**
+       * Format: int32
+       * @description After a wrong code: how many more tries there are.
+       */
+      triesLeft?: null | number;
+    };
+    /**
+     * @description With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps.
+     * @enum {unknown}
+     */
+    AddResult: 'added' | 'taken' | 'has-another' | 'wrong' | 'ended';
     CodeResponse: {
       result: components['schemas']['CodeResult'];
       /**
@@ -388,6 +423,10 @@ export interface components {
        * @default false
        */
       mayCreate: boolean;
+    };
+    SentCodeToAdd: {
+      email: string;
+      code: string;
     };
     SentEvent:
       | components['schemas']['SentEventSentAnswer']
@@ -1119,6 +1158,68 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AddEmail: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentCodeToAdd'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AddResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

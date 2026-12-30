@@ -16,6 +16,8 @@ internal static partial class GoogleSignIn
     public const string Scheme = "google";
 
     private const string EmailVerified = "email_verified";
+    private const string AddTo = "add-to";
+    private const string NotAdded = "not-added";
 
     /// <summary>
     /// Without a client id and secret, as on a developer's computer, the API works without Google. Online, it also needs the
@@ -52,14 +54,29 @@ internal static partial class GoogleSignIn
 
             options.Events.OnTicketReceived = FinishAsync;
             options.Events.OnAccessDenied = context => GoBack(context, context.Properties, problem: "cancelled");
-            options.Events.OnRemoteFailure = context => GoBack(
-                context,
-
+            options.Events.OnRemoteFailure = context =>
+            {
                 // When Google can't be reached, ASP.NET Core doesn't pass on what the state says.
-                context.Properties ?? options.StateDataFormat.Unprotect(context.Request.Query["state"]),
-                problem: "failed");
+                var properties = context.Properties ?? options.StateDataFormat.Unprotect(context.Request.Query["state"]);
+                return GoBack(context, properties, FailureOf(properties));
+            };
         });
         return services;
+    }
+
+    /// <param name="addTo">Whose account gets this way to sign in too. Google brings it back, and nobody can change it.</param>
+    public static AuthenticationProperties Properties(string returnTo, Guid? addTo)
+    {
+        var properties = new GoogleChallengeProperties { RedirectUri = returnTo };
+        if (addTo is { } learner)
+        {
+            properties.Items[AddTo] = learner.ToString();
+
+            // Otherwise Google takes the one that the browser is signed in with, without asking.
+            properties.Prompt = "select_account";
+        }
+
+        return properties;
     }
 
     private static async Task FinishAsync(TicketReceivedContext context)
@@ -69,6 +86,12 @@ internal static partial class GoogleSignIn
         try
         {
             var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+            if (context.Properties?.Items.TryGetValue(AddTo, out var addTo) is true)
+            {
+                await AddAsync(context, Guid.Parse(addTo!), now);
+                return;
+            }
+
             var learner = await services.GetRequiredService<IAccountStore>().SignInAsync(
                 WhoIs(context.Principal!), (await http.ReadLearnerAsync())?.Id, now, http.RequestAborted);
             await http.RememberLearnerAsync(learner, signedInAt: now);
@@ -79,9 +102,30 @@ internal static partial class GoogleSignIn
         {
             // The learner is looking at the address of the callback, so an error in JSON would be the whole page.
             LogNotSaved(services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(GoogleSignIn)), error);
-            await GoBack(context, new AuthenticationProperties { RedirectUri = context.ReturnUri }, problem: "failed");
+            await GoBack(context, new AuthenticationProperties { RedirectUri = context.ReturnUri }, FailureOf(context.Properties));
         }
     }
+
+    private static async Task AddAsync(TicketReceivedContext context, Guid learner, DateTimeOffset now)
+    {
+        var http = context.HttpContext;
+        var (owner, refusal) = await http.ReadOwnerAsync(learner, now);
+        var problem = owner is null
+            ? refusal!.StatusCode == StatusCodes.Status403Forbidden ? "too-long-ago" : NotAdded
+            : await http.RequestServices.GetRequiredService<AddWayToSignIn>().ExecuteAsync(
+                owner, WhoIs(context.Principal!), BrowserName.Read(http.Request)) switch
+            {
+                AddOutcome.Added or AddOutcome.AlreadyThere => null,
+                AddOutcome.Taken => "taken",
+                AddOutcome.HasAnother => "has-another",
+                _ => NotAdded,
+            };
+        await GoBack(context, new AuthenticationProperties { RedirectUri = context.ReturnUri }, problem);
+    }
+
+    /// <summary>Someone who wanted to add Google is still signed in.</summary>
+    private static string FailureOf(AuthenticationProperties? properties) =>
+        properties?.Items.ContainsKey(AddTo) is true ? NotAdded : "failed";
 
     private static ProvenIdentity WhoIs(ClaimsPrincipal person)
     {
@@ -91,11 +135,12 @@ internal static partial class GoogleSignIn
         return new ProvenIdentity(Scheme, id, isVerified ? person.FindFirstValue(ClaimTypes.Email) : null);
     }
 
-    /// <summary>Back to the page they were on, which reads from its address what went wrong.</summary>
+    /// <summary>Back to the page they were on, which reads from its address what went wrong, if anything did.</summary>
     private static Task GoBack(
-        HandleRequestContext<RemoteAuthenticationOptions> context, AuthenticationProperties? properties, string problem)
+        HandleRequestContext<RemoteAuthenticationOptions> context, AuthenticationProperties? properties, string? problem)
     {
-        context.Response.Redirect(QueryHelpers.AddQueryString(properties?.RedirectUri ?? "/", "sign-in", problem));
+        var page = properties?.RedirectUri ?? "/";
+        context.Response.Redirect(problem is null ? page : QueryHelpers.AddQueryString(page, "sign-in", problem));
         context.HandleResponse();
         return Task.CompletedTask;
     }

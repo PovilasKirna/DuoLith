@@ -17,4 +17,9 @@ public interface IAccountEmails
     /// </summary>
     /// <param name="where">The browser it came from, in words.</param>
     Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where);
+
+    /// <summary>The same for a new way to sign in.</summary>
+    /// <param name="way">"Google", or the address that gets codes from now on.</param>
+    /// <param name="where">The browser it came from, in words.</param>
+    Task SendWayAddedAsync(IReadOnlyList<EmailAddress> addresses, string way, DateTimeOffset at, string where);
 }

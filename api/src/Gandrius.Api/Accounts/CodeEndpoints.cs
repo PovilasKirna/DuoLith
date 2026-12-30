@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Gandrius.Api.Hosting;
 using Gandrius.Api.Progress;
@@ -26,6 +27,13 @@ internal static class CodeEndpoints
             .WithName("CheckCode")
             .WithSummary("Signs in with the code from the email.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+        account.MapPost("/code/add", AddEmailAsync)
+            .WithName("AddEmail")
+            .WithSummary("With the code from the email, the address can sign in to this account too.")
+            .WithDescription("A 403 means that the last time someone signed in here is more than 10 minutes ago.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     /// <summary>Like Google, only where a copy of the database isn't enough to sign in as someone.</summary>
@@ -84,9 +92,7 @@ internal static class CodeEndpoints
             return Problem(StatusCodes.Status400BadRequest, "This isn't an email address.");
         }
 
-        // The certificate can go missing while someone still has a code.
-        if (!CookieKeySettings.AreKeysProtected(configuration, environment)
-            || !BrowserSecret.TryRead(context.Request.Cookies[Cookie], out var browser))
+        if (!TryReadBrowser(context, configuration, environment, out var browser))
         {
             return TypedResults.Ok(new CodeResponse(CodeResult.Ended));
         }
@@ -105,6 +111,54 @@ internal static class CodeEndpoints
         }
 
         return TypedResults.Ok(CodeResponse.From(result));
+    }
+
+    /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
+    private static async Task<Results<Ok<AddResponse>, ProblemHttpResult>> AddEmailAsync(
+        SentCodeToAdd sent,
+        HttpContext context,
+        AddWayToSignIn add,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        TimeProvider clock,
+        Guid learner)
+    {
+        if (!EmailAddress.TryRead(sent.Email, out var address))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "This isn't an email address.");
+        }
+
+        var (owner, refusal) = await context.ReadOwnerAsync(learner, clock.GetUtcNow());
+        if (owner is null)
+        {
+            return refusal!;
+        }
+
+        if (!TryReadBrowser(context, configuration, environment, out var browser))
+        {
+            return TypedResults.Ok(new AddResponse(AddResult.Ended));
+        }
+
+        var response = AddResponse.From(await add.ExecuteAsync(
+            owner, address, browser, sent.Code.Trim(), BrowserName.Read(context.Request)));
+        if (response?.Result is not AddResult.Wrong)
+        {
+            context.Response.Cookies.Delete(Cookie, CookieOptions());
+        }
+
+        return response is null ? RecentSignIn.NobodySignedIn() : TypedResults.Ok(response);
+    }
+
+    /// <summary>The certificate can go missing while someone still has a code.</summary>
+    private static bool TryReadBrowser(
+        HttpContext context,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        [NotNullWhen(true)] out BrowserSecret? browser)
+    {
+        browser = null;
+        return CookieKeySettings.AreKeysProtected(configuration, environment)
+            && BrowserSecret.TryRead(context.Request.Cookies[Cookie], out browser);
     }
 
     /// <summary>With this name and path, no other site under the same domain can put one there.</summary>

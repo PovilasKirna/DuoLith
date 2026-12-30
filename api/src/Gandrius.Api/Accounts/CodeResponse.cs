@@ -12,6 +12,44 @@ internal sealed record SentCode(
     [property: Description("Whether to make an account when there is none with this address. Ask after a “no-account”: someone may have used Google before.")]
     bool MayCreate = false);
 
+internal sealed record SentCodeToAdd(string Email, string Code);
+
+internal sealed record AddResponse(
+    AddResult Result,
+    [property: Description("After a wrong code: how many more tries there are.")] int? TriesLeft = null)
+{
+    /// <summary>Null when nobody is signed in any more.</summary>
+    public static AddResponse? From(CodeAddition addition) => addition switch
+    {
+        { Outcome: AddOutcome.Added or AddOutcome.AlreadyThere } => new(AddResult.Added),
+        { Outcome: AddOutcome.Taken } => new(AddResult.Taken),
+        { Outcome: AddOutcome.HasAnother } => new(AddResult.HasAnother),
+        { Outcome: AddOutcome.SignedOut } => null,
+        { TriesLeft: > 0 } => new(AddResult.Wrong, addition.TriesLeft),
+        _ => new(AddResult.Ended),
+    };
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<AddResult>))]
+[Description("With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps.")]
+internal enum AddResult
+{
+    [JsonStringEnumMemberName("added")]
+    Added,
+
+    [JsonStringEnumMemberName("taken")]
+    Taken,
+
+    [JsonStringEnumMemberName("has-another")]
+    HasAnother,
+
+    [JsonStringEnumMemberName("wrong")]
+    Wrong,
+
+    [JsonStringEnumMemberName("ended")]
+    Ended,
+}
+
 internal sealed record CodeResponse(
     CodeResult Result,
     [property: Description("After a wrong code: how many more tries there are.")] int? TriesLeft = null)

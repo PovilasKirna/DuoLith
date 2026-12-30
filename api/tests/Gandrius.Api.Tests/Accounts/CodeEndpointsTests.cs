@@ -71,6 +71,56 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
     }
 
     [PostgresFact]
+    public async Task AnAccountGetsAnAddressToo()
+    {
+        using var google = FakeGoogle.AddTo(_api!);
+        using var browser = NewBrowser(google);
+        var learner = await SignInWithGoogleAsync(browser);
+        using var sent = await browser.PostAsJsonAsync("/api/account/code", new { email = _address });
+
+        Assert.Equal("""{"result":"wrong","triesLeft":4}""", await AddAsync(browser, learner, code: "none"));
+        using var someoneElses = await SendAddAsync(browser, Guid.NewGuid().ToString(), _emails.Codes[^1]);
+        Assert.Equal(HttpStatusCode.Conflict, someoneElses.StatusCode);
+        Assert.Empty(_emails.Added);
+
+        browser.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0");
+        Assert.Equal("""{"result":"added","triesLeft":null}""", await AddAsync(browser, learner));
+
+        Assert.Equal(
+            [(_address, _address, "Firefox on Linux"), ("ona@example.com", _address, "Firefox on Linux")], _emails.Added);
+        Assert.Equal("""{"result":"ended","triesLeft":null}""", await AddAsync(browser, learner));
+        Assert.Equal(2, _emails.Added.Count);
+        Assert.Equal(
+            $$"""[{"way":"email","address":"{{_address}}"},{"way":"google","address":"ona@example.com"}]""",
+            (await ReadAccountAsync(browser)).GetProperty("waysToSignIn").GetRawText());
+    }
+
+    [PostgresFact]
+    public async Task AnAddressWithAnAccountOfItsOwnIsNotAdded()
+    {
+        using var sent = await SendAsync(_address);
+        await CheckAsync(_browser, mayCreate: true);
+        await _released.Database.ExecuteAsync("UPDATE accounts.email_codes SET created_at = created_at - interval '2 minutes'");
+        using var google = FakeGoogle.AddTo(_api!);
+        using var browser = NewBrowser(google);
+        var learner = await SignInWithGoogleAsync(browser);
+        using var again = await browser.PostAsJsonAsync("/api/account/code", new { email = _address });
+        Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
+
+        Assert.Equal("""{"result":"taken","triesLeft":null}""", await AddAsync(browser, learner));
+        Assert.Empty(_emails.Added);
+    }
+
+    [PostgresFact]
+    public async Task AGuestCannotAddAnAddress()
+    {
+        using var sent = await SendAsync(_address);
+        using var response = await SendAddAsync(_browser, Guid.NewGuid().ToString(), _emails.Codes[^1]);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task AWrongCodeOrAnotherBrowserDoesNotSignIn()
     {
         using var sent = await SendAsync(_address);
@@ -146,10 +196,30 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
     }
 
     private static HttpClient NewBrowser(WebApplicationFactory<Program> api) =>
-        api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        api.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+        });
 
     private static Task<JsonElement> ReadAccountAsync(HttpClient browser) =>
         browser.GetFromJsonAsync<JsonElement>("/api/account");
+
+    private static async Task<string> SignInWithGoogleAsync(HttpClient browser)
+    {
+        await FakeGoogle.SignInAsync(browser, FakeGoogle.NewPerson());
+        return (await ReadAccountAsync(browser)).GetProperty("learner").GetString()!;
+    }
+
+    private Task<HttpResponseMessage> SendAddAsync(HttpClient browser, string learner, string code) =>
+        browser.PostAsJsonAsync($"/api/account/code/add?learner={learner}", new { email = _address, code });
+
+    private async Task<string> AddAsync(HttpClient browser, string learner, string? code = null)
+    {
+        using var response = await SendAddAsync(browser, learner, code ?? _emails.Codes[^1]);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsStringAsync();
+    }
 
     private Task<HttpResponseMessage> SendAsync(string address) =>
         _browser.PostAsJsonAsync("/api/account/code", new { email = address });
@@ -168,6 +238,8 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
 
         public List<(string Address, string Where)> Deleted { get; } = [];
 
+        public List<(string To, string Way, string Where)> Added { get; } = [];
+
         public bool IsBroken { get; set; }
 
         public bool CanSend { get; set; } = true;
@@ -185,6 +257,12 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
         public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where)
         {
             Deleted.AddRange(addresses.Select(address => (address.Value, where)));
+            return Task.CompletedTask;
+        }
+
+        public Task SendWayAddedAsync(IReadOnlyList<EmailAddress> addresses, string way, DateTimeOffset at, string where)
+        {
+            Added.AddRange(addresses.Select(address => (address.Value, way, where)));
             return Task.CompletedTask;
         }
     }

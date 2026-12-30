@@ -10,9 +10,6 @@ namespace Gandrius.Api.Accounts;
 
 internal static class AccountEndpoints
 {
-    /// <summary>Long enough to sign in again and confirm. An old cookie alone isn't enough to change an account.</summary>
-    private static readonly TimeSpan RecentSignIn = TimeSpan.FromMinutes(10);
-
     /// <summary>Signing in and out. See docs/design/sign-in.md.</summary>
     public static void MapAccount(this IEndpointRouteBuilder routes)
     {
@@ -56,6 +53,7 @@ internal static class AccountEndpoints
         IAccountEmails emails,
         IConfiguration configuration,
         IHostEnvironment environment,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         List<string> offered = [];
@@ -74,12 +72,14 @@ internal static class AccountEndpoints
         return TypedResults.Ok(new AccountResponse(
             learner,
             [.. ways.Select(way => new WayToSignInResponse(way.Way, way.Address))],
+            await context.HasJustSignedInAsync(clock.GetUtcNow()),
             offered));
     }
 
     /// <param name="returnTo">The page to come back to, as a path on this site.</param>
+    /// <param name="addTo">Whose account gets this way to sign in too. Without it, someone signs in.</param>
     private static async Task<Results<ChallengeHttpResult, ProblemHttpResult>> GoToGoogleAsync(
-        IAuthenticationSchemeProvider schemes, string returnTo = "/")
+        IAuthenticationSchemeProvider schemes, string returnTo = "/", Guid? addTo = null)
     {
         // Otherwise a link to us could lead to any other site. ASP.NET Core also allows "~/", which browsers don't know.
         if (!RedirectHttpResult.IsLocalUrl(returnTo) || returnTo[0] != '/')
@@ -89,7 +89,7 @@ internal static class AccountEndpoints
 
         return await schemes.GetSchemeAsync(GoogleSignIn.Scheme) is null
             ? Problem(StatusCodes.Status404NotFound, "Signing in with Google isn't set up here.")
-            : TypedResults.Challenge(new AuthenticationProperties { RedirectUri = returnTo }, [GoogleSignIn.Scheme]);
+            : TypedResults.Challenge(GoogleSignIn.Properties(returnTo, addTo), [GoogleSignIn.Scheme]);
     }
 
     private static async Task<Results<Ok<JoinResponse>, ProblemHttpResult>> JoinGuestAsync(
@@ -110,14 +110,14 @@ internal static class AccountEndpoints
         if (learner is not null && learner.Id != sent.Learner)
         {
             // The answer was meant for the account of someone who was signed in before.
-            return SomeoneElse();
+            return RecentSignIn.SomeoneElse();
         }
 
         return learner is not null
             && await guests.JoinAsync(
                 learner, key, sent.Add, sent.HasUnsent, import, clock.GetUtcNow(), cancellationToken) is { } outcome
                 ? TypedResults.Ok(JoinResponse.From(outcome))
-                : Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
+                : RecentSignIn.NobodySignedIn();
     }
 
     /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
@@ -125,7 +125,7 @@ internal static class AccountEndpoints
     {
         if (await context.ReadLearnerAsync() is { } current && current.Id != learner)
         {
-            return SomeoneElse();
+            return RecentSignIn.SomeoneElse();
         }
 
         await context.ForgetLearnerAsync();
@@ -136,33 +136,20 @@ internal static class AccountEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAccountAsync(
         HttpContext context, DeleteAccount delete, TimeProvider clock, Guid learner)
     {
-        if (await context.ReadLearnerAsync() is not { } current
-            || await context.ReadSignInTimeAsync() is not { } signedInAt)
+        var (owner, refusal) = await context.ReadOwnerAsync(learner, clock.GetUtcNow());
+        if (owner is null)
         {
-            return Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
+            return refusal!;
         }
 
-        if (current.Id != learner)
+        if (!await delete.ExecuteAsync(owner, BrowserName.Read(context.Request)))
         {
-            return SomeoneElse();
-        }
-
-        if (clock.GetUtcNow() - signedInAt > RecentSignIn)
-        {
-            return Problem(StatusCodes.Status403Forbidden, "Sign in again first.");
-        }
-
-        if (!await delete.ExecuteAsync(current, BrowserName.Read(context.Request)))
-        {
-            return Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
+            return RecentSignIn.NobodySignedIn();
         }
 
         await context.ForgetLearnerAsync();
         return TypedResults.NoContent();
     }
-
-    private static ProblemHttpResult SomeoneElse() =>
-        Problem(StatusCodes.Status409Conflict, "The cookie belongs to another learner. Read the progress again.");
 
     private static ProblemHttpResult Problem(int status, string detail) =>
         TypedResults.Problem(detail, statusCode: status);

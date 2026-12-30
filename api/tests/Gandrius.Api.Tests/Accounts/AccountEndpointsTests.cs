@@ -21,7 +21,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     private readonly HttpClient _browser = new();
 
     // Every test has people of its own.
-    private readonly string _ona = Person();
+    private readonly string _ona = FakeGoogle.NewPerson();
 
     public AccountEndpointsTests(ReleasedCourse released)
     {
@@ -64,7 +64,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         var key = NewKey();
         var guest = await StartAsync(_browser, key);
 
-        Assert.Equal("/words?sort=new", await SignInAsync(_browser, _ona, "/words?sort=new"));
+        Assert.Equal("/words?sort=new", await FakeGoogle.SignInAsync(_browser, _ona, "/words?sort=new"));
 
         Assert.Equal(guest, await ReadLearnerAsync(_browser));
         await AssertAccountAsync(_browser, guest, """[{ "way": "google", "address": "ona@example.com" }]""");
@@ -75,7 +75,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     [PostgresFact]
     public async Task AGuestKeyDoesNotTakeThePlaceOfSomeoneWhoIsSignedIn()
     {
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
         var ona = await ReadLearnerAsync(_browser);
 
         // As a tab sends it that asked who is here just before.
@@ -89,11 +89,11 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task AnotherDeviceGetsTheSameLearner()
     {
         var guest = await StartAsync(_browser, NewKey());
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
         using var phone = NewBrowser();
         await StartAsync(phone, NewKey());
 
-        await SignInAsync(phone, _ona);
+        await FakeGoogle.SignInAsync(phone, _ona);
 
         Assert.Equal(guest, await ReadLearnerAsync(phone));
         Assert.Equal(guest, await ReadLearnerAsync(_browser));
@@ -102,7 +102,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     [PostgresFact]
     public async Task AnAddressThatGoogleHasNotVerifiedIsNotKept()
     {
-        await SignInAsync(_browser, _ona.Replace("true", "false", StringComparison.Ordinal));
+        await FakeGoogle.SignInAsync(_browser, _ona.Replace("true", "false", StringComparison.Ordinal));
 
         await AssertAccountAsync(_browser, await ReadLearnerAsync(_browser), """[{ "way": "google", "address": null }]""");
     }
@@ -122,7 +122,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task WhoeverCancelsIsStillAGuestAndHearsAboutIt()
     {
         var guest = await StartAsync(_browser, NewKey());
-        var state = await GoToGoogleAsync(_browser, "/words?sort=new");
+        var state = await FakeGoogle.AskAsync(_browser, "/words?sort=new");
 
         using var response = await _browser.GetAsync($"/api/account/google/callback?error=access_denied&state={state}");
 
@@ -135,7 +135,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task ACallbackCountsOnceAndOnlyInTheBrowserThatAsked()
     {
         var callback = $"/api/account/google/callback?code={Uri.EscapeDataString(_ona)}&state=";
-        var state = await GoToGoogleAsync(_browser, "/words");
+        var state = await FakeGoogle.AskAsync(_browser, "/words");
 
         using var someoneElse = NewBrowser();
         foreach (var (browser, address, expected) in ((HttpClient, string, string)[])
@@ -158,7 +158,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     [PostgresFact]
     public async Task WhenSavingFailsTheLearnerIsNotLeftWithAnErrorInJson()
     {
-        var state = await GoToGoogleAsync(_browser, "/words");
+        var state = await FakeGoogle.AskAsync(_browser, "/words");
 
         using var response = await _browser.GetAsync(
             $"/api/account/google/callback?code={Uri.EscapeDataString("""{ "email": "ona@example.com" }""")}&state={state}");
@@ -168,7 +168,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
 
     [PostgresFact]
     public async Task WhenGoogleCannotBeReachedTheyGoBackToThePage() =>
-        Assert.Equal("/words?sign-in=failed", await SignInAsync(_browser, FakeGoogle.Unreachable, "/words"));
+        Assert.Equal("/words?sign-in=failed", await FakeGoogle.SignInAsync(_browser, FakeGoogle.Unreachable, "/words"));
 
     [PostgresTheory]
     [InlineData("https://example.com")]
@@ -207,9 +207,9 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     [PostgresFact]
     public async Task SigningOutOnlyForgetsThisBrowser()
     {
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
         using var phone = NewBrowser();
-        await SignInAsync(phone, _ona);
+        await FakeGoogle.SignInAsync(phone, _ona);
         var signOut = $"/api/account/sign-out?learner={await ReadLearnerAsync(_browser)}";
 
         using var response = await _browser.PostAsync(signOut, content: null);
@@ -225,9 +225,9 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task ADeletedAccountIsSignedOutEverywhereAndComesBackWithTheNextSignIn()
     {
         var learner = await StartAsync(_browser, NewKey());
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
         using var phone = NewBrowser();
-        await SignInAsync(phone, _ona);
+        await FakeGoogle.SignInAsync(phone, _ona);
 
         using var response = await _browser.DeleteAsync($"/api/account?learner={learner}");
 
@@ -236,7 +236,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Null(await ReadLearnerAsync(phone));
         Assert.True(await IsDeletedAsync(learner));
 
-        await SignInAsync(phone, _ona);
+        await FakeGoogle.SignInAsync(phone, _ona);
         Assert.Equal(learner, await ReadLearnerAsync(phone));
         Assert.False(await IsDeletedAsync(learner));
     }
@@ -244,9 +244,9 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     [PostgresFact]
     public async Task SomeoneElseWhoHasSignedInMeanwhileIsNeitherSignedOutNorDeleted()
     {
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
         var ona = await ReadLearnerAsync(_browser);
-        await SignInAsync(_browser, Person());
+        await FakeGoogle.SignInAsync(_browser, FakeGoogle.NewPerson());
         var jonas = await ReadLearnerAsync(_browser);
         Assert.NotEqual(ona, jonas);
 
@@ -261,11 +261,10 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     [PostgresFact]
     public async Task DeletingNeedsASignInFromTheLastTenMinutes()
     {
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
         var learner = await ReadLearnerAsync(_browser);
         var cookie = await CopyCookieAsync(_ona);
-        using var later = _api!.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
-            services.AddSingleton<TimeProvider>(new LaterClock(TimeSpan.FromMinutes(11)))));
+        using var later = LaterApi();
         using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/account?learner={learner}");
         request.Headers.Add("Cookie", cookie);
 
@@ -276,9 +275,84 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task AnAccountGetsGoogleToo()
+    {
+        // Someone who signs in with a code.
+        await FakeGoogle.SignInAsync(_browser, _ona);
+        var learner = await ReadLearnerAsync(_browser);
+        await _released.Database.ExecuteAsync(
+            $"""
+            UPDATE accounts.logins SET login_provider = 'email', provider_key = '{learner}@example.com'
+            WHERE user_id = (SELECT id FROM accounts.users WHERE learner_id = '{learner}')
+            """);
+        var google = FakeGoogle.NewPerson();
+
+        using var question = await _browser.GetAsync($"/api/account/google?returnTo=/settings&addTo={learner}");
+        Assert.Equal("select_account", HttpUtility.ParseQueryString(question.Headers.Location!.Query)["prompt"]);
+        Assert.Equal("/settings", await FakeGoogle.SignInAsync(_browser, google, "/settings", addTo: learner));
+
+        Assert.Equal(learner, await ReadLearnerAsync(_browser));
+        using var phone = NewBrowser();
+        await FakeGoogle.SignInAsync(phone, google);
+        Assert.Equal(learner, await ReadLearnerAsync(phone));
+
+        // Once more changes nothing, and another one is too many.
+        Assert.Equal("/settings", await FakeGoogle.SignInAsync(_browser, google, "/settings", addTo: learner));
+        Assert.Equal(
+            "/settings?sign-in=has-another",
+            await FakeGoogle.SignInAsync(_browser, FakeGoogle.NewPerson(), "/settings", addTo: learner));
+    }
+
+    [PostgresFact]
+    public async Task AGoogleAccountWithProgressOfItsOwnIsNotAdded()
+    {
+        var jonas = FakeGoogle.NewPerson();
+        using var phone = NewBrowser();
+        await FakeGoogle.SignInAsync(phone, jonas);
+        await FakeGoogle.SignInAsync(_browser, _ona);
+        var ona = await ReadLearnerAsync(_browser);
+
+        Assert.Equal("/settings?sign-in=taken", await FakeGoogle.SignInAsync(_browser, jonas, "/settings", addTo: ona));
+
+        // Another tab has signed in as someone else, or a guest made up the address.
+        Assert.Equal("/?sign-in=not-added", await FakeGoogle.SignInAsync(phone, FakeGoogle.NewPerson(), addTo: ona));
+        using var guest = NewBrowser();
+        Assert.Equal("/?sign-in=not-added", await FakeGoogle.SignInAsync(guest, FakeGoogle.NewPerson(), addTo: ona));
+        Assert.Null(await ReadLearnerAsync(guest));
+        Assert.Equal("/?sign-in=not-added", await FakeGoogle.SignInAsync(_browser, FakeGoogle.Unreachable, addTo: ona));
+        Assert.Equal(ona, await ReadLearnerAsync(_browser));
+    }
+
+    [PostgresFact]
+    public async Task AddingNeedsASignInFromTheLastTenMinutes()
+    {
+        await FakeGoogle.SignInAsync(_browser, _ona);
+        var learner = await ReadLearnerAsync(_browser);
+        using var later = LaterApi();
+        using var browser = NewBrowser(later);
+        var cookie = await CopyCookieAsync(_ona);
+        browser.DefaultRequestHeaders.Add("Cookie", cookie);
+
+        Assert.True(await HasJustSignedInAsync(_browser));
+        Assert.False(await HasJustSignedInAsync(browser));
+        using var email = await browser.PostAsJsonAsync(
+            $"/api/account/code/add?learner={learner}", new { email = "ona@example.com", code = "012345" });
+        Assert.Equal(HttpStatusCode.Forbidden, email.StatusCode);
+
+        using var question = await browser.GetAsync($"/api/account/google?returnTo=/settings&addTo={learner}");
+        var state = HttpUtility.ParseQueryString(question.Headers.Location!.Query)["state"]!;
+        using var back = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/account/google/callback?code={Uri.EscapeDataString(FakeGoogle.NewPerson())}&state={Uri.EscapeDataString(state)}");
+        back.Headers.Add("Cookie", $"{cookie}; {question.Headers.GetValues("Set-Cookie").Single().Split(';')[0]}");
+        using var answer = await NewBrowser(later).SendAsync(back);
+        Assert.Equal("/settings?sign-in=too-long-ago", answer.Headers.Location?.OriginalString);
+    }
+
+    [PostgresFact]
     public async Task TheCourseIsTheSameForSomeoneWhoIsSignedIn()
     {
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
 
         using var mine = await _browser.GetAsync("/api/course");
         using var guests = await NewBrowser().GetAsync("/api/course");
@@ -306,7 +380,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task ACommandFindsWhoHasAnAddress()
     {
         var address = $"{Guid.NewGuid():N}@example.com";
-        await SignInAsync(_browser, _ona.Replace("ona@example.com", address, StringComparison.Ordinal));
+        await FakeGoogle.SignInAsync(_browser, _ona.Replace("ona@example.com", address, StringComparison.Ordinal));
 
         var (exitCode, output) = await _released.Api.RunAsync("find", address);
 
@@ -319,7 +393,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task AGuestJoinsAnAccountOnlyWhenTheLearnerSaysSo()
     {
         using var phone = NewBrowser();
-        await SignInAsync(phone, _ona);
+        await FakeGoogle.SignInAsync(phone, _ona);
         var key = NewKey();
         var guest = await StartAsync(_browser, key);
         var answered = new
@@ -336,7 +410,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Equal((HttpStatusCode.OK, "no-account"), await JoinAsync(_browser, key, guest));
 
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
 
         var account = await ReadLearnerAsync(_browser);
         Assert.Equal((HttpStatusCode.OK, "ask"), await JoinAsync(_browser, key, account));
@@ -355,14 +429,11 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task AnAnswerForTheAccountOfSomeoneElseDoesNothing()
     {
         // Another tab has signed in as someone else since the question.
-        await SignInAsync(_browser, _ona);
+        await FakeGoogle.SignInAsync(_browser, _ona);
 
         Assert.Equal(HttpStatusCode.Conflict, (await JoinAsync(_browser, NewKey(), Guid.NewGuid().ToString(), add: true)).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await JoinAsync(_browser, "short", await ReadLearnerAsync(_browser))).Status);
     }
-
-    private static string Person() =>
-        $$"""{ "sub": "{{Guid.NewGuid():N}}", "email": "ona@example.com", "email_verified": true, "name": "Ona" }""";
 
     private static string NewKey() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 
@@ -374,22 +445,6 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         using var response = await SendKeyAsync(browser, key);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("learner").GetString()!;
-    }
-
-    private static async Task<string> GoToGoogleAsync(HttpClient browser, string returnTo)
-    {
-        using var response = await browser.GetAsync($"/api/account/google?returnTo={Uri.EscapeDataString(returnTo)}");
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        return Uri.EscapeDataString(HttpUtility.ParseQueryString(response.Headers.Location!.Query)["state"]!);
-    }
-
-    /// <returns>Where the browser goes in the end.</returns>
-    private static async Task<string?> SignInAsync(HttpClient browser, string person, string returnTo = "/")
-    {
-        var state = await GoToGoogleAsync(browser, returnTo);
-        using var response = await browser.GetAsync(
-            $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
-        return response.Headers.Location?.OriginalString;
     }
 
     private static async Task<(HttpStatusCode Status, string? Outcome)> JoinAsync(
@@ -425,13 +480,20 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     private static HttpClient NewBrowser(WebApplicationFactory<Program> api) => api.CreateClient(
         new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
 
+    private static async Task<bool> HasJustSignedInAsync(HttpClient browser) =>
+        (await browser.GetFromJsonAsync<JsonElement>("/api/account")).GetProperty("hasJustSignedIn").GetBoolean();
+
     private HttpClient NewBrowser() => NewBrowser(_api!);
+
+    /// <summary>Its clock is eleven minutes ahead.</summary>
+    private WebApplicationFactory<Program> LaterApi() => _api!.WithWebHostBuilder(host => host.ConfigureTestServices(
+        services => services.AddSingleton<TimeProvider>(new LaterClock(TimeSpan.FromMinutes(11)))));
 
     /// <summary>The cookie of someone who has just signed in, to use in another copy of the API.</summary>
     private async Task<string> CopyCookieAsync(string person)
     {
         using var browser = NewBrowser();
-        var state = await GoToGoogleAsync(browser, "/");
+        var state = await FakeGoogle.AskAsync(browser, "/");
         using var response = await browser.GetAsync(
             $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
         return response.Headers.GetValues("Set-Cookie")

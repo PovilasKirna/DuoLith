@@ -10,14 +10,16 @@ internal sealed class AccountEmails(IEmailSender sender) : IAccountEmails
     public Task<bool> SendCodeAsync(EmailAddress address, string digits, CancellationToken cancellationToken) =>
         sender.SendAsync(address, "SignInCode", new Dictionary<string, string> { ["code"] = digits }, cancellationToken);
 
-    public async Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where)
-    {
-        var values = new Dictionary<string, string>
-        {
-            ["when"] = at.UtcDateTime.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture),
-            ["where"] = where,
-        };
-        await Task.WhenAll(addresses.Select(
-            address => sender.SendAsync(address, "AccountDeleted", values, CancellationToken.None)));
-    }
+    public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
+        SendToAllAsync(addresses, "AccountDeleted", new() { ["when"] = InWords(at), ["where"] = where });
+
+    public Task SendWayAddedAsync(IReadOnlyList<EmailAddress> addresses, string way, DateTimeOffset at, string where) =>
+        SendToAllAsync(addresses, "NewSignInWay", new() { ["way"] = way, ["when"] = InWords(at), ["where"] = where });
+
+    private async Task SendToAllAsync(
+        IReadOnlyList<EmailAddress> addresses, string template, Dictionary<string, string> values) =>
+        await Task.WhenAll(addresses.Select(address => sender.SendAsync(address, template, values, CancellationToken.None)));
+
+    private static string InWords(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
 }

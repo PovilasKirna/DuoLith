@@ -697,6 +697,89 @@
           }
         }
       }
+    },
+    "/api/account/code/add": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "With the code from the email, the address can sign in to this account too.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "AddEmail",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentCodeToAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -705,6 +788,7 @@
         "required": [
           "learner",
           "waysToSignIn",
+          "hasJustSignedIn",
           "offered"
         ],
         "type": "object",
@@ -724,6 +808,10 @@
             },
             "description": "How this learner can sign in. Empty for a guest."
           },
+          "hasJustSignedIn": {
+            "type": "boolean",
+            "description": "Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that."
+          },
           "offered": {
             "type": "array",
             "items": {
@@ -732,6 +820,35 @@
             "description": "The ways that are set up here, for anyone."
           }
         }
+      },
+      "AddResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/AddResult"
+          },
+          "triesLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "After a wrong code: how many more tries there are.",
+            "format": "int32"
+          }
+        }
+      },
+      "AddResult": {
+        "enum": [
+          "added",
+          "taken",
+          "has-another",
+          "wrong",
+          "ended"
+        ],
+        "description": "With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps."
       },
       "CodeResponse": {
         "required": [
@@ -1216,6 +1333,21 @@
             "type": "boolean",
             "description": "Whether to make an account when there is none with this address. Ask after a “no-account”: someone may have used Google before.",
             "default": false
+          }
+        }
+      },
+      "SentCodeToAdd": {
+        "required": [
+          "email",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
           }
         }
       },
