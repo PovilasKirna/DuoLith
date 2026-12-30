@@ -1,8 +1,15 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { type LeaveOptions, useAccountService, useProgress } from '@/app/services';
-import { Dialog, DialogClose, DialogTitle } from '@/layout/Dialog';
 import { Button } from '@/ui/Button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@/ui/Dialog';
 import { Icon } from '@/ui/Icon';
 import { RowIcon, RowText, rowClass } from '@/ui/Row';
 import { Problem } from './Problem';
@@ -75,22 +82,19 @@ function SignOut() {
   const { state, leave, stay } = useLeave();
   return (
     <>
-      <Button tone="plain" disabled={state === 'busy'} onClick={() => void leave()}>
+      <Button variant="secondary" disabled={state === 'busy'} onClick={() => void leave()}>
         Sign out
       </Button>
       {state === 'failed' && <Problem>There’s no connection right now, so you can’t sign out.</Problem>}
-      <Dialog
-        isOpen={state === 'unsent'}
-        onClose={stay}
-        title={<DialogTitle>Your last answers aren’t saved yet</DialogTitle>}
-      >
-        <p className="text-lg leading-snug text-muted">
-          We can’t save them right now. If you sign out, they’re lost.
-        </p>
-        <Button onClick={stay}>Stay signed in</Button>
-        <Button tone="plain" onClick={() => void leave({ isForced: true })}>
-          Sign out anyway
-        </Button>
+      <Dialog open={state === 'unsent'} onOpenChange={(open) => !open && stay()}>
+        <DialogContent uninvited>
+          <DialogTitle>Your last answers aren’t saved yet</DialogTitle>
+          <DialogDescription>We can’t save them right now. If you sign out, they’re lost.</DialogDescription>
+          <Button onClick={stay}>Stay signed in</Button>
+          <Button variant="secondary" onClick={() => void leave({ isForced: true })}>
+            Sign out anyway
+          </Button>
+        </DialogContent>
       </Dialog>
     </>
   );
@@ -100,46 +104,51 @@ function SignOut() {
 function DeleteAccount({ ways }: { ways: string[] }) {
   const { state, leave, stay } = useLeave();
   return (
-    <Dialog
-      onClose={stay}
-      trigger={
-        <button type="button" className="min-h-11 self-center px-3 font-semibold text-wrong-ink">
+    <Dialog onOpenChange={(open) => !open && stay()}>
+      <DialogTrigger asChild>
+        <Button variant="link" size="sm" className="self-center text-wrong-ink">
           Delete account
-        </button>
-      }
-      title={<DialogTitle>{state === 'sign-in-again' ? 'Is it you?' : 'Delete your account?'}</DialogTitle>}
-    >
-      {state === 'sign-in-again' ? (
-        <>
-          <p className="text-lg leading-snug text-muted">
-            {ways.length
-              ? 'Sign in again first. After that, you have ten minutes to delete your account.'
-              : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
-          </p>
-          <SignInButtons ways={ways} returnTo="/settings" />
-        </>
-      ) : (
-        <>
-          <p className="text-lg leading-snug text-muted">
-            You’ll be signed out on every device, and your progress is put away. If you sign in again,
-            everything is back.
-          </p>
-          <p className="leading-snug text-muted">
-            To have it erased for good, see{' '}
-            <Link to="/privacy" className="font-semibold text-pick-text underline">
-              What we save
-            </Link>
-            .
-          </p>
-          <DialogClose>
-            <Button tone="plain">Keep my account</Button>
-          </DialogClose>
-          <Button tone="bad" disabled={state === 'busy'} onClick={() => void leave({ isDeleting: true })}>
-            Delete account
-          </Button>
-          {state === 'failed' && <Problem>That didn’t work. Check your connection and try again.</Problem>}
-        </>
-      )}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        {state === 'sign-in-again' ? (
+          <>
+            <DialogTitle>Is it you?</DialogTitle>
+            <DialogDescription>
+              {ways.length
+                ? 'Sign in again first. After that, you have ten minutes to delete your account.'
+                : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
+            </DialogDescription>
+            <SignInButtons ways={ways} returnTo="/settings" />
+          </>
+        ) : (
+          <>
+            <DialogTitle>Delete your account?</DialogTitle>
+            <DialogDescription>
+              You’ll be signed out on every device, and your progress is put away. If you sign in again,
+              everything is back.
+            </DialogDescription>
+            <p className="leading-snug text-muted">
+              To have it erased for good, see{' '}
+              <Link to="/privacy" className="font-semibold text-pick-text underline">
+                What we save
+              </Link>
+              .
+            </p>
+            <DialogClose asChild>
+              <Button variant="secondary">Keep my account</Button>
+            </DialogClose>
+            <Button
+              variant="destructive"
+              disabled={state === 'busy'}
+              onClick={() => void leave({ isDeleting: true })}
+            >
+              Delete account
+            </Button>
+            {state === 'failed' && <Problem>That didn’t work. Check your connection and try again.</Problem>}
+          </>
+        )}
+      </DialogContent>
     </Dialog>
   );
 }

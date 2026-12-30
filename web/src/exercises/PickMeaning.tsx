@@ -43,7 +43,7 @@ export function PickMeaning({ step, verdict, onReady }: ExerciseProps<'word'>) {
             disabled={!!verdict}
             onPick={() => pick(id)}
             badge="top-1/2 right-4 -translate-y-1/2"
-            className="min-h-18 short:min-h-15 tiny:min-h-12 px-[18px] py-2.5 tiny:py-1.5 pr-[32px] text-left text-[1.1875rem] font-medium leading-snug md:pointer-fine:pr-16"
+            className="min-h-18 short:min-h-15 tiny:min-h-12 px-[18px] py-2.5 tiny:py-1.5 pr-[32px] text-left text-lg font-medium leading-snug md:pointer-fine:pr-16"
           >
             {course.item(id).en}
           </Option>

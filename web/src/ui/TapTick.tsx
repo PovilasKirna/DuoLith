@@ -1,4 +1,4 @@
-import { canTick } from '@/lib/haptics';
+import { canTick } from '@/lib/device';
 
 /**
  * Makes an iPhone tick when the button around it is tapped. The button has to be `relative`.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCourse, useSound } from '@/app/services';
 import { markDrill, splitDrill } from '@/engine/judge';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Drill, ExerciseProps } from '@/types';
 import { Frame, Prompt } from './Frame';
 import { GappedLine } from './GappedLine';
@@ -45,10 +45,10 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
         drill={drill}
         picked={picked}
         verdict={verdict}
-        className="text-[2rem] font-semibold short:text-[1.75rem] tiny:text-[1.375rem]"
+        className="text-3xl font-semibold short:text-2xl tiny:text-xl"
       />
       <div
-        className={cx(
+        className={cn(
           'mt-auto grid gap-x-3 gap-y-4 pb-6.5 short:gap-y-3 short:pb-2 tiny:gap-y-2.5 md:mx-auto md:w-full md:max-w-3xl',
           columns(step.options),
         )}
@@ -63,11 +63,11 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
             disabled={!!verdict}
             onPick={() => pick(ending)}
             badge="top-1/2 right-3 -translate-y-1/2"
-            className={cx(
+            className={cn(
               'px-1 leading-tight wrap-break-word',
               short
-                ? 'min-h-21 text-[1.75rem] short:min-h-16 tiny:min-h-13'
-                : 'min-h-16 text-[1.375rem] short:min-h-14 tiny:min-h-12 tiny:text-xl',
+                ? 'min-h-21 text-2xl short:min-h-16 tiny:min-h-13'
+                : 'min-h-16 text-xl short:min-h-14 tiny:min-h-12 tiny:text-xl',
             )}
           >
             {ending}

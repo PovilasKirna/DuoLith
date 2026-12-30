@@ -1,5 +1,5 @@
 import { splitDrill } from '@/engine/judge';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Drill, Verdict } from '@/types';
 
 type Props = { drill: Drill; picked: string | null; verdict: Verdict | null; className: string };
@@ -14,12 +14,12 @@ export function GappedLine({ drill, picked, verdict, className }: Props) {
       ? 'border-meadow text-right-ink'
       : 'border-brick text-wrong-ink';
   return (
-    <p lang="lt" className={cx('text-center leading-tight wrap-break-word', className)}>
+    <p lang="lt" className={cn('text-center leading-tight wrap-break-word', className)}>
       {before}
       <span className="inline-block max-w-full wrap-break-word">
         {stem}
         <span
-          className={cx(
+          className={cn(
             'mx-[0.06em] inline-block max-w-full min-w-[0.7em] border-b-[0.09em] text-center leading-none',
             colour,
           )}

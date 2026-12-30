@@ -1,5 +1,5 @@
 import type { SoundEffect } from '@/app/services';
-import { isAppleMobile } from './device';
+import { canTick } from './device';
 
 /* Android vibrates when a script asks for it. iPhones never do, but a real tap on a switch ticks: see TapTick. */
 
@@ -13,8 +13,6 @@ const PATTERNS: Record<SoundEffect, number[]> = {
 
 /** Chrome on a computer has the function too, but nothing to vibrate. */
 const canVibrate = () => 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
-
-export const canTick = () => isAppleMobile() && 'switch' in HTMLInputElement.prototype;
 
 export const hasHaptics = () => canTick() || canVibrate();
 

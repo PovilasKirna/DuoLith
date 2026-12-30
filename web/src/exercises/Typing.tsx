@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useCourse, useJudge } from '@/app/services';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { ExerciseProps } from '@/types';
+import { buttonVariants } from '@/ui/Button';
+import { Input } from '@/ui/Input';
 import { TapTick } from '@/ui/TapTick';
 import { Frame, LessonStork, Prompt } from './Frame';
 import { Reaction } from './Reaction';
@@ -37,7 +39,6 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
     change(input.value);
   };
 
-  const border = !verdict ? 'border-baltic' : verdict.ok ? 'border-meadow' : 'border-brick';
   return (
     <Frame title={heard ? 'Type what you hear' : 'Type it in Lithuanian'}>
       {heard ? (
@@ -56,7 +57,8 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
           Your answer
         </label>
         <Reaction kind={!verdict ? 'none' : verdict.ok ? 'right' : 'wrong'}>
-          <input
+          <Input
+            size="lg"
             ref={field}
             id={fieldId}
             lang="lt"
@@ -69,10 +71,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
             readOnly={!!verdict}
             aria-invalid={verdict ? !verdict.ok : undefined}
             onChange={(event) => change(event.target.value)}
-            className={cx(
-              'h-16 short:h-14 tiny:h-12 w-full rounded-[18px] border-3 bg-soft px-[18px] text-[1.375rem] font-medium text-ink',
-              border,
-            )}
+            className={verdict?.ok ? 'border-meadow' : undefined}
           />
         </Reaction>
         <fieldset
@@ -89,7 +88,10 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
               onPointerDown={(event) => event.preventDefault()}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => insert(letter)}
-              className="key relative h-12 short:h-11 select-none rounded-[13px] border-2 border-line bg-panel text-[1.3125rem] font-semibold leading-none text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]"
+              className={cn(
+                buttonVariants({ variant: 'secondary', size: 'sm' }),
+                'h-12 px-0 text-xl leading-none short:h-11',
+              )}
             >
               {letter}
               {!verdict && <TapTick />}

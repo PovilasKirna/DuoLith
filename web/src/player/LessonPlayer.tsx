@@ -5,7 +5,7 @@ import { attemptOf } from '@/engine/attempt';
 import { Exercise } from '@/exercises/Exercise';
 import { useLessonKeys } from '@/exercises/keys';
 import { isListening, lineAfterAnswer, useSayOnce, useSpeech } from '@/exercises/speech';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Attempt, Reply, Step, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
 import { AnswerFeedback, PausedFeedback } from './Feedback';
@@ -172,7 +172,7 @@ function StepScreen({
         {over && (
           <motion.div
             aria-hidden="true"
-            className={cx('absolute inset-0', barColour[tone])}
+            className={cn('absolute inset-0', barColour[tone])}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
@@ -196,25 +196,25 @@ function StepScreen({
           ) : (
             <>
               {listening && (
-                <div className="mb-3.5 flex shrink-0 justify-center gap-x-4 text-base font-semibold short:mb-1 md:mb-0">
-                  <button type="button" onClick={onPauseListening} className="min-h-11.5 px-2 text-muted">
+                <div className="mb-3.5 flex shrink-0 justify-center gap-x-4 short:mb-1 md:mb-0">
+                  <Button variant="ghost" size="sm" onClick={onPauseListening}>
                     Can’t listen now
-                  </button>
+                  </Button>
                   {step.type === 'tapHear' && (
-                    <button type="button" onClick={onTypeInstead} className="min-h-11.5 px-2 text-pick-text">
+                    <Button variant="link" size="sm" onClick={onTypeInstead}>
                       Type it instead
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
               {step.type === 'match' ? (
-                <p className="grid min-h-13.5 place-items-center text-center text-[1.0625rem] text-muted md:mx-auto">
+                <p className="grid min-h-13.5 place-items-center text-center text-base text-muted md:mx-auto">
                   Tap a Lithuanian word, then its meaning.
                 </p>
               ) : (
                 <>
                   <KeyHint step={step} />
-                  <Button disabled={!reply} onClick={check} className="shrink-0 md:w-auto md:min-w-45">
+                  <Button size="fit" disabled={!reply} onClick={check}>
                     Check
                   </Button>
                 </>
@@ -228,13 +228,18 @@ function StepScreen({
 }
 
 const barColour = { open: '', right: 'bg-right', wrong: 'bg-wrong', paused: 'bg-sun' };
-const buttonTone = { open: 'go', right: 'good', wrong: 'bad', paused: 'go' } as const;
+const buttonVariant = {
+  open: 'default',
+  right: 'success',
+  wrong: 'destructive',
+  paused: 'default',
+} as const;
 
-function ContinueButton({ tone, onClick }: { tone: keyof typeof buttonTone; onClick: () => void }) {
+function ContinueButton({ tone, onClick }: { tone: keyof typeof buttonVariant; onClick: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus({ preventScroll: true }), []);
   return (
-    <Button ref={button} tone={buttonTone[tone]} onClick={onClick} className="shrink-0 md:w-auto md:min-w-45">
+    <Button ref={button} variant={buttonVariant[tone]} size="fit" onClick={onClick}>
       Continue
     </Button>
   );

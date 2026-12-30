@@ -3,10 +3,12 @@ import { useCourse, useProgress, useSound } from '@/app/services';
 import { fold, plain } from '@/engine/text';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Item, Phrase, Word } from '@/types';
+import { Input } from '@/ui/Input';
 import { hasPicture, Picture } from '@/ui/Picture';
 import { Stork } from '@/ui/Stork';
+import { Toggle } from '@/ui/Toggle';
 
 type Kind = 'word' | 'phrase';
 
@@ -37,12 +39,12 @@ export function WordsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[620px] flex-1 flex-col gap-[18px] px-[20px] pt-[26px] pb-8 lg:px-0">
-      <h1 className="text-[2.1rem] leading-[1.1] font-extrabold">My words</h1>
+      <h1 className="text-3xl leading-[1.1] font-extrabold">My words</h1>
       {learnt.length === 0 ? (
         <Empty />
       ) : (
         <>
-          <input
+          <Input
             type="search"
             aria-label="Search your words"
             placeholder="Search"
@@ -50,15 +52,14 @@ export function WordsPage() {
             autoCapitalize="none"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="min-h-[50px] w-full min-w-0 rounded-2xl border-2 border-line bg-panel px-4 placeholder:text-muted focus:border-baltic"
           />
           <div className="flex flex-wrap gap-2.5">
-            <Filter on={kind === 'word'} onPress={() => setKind('word')}>
+            <Toggle pressed={kind === 'word'} onClick={() => setKind('word')}>
               Words {total('word')}
-            </Filter>
-            <Filter on={kind === 'phrase'} onPress={() => setKind('phrase')}>
+            </Toggle>
+            <Toggle pressed={kind === 'phrase'} onClick={() => setKind('phrase')}>
               Phrases {total('phrase')}
-            </Filter>
+            </Toggle>
           </div>
           <p role="status" className="text-muted">
             {shown.length
@@ -89,22 +90,6 @@ function Empty() {
   );
 }
 
-function Filter({ on, onPress, children }: { on: boolean; onPress: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onPress}
-      className={cx(
-        'min-h-[46px] rounded-full border-2 px-[18px] font-semibold',
-        on ? 'border-baltic bg-pick text-pick-ink' : 'border-line bg-panel',
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 function Row({ item, strength }: { item: Item; strength: number }) {
   const [played, setPlayed] = useState(false);
   const more = useSound().saysMore(item.id);
@@ -120,14 +105,14 @@ function Row({ item, strength }: { item: Item; strength: number }) {
         </span>
       )}
       <div className="min-w-0 flex-1 wrap-break-word">
-        <b lang="lt" className="text-[1.1875rem] leading-tight">
+        <b lang="lt" className="text-lg leading-tight">
           {text}
         </b>
         <p className="leading-snug text-muted">{item.en}</p>
         <Strength value={strength} />
         {/* Some clips say the word inside a short sentence. */}
         {played && more && (
-          <p role="status" className="mt-1.5 text-[0.9375rem]">
+          <p role="status" className="mt-1.5 text-sm">
             You heard: <span lang="lt">{more.says}</span> ({more.meaning})
           </p>
         )}
@@ -141,7 +126,7 @@ function Strength({ value }: { value: number }) {
   return (
     <div role="img" aria-label={`Strength ${value} of 5`} className="mt-1.5 flex gap-1">
       {[1, 2, 3, 4, 5].map((step) => (
-        <span key={step} className={cx('h-[7px] w-5 rounded', step <= value ? 'bg-amber' : 'bg-used')} />
+        <span key={step} className={cn('h-[7px] w-5 rounded', step <= value ? 'bg-amber' : 'bg-used')} />
       ))}
     </div>
   );

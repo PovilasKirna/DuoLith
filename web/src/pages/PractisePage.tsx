@@ -4,8 +4,8 @@ import { useCourse, useProgress, useSound } from '@/app/services';
 import { MAX_HEARTS } from '@/engine/progress';
 import { count } from '@/layout/count';
 import { useTitle } from '@/layout/useTitle';
-import { cx } from '@/lib/cx';
-import { buttonClass } from '@/ui/Button';
+import { cn } from '@/lib/cn';
+import { Button } from '@/ui/Button';
 import { Heart, Icon } from '@/ui/Icon';
 import { RowIcon, RowText, rowClass } from '@/ui/Row';
 import { Stork } from '@/ui/Stork';
@@ -20,7 +20,7 @@ export function PractisePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[620px] flex-col gap-[18px] px-[20px] pt-[26px] pb-8 lg:px-0">
-      <h1 className="text-[2.1rem] leading-[1.1] font-extrabold wrap-anywhere">Practise</h1>
+      <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">Practise</h1>
       <Review />
       <Kind
         kind="weak"
@@ -36,7 +36,7 @@ export function PractisePage() {
         detail="Cases and verb forms"
         lines={linesFor('endings')}
         icon={
-          <b lang="lt" className="text-[23px]">
+          <b lang="lt" className="text-2xl">
             -ą
           </b>
         }
@@ -70,7 +70,7 @@ function Review() {
       ? ['Nothing to review yet', 'What you learn in lessons comes back here.']
       : ['All reviewed', 'Nothing is due right now. Well done!'];
   return (
-    <section className="relative flex min-h-[252px] flex-none flex-col overflow-hidden rounded-[26px] bg-amber p-[22px] text-on-amber">
+    <section className="relative flex min-h-[252px] flex-none flex-col overflow-hidden rounded-4xl bg-amber p-[22px] text-on-amber">
       <div
         aria-hidden="true"
         className="absolute -top-[30px] -right-[52px] size-[230px] rounded-full bg-amber-shine"
@@ -83,12 +83,11 @@ function Review() {
         <p className="mt-2 leading-snug">{detail}</p>
       </div>
       {(due > 0 || isNew) && (
-        <Link
-          {...(isNew ? { to: '/' } : { to: '/practice/$kind', params: { kind: 'review' } })}
-          className={buttonClass('dark', 'relative mt-auto')}
-        >
-          {isNew ? 'Go to lessons' : 'Review now'}
-        </Link>
+        <Button asChild variant="dark" className="mt-auto">
+          <Link {...(isNew ? { to: '/' } : { to: '/practice/$kind', params: { kind: 'review' } })}>
+            {isNew ? 'Go to lessons' : 'Review now'}
+          </Link>
+        </Button>
       )}
     </section>
   );
@@ -113,12 +112,12 @@ function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
       </b>
     </>
   );
-  if (!lines) return <div className={cx(rowClass, 'bg-soft')}>{inside}</div>;
+  if (!lines) return <div className={cn(rowClass, 'bg-soft')}>{inside}</div>;
   return (
     <Link
       to="/practice/$kind"
       params={{ kind }}
-      className={cx(rowClass, 'key bg-panel [--key-edge:var(--color-edge)]')}
+      className={cn(rowClass, 'key bg-panel [--key-edge:var(--color-edge)]')}
     >
       {inside}
     </Link>

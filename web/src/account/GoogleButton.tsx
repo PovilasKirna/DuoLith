@@ -8,7 +8,7 @@ export function GoogleButton({ returnTo }: { returnTo: string }) {
   const { failed, isBusy, signIn } = useSignIn(returnTo);
   return (
     <>
-      <Button tone="plain" className="px-3" disabled={isBusy} onClick={signIn}>
+      <Button variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
         <GoogleLogo />
         Continue with Google
       </Button>

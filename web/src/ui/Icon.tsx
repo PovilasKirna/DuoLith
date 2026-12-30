@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 
 /* Line icons, drawn on a 24 by 24 grid. Decorative: give the button or link around them the name. */
 const paths = {
@@ -144,7 +144,7 @@ export function Heart({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      className={cx('flex-none', className)}
+      className={cn('flex-none', className)}
     >
       <path d={HEART} fill={empty ? 'var(--color-line)' : 'var(--color-heart)'} />
       {!empty && (

@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import { Button } from './Button';
 import { Stork, type StorkMood } from './Stork';
 
@@ -22,13 +22,13 @@ type Props = {
 /** One full screen: a header, content that scrolls when it has to, and buttons at the bottom. */
 export function Screen({ bar, header, footer, ruled, place = 'middle', className, children }: Props) {
   return (
-    <main className={cx('relative flex h-dvh flex-col overflow-hidden', className)}>
+    <main className={cn('relative flex h-dvh flex-col overflow-hidden', className)}>
       {bar}
       {header && <div className="mx-auto w-full max-w-lg px-5 pt-5 pb-2">{header}</div>}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-        <div className={cx('mx-auto w-full max-w-lg px-5', places[place])}>{children}</div>
+        <div className={cn('mx-auto w-full max-w-lg px-5', places[place])}>{children}</div>
       </div>
-      <div className={cx(ruled && 'border-line border-t-2')}>
+      <div className={cn(ruled && 'border-line border-t-2')}>
         <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-5 pt-5 pb-7 [@media(max-height:480px)]:py-3 [@media(max-height:480px)_and_(min-width:480px)]:max-w-3xl [@media(max-height:480px)_and_(min-width:480px)]:flex-row">
           {footer}
         </div>
@@ -48,7 +48,7 @@ export function MainButton(props: ComponentProps<typeof Button>) {
 export function Spotlight({ mood, label, large }: { mood?: StorkMood; label: string; large?: boolean }) {
   return (
     <div
-      className={cx(
+      className={cn(
         'mx-auto grid aspect-square max-w-full place-items-center rounded-full [&>svg]:h-auto',
         large
           ? 'w-[clamp(130px,100dvh-540px,300px)] bg-white/25 [&>svg]:w-[87%]'

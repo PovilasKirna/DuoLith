@@ -23,7 +23,7 @@ export function KeepProgress({ ways, onContinue }: { ways: string[]; onContinue:
         <>
           <SignInButtons ways={ways} returnTo="/" />
           {/* It has the focus, so that pressing Enter through the results doesn't end at Google. */}
-          <MainButton tone="plain" aria-describedby="keep-title keep-text" onClick={onContinue}>
+          <MainButton variant="secondary" aria-describedby="keep-title keep-text" onClick={onContinue}>
             Not now
           </MainButton>
         </>

@@ -1,0 +1,219 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "gandrius",
+  "homepage": "https://gandrius.povilaskirna.com",
+  "items": [
+    {
+      "name": "theme",
+      "type": "registry:item",
+      "title": "Theme",
+      "description": "Colours in light and dark, text sizes, corners and the raised key. Every other item needs it.",
+      "dependencies": ["@fontsource-variable/lexend"],
+      "files": [
+        {
+          "path": "web/src/theme.css",
+          "type": "registry:file",
+          "target": "src/theme.css"
+        }
+      ],
+      "docs": "Add these two lines under @import \"tailwindcss\" in your main stylesheet: @import \"@fontsource-variable/lexend\"; and @import \"./theme.css\"; with the path from that stylesheet to src/theme.css."
+    },
+    {
+      "name": "cn",
+      "type": "registry:lib",
+      "title": "cn",
+      "description": "Joins class names, and lets the last of two that conflict win.",
+      "dependencies": ["clsx", "tailwind-merge"],
+      "files": [
+        {
+          "path": "web/src/lib/cn.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "tap-tick",
+      "type": "registry:ui",
+      "title": "Tap tick",
+      "description": "Makes an iPhone tick when the button around it is tapped.",
+      "registryDependencies": ["PovilasKirna/Gandrius/theme"],
+      "files": [
+        {
+          "path": "web/src/ui/TapTick.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "web/src/lib/device.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "icon",
+      "type": "registry:ui",
+      "title": "Icon",
+      "description": "The line icons, and the heart, flame and bolt.",
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/Icon.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "Button",
+      "description": "A raised key in nine variants and six sizes, for buttons and, with asChild, links.",
+      "dependencies": ["class-variance-authority", "radix-ui"],
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/tap-tick"
+      ],
+      "files": [
+        {
+          "path": "web/src/ui/Button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "choice",
+      "type": "registry:ui",
+      "title": "Choice",
+      "description": "A large answer tile: open, picked, right or wrong.",
+      "dependencies": ["class-variance-authority"],
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/tap-tick"
+      ],
+      "files": [
+        {
+          "path": "web/src/ui/Choice.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "toggle",
+      "type": "registry:ui",
+      "title": "Toggle",
+      "description": "A pill that is on or off, such as a filter.",
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/tap-tick"
+      ],
+      "files": [
+        {
+          "path": "web/src/ui/Toggle.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "description": "An on and off switch for settings.",
+      "dependencies": ["radix-ui"],
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/Switch.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "Input",
+      "description": "A text field in two sizes.",
+      "dependencies": ["class-variance-authority"],
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/Input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "progress-bar",
+      "type": "registry:ui",
+      "title": "Progress bar",
+      "description": "How far along something is.",
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/ProgressBar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "title": "Card",
+      "description": "A bordered box with a title and an action.",
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/Card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "Dialog",
+      "description": "A sheet at the bottom on phones and a card in the middle elsewhere.",
+      "dependencies": ["radix-ui"],
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/button",
+        "PovilasKirna/Gandrius/icon"
+      ],
+      "files": [
+        {
+          "path": "web/src/ui/Dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "description": "A small card beside the button that opened it.",
+      "dependencies": ["radix-ui"],
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/Popover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "type": "registry:ui",
+      "title": "Dropdown menu",
+      "description": "A menu over a darkened page.",
+      "dependencies": ["radix-ui"],
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/DropdownMenu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    }
+  ]
+}
