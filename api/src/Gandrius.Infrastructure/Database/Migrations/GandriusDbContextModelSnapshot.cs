@@ -237,6 +237,54 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("users", "accounts");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Accounts.EmailCode", b =>
+                {
+                    b.Property<byte[]>("BrowserHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("browser_hash");
+
+                    b.Property<byte[]>("AddressHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("address_hash");
+
+                    b.Property<byte[]>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<byte[]>("VisitorHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("visitor_hash");
+
+                    b.Property<int>("WrongTries")
+                        .HasColumnType("integer")
+                        .HasColumnName("wrong_tries");
+
+                    b.HasKey("BrowserHash")
+                        .HasName("pk_email_codes");
+
+                    b.HasIndex("AddressHash")
+                        .HasDatabaseName("ix_email_codes_address_hash");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_email_codes_created_at");
+
+                    b.HasIndex("VisitorHash")
+                        .HasDatabaseName("ix_email_codes_visitor_hash");
+
+                    b.ToTable("email_codes", "accounts");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Accounts.EndedGuestKey", b =>
                 {
                     b.Property<byte[]>("Hash")
