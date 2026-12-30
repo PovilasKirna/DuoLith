@@ -1,6 +1,6 @@
 # The course editor
 
-What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn, and the tables, the endpoints and the steps come next. Nothing is built yet.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Nothing is built yet.
 
 This is one part of the [admin panel](admin.md), which has the rights, the people and the history.
 
@@ -79,12 +79,11 @@ About 1,000 lines still need a Lithuanian speaker, and 615 clips haven't been he
 | --- | --- | --- |
 | Hear a clip | Wherever its line is shown, with the name of the voice | 1 |
 | Lines without sound | A list, and a warning before a release | 1 |
-| Order the missing clips | Which lines, and how many credits | 2 |
-| Make clips in the editor | One button instead of the tool. Needs the ElevenLabs key on the server, a place for the files, and a way to cut single words apart | 3 |
+| Make a new clip | One button, with the price in credits on it. [How it works](admin-build.md#from-a-bad-recording-to-a-good-one) | 1 |
 
 A clip belongs to the **text** of a line, not to its id. So a changed line loses its sound at once, and most devices have no Lithuanian voice to replace it. The editor says so while the text is being changed.
 
-It also means that a clip can go online before its text does. So the usual order is: correct the lines, make the clips from the list, then release. For that, the tools that make and pack the clips (`tools/voice.js` and `tools/pack.js`) have to take the texts from the editor's list too. Today they only know the course in git, which gets a correction after its release. Only the sound goes online early, never the draft. Something urgent can go out without sound.
+It also means that a clip can go online before its text does. So the usual order is: correct the lines, make the clips in the editor, then release. Only the sound goes online early, never the draft. Something urgent can go out without sound.
 
 ### Write something new
 
@@ -131,7 +130,7 @@ Editors and admins, see the [admin panel](admin.md#who-may-do-what). Everything 
 
 1. **The database becomes the source.** Today each deployment reads `course/*.yaml` and releases it. That would wipe out every correction made in the editor, so it has to stop on the live site before the first one is made. [ADR 12](../adr/0012-course-in-postgres.md) already says so; how it happens gets its own record.
 2. **A deployment still has to release sometimes.** When the grammar rules change in the code, the finished drills do too. But it can't use the draft, which may be half done. So each release also keeps what it was made from, and a deployment makes it again from that.
-3. **Back to git.** After each release, a job writes the course to `course/*.yaml` and the dictionary to `rules/lexicon.yaml` in a pull request. Both, because a course with a word that the dictionary doesn't know can't be imported. That's the backup, and it's what the test site, a new computer and the tool for the clips use.
+3. **Back to git.** After each release, a job writes the course to `course/*.yaml` and the dictionary to `rules/lexicon.yaml` in a pull request. Both, because a course with a word that the dictionary doesn't know can't be imported. That's the backup, and it's what the test site and a new computer use.
 4. **Old numbers and new text.** The insights put today's text next to all answers, also those given to the old text. The time of the change isn't enough, because a lesson that started before a release still sends answers to the old text. So each answer has to say which version of the course it was given to. Answers from before that count as old once their line changes.
 5. **The first Studio goes.** `app/` was kept for its editor. Some of the build reads files from there, so that moves first.
 
@@ -146,7 +145,7 @@ Editors and admins, see the [admin panel](admin.md#who-may-do-what). Everything 
 1. **We edit only on the live site.** The answers are there, a draft is invisible until it's released, and there's only one draft. The test site gets the course from git and is only for trying the editor itself.
 2. **Learners can report a line,** in part 2. It finds what numbers can't, such as a wrong stress. Somebody has to read the reports, and `/privacy` has to mention them.
 3. **Several right English translations,** in part 2. Until then "accept this answer" only works for answers in Lithuanian.
-4. **The tool makes the clips,** as now, but from the list in the editor. They need a deployment before the release. A button would be quicker, but needs a place for the files and a key on the server.
+4. **Clips are made in the editor,** with a button that shows the price. The files live [outside git](admin-build.md#where-the-recordings-live), so they need no deployment. At first the tool was going to make them.
 
 ## The screens
 

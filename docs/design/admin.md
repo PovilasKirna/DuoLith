@@ -1,6 +1,6 @@
 # The admin panel
 
-What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn, and the tables, the endpoints and the steps come next. Nothing is built yet.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Nothing is built yet.
 
 One place to run Gandrius, for several people with different rights. The [course editor](course-editor.md) is its largest part and has its own document. **1**, **2** and **3** mean the same in both: the first version, straight after, and later or never.
 
