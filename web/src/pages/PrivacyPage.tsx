@@ -36,8 +36,9 @@ export function PrivacyPage() {
       <Part title="If you sign in">
         <p>
           From Google we get a number that stands for your account there, and your email address. We don’t get
-          your password, and we don’t ask for your name or picture. We only use the address to write to you
-          about your account, and for the reminders that you switch on.
+          your password, and we don’t ask for your name or picture. We use the address to write to you about
+          your account, for the reminders that you switch on, and to find the same account when you sign in
+          with a code.
         </p>
         <p>
           If you sign in with a code, we keep the address that gets it, because it’s how we know you. We also

@@ -73,7 +73,7 @@ const PROBLEMS: Record<Reason, [title: string, detail: string]> = {
   'not-added': ['Google wasn’t added', 'Something went wrong between Google and us. Please try again.'],
   taken: [
     'This one has its own account',
-    'Someone has already signed in to Gandrius with this Google account, so it can’t be added to yours.',
+    'This Google account belongs to another Gandrius account, so it can’t be added to yours.',
   ],
   'has-another': ['You already have one', 'Your account can only have one Google account.'],
   'too-long-ago': [
