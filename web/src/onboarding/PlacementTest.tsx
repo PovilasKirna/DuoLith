@@ -43,6 +43,7 @@ export function PlacementTest({ onPlaced, onStart, onSeePath, onQuit }: Props) {
         step={question.step}
         position={answers.length}
         repeat={false}
+        repeatsMisses={false}
         progress={answers.length / MAX_QUESTIONS}
         hearts={null}
         run={results.length - 1 - results.lastIndexOf(false)}

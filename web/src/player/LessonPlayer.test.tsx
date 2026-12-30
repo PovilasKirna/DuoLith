@@ -25,6 +25,7 @@ function Host({ step, calls, ...rest }: Partial<LessonPlayerProps> & { step: Ste
       step={current}
       position={0}
       repeat={false}
+      repeatsMisses
       progress={0.4}
       hearts={5}
       run={0}
