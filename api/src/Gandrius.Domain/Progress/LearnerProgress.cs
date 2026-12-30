@@ -18,7 +18,7 @@ public sealed record LessonReward(
 /// <param name="XpByDay">By the learner's own calendar day.</param>
 /// <param name="Items">The items the learner has met.</param>
 /// <param name="PartsDone">How many lessons of a step are finished, while it isn't done.</param>
-/// <param name="GoldAt">When a step turned to gold. It stays, and only a finished step has it.</param>
+/// <param name="GoldAt">When a step first turned to gold. It stays, and only a finished step has it.</param>
 public sealed record LearnerProgress(
     ImmutableDictionary<string, int> LessonsDone,
     ImmutableDictionary<DateOnly, int> XpByDay,
@@ -96,7 +96,10 @@ public sealed record LearnerProgress(
         var id = finished.LessonId;
         var isPerfect = finished.Mistakes == 0;
         var wasDone = IsDone(id, course);
-        var isForGold = finished.CanTurnGold && !GoldAt.ContainsKey(id);
+
+        // An older lesson can arrive after another browser's gold. It was still for gold then.
+        var wasGold = GoldAt.TryGetValue(id, out var goldAt) && goldAt <= finished.At;
+        var isForGold = finished.CanTurnGold && !wasGold;
         var turnsGold = isForGold && isPerfect;
         var baseXp = finished.IsPractice ? PracticeXp
             : isForGold ? HardLessonXp

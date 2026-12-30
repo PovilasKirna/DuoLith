@@ -872,6 +872,44 @@
       }
     },
     {
+      "name": "gold from an earlier day than another browser's counts, with its XP",
+      "before": {
+        "lessonsDone": {
+          "raides-r": 1
+        },
+        "goldAt": {
+          "raides-r": "2026-12-30T10:00:00+02:00"
+        }
+      },
+      "event": {
+        "lessonId": "raides-r",
+        "mistakes": 0,
+        "part": 1,
+        "parts": 1,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-r": 2
+        },
+        "xpByDay": {
+          "2026-12-29": 25
+        },
+        "goldAt": {
+          "raides-r": "2026-12-29T18:30:00+02:00"
+        }
+      },
+      "reward": {
+        "xp": 25,
+        "isPerfect": true,
+        "isFirstToday": true,
+        "streak": 1,
+        "turnedGold": true
+      }
+    },
+    {
       "name": "a test without a number has no gold, not even when it says that it's hard",
       "before": {},
       "event": {
