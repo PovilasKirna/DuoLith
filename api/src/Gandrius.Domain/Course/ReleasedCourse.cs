@@ -56,6 +56,11 @@ public sealed class ReleasedCourse
 
     public IEnumerable<ReleasedLine> LinesOf(Lesson lesson) => lesson.LineIds.Select(id => _lines[id]);
 
+    /// <summary>Everything a topic has, in the order in which learners meet it.</summary>
+    public IEnumerable<ReleasedLine> LinesOf(ReleasedTopic topic) =>
+        LessonsOf(topic).Where(lesson => lesson.Kind is not LessonKind.Reminder)
+            .SelectMany(LinesOf).DistinctBy(line => line.Id);
+
     /// <summary>What the topic teaches, without the sentences that are only for practice.</summary>
     public IEnumerable<ReleasedLine> LinesTaughtIn(ReleasedTopic topic) =>
         StepPlan.LinesTaughtIn(topic).Select(id => _lines[id]);

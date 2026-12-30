@@ -127,7 +127,8 @@ In `course`, which has the draft and the releases:
 
 | Table | Holds |
 | --- | --- |
-| `checks` | New: an id from the browser, whether it's about the text or the sound, the line or the text, the hash, right or wrong, the note (200 letters at most), which account, when. Rows are only added, so it's its own history. An undo is a row too, and names the mark it takes back. The newest mark for a hash that wasn't taken back counts. So nobody's undo takes away what someone else said |
+| `checks` | New: an id from the browser, whether it's about the text or the sound, the line, the hash, right or wrong, the note (200 letters at most), which account, when. Rows are only added, so it's its own history. The newest mark for a hash that wasn't taken back counts |
+| `checks_taken_back` | New: which mark, by whom, when. It only counts for someone's own marks, so nobody's undo takes away what someone else said |
 | `recordings` | New, one row for each file: the hash, the text, the voice, how it was made (alone, from a list, with a lead-in or in a sentence), its number from before, what it says if that's more than the text, and when. Tries that weren't chosen are here too |
 | `spoken` | New: which recording a text has now. Choosing another one changes this row, and is in the history |
 | `recording_orders` | New, one row for each press of the button: its id, the text, the voice, the way, who, when, the credits, and the recording or what went wrong |
@@ -148,9 +149,9 @@ All under `/api/admin`, never cached, and only from this site.
 | Endpoint | Does | Right |
 | --- | --- | --- |
 | `GET /me` | The name, the role and its rights | any |
-| `GET /lines` | Every line with its topic, lesson, finished text and the hash of it. From the live version at first, and from the draft once there's an editor | `CheckLines` |
-| `GET /checks` | For each text and sound, the newest mark of each person and which one counts. Also the line that whoever asks marked last, so that they go on there on any device | `CheckLines` |
-| `POST /checks` | Up to 50 marks. Sending one again changes nothing | `CheckLines` |
+| `GET /lines` | Every line with its topic, finished text and the hash of it, and the recording it plays now. From the live version at first, and from the draft once there's an editor | `CheckLines` |
+| `GET /checks` | For each text and sound, the newest mark of each person. The newest comes first, and counts. Each says which line it was made on, so whoever asks goes on after their last one, on any device | `CheckLines` |
+| `POST /checks` | Up to 50 marks, and marks to take back. Sending one again changes nothing | `CheckLines` |
 | `POST /recordings` | Makes one: its id, the text, the voice, the way and the price on the button. Sending the same id again gives the same recording and costs nothing | `MakeRecordings` |
 | `GET /recordings?text=`, `PUT /spoken` | All recordings of a text, and choosing one | `MakeRecordings` |
 | `GET /recordings/orders` | What was made this month, and the credits | `MakeRecordings` |
