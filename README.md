@@ -112,7 +112,7 @@ API_URL=https://gandrius.povilaskirna.com npm run dev
 
 This uses the live API, so you need no .NET or Postgres. In PowerShell, set the address first: `$env:API_URL = "https://gandrius.povilaskirna.com"`.
 
-[Working on Gandrius](docs/development.md) covers the API, the tests and adding lessons. [Decision records](docs/adr/README.md) say what was chosen and why, and [Voices](docs/voices.md) how the lines are recorded.
+[Working on Gandrius](docs/development.md) covers the API, the tests and adding lessons. [How Gandrius teaches](docs/learning.md) says what a lesson is for and what comes back when. [Decision records](docs/adr/README.md) say what was chosen and why, and [Voices](docs/voices.md) how the lines are recorded.
 
 ## Licences and credits
 

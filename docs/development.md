@@ -13,7 +13,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/` | Scripts that build everything |
 | `test/` | The tests of the website and the grammar rules. The API has its own in `api/tests/` |
-| `docs/` | The [plan](plan.md), the [decision records](adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
+| `docs/` | The [plan](plan.md), [how Gandrius teaches](learning.md), the [decision records](adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
 
 ## Develop
 
