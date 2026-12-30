@@ -6,7 +6,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | --- | --- |
 | `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
 | `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
-| `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
+| `voice/` | The first recordings, one folder per speaker. The app plays them from a store, and `course/recordings.yaml` says which text has which |
 | `api/` | The C# API |
 | `web/` | The website |
 | `emails/` | The emails that the API sends, made with React Email |
@@ -50,6 +50,7 @@ After changing `course/` or `voice/`, run `npm run content`, and restart `npm ru
 | `account/` | Signing in, and the account |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
+| `moments/` | What fills the screen for a second or two, such as a step that turns to gold |
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
 | `ui/`, `theme.css` | Our own component set: buttons, fields, dialogs, icons, the stork, colours and sizes |
 
@@ -97,8 +98,9 @@ export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
 dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
 dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
 dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to course/ and rules/
+dotnet run --project src/Gandrius.Api -- import-recordings ..   # gives each text without a recording the one in course/recordings.yaml
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
-dotnet run --project src/Gandrius.Api -- deploy ..   # those three together, while other deployments wait
+dotnet run --project src/Gandrius.Api -- deploy ..   # those four together, while other deployments wait
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
 dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
 dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
@@ -114,7 +116,7 @@ Tests that need Postgres each make a database of their own on the server in `TES
 
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
 
-Signing in with Google needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`, and `https://<address>/api/account/google/callback` in the list of allowed addresses at Google. Online it also needs `Authentication__KeyCertificate`, which encrypts the keys that protect the cookies: `sh tools/make-key-certificate.sh` prints one. Emails go out with Resend and need `RESEND_API_KEY`, a key that can only send. Without it, an API in development writes them to its log. Online, Vercel calls `POST /api/emails/send` every hour and proves that it's Vercel with `CRON_SECRET`, a random text of at least 16 characters. Recordings are kept in Vercel Blob, with the key that Vercel puts into `BLOB_READ_WRITE_TOKEN`. Browsers get them at `/recordings/`, which `vercel.json` passes on to the store. Making new ones needs `ELEVENLABS_API_KEY`, a key that can only make speech and has a limit of credits. Without these settings everything else works. The tests use a stand-in for Google.
+Signing in with Google needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`, and `https://<address>/api/account/google/callback` in the list of allowed addresses at Google. Online it also needs `Authentication__KeyCertificate`, which encrypts the keys that protect the cookies: `sh tools/make-key-certificate.sh` prints one. Emails go out with Resend and need `RESEND_API_KEY`, a key that can only send. Without it, an API in development writes them to its log. Online, Vercel calls `POST /api/emails/send` every hour and proves that it's Vercel with `CRON_SECRET`, a random text of at least 16 characters. Recordings are kept in Vercel Blob, with the key that Vercel puts into `BLOB_READ_WRITE_TOKEN`. Browsers get them at `/recordings/`, which `vercel.json` passes on to the store. A developer's website gets them there too, and without a connection the lessons are silent. The browser tests play a beep instead. Making new ones needs `ELEVENLABS_API_KEY`, a key that can only make speech and has a limit of credits. Without these settings everything else works. The tests use a stand-in for Google.
 
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
 
@@ -124,7 +126,7 @@ Mail apps load the pictures and the font from `web/public/email/`. The storks ar
 
 Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge commit is a release. Vercel deploys only these two branches, each with a database of its own: `main` is the live site and `dev` the test site.
 
-Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. It also uploads the recordings that the store doesn't have, and gives each new text its recording. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
 
 To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 

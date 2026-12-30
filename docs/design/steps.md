@@ -41,6 +41,7 @@ Each kind has its own icon: a star, a dumbbell, a speech bubble and a flag. The 
 
 - **The last lesson can be the hard one.** It has about 15 exercises instead of 8. Phrases are typed or heard, not built from tiles, and some lines come from earlier steps of the section.
 - **Without a mistake it turns gold.** After the first mistake the app says that gold is gone, and the lesson goes on. At the end the step is done and green. A mistake costs a heart, as always.
+- **Some of this fills the screen for a moment:** the start of the hard lesson, the first mistake, the gold, and the end of a section. When and how: [the guidelines](guidelines.md#moments).
 - **Every kind can be turned to gold,** so a whole section can be golden.
 - **A green step can be turned to gold at any time,** as often as they like to try. Gold never goes away.
 - **Gold is only for gold.** Gold is what we'd like them to go for, so its button is the main one, and the lowest as on every page. Above it is the plain button (`secondary`, black in the dark and white in the light) for the other lesson. When there's no gold to win, the plain one is the only button. The page after a lesson is golden only when the step has turned to gold.

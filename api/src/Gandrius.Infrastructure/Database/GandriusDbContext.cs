@@ -4,9 +4,11 @@ using Gandrius.Application.Progress;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Admin;
+using Gandrius.Infrastructure.Checks;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Progress;
+using Gandrius.Infrastructure.Recordings;
 using Gandrius.Infrastructure.Reminders;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -30,6 +32,14 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public DbSet<Release> Releases => Set<Release>();
 
     public DbSet<ReleaseActivation> Activations => Set<ReleaseActivation>();
+
+    public DbSet<StoredRecording> Recordings => Set<StoredRecording>();
+
+    public DbSet<SpokenRow> Spoken => Set<SpokenRow>();
+
+    public DbSet<StoredCheck> Checks => Set<StoredCheck>();
+
+    public DbSet<TakenBackCheck> ChecksTakenBack => Set<TakenBackCheck>();
 
     public DbSet<Learner> Learners => Set<Learner>();
 

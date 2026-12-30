@@ -4,6 +4,7 @@ import { createAccountService, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
 import { countEmailVisit, switchEmailOff } from './api/emails';
 import { progressServer } from './api/progress';
+import { loadRecordings } from './api/recordings';
 import { createAppRouter } from './app/router';
 import {
   type AccountService,
@@ -12,7 +13,7 @@ import {
   type Sound,
   type SoundEffect,
 } from './app/services';
-import { createSound, loadClips } from './audio/sound';
+import { createSound } from './audio/sound';
 import { judge } from './engine/judge';
 import { ASIDE, createOutbox } from './engine/outbox';
 import {
@@ -37,7 +38,7 @@ type Loaded = {
 async function start(): Promise<Loaded> {
   const problem = takeSignInProblem();
   countEmailVisit();
-  const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
+  const [{ course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
   const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.send() });
@@ -45,7 +46,7 @@ async function start(): Promise<Loaded> {
     outbox &&
     startSync({ store, outbox, aside: createOutbox(storage as Storage, ASIDE), server: progressServer });
   const settings = () => store.getSnapshot().progress;
-  const sound = createSound({ course, clips, effectsOn: () => settings().soundEffects });
+  const sound = createSound({ course, recordings, effectsOn: () => settings().soundEffects });
   const effect = (name: SoundEffect) => {
     sound.effect(name);
     if (settings().haptics) vibrate(name);

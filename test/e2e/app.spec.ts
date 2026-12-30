@@ -1,5 +1,5 @@
 import { devices, expect, type Locator, type Page, test } from '@playwright/test';
-import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
+import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment } from './learner';
 
 let problems: string[];
 test.beforeEach(async ({ page, baseURL }) => {
@@ -14,7 +14,11 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 test.afterEach(() => expect(problems).toEqual([]));
 
-const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click();
+/** Presses a button, and leaves out the moment that can come after it. */
+async function press(page: Page, name: string | RegExp) {
+  await page.getByRole('button', { name }).click();
+  await skipMoment(page);
+}
 
 async function firstVisit(page: Page, start: 'Start from zero' | 'I know some already') {
   await page.goto('/');
@@ -26,7 +30,7 @@ async function firstVisit(page: Page, start: 'Start from zero' | 'I know some al
 }
 
 test('a new learner finishes the first lesson and keeps their progress', async ({ page }) => {
-  const clip = page.waitForResponse((response) => /\/voice\/.+\.mp3$/.test(response.url()));
+  const clip = page.waitForResponse((response) => /\/recordings\/.+\.mp3$/.test(response.url()));
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');
   const met = await playLesson(page);
@@ -69,10 +73,28 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
   await press(page, 'Not now'); // They don't sign in.
 
   // With one mistake, the lesson goes on and the step stays green.
+  // Each moment comes by itself and goes by itself.
+  const moment = (kind: string) => page.locator(`[data-moment=${kind}]`);
+  const goOn = page.getByRole('button', { name: 'Continue' });
+  await page.goto('/words');
+  await page.getByRole('link', { name: 'Learn', exact: true }).first().click();
   await open('Letters, new, done', 'Go for gold +20 XP');
+  await expect(moment('hard')).toBeVisible();
+  await page.goBack();
+  await expect(moment('hard')).toBeHidden();
+  await page.waitForTimeout(2000); // Longer than it would have been.
+  await expect(page).toHaveURL('/words');
+  await page.goForward();
+  await open('Letters, new, done', 'Go for gold +20 XP');
+  await expect(moment('hard')).toBeVisible();
+  await expect(moment('hard')).toBeHidden();
+  await expect(page).toHaveURL('/lesson/raides-1?hard=true');
   await answerWrongly(page);
   await expect(page.getByText('Gold is gone this time.')).toBeVisible();
-  await press(page, 'Continue');
+  await goOn.click();
+  await expect(moment('lost')).toBeVisible();
+  await expect(goOn).toBeHidden(); // The next exercise, behind it.
+  await expect(moment('lost')).toBeHidden();
   while (await inLesson(page)) {
     if (!(await page.getByText('Let’s go over').isVisible())) await answer(page);
     await press(page, 'Continue');
@@ -80,7 +102,15 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
   await results('Go for gold any time.');
 
   await open('Letters, new, done', 'Go for gold +20 XP');
-  await playLesson(page);
+  await skipMoment(page);
+  const seen: string[] = [];
+  await playLesson(page, async () => {
+    const kind = await momentOn(page);
+    if (!kind) return;
+    seen.push(kind);
+    await expect(moment(kind)).toHaveCount(0);
+  });
+  expect(seen).toEqual(['five', 'gold']);
   await results('You turned this step to gold.');
   const golden = page.getByRole('button', { name: 'Letters, new, gold' });
   await expect(golden).toBeVisible();
@@ -453,6 +483,7 @@ test('on an iPhone, a lesson works with the switches that make buttons tick', as
   test.skip(!isMobile, 'Only for phones');
   const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];
   const page = await (await browser.newContext(iPhone)).newPage();
+  await listen(page);
   await page.addInitScript(() => {
     Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: true });
     Object.assign(window, { ticks: 0 });

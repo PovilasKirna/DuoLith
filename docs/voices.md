@@ -6,8 +6,10 @@ Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt
 node tools/voice.js 4 0        # shows how many lines and credits level 4 needs, makes nothing
 node tools/voice.js 4 3000     # makes them, using at most 3,000 credits
 python3 tools/voice-check.py   # finds clips that are oddly short, long or quiet (needs ffmpeg)
-npm run pack
+node tools/recordings.js       # adds the new ones to course/recordings.yaml
 ```
+
+Commit `voice/` and `course/recordings.yaml`. The next deployment uploads the new files to the [store](adr/0021-recordings-in-a-store.md), and the app plays them from there.
 
 `tools/voice.js` holds no key. It expects the network to add the `xi-api-key` header for `api.elevenlabs.io`, as a Claude Code cloud environment does with a network secret. **Never commit a key.**
 
@@ -18,6 +20,4 @@ If a word still sounds wrong, add it to `voice/pairs.json` with a short lead-in 
 - An adjective is usually enough: "Didelis autobusas. Autobusas."
 - Words stressed on the ending (kava, mašina, arklys) need a whole sentence: "Čia yra kava. Kava."
 
-If a word only works inside its sentence, put that clip in `voice/sentences/` and give its entry in `voice/alice/index.json` the fields `use` (`"sentences"`), `say` and `en`. The app then plays the sentence and shows what it said.
-
-To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the script again.
+A text keeps the recording it has, so these scripts are only for new lines. Choosing or making another one is for the admin panel.

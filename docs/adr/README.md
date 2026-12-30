@@ -24,6 +24,7 @@ Why things are the way they are, one decision per file. [0001](0001-record-decis
 | [0018](0018-licences.md) | Open code, lessons with credit, and a name of our own |
 | [0019](0019-vercel-starts-the-emails.md) | Vercel starts the emails, every hour |
 | [0020](0020-one-account-for-one-address.md) | Google and a code open the same account |
+| [0021](0021-recordings-in-a-store.md) | The recordings live in a store, outside git |
 
 ## Template
 

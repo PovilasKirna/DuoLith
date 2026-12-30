@@ -17,6 +17,8 @@ export type SavedLesson = {
   session: Session;
   /** Set once the lesson has been counted, so that a refresh of the results doesn't count it twice. */
   reward: LessonReward | null;
+  /** Set once they went on from the results, so that a refresh doesn't show the end of the section again. */
+  isLeft?: boolean;
 };
 
 /** When storage is full or blocked, a refresh starts the lesson again. */
@@ -45,7 +47,7 @@ export function savedLesson(visit: string, course: Course, key = LESSON_KEY): Sa
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
     if (saved?.version !== VERSION || saved.visit !== visit) return null;
-    const { session, reward } = saved as SavedLesson;
+    const { session, reward, isLeft } = saved as SavedLesson;
     if (!session.queue[session.index] || !PHASES.includes(session.phase)) return null;
     if (session.phase === 'finished' && !session.result) return null;
     // In a newer version of the course, an exercise may no longer have the tiles for its answer.
@@ -56,6 +58,7 @@ export function savedLesson(visit: string, course: Course, key = LESSON_KEY): Sa
     return {
       session: marked ? sessionReducer(session, { type: 'continue', now: Date.now() }) : session,
       reward,
+      isLeft,
     };
   } catch {
     return null;

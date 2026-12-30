@@ -73,7 +73,7 @@ Today they're files in git, and each deployment packs them into one file for eac
 - **The address stays ours.** `/recordings/...` on our site is passed on to the store by a rule in `vercel.json`. So the browser needs no new permissions, both Vercel and the browser keep each file for as long as they can, and moving to another store later is easy: copy the files, change that line, and rewrite the one class that uploads. Nothing else knows about Vercel, and the database has only hashes.
 - **The database says which recording a text has.** The app asks for that list when it opens, `GET /api/recordings`, instead of having it built in. If the list doesn't load, the lessons work without sound.
 - **One store for both sites.** A file alone changes nothing, because each site's database decides what is played.
-- **Moving the 1,040:** a deployment uploads them and fills the tables, as it already does for the course. It skips what's there, so it can run again. The hashes are compared afterwards. Files in the old place stay for one more release, for pages that are still open. Then `voice/` leaves the repository, apart from what the tools need.
+- **Moving the 1,040:** a deployment uploads them and then fills the tables, as it already does for the course. It skips what's there, so it can run again. Each file has to fit the hash on the list before it goes up. It takes about two minutes, once, because the store only takes so many in a minute. Files in the old place stay for one more release, for pages that are still open. Then `voice/` leaves the repository, apart from what the tools need.
 - **A new computer, the test site and the tests** get the list from `course/recordings.yaml`: for each text the hash of its recording, the voice, how it was made, and what it says if that's more than the text. The file name alone can't tell any of that, and the exercises depend on it. Importing it only adds texts that have no recording yet, so a deployment never takes back a choice. The tests use short made-up sounds and don't need the store.
 
 ### What it costs
@@ -93,7 +93,7 @@ To try out first, because Vercel's documentation doesn't say it clearly enough: 
 
 **Cutting a single word out** needs no other program in the container. The API decodes the mp3 only to find the pauses, and then leaves out the frames before the word, so the sound itself doesn't change. In a trial with 28 words, each began and ended in the right place. Those were earlier recordings with a pause put between them, so a fresh one still has to show it.
 
-This changes [decision 12](../adr/0012-course-in-postgres.md), which says that the clips stay static files. So it gets a record of its own, with its code.
+This changes [decision 12](../adr/0012-course-in-postgres.md), which says that the clips stay static files. [Decision 21](../adr/0021-recordings-in-a-store.md) says what counts now.
 
 ## Getting in
 
@@ -127,7 +127,8 @@ In `course`, which has the draft and the releases:
 
 | Table | Holds |
 | --- | --- |
-| `checks` | New: an id from the browser, whether it's about the text or the sound, the line or the text, the hash, right or wrong, the note (200 letters at most), which account, when. Rows are only added, so it's its own history. An undo is a row too, and names the mark it takes back. The newest mark for a hash that wasn't taken back counts. So nobody's undo takes away what someone else said |
+| `checks` | New: an id from the browser, whether it's about the text or the sound, the line, the hash, right or wrong, the note (200 letters at most), which account, and when it was said, which can be before it was sent. Rows are only added, so it's its own history. The newest mark for a hash that wasn't taken back counts |
+| `checks_taken_back` | New: which mark, by whom, when. It only counts for someone's own marks, so nobody's undo takes away what someone else said |
 | `recordings` | New, one row for each file: the hash, the text, the voice, how it was made (alone, from a list, with a lead-in or in a sentence), its number from before, what it says if that's more than the text, and when. Tries that weren't chosen are here too |
 | `spoken` | New: which recording a text has now. Choosing another one changes this row, and is in the history |
 | `recording_orders` | New, one row for each press of the button: its id, the text, the voice, the way, who, when, the credits, and the recording or what went wrong |
@@ -148,9 +149,9 @@ All under `/api/admin`, never cached, and only from this site.
 | Endpoint | Does | Right |
 | --- | --- | --- |
 | `GET /me` | The name, the role and its rights | any |
-| `GET /lines` | Every line with its topic, lesson, finished text and the hash of it. From the live version at first, and from the draft once there's an editor | `CheckLines` |
-| `GET /checks` | For each text and sound, the newest mark of each person and which one counts. Also the line that whoever asks marked last, so that they go on there on any device | `CheckLines` |
-| `POST /checks` | Up to 50 marks. Sending one again changes nothing | `CheckLines` |
+| `GET /lines` | Every line with its topic, finished text and the hash of it, and the recording it plays now. From the live version at first, and from the draft once there's an editor | `CheckLines` |
+| `GET /checks` | For each text and sound, the newest mark of each person. The newest comes first, and counts. Each says which line it was made on, so whoever asks goes on after their last one, on any device | `CheckLines` |
+| `POST /checks` | Up to 50 marks, and marks to take back. Sending one again changes nothing | `CheckLines` |
 | `POST /recordings` | Makes one: its id, the text, the voice, the way and the price on the button. Sending the same id again gives the same recording and costs nothing | `MakeRecordings` |
 | `GET /recordings?text=`, `PUT /spoken` | All recordings of a text, and choosing one | `MakeRecordings` |
 | `GET /recordings/orders` | What was made this month, and the credits | `MakeRecordings` |

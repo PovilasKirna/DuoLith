@@ -170,3 +170,14 @@ test('wide screens show the side panel, with the words that are due', async () =
   expect(panel.getByRole('link', { name: /^Level 1: / })).toHaveAttribute('aria-current', 'page');
   expect(screen.getAllByRole('navigation')).toHaveLength(1);
 });
+
+test('a lesson for gold loads behind its moment', async () => {
+  const { path } = await renderAt('/learn/1', { progress: { partsDone: { 'raides-1': 2 } } });
+  const dialog = await card(/^Start: /);
+  await userEvent.click(dialog.getByRole('link', { name: 'Hard, for gold +20 XP' }));
+  expect(path()).toBe('/learn/1');
+  const moment = document.querySelector('[data-moment="hard"]');
+  await userEvent.click(moment as Element);
+  await waitFor(() => expect(path()).toBe('/lesson/raides-1'));
+  expect(moment).not.toBeInTheDocument();
+});
