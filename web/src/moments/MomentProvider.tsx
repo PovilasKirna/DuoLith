@@ -14,7 +14,7 @@ import { five } from './Five';
 import { gold } from './Gold';
 import { hard } from './Hard';
 import { lost } from './Lost';
-import { STAGE, start, viewOf } from './moves';
+import { ends, STAGE, start, viewOf } from './moves';
 import { section } from './Section';
 import type { Scene } from './scene';
 import { type Moment, MomentContext, type ShowMoment } from './useMoment';
@@ -71,16 +71,17 @@ function Layer({ moment, then, onEnd }: Shown & { onEnd: () => void }) {
     // There are no animations in the tests of components.
     const canMove = !isStill && root && 'animate' in root;
     const running = canMove ? start(root, moves(viewOf(innerWidth, innerHeight), moment), length) : [];
+    const ending = running.filter(ends);
     let isOver = false;
     let timer = setTimeout(async () => {
-      for (const one of running) {
+      for (const one of ending) {
         one.pause();
         one.currentTime = leaves;
       }
       await bring();
       if (isOver) return;
       if (canMove) onLeave?.(root);
-      for (const one of running) one.play();
+      for (const one of ending) one.play();
       timer = setTimeout(onEnd, length - leaves);
     }, leaves);
     return () => {
@@ -96,8 +97,10 @@ function Layer({ moment, then, onEnd }: Shown & { onEnd: () => void }) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     // The page behind it must not answer.
     event.stopPropagation();
+    // Nor may a field in it take what is typed, or the focus move on. Other keys, such as F5, are the browser's.
+    if (event.key.length === 1 || ['Enter', 'Escape', 'Tab', 'Backspace', 'Delete'].includes(event.key))
+      event.preventDefault();
     if (!['Enter', ' ', 'Escape'].includes(event.key)) return;
-    event.preventDefault();
     // The key that brought the moment can still be down.
     if (!event.repeat) skip();
   });

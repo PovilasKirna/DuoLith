@@ -83,6 +83,36 @@ test.each(['Enter', ' ', 'Escape'])('so does the key "%s", which the page does n
   expect(onKey).not.toHaveBeenCalled();
 });
 
+test('nothing behind it can be typed or reached, but the keys of the browser work', () => {
+  start();
+  for (const key of ['a', 'Tab', 'Backspace']) expect(fireEvent.keyDown(document.body, { key })).toBe(false);
+  expect(fireEvent.keyDown(document.body, { key: 'F5' })).toBe(true);
+  expect(picture()).toBeInTheDocument();
+});
+
+test('every move stops with it, also the ones that go on and on', async () => {
+  const running = new Set<object>();
+  // The test browser has no animations.
+  Element.prototype.animate = vi.fn((_, { iterations = 1 }: KeyframeAnimationOptions) => {
+    const one = {
+      play() {},
+      pause() {},
+      cancel: () => running.delete(one),
+      effect: { getTiming: () => ({ iterations }) },
+    };
+    running.add(one);
+    return one as unknown as Animation;
+  });
+  start();
+  const moves = document.querySelectorAll('[data-moment] [data-move]').length;
+  expect(running.size).toBeGreaterThan(0);
+  // Strict mode starts them twice, and only one of each may be left.
+  expect(running.size).toBeLessThanOrEqual(moves);
+  await wait(1500);
+  expect(running.size).toBe(0);
+  Reflect.deleteProperty(Element.prototype, 'animate');
+});
+
 test('a key that is held down, or that would pick an answer, does nothing', () => {
   const { then, onKey } = start();
   fireEvent.keyDown(document.body, { key: 'Enter', repeat: true });

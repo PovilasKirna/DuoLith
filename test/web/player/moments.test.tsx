@@ -37,12 +37,14 @@ function open(
   session: Partial<Session>,
   progress: Partial<ProgressStore> = {},
   counted: LessonReward | null = null,
+  isLeft = false,
 ) {
   const { play = usual, queue = [] } = session;
   const plan = queue.length ? queue.map(({ step }) => step) : steps;
   saveLesson('visit', course, {
     session: { ...startSession(lesson, play, plan, 5, 0), ...session },
     reward: counted,
+    isLeft,
   });
   const show = vi.fn<ShowMoment>((_, then) => void then());
   const onDone = vi.fn();
@@ -125,13 +127,19 @@ describe('the results', () => {
   };
 
   test('come after the gold', async () => {
-    const { shown } = open(finished, { finishLesson: () => reward });
+    const { shown } = open({ play: hard, index: steps.length - 1 }, { finishLesson: () => reward });
+    await answer('š');
+    expect(shown()).toEqual([]);
+    await press('Continue');
     expect(await screen.findByText('You turned this step to gold.')).toBeInTheDocument();
     expect(shown()).toEqual(['gold']);
   });
 
-  test('have no gold before them after a refresh', async () => {
-    const { shown } = open(finished, {}, reward);
+  test.each([
+    ['after the last answer', null],
+    ['of the results', reward],
+  ])('have no gold before them after a refresh %s', async (_, counted) => {
+    const { shown } = open(finished, { finishLesson: () => reward }, counted);
     expect(await screen.findByText('You turned this step to gold.')).toBeInTheDocument();
     expect(shown()).toEqual([]);
   });
@@ -154,6 +162,15 @@ describe('the results', () => {
       done: { id: 'raides' },
       next: { id: 'labas' },
     });
+    expect(onDone).toHaveBeenCalledOnce();
+    // A refresh in the middle of it brings the results again, but not this.
+    expect(savedLesson('visit', course)).toMatchObject({ reward, isLeft: true });
+  });
+
+  test('lead straight to the path when a refresh cut the end of the section short', async () => {
+    const { shown, onDone } = open(finished, allDone(), reward, true);
+    await press('Continue');
+    expect(shown()).toEqual([]);
     expect(onDone).toHaveBeenCalledOnce();
   });
 

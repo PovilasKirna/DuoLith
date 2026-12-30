@@ -56,9 +56,9 @@ export function toKeyframes(frames: Frame[], length: number): Keyframe[] {
   ];
 }
 
-/** Starts every move, and gives back the ones that end. */
+/** Starts every move, and gives them back. */
 export function start(layer: HTMLElement, moves: Moves, length: number) {
-  const running = Object.entries(moves).flatMap(([name, move]) =>
+  return Object.entries(moves).flatMap(([name, move]) =>
     [...layer.querySelectorAll(`[data-move="${name}"]`)].map((part) =>
       Array.isArray(move)
         ? part.animate(toKeyframes(move, length), { duration: length, fill: 'both' })
@@ -68,5 +68,7 @@ export function start(layer: HTMLElement, moves: Moves, length: number) {
           }),
     ),
   );
-  return running.filter((one) => one.effect?.getTiming().iterations === 1);
 }
+
+/** Whether a move ends, unlike a wing that flaps for as long as it's there. */
+export const ends = (one: Animation) => one.effect?.getTiming().iterations === 1;
