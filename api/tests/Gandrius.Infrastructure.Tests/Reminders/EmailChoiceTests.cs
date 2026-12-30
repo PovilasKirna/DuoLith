@@ -66,6 +66,30 @@ public sealed class EmailChoiceTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task ALinkSwitchesOffOneKindOrAllForOnePerson()
+    {
+        var all = new EmailChoices(true, true, true, "Europe/Vilnius");
+        var (jonas, ona) = (await SignInAsync(Jonas, guest: null), await SignInAsync(Ona, guest: null));
+        await SaveAsync(ona, all);
+        var key = await ReadAsync<byte[]>("off_key");
+        await SaveAsync(jonas, all);
+
+        await SwitchOffAsync(key, EmailKind.StreakReminder);
+        Assert.Equal(all with { StreakReminder = false }, await FindAsync(ona.Id));
+        await SwitchOffAsync(key, EmailKind.WeeklySummary);
+        Assert.Equal(all with { StreakReminder = false, WeeklySummary = false }, await FindAsync(ona.Id));
+
+        // Without any, the time zone isn't needed.
+        await SwitchOffAsync(key, EmailKind.BeenAway);
+        Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
+
+        await SaveAsync(ona, all);
+        await SwitchOffAsync(key, Enum.GetValues<EmailKind>());
+        Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
+        Assert.Equal(all, await FindAsync(jonas.Id));
+    }
+
+    [PostgresFact]
     public async Task TwoFirstChoicesAtOnceBothWork()
     {
         var ona = await SignInAsync(Ona, guest: null);
@@ -73,6 +97,24 @@ public sealed class EmailChoiceTests : AccountTest
 
         Assert.All(saved, Assert.True);
         Assert.Equal(1, await CountAsync("email_choices"));
+    }
+
+    [PostgresFact]
+    public async Task ALinkAndASaveAtOnceLeaveATimeZoneOnlyWhenAnEmailIsOn()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona, StreakOnly);
+        var key = await ReadAsync<byte[]>("off_key");
+        for (var round = 0; round < 40; round++)
+        {
+            await SaveAsync(ona, StreakOnly);
+            await Task.WhenAll(
+                SaveAsync(ona, StreakOnly with { TimeZone = "America/New_York" }),
+                SwitchOffAsync(key, EmailKind.StreakReminder));
+
+            var saved = await FindAsync(ona.Id);
+            Assert.Equal(saved.IsAnyOn, saved.TimeZone is not null);
+        }
     }
 
     [PostgresFact]
@@ -110,6 +152,9 @@ public sealed class EmailChoiceTests : AccountTest
 
     private Task<bool> SaveAsync(RememberedLearner learner, EmailChoices choices, DateTimeOffset? at = null) =>
         RunAsync<IEmailChoiceStore, bool>(emails => emails.SaveAsync(learner, choices, at ?? Now, default));
+
+    private Task SwitchOffAsync(byte[] key, params EmailKind[] kinds) =>
+        RunAsync<IEmailChoiceStore>(emails => emails.SwitchOffAsync(key, kinds, default));
 
     private Task<long> CountAsync(string table) => Database.QueryAsync<long>($"SELECT count(*) FROM accounts.{table}");
 

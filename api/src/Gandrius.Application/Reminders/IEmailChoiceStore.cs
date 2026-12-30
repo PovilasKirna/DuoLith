@@ -10,4 +10,7 @@ public interface IEmailChoiceStore
     /// <returns>False when the learner has no account, or this cookie has ended.</returns>
     Task<bool> SaveAsync(
         RememberedLearner learner, EmailChoices choices, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>For the links in the emails, without signing in. Does nothing when nobody has this key.</summary>
+    Task SwitchOffAsync(byte[] offKey, IReadOnlyCollection<EmailKind> kinds, CancellationToken cancellationToken);
 }

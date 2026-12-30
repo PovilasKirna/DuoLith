@@ -51,6 +51,7 @@ public static class InfrastructureServices
         services.AddHttpClient<ResendEmails>(ResendEmails.Configure);
         return services
             .AddScoped<IAccountEmails, AccountEmails>()
+            .AddScoped<IReminderEmails, ReminderEmails>()
             .AddScoped<IEmailSender>(provider =>
             {
                 var resend = provider.GetRequiredService<ResendEmails>();

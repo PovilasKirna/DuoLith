@@ -50,7 +50,7 @@ sequenceDiagram
 
 **Sending once.** The API notes each email before it sends it: the learner, the kind and a day. The day is today for the streak, the Monday for the summary, and the last day with a lesson for "been away". The table takes each note only once, so two runs at the same time can't both send. If Resend says no, the note goes away and the next run tries again. If we never hear back, the note stays and the email isn't tried again. One missing reminder is better than two of the same.
 
-**Leaving room for the codes.** Resend's free plan allows 100 emails a day and 3,000 a month, and the sign-in codes need some of those. Each answer from Resend [says how many were used](https://resend.com/docs/api-reference/rate-limit), codes included. So a run sends one email after the other, streaks first, and stops when the answer says 50 today or 2,500 this month. The rest is for codes and account emails. A later run has to send one to find out, so it can go a few over. When a run stops like this, it writes a warning to the log. That's the sign to pay for Resend or to send less.
+**Leaving room for the codes.** Resend's free plan allows 100 emails a day and 3,000 a month, and the sign-in codes need some of those. Each answer from Resend [says how many were used](https://resend.com/docs/api-reference/rate-limit), codes included. So a run sends one email after the other, streaks first, and stops when the answer says 50 today or 2,500 this month. The first answer of a day can come without the numbers. Then the run goes on. The rest is for codes and account emails. A later run has to send one to find out, so it can go a few over. When a run stops like this, it writes a warning to the log. That's the sign to pay for Resend or to send less.
 
 **What the summary counts.** Days and XP come from `daily_xp`. New lines are those answered for the first time that week, without the ones an import already had. Lines to review are the ones that are due and still in the course. "Been away" shows a short line that the learner knows well. If there's none, no email goes out.
 
@@ -70,7 +70,7 @@ The link has a random key that belongs to the account and only does this. It nev
 | --- | --- |
 | A run doesn't happen | The next one catches up, as long as it's still in the hours above. A streak reminder after 22:00 would only annoy |
 | Resend says no, for example because it's busy | The note goes away, and the next run tries again |
-| Resend doesn't answer, or the API stops halfway | The note stays, and that one email isn't tried again. It may or may not have arrived |
+| Resend doesn't answer, has an error of its own, or the API stops halfway | The note stays, and that one email isn't tried again. It may or may not have arrived. The run stops, because the others would probably get lost the same way. The next run goes on with them |
 | More than 50 codes are needed on a day with 50 reminders | The last ones fail, as they would after 100 codes without reminders. The warning in the log comes before that |
 | One email fails for a reason of its own | It goes to the log, and the others are still sent |
 | They finish a lesson just before the run | No reminder. The API looks right before each email |
@@ -98,8 +98,8 @@ Both go when the account is erased.
 | --- | --- |
 | `GET /api/account/emails` | The address, and which emails are on |
 | `PUT /api/account/emails` | Saves the choices and the time zone |
-| `POST /api/emails/off/{key}/{kind}` | Switches one kind off, or all. Safe to repeat |
-| `GET /api/emails/off/{key}/{kind}` | Goes to the page with the button, for mail programs that open the header's address |
+| `POST /api/emails/off/{key}/{kind}` | Switches one kind off (`streak`, `week` or `away`), or `all`. Safe to repeat |
+| `GET /api/emails/off/{key}/{kind}` | Goes to the page with the button, `/emails/off/{key}/{kind}`, for mail programs that open the header's address |
 | `POST /api/emails/send` | One run. Only with the secret that Vercel sends, `CRON_SECRET`; otherwise a 401. Answers with how many were sent |
 
 ## The test site

@@ -1,6 +1,7 @@
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
+using Gandrius.Application.Reminders;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -24,6 +25,7 @@ public static class ApplicationServices
             .AddScoped<AddPasskey>()
             .AddScoped<FinishSignIn>()
             .AddScoped<SwitchOffTwoSteps>()
-            .AddScoped<DeleteAccount>();
+            .AddScoped<DeleteAccount>()
+            .AddScoped<SendReminders>();
     }
 }

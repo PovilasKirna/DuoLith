@@ -1,7 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
-using Gandrius.Api.Tests.Accounts;
 using Gandrius.Api.Tests.Course;
 using Gandrius.Tests.Support;
 using Microsoft.AspNetCore.Hosting;
@@ -28,24 +25,13 @@ public sealed class ReminderEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
-    public async Task ARunCountsThePeopleWithAnAccount()
+    public async Task ARunSaysHowManyWereSent()
     {
-        using var withSecret = WithSecret(released.Api, Secret);
-        using var api = FakeGoogle.AddTo(withSecret);
-        Assert.Equal(0, await CountAsync(api));
+        using var api = WithSecret(released.Api, Secret);
+        using var response = await RunAsync(api, $"Bearer {Secret}");
 
-        using var browser = api.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false,
-        });
-        await FakeGoogle.SignInAsync(browser, FakeGoogle.NewPerson());
-        Assert.Equal(1, await CountAsync(api));
-
-        var account = await browser.GetFromJsonAsync<JsonElement>("/api/account");
-        using var deleted = await browser.DeleteAsync($"/api/account?learner={account.GetProperty("learner").GetString()}");
-        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
-        Assert.Equal(0, await CountAsync(api));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""{"sent":0}""", await response.Content.ReadAsStringAsync());
     }
 
     private static WebApplicationFactory<Program> WithSecret(WebApplicationFactory<Program> api, string? secret) =>
@@ -61,12 +47,5 @@ public sealed class ReminderEndpointsTests(ReleasedCourse released) : IClassFixt
         }
 
         return await vercel.SendAsync(request);
-    }
-
-    private static async Task<int> CountAsync(WebApplicationFactory<Program> api)
-    {
-        using var response = await RunAsync(api, $"Bearer {Secret}");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("people").GetInt32();
     }
 }

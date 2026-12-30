@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -45,6 +46,42 @@ public sealed class EmailChoiceEndpointsTests(ReleasedCourse released) : IClassF
         var saved = await browser.GetFromJsonAsync<JsonElement>(url);
         Assert.True(saved.GetProperty("streakReminder").GetBoolean());
         Assert.Null(saved.GetProperty("timeZone").GetString());
+    }
+
+    [PostgresFact]
+    public async Task ALinkFromAnEmailSwitchesOneOffWithoutSigningIn()
+    {
+        using var api = FakeGoogle.AddTo(released.Api);
+        using var ona = NewBrowser(api);
+        var url = await SignInAsync(ona);
+        await SaveAsync(ona, url, streak: true, "Europe/Vilnius");
+        var key = Base64Url.EncodeToString(await released.Database.QueryAsync<byte[]>(
+            "SELECT off_key FROM accounts.email_choices ORDER BY streak_reminder_since DESC NULLS LAST LIMIT 1"));
+
+        // Opening the link changes nothing.
+        using var mail = NewBrowser(api);
+        using var opened = await mail.GetAsync($"/api/emails/off/{key}/streak");
+        Assert.Equal(HttpStatusCode.Redirect, opened.StatusCode);
+        Assert.Equal($"/emails/off/{key}/streak", opened.Headers.Location!.OriginalString);
+        Assert.NotEqual(AllOff, await ona.GetStringAsync(url));
+
+        // As a mail service sends it: a form, and no Origin.
+        using var form = new FormUrlEncodedContent([new("List-Unsubscribe", "One-Click")]);
+        using var off = await mail.PostAsync($"/api/emails/off/{key}/streak", form);
+        Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+        Assert.Equal("", await off.Content.ReadAsStringAsync());
+        Assert.Equal(AllOff, await ona.GetStringAsync(url));
+    }
+
+    [PostgresTheory]
+    [InlineData("AAAA/streak", HttpStatusCode.OK)]
+    [InlineData("not a key!/all", HttpStatusCode.OK)]
+    [InlineData("AAAA/something", HttpStatusCode.NotFound)]
+    public async Task AWrongLinkSaysNothingAboutTheKey(string link, HttpStatusCode expected)
+    {
+        using var browser = released.Api.CreateClient();
+        using var response = await browser.PostAsync($"/api/emails/off/{link}", content: null);
+        Assert.Equal(expected, response.StatusCode);
     }
 
     [PostgresFact]
