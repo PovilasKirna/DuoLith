@@ -3,7 +3,8 @@ import { KeepProgress, useSignInOffer } from '@/account/KeepProgress';
 import { type LessonResult, type LessonReward, useCourse, useProgress, useSound } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { progressShare, type Session, stepsToRepeat } from '@/engine/session';
-import { findTopic } from '@/layout/coursePath';
+import { currentLesson, findTopic, lessonsIn } from '@/layout/coursePath';
+import { useMoment } from '@/moments/useMoment';
 import { practiceLesson } from '@/pages/practiceKinds';
 import { Complete } from '@/results/Complete';
 import { Missed } from '@/results/Missed';
@@ -11,7 +12,7 @@ import { OutOfHearts } from '@/results/OutOfHearts';
 import { lastSevenDays, Streak } from '@/results/Streak';
 import type { Item, Lesson } from '@/types';
 import { LessonRun } from './LessonRun';
-import { forgetLesson, HEART_KEY, savedLesson, saveLesson } from './savedLesson';
+import { forgetLesson, HEART_KEY, type SavedLesson, savedLesson, saveLesson } from './savedLesson';
 import { TopBar } from './TopBar';
 
 type Props = {
@@ -28,7 +29,8 @@ type Props = {
   byEar?: boolean;
   /** Left before the end. */
   onLeave: () => void;
-  onDone: () => void;
+  /** What it returns can be a promise, for when the next page is there. */
+  onDone: () => unknown;
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
@@ -45,10 +47,10 @@ export function LessonFlow({ lesson, wrongOptions, hard, visit, saveAs, byEar, o
   };
   const [saved] = useState(() => (visit ? savedLesson(visit, course, saveAs) : null));
   const save = useCallback(
-    (session: Session, reward: LessonReward | null = null) => {
+    (session: Session, reward: LessonReward | null = null, isLeft = false) => {
       // The results are saved together with their reward, by the page that shows them.
       if (visit && (reward || session.phase !== 'finished'))
-        saveLesson(visit, course, { session, reward }, saveAs);
+        saveLesson(visit, course, { session, reward, isLeft }, saveAs);
     },
     [visit, course, saveAs],
   );
@@ -82,8 +84,10 @@ export function LessonFlow({ lesson, wrongOptions, hard, visit, saveAs, byEar, o
         <Results
           lesson={lesson}
           result={session.result}
-          counted={saved?.reward ?? null}
+          // Only a refresh can have them finished from the start.
+          resumed={saved?.session.phase === 'finished' ? saved : null}
           onCounted={(reward) => save(session, reward)}
+          onLeft={(reward) => save(session, reward, true)}
           onDone={onDone}
         />
       )
@@ -121,33 +125,55 @@ export function LessonFlow({ lesson, wrongOptions, hard, visit, saveAs, byEar, o
 type ResultsProps = {
   lesson: Lesson;
   result: LessonResult;
-  /** The reward, when the lesson was already counted before a refresh. */
-  counted: LessonReward | null;
+  /** After a refresh. The reward is missing when it came before the lesson was counted. */
+  resumed: SavedLesson | null;
   onCounted: (reward: LessonReward) => void;
-  onDone: () => void;
+  /** Called before the moment that leads back to the path. */
+  onLeft: (reward: LessonReward) => void;
+  onDone: () => unknown;
 };
 
-function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
+function Results({ lesson, result, resumed, onCounted, onLeft, onDone }: ResultsProps) {
   const course = useCourse();
   const sound = useSound();
   const { progress, xpToday, finishLesson, stepProgress } = useProgress();
-  const [reward, setReward] = useState(counted);
+  const [reward, setReward] = useState(resumed?.reward ?? null);
   const [page, setPage] = useState<'complete' | 'streak' | 'sign in'>('complete');
   const [lessonsBefore] = useState(() => Object.keys(progress.lessonsDone).length);
   const waysToSignIn = useSignInOffer(lessonsBefore);
   const keep = useEffectEvent(onCounted);
+  const showMoment = useMoment();
+  const topic = findTopic(course, lesson.topicId ?? undefined);
 
   useEffect(() => {
-    if (counted) return;
+    if (resumed?.reward) return;
     const earned = finishLesson(result);
-    setReward(earned);
     keep(earned);
     sound.effect('win');
-  }, [counted, finishLesson, sound, result]);
+    if (earned.turnedGold && !resumed) showMoment({ kind: 'gold' }, () => setReward(earned));
+    else setReward(earned);
+  }, [resumed, finishLesson, sound, result, showMoment]);
 
   if (!reward) return null;
-  const finish = waysToSignIn.length ? () => setPage('sign in') : onDone;
-  if (page === 'sign in') return <KeepProgress ways={waysToSignIn} onContinue={onDone} />;
+  const leave = () => {
+    const isSectionDone =
+      reward.finishedStep && topic?.topic.lessons.every((each) => stepProgress(each).isDone);
+    if (!topic || !isSectionDone || resumed?.isLeft) return onDone();
+    onLeft(reward);
+    const { topic: done, level } = topic;
+    const next = currentLesson(lessonsIn(level), stepProgress);
+    showMoment(
+      {
+        kind: 'section',
+        level: level.number,
+        done,
+        next: level.topics.find(({ id }) => id === next?.topicId) ?? null,
+      },
+      onDone,
+    );
+  };
+  const finish = waysToSignIn.length ? () => setPage('sign in') : leave;
+  if (page === 'sign in') return <KeepProgress ways={waysToSignIn} onContinue={leave} />;
   if (page === 'streak')
     return (
       <Streak
@@ -159,7 +185,7 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   return (
     <Complete
       lesson={lesson}
-      topicName={findTopic(course, lesson.topicId ?? undefined)?.topic.name ?? null}
+      topicName={topic?.topic.name ?? null}
       play={result.play}
       step={stepProgress(lesson)}
       reward={reward}

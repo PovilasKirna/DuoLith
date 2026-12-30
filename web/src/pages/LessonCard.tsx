@@ -1,9 +1,10 @@
-import { Link } from '@tanstack/react-router';
-import { type ReactNode, useId } from 'react';
+import { Link, useRouter } from '@tanstack/react-router';
+import { type MouseEvent, type ReactNode, useId } from 'react';
 import { type StepProgress, useCourse, useProgress } from '@/app/services';
 import { nextPlay } from '@/engine/plan';
 import { type StepState, topicBefore } from '@/layout/coursePath';
 import { kindName } from '@/layout/stepKind';
+import { useMoment } from '@/moments/useMoment';
 import type { Lesson, Topic } from '@/types';
 import { Button, Buttons } from '@/ui/Button';
 import { PopoverContent } from '@/ui/Popover';
@@ -102,6 +103,7 @@ function StartButtons({ lesson, progress }: Pick<Props, 'lesson' | 'progress'>) 
   const isTest = lesson.kind === 'review';
   const forGold = isDone ? 'Go for gold' : isTest ? 'Take the test' : 'Hard, for gold';
   const params = { lessonId: lesson.id };
+  const startHard = useHardStart(params);
   return (
     <>
       {(isGold || !isTest) && (
@@ -113,11 +115,27 @@ function StartButtons({ lesson, progress }: Pick<Props, 'lesson' | 'progress'>) 
       )}
       {canWinGold(lesson, progress) && (
         <Button asChild>
-          <Link to="/lesson/$lessonId" params={params} search={{ hard: true }}>
+          <Link to="/lesson/$lessonId" params={params} search={{ hard: true }} onClick={startHard}>
             {forGold} +20 XP
           </Link>
         </Button>
       )}
     </>
   );
+}
+
+/** Loads the hard lesson behind its moment. A click that opens a new tab stays with the browser. */
+function useHardStart(params: { lessonId: string }) {
+  const router = useRouter();
+  const showMoment = useMoment();
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const lesson = { to: '/lesson/$lessonId', params, search: { hard: true } } as const;
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    void router.preloadRoute(lesson);
+    showMoment({ kind: 'hard', from: { x: left + width / 2, y: top + height / 2 } }, () =>
+      router.navigate(lesson),
+    );
+  };
 }

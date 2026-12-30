@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import {
   checkedAnswers,
   currentStep,
+  firstFive,
   progressShare,
-  runReached,
   type Session,
   type SessionAction,
   sessionReducer,
@@ -88,12 +88,17 @@ test('the bar fills up as steps are put right', () => {
   expect(progressShare(answer(run(answer(session, true, true), next), true))).toBe(1);
 });
 
-test('every fifth right answer in a row is announced once', () => {
-  let session = answer(start(11), false, true, true, true, true);
-  expect(runReached(session)).toBeNull();
+test('only the first five in a row of a lesson are special', () => {
+  let session = answer(start(13), false, true, true, true, true);
+  expect(firstFive(session)).toBe(false);
   session = run(session, mark(true));
-  expect(runReached(session)).toBe(5);
-  expect(runReached(run(session, next))).toBeNull();
+  expect(firstFive(session)).toBe(true);
+  session = run(session, next);
+  expect(firstFive(session)).toBe(false);
+
+  session = run(answer(session, false, true, true, true, true), mark(true));
+  expect(session.run).toBe(5);
+  expect(firstFive(session)).toBe(false);
 });
 
 test('only the first mistake of a hard lesson spoils the gold', () => {

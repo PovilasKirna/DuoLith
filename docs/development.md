@@ -50,6 +50,7 @@ After changing `course/` or `voice/`, run `npm run content`, and restart `npm ru
 | `account/` | Signing in, and the account |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
+| `moments/` | What fills the screen for a second or two, such as a step that turns to gold |
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
 | `ui/`, `theme.css` | Our own component set: buttons, fields, dialogs, icons, the stork, colours and sizes |
 
