@@ -28,7 +28,7 @@ function showComplete(props: Partial<ComponentProps<typeof Complete>> = {}) {
     <Complete
       lesson={lesson}
       topicName="Raidės"
-      reward={{ xp: 15, firstToday: true, perfect: false, streak: 3 }}
+      reward={{ xp: 15, firstToday: true, perfect: false, streak: 3, turnedGold: false, finishedStep: true }}
       right={9}
       total={10}
       xpToday={15}

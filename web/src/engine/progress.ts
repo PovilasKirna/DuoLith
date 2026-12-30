@@ -1,4 +1,4 @@
-import type { Course, LessonResult, LessonReward } from '@/app/services';
+import type { Course, LessonResult, LessonReward, StepProgress } from '@/app/services';
 import type { ItemId, Lesson, LessonKind, Progress, Topic } from '@/types';
 
 const MINUTE = 60_000;
@@ -10,7 +10,7 @@ export const HEART_EVERY = 30 * MINUTE;
 export const LISTENING_PAUSE = HOUR;
 const DEFAULT_GOAL = 20;
 
-const XP = { lesson: 10, again: 5, practice: 10, perfect: 5 };
+const XP = { lesson: 10, again: 5, hard: 20, practice: 10, perfect: 5 };
 
 /** Days until an item is due again, by strength. */
 const DAYS_BETWEEN = [0, 1, 2, 4, 8, 16] as const;
@@ -20,6 +20,8 @@ const WEAK_BELOW = 2;
 export const blankProgress = (): Progress => ({
   version: 1,
   lessonsDone: {},
+  partsDone: {},
+  goldAt: {},
   xpByDay: {},
   dailyGoal: DEFAULT_GOAL,
   hearts: MAX_HEARTS,
@@ -108,10 +110,11 @@ export function doneSteps({ lessonsDone }: Progress, course: Course): Set<string
   return done;
 }
 
-const complete = (progress: Progress, id: string): Progress => ({
-  ...progress,
-  lessonsDone: { ...progress.lessonsDone, [id]: (progress.lessonsDone[id] ?? 0) + 1 },
-});
+function complete(progress: Progress, id: string): Progress {
+  const { [id]: _, ...partsDone } = progress.partsDone;
+  const lessonsDone = { ...progress.lessonsDone, [id]: (progress.lessonsDone[id] ?? 0) + 1 };
+  return { ...progress, lessonsDone, partsDone };
+}
 
 export function finishLesson(
   progress: Progress,
@@ -124,25 +127,63 @@ export function finishLesson(
   const before = xpOn(current, today);
   const perfect = result.mistakes === 0;
   const isPractice = result.kind === 'practice';
-  const isAgain = doneSteps(current, course).has(result.lessonId);
-  const base = isPractice ? XP.practice : isAgain ? XP.again : XP.lesson;
+  const { lessonId: id, play } = result;
+  const wasDone = doneSteps(current, course).has(id);
+  // Another browser's clock can be ahead. The API has the same rule, for lessons that arrive late.
+  const wasGold = (current.goldAt[id] ?? Number.POSITIVE_INFINITY) <= now;
+  const isForGold = !!play?.isHard && !wasGold;
+  const turnedGold = isForGold && perfect;
+  const base = isPractice ? XP.practice : isForGold ? XP.hard : wasDone ? XP.again : XP.lesson;
   const xp = base + (perfect ? XP.perfect : 0);
   const rewarded = { ...current, xpByDay: { ...current.xpByDay, [today]: before + xp } };
-  const next = isPractice
-    ? catchUp({ ...rewarded, hearts: Math.min(MAX_HEARTS, rewarded.hearts + 1) }, now)
-    : complete(rewarded, result.lessonId);
-  return { progress: next, reward: { xp, perfect, firstToday: before === 0, streak: streakAt(next, now) } };
+  if (turnedGold) rewarded.goldAt = { ...current.goldAt, [id]: now };
+
+  const isLast = !play || play.part >= play.parts;
+  let next = rewarded;
+  if (isPractice) next = catchUp({ ...rewarded, hearts: Math.min(MAX_HEARTS, rewarded.hearts + 1) }, now);
+  else if (isLast) next = complete(rewarded, id);
+  else if (!wasDone) {
+    const part = Math.max(current.partsDone[id] ?? 0, play.part);
+    next = { ...rewarded, partsDone: { ...current.partsDone, [id]: part } };
+  }
+  const finishedStep = !isPractice && isLast && !wasDone;
+  const reward = {
+    xp,
+    perfect,
+    firstToday: before === 0,
+    streak: streakAt(next, now),
+    turnedGold,
+    finishedStep,
+  };
+  return { progress: next, reward };
 }
 
 /** Progress from the first version has no start, only lessons. */
-export const hasStarted = ({ start, lessonsDone }: Progress) =>
-  !!start || Object.keys(lessonsDone).length > 0;
+export const hasStarted = ({ start, lessonsDone, partsDone }: Progress) =>
+  !!start || Object.keys({ ...lessonsDone, ...partsDone }).length > 0;
 
 /** @param done What `doneSteps` says. */
-export function isOpen(done: Set<string>, { id }: Lesson, { lessons }: Topic): boolean {
+export function stepProgress(
+  { partsDone, goldAt }: Progress,
+  done: Set<string>,
+  { id, parts = 1 }: Lesson,
+): StepProgress {
+  const isDone = done.has(id);
+  // A step can have fewer lessons than it had when they started it, and the last one is still to come.
+  const finished = isDone ? parts : Math.min(partsDone[id] ?? 0, parts - 1);
+  return { partsDone: finished, parts, isDone, isGold: !!goldAt[id] };
+}
+
+/** @param done What `doneSteps` says. */
+export function isOpen(
+  { partsDone }: Progress,
+  done: Set<string>,
+  { id }: Lesson,
+  { lessons }: Topic,
+): boolean {
   const position = lessons.findIndex((lesson) => lesson.id === id);
   const previous = lessons[position - 1];
-  return position === 0 || done.has(id) || (!!previous && done.has(previous.id));
+  return position === 0 || done.has(id) || !!partsDone[id] || (!!previous && done.has(previous.id));
 }
 
 /** Items the learner has met that are still in the course. */

@@ -6,7 +6,9 @@ namespace Gandrius.Api.Progress;
 /// <param name="Learner">Whose progress this is. Another learner's has its own revisions.</param>
 /// <param name="Revision">Goes up with every change. Ignore a snapshot that is older than the one you have.</param>
 /// <param name="Hearts">As they were after the last event. More may have grown back since.</param>
-/// <param name="LessonsDone">How many times, by lesson.</param>
+/// <param name="LessonsDone">How many times, by step. One before a finished step of its topic counts as done too.</param>
+/// <param name="PartsDone">How many lessons are finished, by step. Only steps that are started and not done.</param>
+/// <param name="GoldAt">When a step turned to gold.</param>
 /// <param name="XpByDay">By the learner's calendar day, "2026-12-29".</param>
 /// <param name="Items">Every item the learner has met, by its id.</param>
 internal sealed record ProgressSnapshot(
@@ -15,6 +17,8 @@ internal sealed record ProgressSnapshot(
     int Hearts,
     DateTimeOffset? NextHeartAt,
     IReadOnlyDictionary<string, int> LessonsDone,
+    IReadOnlyDictionary<string, int> PartsDone,
+    IReadOnlyDictionary<string, DateTimeOffset> GoldAt,
     IReadOnlyDictionary<DateOnly, int> XpByDay,
     IReadOnlyDictionary<string, ItemStrength> Items,
     Settings Settings);
@@ -32,6 +36,8 @@ internal static class ProgressMapping
         saved.Progress.Hearts.Count,
         saved.Progress.Hearts.NextAt,
         saved.Progress.LessonsDone,
+        saved.Progress.PartsDone,
+        saved.Progress.GoldAt,
         saved.Progress.XpByDay,
         saved.Progress.Items.ToDictionary(
             item => item.Key, item => new ItemStrength(item.Value.Strength, item.Value.DueAt)),

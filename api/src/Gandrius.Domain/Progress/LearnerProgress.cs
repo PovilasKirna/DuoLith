@@ -5,7 +5,10 @@ namespace Gandrius.Domain.Progress;
 
 /// <param name="IsFirstToday">No other lesson was finished on this day before it.</param>
 /// <param name="Streak">Days in a row with a finished lesson, up to and including this one.</param>
-public sealed record LessonReward(int Xp, bool IsPerfect, bool IsFirstToday, int Streak);
+/// <param name="TurnedGold">The step wasn't gold before.</param>
+/// <param name="FinishedStep">The step wasn't done before.</param>
+public sealed record LessonReward(
+    int Xp, bool IsPerfect, bool IsFirstToday, int Streak, bool TurnedGold = false, bool FinishedStep = false);
 
 /// <summary>
 /// What a learner has reached. The website has the same rules in web/src/engine/progress.ts, and the tests of both run
@@ -14,14 +17,19 @@ public sealed record LessonReward(int Xp, bool IsPerfect, bool IsFirstToday, int
 /// <param name="LessonsDone">How many times each step was finished. The ones that were skipped aren't in it.</param>
 /// <param name="XpByDay">By the learner's own calendar day.</param>
 /// <param name="Items">The items the learner has met.</param>
+/// <param name="PartsDone">How many lessons of a step are finished, while it isn't done.</param>
+/// <param name="GoldAt">When a step first turned to gold. It stays, and only a finished step has it.</param>
 public sealed record LearnerProgress(
     ImmutableDictionary<string, int> LessonsDone,
     ImmutableDictionary<DateOnly, int> XpByDay,
     Hearts Hearts,
-    ImmutableDictionary<string, ItemMemory> Items)
+    ImmutableDictionary<string, ItemMemory> Items,
+    ImmutableDictionary<string, int>? PartsDone = null,
+    ImmutableDictionary<string, DateTimeOffset>? GoldAt = null)
 {
     private const int LessonXp = 10;
     private const int LessonAgainXp = 5;
+    private const int HardLessonXp = 20;
     private const int PracticeXp = 10;
     private const int PerfectXp = 5;
 
@@ -30,6 +38,13 @@ public sealed record LearnerProgress(
         ImmutableDictionary<DateOnly, int>.Empty,
         Hearts.Full,
         ImmutableDictionary<string, ItemMemory>.Empty);
+
+    // Imports that were saved before there was gold don't have these two.
+    public ImmutableDictionary<string, int> PartsDone { get; init; } =
+        PartsDone ?? ImmutableDictionary<string, int>.Empty;
+
+    public ImmutableDictionary<string, DateTimeOffset> GoldAt { get; init; } =
+        GoldAt ?? ImmutableDictionary<string, DateTimeOffset>.Empty;
 
     public int XpOn(DateOnly day) => XpByDay.GetValueOrDefault(day);
 
@@ -78,51 +93,70 @@ public sealed record LearnerProgress(
     public (LearnerProgress Progress, LessonReward Reward) After(
         FinishedLesson finished, ReleasedCourse course, bool keepsHearts = false)
     {
+        var id = finished.LessonId;
         var isPerfect = finished.Mistakes == 0;
-        var xp = XpFor(finished, course) + (isPerfect ? PerfectXp : 0);
+        var wasDone = IsDone(id, course);
+
+        // An older lesson can arrive after another browser's gold. It was still for gold then.
+        var wasGold = GoldAt.TryGetValue(id, out var goldAt) && goldAt <= finished.At;
+        var isForGold = finished.CanTurnGold && !wasGold;
+        var turnsGold = isForGold && isPerfect;
+        var baseXp = finished.IsPractice ? PracticeXp
+            : isForGold ? HardLessonXp
+            : wasDone ? LessonAgainXp
+            : LessonXp;
+        var xp = baseXp + (isPerfect ? PerfectXp : 0);
         var xpBefore = XpOn(finished.Day);
         var progress = this with
         {
-            LessonsDone = finished.IsPractice
-                ? LessonsDone
-                : LessonsDone.SetItem(finished.LessonId, LessonsDone.GetValueOrDefault(finished.LessonId) + 1),
+            LessonsDone = finished.FinishesStep
+                ? LessonsDone.SetItem(id, LessonsDone.GetValueOrDefault(id) + 1)
+                : LessonsDone,
+            PartsDone = finished.FinishesStep
+                ? PartsDone.Remove(id)
+                : finished.Part is { } part && !wasDone
+                    ? PartsDone.SetItem(id, Math.Max(PartsDone.GetValueOrDefault(id), part))
+                    : PartsDone,
+            GoldAt = turnsGold ? GoldAt.SetItem(id, finished.At) : GoldAt,
             XpByDay = XpByDay.SetItem(finished.Day, xpBefore + xp),
             Hearts = keepsHearts
                 ? Hearts
                 : finished.IsPractice ? Hearts.WinOne(finished.At) : Hearts.CatchUp(finished.At),
         };
-        return (progress, new LessonReward(xp, isPerfect, xpBefore == 0, progress.StreakOn(finished.Day)));
+        return (progress, new LessonReward(
+            xp,
+            isPerfect,
+            xpBefore == 0,
+            progress.StreakOn(finished.Day),
+            turnsGold,
+            FinishedStep: finished.FinishesStep && !wasDone));
     }
 
     /// <summary>
     /// The totals of two browsers together. What they came from isn't known, so lessons and XP are added up, each item keeps
-    /// the memory that is due later, and the lower number of hearts counts.
+    /// the memory that is due later, and the lower number of hearts counts. A step is as far as in the browser where it's
+    /// further, and gold from when it first was.
     /// </summary>
     /// <param name="now">When the later of the two arrived.</param>
     public LearnerProgress With(LearnerProgress other, DateTimeOffset now)
     {
         var (hearts, otherHearts) = (Hearts.CatchUp(now), other.Hearts.CatchUp(now));
+        var lessonsDone = Add(LessonsDone, other.LessonsDone);
         return new LearnerProgress(
-            Add(LessonsDone, other.LessonsDone),
+            lessonsDone,
             Add(XpByDay, other.XpByDay),
             otherHearts.Count < hearts.Count ? otherHearts : hearts,
             Items.SetItems(other.Items.Where(
-                item => !Items.TryGetValue(item.Key, out var mine) || item.Value.DueAt > mine.DueAt)));
+                item => !Items.TryGetValue(item.Key, out var mine) || item.Value.DueAt > mine.DueAt)),
+            PartsDone.SetItems(other.PartsDone.Where(step => step.Value > PartsDone.GetValueOrDefault(step.Key)))
+                .RemoveRange(lessonsDone.Keys),
+            GoldAt.SetItems(other.GoldAt.Where(
+                step => !GoldAt.TryGetValue(step.Key, out var mine) || step.Value < mine)));
 
         static ImmutableDictionary<TKey, int> Add<TKey>(
             ImmutableDictionary<TKey, int> one, ImmutableDictionary<TKey, int> two)
             where TKey : notnull =>
             one.SetItems(two.Select(each => KeyValuePair.Create(each.Key, one.GetValueOrDefault(each.Key) + each.Value)));
-    }
-
-    private int XpFor(FinishedLesson finished, ReleasedCourse course)
-    {
-        if (finished.IsPractice)
-        {
-            return PracticeXp;
-        }
-
-        return IsDone(finished.LessonId, course) ? LessonAgainXp : LessonXp;
     }
 
     private static IEnumerable<Lesson> LessonsAfter(string lessonId, ReleasedCourse course) =>

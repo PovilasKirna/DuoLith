@@ -12,6 +12,7 @@ import {
   finishLesson,
   isOpen,
   LISTENING_PAUSE,
+  stepProgress,
   streakAt,
   weakItems,
   xpOn,
@@ -88,7 +89,13 @@ export function createProgressStore({
 
   const actions = {
     recordAnswer(
-      { itemId, ok, repeat = false, attempt }: GivenAnswer & { repeat?: boolean },
+      {
+        itemId,
+        ok,
+        repeat = false,
+        attempt,
+        lessonId,
+      }: GivenAnswer & { repeat?: boolean; lessonId?: string },
       kind: LessonKind,
     ) {
       change(
@@ -99,6 +106,7 @@ export function createProgressStore({
           isRight: ok,
           isPractice: kind === 'practice',
           isRepeat: repeat,
+          ...(lessonId && { lessonId }),
           ...attempt,
         }),
       );
@@ -111,7 +119,7 @@ export function createProgressStore({
     /** The same result gives the same reward, so a page that renders twice can't count a lesson twice. */
     finishLesson(result: LessonResult): LessonReward {
       if (!rewards.has(result)) {
-        const { lessonId, mistakes } = result;
+        const { lessonId, mistakes, play } = result;
         const isPractice = result.kind === 'practice';
         change(
           (current, now) => {
@@ -119,7 +127,14 @@ export function createProgressStore({
             rewards.set(result, finished.reward);
             return finished.progress;
           },
-          (_, now) => ({ kind: 'lesson', lessonId, isPractice, mistakes, day: dayOf(now) }),
+          (_, now) => ({
+            kind: 'lesson',
+            lessonId,
+            isPractice,
+            mistakes,
+            day: dayOf(now),
+            ...(play ?? { isHard: false }),
+          }),
         );
         onStageEnd?.();
       }
@@ -168,7 +183,8 @@ export function createProgressStore({
 
   function view(): ProgressStore {
     const now = clock();
-    const done = doneSteps(progress, course);
+    const current = progress;
+    const done = doneSteps(current, course);
     return {
       ...actions,
       progress,
@@ -177,7 +193,8 @@ export function createProgressStore({
       dueItems: dueItems(progress, course, now),
       weakItems: weakItems(progress, course),
       isDone: (lessonId) => done.has(lessonId),
-      isOpen: (lesson, topic) => isOpen(done, lesson, topic),
+      stepProgress: (lesson) => stepProgress(current, done, lesson),
+      isOpen: (lesson, topic) => isOpen(current, done, lesson, topic),
     };
   }
 

@@ -62,6 +62,8 @@ export function readSaved(text: string): Progress | null {
   return {
     version: 1,
     lessonsDone: counts(saved.lessonsDone),
+    partsDone: counts(saved.partsDone),
+    goldAt: counts(saved.goldAt),
     xpByDay: counts(saved.xpByDay),
     dailyGoal: positive(saved.dailyGoal) ? saved.dailyGoal : blank.dailyGoal,
     hearts: heartsFrom(saved.hearts),

@@ -53,6 +53,9 @@ public sealed class CheckedImport
             Items = Progress.Items.ToImmutableDictionary(
                 item => item.Key,
                 item => item.Value with { DueAt = Earlier(item.Value.DueAt, lastReview).ToUniversalTime() }),
+            PartsDone = Progress.PartsDone.RemoveRange(Progress.LessonsDone.Keys),
+            GoldAt = Progress.GoldAt.Where(step => Progress.LessonsDone.ContainsKey(step.Key))
+                .ToImmutableDictionary(step => step.Key, step => Earlier(step.Value, arrival).ToUniversalTime()),
         };
         return new SavedProgress(progress, Settings, revision);
 
@@ -61,13 +64,16 @@ public sealed class CheckedImport
 
     private static string? FindProblem(LearnerProgress progress)
     {
-        var (lessons, days, hearts, items) = progress;
-        if (Math.Max(lessons.Count, Math.Max(days.Count, items.Count)) > MaxEntries)
+        var (lessons, days, hearts, items) =
+            (progress.LessonsDone, progress.XpByDay, progress.Hearts, progress.Items);
+        var (parts, gold) = (progress.PartsDone, progress.GoldAt);
+        if (new[] { lessons.Count, days.Count, items.Count, parts.Count, gold.Count }.Max() > MaxEntries)
         {
             return $"more than {MaxEntries} lessons, days or items";
         }
 
-        if (lessons.Keys.Concat(items.Keys).FirstOrDefault(id => !CourseId.IsValid(id)) is { } bad)
+        if (lessons.Keys.Concat(items.Keys).Concat(parts.Keys).Concat(gold.Keys)
+                .FirstOrDefault(id => !CourseId.IsValid(id)) is { } bad)
         {
             return $"“{bad}” is not an id of an item or a lesson";
         }
@@ -75,6 +81,11 @@ public sealed class CheckedImport
         if (lessons.Values.Concat(days.Values).Any(count => count is < 1 or > MaxCount))
         {
             return "an impossible number of lessons or XP";
+        }
+
+        if (parts.Values.Any(count => count is < 1 or > LessonFinished.MaxParts))
+        {
+            return "an impossible number of lessons of a step";
         }
 
         return hearts.Count < 0 || hearts.Count > Hearts.Full.Count || items.Values.Any(item => !item.IsPossible)

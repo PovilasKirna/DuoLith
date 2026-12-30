@@ -20,9 +20,10 @@ internal sealed record StoredAnswer(
     DateTimeOffset AnsweredAt,
     string? Exercise,
     string? Given,
+    string? LessonId,
     Guid? GuestId = null)
 {
-    /// <summary>Without the attempt, because this is for working out progress.</summary>
+    /// <summary>Without the attempt and the lesson, because this is for working out progress.</summary>
     public ItemAnswered ToEvent() => new(EventId, new Answer(ItemId, IsRight, IsPractice, IsRepeat, AnsweredAt));
 }
 
@@ -49,12 +50,16 @@ internal sealed record StoredLesson(
     int Xp,
     DateTimeOffset FinishedAt,
     DateOnly Day,
+    int? Part,
+    int? Parts,
+    bool IsHard,
     Guid? GuestId = null)
 {
     /// <summary>An event that arrives late can change it, because the first time that a lesson is finished earns more.</summary>
     public int Xp { get; set; } = Xp;
 
-    public LessonFinished ToEvent() => new(EventId, new FinishedLesson(LessonId, IsPractice, Mistakes, FinishedAt, Day));
+    public LessonFinished ToEvent() => new(
+        EventId, new FinishedLesson(LessonId, IsPractice, Mistakes, FinishedAt, Day, Part, Parts, IsHard));
 }
 
 internal sealed record StoredSettings(
@@ -117,6 +122,20 @@ internal sealed class LessonDone(Guid learnerId, string lessonId)
     public string LessonId { get; } = lessonId;
 
     public int Times { get; set; }
+
+    public DateTimeOffset? GoldAt { get; set; }
+}
+
+/// <summary>
+/// A step that is started and not done. It has its own table, so that nothing takes it for a finished one.
+/// </summary>
+internal sealed class StepParts(Guid learnerId, string lessonId)
+{
+    public Guid LearnerId { get; } = learnerId;
+
+    public string LessonId { get; } = lessonId;
+
+    public int Finished { get; set; }
 }
 
 internal sealed class DailyXp(Guid learnerId, DateOnly day)

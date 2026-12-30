@@ -105,6 +105,44 @@ public sealed class ImportTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task StartedStepsAndGoldComeAlongIfTheyArePossible()
+    {
+        var learner = await FindLearnerAsync();
+        var fromBrowser = FromBrowser with
+        {
+            PartsDone = ImmutableDictionary<string, int>.Empty.Add("raides-p1", 1).Add("raides-1", 2),
+            GoldAt = ImmutableDictionary<string, DateTimeOffset>.Empty
+                .Add("raides-1", Now.AddYears(1).ToOffset(TimeSpan.FromHours(2))).Add("raides-2", Now),
+        };
+
+        await ImportAsync(learner, fromBrowser);
+
+        // A finished step isn't started any more, and one that isn't finished has no gold.
+        var saved = (await ReadAsync(learner))!.Progress;
+        Assert.Equal([KeyValuePair.Create("raides-p1", 1)], saved.PartsDone);
+        Assert.Equal([KeyValuePair.Create("raides-1", Now)], saved.GoldAt);
+
+        var workedOutAgain = await SaveAsync(learner, Answered("w-kava", at: Now.AddDays(-1)));
+        Assert.Equal(saved.PartsDone, workedOutAgain.Progress.PartsDone);
+        Assert.Equal(saved.GoldAt, workedOutAgain.Progress.GoldAt);
+    }
+
+    [PostgresFact]
+    public async Task AnImportFromBeforeThereWasGoldStillCounts()
+    {
+        var learner = await FindLearnerAsync();
+        await ImportAsync(learner, FromBrowser);
+        await Database.ExecuteAsync(
+            "UPDATE progress.imports SET progress = progress #- '{progress,partsDone}' #- '{progress,goldAt}'");
+        await SaveAsync(learner, Answered("w-kava"));
+
+        var saved = await SaveAsync(learner, Answered("w-kava", at: Now.AddMinutes(-9)));
+
+        Assert.Equal(2, saved.Progress.LessonsDone["raides-1"]);
+        Assert.Empty(saved.Progress.GoldAt);
+    }
+
+    [PostgresFact]
     public async Task NothingIsImportedForSomeoneUnknown() =>
         Assert.Null(await RunAsync<ILearnerStore, ImportResult?>(learners =>
             learners.ImportAsync(new(Guid.NewGuid(), Guid.NewGuid()), Check(FromBrowser, Guid.NewGuid()), Now, default)));
