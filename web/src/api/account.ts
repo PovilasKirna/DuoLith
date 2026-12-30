@@ -1,4 +1,4 @@
-import type { AccountService, SignInProblem } from '@/app/services';
+import { type AccountService, type SignInProblem, UnsavedAnswers } from '@/app/services';
 import { inTurn, type ProgressSync } from '@/engine/progress-sync';
 import { api } from './client';
 
@@ -30,7 +30,7 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
       // What the guest did last goes with them. If we can't be reached now, the browser would only show an error page.
       await sync.send();
       await read();
-      if (sync.wouldLoseSomething()) throw new Error('The last answers are only in this page');
+      if (sync.wouldLoseSomething()) throw new UnsavedAnswers();
       location.assign(`/api/account/google?returnTo=${encodeURIComponent(returnTo)}`);
     },
     leave: sync.leave,
