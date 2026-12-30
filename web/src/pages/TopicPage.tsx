@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { type TopicNotes, useCourse, useProgress } from '@/app/services';
 import { splitDrill } from '@/engine/judge';
 import { plain } from '@/engine/text';
-import { currentLesson, findTopic, lessonsIn, placeOf } from '@/layout/coursePath';
+import { currentLesson, findTopic, placeOf } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
@@ -22,7 +22,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
   const next = currentLesson(topic.lessons, stepProgress);
   const lesson = next ?? topic.lessons.at(-1);
   const level = findTopic(course, topic.id)?.level;
-  const place = level && placeOf(topic, level, currentLesson(lessonsIn(level), stepProgress));
+  const place = level && placeOf(topic, level, stepProgress);
   useTitle(topic.translation);
 
   return (

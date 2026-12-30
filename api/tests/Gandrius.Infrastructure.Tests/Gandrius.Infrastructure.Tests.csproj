@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="../Support/*.cs" LinkBase="Support" />
+    <None Update="Recordings/*.mp3" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
