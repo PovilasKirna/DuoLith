@@ -26,6 +26,18 @@ test('reading the account waits until signing out is done', async () => {
   expect(request.mock.calls[0]?.[0]).toBe('gandrius-progress');
 });
 
+test.each([true, false])('nobody goes to Google when that loses answers: %s', async (wouldLoseSomething) => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { assign });
+  vi.stubGlobal('navigator', { locks: { request: async (_: string, work: () => unknown) => work() } });
+  vi.stubGlobal('fetch', async () => Response.json({ learner: null, waysToSignIn: [], offered: [] }));
+  const sync = { send: async () => {}, wouldLoseSomething: () => wouldLoseSomething } as ProgressSync;
+  const going = createAccountService(sync, null).signIn('/words');
+  if (wouldLoseSomething) await expect(going).rejects.toThrow('only in this page');
+  else await going;
+  expect(assign.mock.calls).toEqual(wouldLoseSomething ? [] : [['/api/account/google?returnTo=%2Fwords']]);
+});
+
 test.each([
   ['/words?sign-in=cancelled', 'cancelled', '/words'],
   ['/?a=1&sign-in=failed#level-2', 'failed', '/?a=1#level-2'],
