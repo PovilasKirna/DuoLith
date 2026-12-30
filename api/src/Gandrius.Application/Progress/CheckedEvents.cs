@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Gandrius.Application.Progress;
 
 /// <summary>
-/// Events that make sense, in the order in which they happened. One that doesn't refuses them all. That is known before
+/// Events that make sense, in the order in which the browser sent them. One that doesn't refuses them all. That is known before
 /// a learner is looked up, so events that make no sense never create one.
 /// </summary>
 public sealed class CheckedEvents

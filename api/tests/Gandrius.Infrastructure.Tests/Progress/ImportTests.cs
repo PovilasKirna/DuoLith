@@ -15,9 +15,6 @@ public sealed class ImportTests : ProgressTest
             .Add("w-kate", new ItemMemory(3, Now.AddDays(3)))
             .Add("w-suo", new ItemMemory(0, DateTimeOffset.UnixEpoch)));
 
-    private static readonly LearnerSettings Settings =
-        new(30, SoundEffects: false, Haptics: true, new StartingPoint("family", 2));
-
     [PostgresFact]
     public async Task LaterEventsGoOnTopOfTheImport()
     {
@@ -30,7 +27,7 @@ public sealed class ImportTests : ProgressTest
         Assert.Equal(1, imported.Saved.Revision);
         AssertSame(FromBrowser, imported.Saved.Progress);
         Assert.Equal(2, saved.Revision);
-        Assert.Equal(Settings, saved.Settings);
+        Assert.Equal(ImportedSettings, saved.Settings);
         Assert.Equal(3, saved.Progress.LessonsDone["raides-1"]);
         Assert.Equal(20, saved.Progress.XpOn(Today));
         Assert.Equal(2, saved.Progress.StreakOn(Today));
@@ -111,19 +108,4 @@ public sealed class ImportTests : ProgressTest
     public async Task NothingIsImportedForSomeoneUnknown() =>
         Assert.Null(await RunAsync<ILearnerStore, ImportResult?>(learners =>
             learners.ImportAsync(Guid.NewGuid(), Check(FromBrowser, Guid.NewGuid()), Now, default)));
-
-    private async Task<ImportResult> ImportAsync(Guid learner, LearnerProgress progress, Guid? id = null)
-    {
-        var import = Check(progress, id ?? Guid.NewGuid());
-        var result = await RunAsync<ILearnerStore, ImportResult?>(learners =>
-            learners.ImportAsync(learner, import, Now, default));
-        Assert.NotNull(result);
-        return result;
-    }
-
-    private static CheckedImport Check(LearnerProgress progress, Guid id)
-    {
-        Assert.True(CheckedImport.TryCheck(id, progress, Settings, out var import, out var problem), problem);
-        return import;
-    }
 }

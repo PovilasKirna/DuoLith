@@ -7,6 +7,8 @@ namespace Gandrius.Application.Progress;
 /// <param name="Id">Made by the browser, so that an event that arrives twice counts once.</param>
 public abstract record ProgressEvent(Guid Id)
 {
+    public abstract DateTimeOffset At { get; }
+
     /// <summary>Null when the event can be saved.</summary>
     internal abstract string? FindProblem();
 
@@ -27,6 +29,8 @@ public abstract record ProgressEvent(Guid Id)
 
 public sealed record ItemAnswered(Guid Id, Answer Answer) : ProgressEvent(Id)
 {
+    public override DateTimeOffset At => Answer.At;
+
     internal override string? FindProblem() => FindProblem(Answer.ItemId, Answer.At);
 
     internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) =>
@@ -35,6 +39,8 @@ public sealed record ItemAnswered(Guid Id, Answer Answer) : ProgressEvent(Id)
 
 public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEvent(Id)
 {
+    public override DateTimeOffset At => Lesson.At;
+
     internal override string? FindProblem()
     {
         if (Lesson.Mistakes < 0)
@@ -65,9 +71,12 @@ public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEv
 }
 
 /// <param name="Settings">All of them, so the last change counts and the ones before it don't matter.</param>
-public sealed record SettingsChanged(Guid Id, LearnerSettings Settings, DateTimeOffset At) : ProgressEvent(Id)
+public sealed record SettingsChanged(Guid Id, LearnerSettings Settings, DateTimeOffset ChangedAt) : ProgressEvent(Id)
 {
+    public override DateTimeOffset At => ChangedAt;
+
     internal override string? FindProblem() => Settings.FindProblem() ?? FindProblem(At);
 
-    internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) => this with { At = Earliest(At, arrival) };
+    internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) =>
+        this with { ChangedAt = Earliest(ChangedAt, arrival) };
 }

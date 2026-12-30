@@ -28,4 +28,8 @@ public sealed record LearnerSettings(int DailyGoal, bool SoundEffects, bool Hapt
 
 /// <param name="Reason">Why they learn, as a short id such as "family".</param>
 /// <param name="Level">The level of the course they began with.</param>
-public sealed record StartingPoint(string Reason, int Level);
+public sealed record StartingPoint(string Reason, int Level)
+{
+    public static StartingPoint? From(string? reason, int? level) =>
+        reason is not null && level is not null ? new StartingPoint(reason, level.Value) : null;
+}
