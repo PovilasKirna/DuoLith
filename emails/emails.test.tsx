@@ -6,6 +6,7 @@ import { renderEmails } from './emails';
 const values: Record<string, string[]> = {
   SignInCode: ['{{code}}'],
   NewPasskey: ['{{when}}', '{{where}}'],
+  NewSignInWay: ['{{way}}', '{{when}}', '{{where}}'],
   TwoStepOff: ['{{when}}', '{{where}}'],
   RecoveryCodeUsed: ['{{left}}', '{{when}}', '{{where}}'],
   AccountDeleted: ['{{when}}', '{{where}}'],
