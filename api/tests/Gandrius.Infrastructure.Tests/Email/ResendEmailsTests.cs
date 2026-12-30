@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Email;
@@ -187,6 +189,51 @@ public sealed class ResendEmailsTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("2026-12-21", 1234, 0, "21 to 27 December. Well done!", "Ready to review: no lines.")]
+    [InlineData("2026-12-28", 10, 1, "28 December to 3 January. Well done!", "Ready to review: 1 line.")]
+    [InlineData("2026-11-30", 10, 1200, "30 November to 6 December. Well done!", "Ready to review: 1,200 lines.")]
+    public async Task TheSummarySaysWhatHappenedInTheWeek(
+        string monday, int xp, int ready, string dates, string review)
+    {
+        await RemindAsync(new WeekEmail(
+            DateOnly.Parse(monday, CultureInfo.InvariantCulture),
+            [true, false, false, false, true, false, true],
+            xp,
+            NewLines: 21,
+            ready));
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        Assert.Equal(
+            string.Create(CultureInfo.InvariantCulture, $"Your week in Lithuanian: {xp:N0} XP"),
+            email.GetProperty("subject").GetString());
+        var (html, text) = (email.GetProperty("html").GetString()!, email.GetProperty("text").GetString()!);
+        Assert.Contains(dates, text, StringComparison.Ordinal);
+        Assert.Contains(review, text, StringComparison.Ordinal);
+        Assert.Contains("21", text, StringComparison.Ordinal);
+        Assert.Contains("/emails/off/-_8/week", text, StringComparison.Ordinal);
+        Assert.Equal(
+            ["done", "missed", "missed", "missed", "done", "missed", "done"],
+            Regex.Matches(html, @"/day-(\w+)\.png").Select(match => match.Groups[1].Value));
+        Assert.DoesNotContain("{{", html + text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AfterABreakItShowsALine()
+    {
+        await RemindAsync(new AwayEmail("Labai skanu!", "Very tasty!"));
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        foreach (var body in (string[])["html", "text"])
+        {
+            var text = email.GetProperty(body).GetString();
+            Assert.Contains("Labai skanu!", text, StringComparison.Ordinal);
+            Assert.Contains("Very tasty!", text, StringComparison.Ordinal);
+            Assert.Contains("/emails/off/-_8/away", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task ACodeCannotBeSwitchedOff()
     {
@@ -230,8 +277,9 @@ public sealed class ResendEmailsTests : IDisposable
 
     private Task<bool> SendAsync() => Emails("re_test", orToLog: true).SendCodeAsync(Ona(), "012345", default);
 
-    private Task<EmailAnswer> RemindAsync() => Services("re_test", orToLog: false)
-        .GetRequiredService<IReminderEmails>().SendStreakAsync(Ona(), days: 7, offKey: [0xfb, 0xff], default);
+    private Task<EmailAnswer> RemindAsync(ReminderEmail? email = null) => Services("re_test", orToLog: false)
+        .GetRequiredService<IReminderEmails>()
+        .SendAsync(Ona(), email ?? new StreakEmail(7), offKey: [0xfb, 0xff], default);
 
     private IAccountEmails Emails(string? key, bool orToLog) =>
         Services(key, orToLog).GetRequiredService<IAccountEmails>();

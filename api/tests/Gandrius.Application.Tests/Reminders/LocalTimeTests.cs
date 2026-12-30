@@ -21,4 +21,15 @@ public sealed class LocalTimeTests
         Assert.Equal(Read(expected).ToString("o"), LocalTime.In(zone, Read(now)).ToString("o"));
 
     private static DateTimeOffset Read(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
+
+    [Theory]
+    [InlineData("Europe/Vilnius", "2026-12-28", "2026-12-27T22:00Z")]
+    [InlineData("Europe/Vilnius", "2027-07-05", "2027-07-04T21:00Z")]
+    [InlineData("Africa/Cairo", "2026-04-24", "2026-04-23T22:00Z")] // The clock goes from 23:59 to 01:00
+    [InlineData("America/Havana", "2027-11-07", "2027-11-07T04:00Z")] // It goes from 00:59 back to 00:00
+    [InlineData("Not/AZone", "2026-12-28", "2026-12-28T00:00Z")]
+    [InlineData(null, "2026-12-28", "2026-12-28T00:00Z")]
+    public void ADayStartsAtMidnightThere(string? zone, string day, string expected) => Assert.Equal(
+        DateTimeOffset.Parse(expected, CultureInfo.InvariantCulture),
+        LocalTime.StartOf(DateOnly.Parse(day, CultureInfo.InvariantCulture), zone));
 }

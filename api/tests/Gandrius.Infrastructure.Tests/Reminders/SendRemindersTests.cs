@@ -2,23 +2,13 @@ using System.Globalization;
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Reminders;
-using Gandrius.Infrastructure.Tests.Accounts;
 using Gandrius.Tests.Support;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Gandrius.Infrastructure.Tests.Reminders;
 
-public sealed class SendRemindersTests : AccountTest
+/// <summary>What every run does, and the streak reminder.</summary>
+public sealed class SendRemindersTests : ReminderTest
 {
-    private readonly FakeReminders _emails = new();
-    private readonly Clock _clock = new();
-
-    protected override void ConfigureServices(IServiceCollection services)
-    {
-        base.ConfigureServices(services);
-        services.AddLogging().AddSingleton<TimeProvider>(_clock).AddSingleton<IReminderEmails>(_emails);
-    }
-
     [PostgresTheory]
     [InlineData("2026-12-29T16:59Z", 0)] // 18:59 in Vilnius
     [InlineData("2026-12-29T17:00Z", 1)]
@@ -53,7 +43,7 @@ public sealed class SendRemindersTests : AccountTest
 
         Assert.Equal(1, await RunAsync("2026-12-30T01:00Z"));
         Assert.Equal(1, await RunAsync("2026-12-30T18:00Z"));
-        Assert.Equal(["jonas@example.com 2", "ona@example.com 2"], _emails.Sent);
+        Assert.Equal([("jonas@example.com", new StreakEmail(2)), ("ona@example.com", new StreakEmail(2))], Emails.Sent);
     }
 
     [PostgresFact]
@@ -95,7 +85,7 @@ public sealed class SendRemindersTests : AccountTest
             "INSERT INTO accounts.logins (login_provider, provider_key, user_id) SELECT 'email', 'other@example.com', id FROM accounts.users");
 
         await RunAsync();
-        Assert.Equal("other@example.com 3", Assert.Single(_emails.Sent));
+        Assert.Equal(("other@example.com", new StreakEmail(3)), Assert.Single(Emails.Sent));
     }
 
     [PostgresFact]
@@ -105,7 +95,7 @@ public sealed class SendRemindersTests : AccountTest
         var sent = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => RunAsync()));
 
         Assert.Equal(1, sent.Sum());
-        Assert.Single(_emails.Sent);
+        Assert.Single(Emails.Sent);
 
         // An hour later too.
         Assert.Equal(0, await RunAsync("2026-12-29T18:00Z"));
@@ -118,7 +108,7 @@ public sealed class SendRemindersTests : AccountTest
     public async Task OnlyAClearNoIsTriedAgain(EmailOutcome outcome, int later)
     {
         await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
-        _emails.Answers.Enqueue(new EmailAnswer(outcome));
+        Emails.Answers.Enqueue(new EmailAnswer(outcome));
 
         Assert.Equal(0, await RunAsync());
         Assert.Equal(later, await RunAsync("2026-12-29T18:00Z"));
@@ -137,10 +127,10 @@ public sealed class SendRemindersTests : AccountTest
     {
         await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
         await AddAsync(Jonas, "Europe/Vilnius", "2026-12-27", "2026-12-28");
-        _emails.Answers.Enqueue(new EmailAnswer(outcome, today, month));
+        Emails.Answers.Enqueue(new EmailAnswer(outcome, today, month));
 
         await RunAsync();
-        Assert.Equal(asked, _emails.Asked);
+        Assert.Equal(asked, Emails.Asked);
     }
 
     [PostgresFact]
@@ -148,10 +138,26 @@ public sealed class SendRemindersTests : AccountTest
     {
         await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
         await AddAsync(Jonas, "Europe/Vilnius", "2026-12-27", "2026-12-28");
-        _emails.Answers.Enqueue(null);
+        Emails.Answers.Enqueue(null);
 
         Assert.Equal(1, await RunAsync());
-        Assert.Equal(2, _emails.Asked);
+        Assert.Equal(2, Emails.Asked);
+    }
+
+    [PostgresFact]
+    public async Task StreaksGoFirstWhenThereIsNoRoomForAll()
+    {
+        // At 08:00 on Monday in Vilnius, it's 19:00 on Sunday in Midway.
+        await AddAsync(Ona, new EmailChoices(false, true, false, "Europe/Vilnius"), "2026-12-26");
+        await AddAsync(Jonas, "Pacific/Midway", "2026-12-25", "2026-12-26");
+        Emails.Answers.Enqueue(new EmailAnswer(EmailOutcome.Sent, UsedToday: 50));
+
+        Assert.Equal(1, await RunAsync("2026-12-28T06:00Z"));
+        Assert.Equal(("jonas@example.com", new StreakEmail(2)), Assert.Single(Emails.Sent));
+
+        // An hour later, there's room again.
+        Assert.Equal(1, await RunAsync("2026-12-28T07:00Z"));
+        Assert.IsType<WeekEmail>(Emails.Sent[1].Email);
     }
 
     [PostgresFact]
@@ -159,86 +165,27 @@ public sealed class SendRemindersTests : AccountTest
     {
         await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
         await AddAsync(Jonas, "Europe/Vilnius", "2026-12-27", "2026-12-28");
-        _emails.WhileSending = () => _clock.Time = _clock.Time.AddSeconds(5);
+        Emails.WhileSending = () => Clock.Time = Clock.Time.AddSeconds(5);
 
         // Two seconds before 22:00 in Vilnius.
         Assert.Equal(1, await RunAsync("2026-12-29T19:59:58Z"));
-        Assert.Equal(1, _emails.Asked);
+        Assert.Equal(1, Emails.Asked);
     }
 
     [PostgresFact]
     public async Task WithoutAKeyNothingIsNoted()
     {
         await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
-        _emails.CanSend = false;
+        Emails.CanSend = false;
         Assert.Equal(0, await RunAsync());
 
-        _emails.CanSend = true;
+        Emails.CanSend = true;
         Assert.Equal(1, await RunAsync());
     }
 
-    /// <param name="days">With a finished lesson.</param>
-    private async Task<RememberedLearner> AddAsync(ProvenIdentity person, string? zone, params string[] days)
-    {
-        var learner = await SignInAsync(person, guest: null);
-        await ChooseAsync(learner, new EmailChoices(true, false, false, zone));
-        foreach (var day in days)
-        {
-            await Database.ExecuteAsync($"INSERT INTO progress.daily_xp VALUES ('{learner.Id}', '{day}', 10)");
-        }
+    private Task<RememberedLearner> AddAsync(ProvenIdentity person, string? zone, params string[] days) =>
+        AddAsync(person, new EmailChoices(true, false, false, zone), days);
 
-        return learner;
-    }
-
-    private Task ChooseAsync(RememberedLearner learner, EmailChoices choices) =>
-        RunAsync<IEmailChoiceStore>(emails => emails.SaveAsync(learner, choices, Now, default));
-
-    /// <param name="now">By default 19:00 on 29 December in Vilnius.</param>
-    private Task<int> RunAsync(string now = "2026-12-29T17:00Z")
-    {
-        _clock.Time = DateTimeOffset.Parse(now, CultureInfo.InvariantCulture);
-        return RunAsync<SendReminders, int>(send => send.ExecuteAsync(default));
-    }
-
-    private sealed class Clock : TimeProvider
-    {
-        public DateTimeOffset Time { get; set; } = Now;
-
-        public override DateTimeOffset GetUtcNow() => Time;
-    }
-
-    /// <summary>Gives its answers one after the other, and then says yes. Null is an error.</summary>
-    private sealed class FakeReminders : IReminderEmails
-    {
-        private readonly Lock _lock = new();
-
-        public Queue<EmailAnswer?> Answers { get; } = new();
-
-        public List<string> Sent { get; } = [];
-
-        public int Asked { get; private set; }
-
-        public bool CanSend { get; set; } = true;
-
-        public Action? WhileSending { get; set; }
-
-        public Task<EmailAnswer> SendStreakAsync(
-            EmailAddress address, int days, byte[] offKey, CancellationToken cancellationToken)
-        {
-            lock (_lock)
-            {
-                Asked++;
-                WhileSending?.Invoke();
-                var answer = Answers.TryDequeue(out var next)
-                    ? next ?? throw new InvalidOperationException("Something broke")
-                    : new EmailAnswer(EmailOutcome.Sent);
-                if (answer.Outcome is EmailOutcome.Sent)
-                {
-                    Sent.Add($"{address.Value} {days}");
-                }
-
-                return Task.FromResult(answer);
-            }
-        }
-    }
+    /// <summary>At 19:00 on 29 December in Vilnius.</summary>
+    private Task<int> RunAsync() => RunAsync("2026-12-29T17:00Z");
 }

@@ -26,6 +26,11 @@ public static class ApplicationServices
             .AddScoped<FinishSignIn>()
             .AddScoped<SwitchOffTwoSteps>()
             .AddScoped<DeleteAccount>()
+            .AddScoped<LiveCourse>()
+            // In this order, because a run can end early. A streak can't wait until tomorrow.
+            .AddScoped<IReminder, StreakReminder>()
+            .AddScoped<IReminder, WeeklySummary>()
+            .AddScoped<IReminder, BeenAway>()
             .AddScoped<SendReminders>();
     }
 }

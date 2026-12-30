@@ -7,9 +7,9 @@ public interface IReminderEmails
     /// <summary>False when there's no key for the service that sends them.</summary>
     bool CanSend { get; }
 
-    /// <param name="days">In a row, two or more.</param>
-    Task<EmailAnswer> SendStreakAsync(
-        EmailAddress address, int days, byte[] offKey, CancellationToken cancellationToken);
+    /// <param name="offKey">For the links that switch emails off.</param>
+    Task<EmailAnswer> SendAsync(
+        EmailAddress address, ReminderEmail email, byte[] offKey, CancellationToken cancellationToken);
 }
 
 /// <param name="UsedToday">Emails that the service has counted today, sign-in codes too. Null when it didn't say.</param>
