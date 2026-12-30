@@ -223,10 +223,25 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
-    public async Task AGuestWhoWasDeletedStartsAgainWithTheirKey()
+    public async Task AGuestWhoIsMarkedAsDeletedGetsEverythingBackByOpeningTheApp()
+    {
+        using var first = await SendAsync(_browser, NewKey(), New(Lesson));
+        var learner = await ReadLearnerAsync(first);
+        await released.Database.ExecuteAsync(
+            $"UPDATE progress.learners SET last_seen_at = now() - interval '13 months', deleted_at = now() WHERE id = '{learner}'");
+
+        using var progress = await _browser.GetAsync("/api/progress");
+
+        Assert.Equal(1, await ReadRevisionAsync(progress));
+        Assert.True(await released.Database.QueryAsync<bool>(
+            $"SELECT deleted_at IS NULL FROM progress.learners WHERE id = '{learner}'"));
+    }
+
+    [PostgresFact]
+    public async Task AGuestTheServerHasLostStartsAgainWithTheirKey()
     {
         var key = NewKey();
-        using var first = await SendAsync(_browser, key, New(Lesson));
+        using var first = await SendAsync(_browser, key);
         await released.Database.ExecuteAsync(
             $"DELETE FROM progress.learners WHERE guest_key_hash = '\\x{HashOf(key)}'");
 

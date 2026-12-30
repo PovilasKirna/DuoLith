@@ -209,7 +209,7 @@ test('a browser without its cookie is the same guest', async () => {
   expect(online.saved().lessonsDone).toEqual({ 'raides-1': 2 });
 });
 
-test('a guest whom the server has deleted keeps what the browser has', async () => {
+test('a guest whom the server has lost keeps what the browser has', async () => {
   const first = open(online.server);
   first.now().finishLesson(lesson());
   first.now().finishLesson(lesson());

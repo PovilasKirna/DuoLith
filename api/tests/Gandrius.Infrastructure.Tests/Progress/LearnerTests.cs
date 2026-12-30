@@ -73,36 +73,65 @@ public sealed class LearnerTests : ProgressTest
     }
 
     [PostgresFact]
-    public async Task DeletingALearnerLeavesNothingOfThemAndEverythingOfOthers()
+    public async Task ALearnerWithAnythingSavedCannotBeRemoved()
     {
-        var (gone, other) = (await FindLearnerAsync(), await FindLearnerAsync());
-        await FillAsync(gone);
-        await FillAsync(other);
-        Assert.Equal("2,2,2,2,2,2,2,2", await CountRowsAsync());
+        foreach (var table in await ReadTablesAsync())
+        {
+            var learner = await FindLearnerAsync();
+            await FillAsync(learner);
+            await Database.ExecuteAsync($"DELETE FROM progress.{table} WHERE learner_id <> '{learner}'");
+            foreach (var other in (await ReadTablesAsync()).Where(other => other != table))
+            {
+                await Database.ExecuteAsync($"DELETE FROM progress.{other}");
+            }
 
-        await Database.ExecuteAsync($"DELETE FROM progress.learners WHERE id = '{gone}'");
+            var error = await Assert.ThrowsAsync<PostgresException>(() =>
+                Database.ExecuteAsync($"DELETE FROM progress.learners WHERE id = '{learner}'"));
 
-        Assert.Equal("1,1,1,1,1,1,1,1", await CountRowsAsync());
-        Assert.NotNull(await ReadAsync(other));
+            Assert.Equal((PostgresErrorCodes.ForeignKeyViolation, table), (error.SqlState, error.TableName));
+        }
     }
 
     [PostgresFact]
-    public async Task ANewGuestReplacesTheOnesWhoStayedAwayForAYear()
+    public async Task GuestsWhoStayedAwayForAYearAreOnlyMarkedAndComeBackWithEverything()
     {
-        var (gone, stays) = (await FindLearnerAsync(), await FindLearnerAsync());
-        await FillAsync(gone);
+        var key = NewKey();
+        var (gone, stays) = (await FindLearnerAsync(key), await FindLearnerAsync());
+        await SaveAsync(gone, Answered("w-kava"), Finished("maistas-1"));
+        var before = await ReadAsync(gone);
         await NoteLastVisitAsync(gone, "2025-12-28 18:29Z");
         await NoteLastVisitAsync(stays, "2025-12-28 18:31Z");
 
-        var created = await RunAsync<CreateGuest, RememberedLearner>(create => create.ExecuteAsync(NewKey(), default));
+        await RunAsync<CreateGuest, RememberedLearner>(create => create.ExecuteAsync(NewKey(), default));
 
-        Assert.Null(await ReadAsync(gone));
-        Assert.NotNull(await ReadAsync(stays));
-        Assert.NotNull(await ReadAsync(created.Id));
+        Assert.Equal(gone, await ReadMarkedAsync());
+        AssertSame(before!.Progress, (await ReadAsync(gone))!.Progress);
 
-        Task NoteLastVisitAsync(Guid learner, string at) =>
-            Database.ExecuteAsync($"UPDATE progress.learners SET last_seen_at = '{at}' WHERE id = '{learner}'");
+        // With the guest key, as after losing the cookie.
+        Assert.Equal(gone, await FindLearnerAsync(key));
+        AssertSame(before.Progress, (await SaveAsync(gone)).Progress);
+        Assert.Equal(Guid.Empty, await ReadMarkedAsync());
     }
+
+    [PostgresFact]
+    public async Task OpeningTheAppTakesTheMarkAway()
+    {
+        var learner = await FindLearnerAsync();
+        await NoteLastVisitAsync(learner, "2025-12-28 18:29Z");
+        await RunAsync<CreateGuest, RememberedLearner>(create => create.ExecuteAsync(NewKey(), default));
+        Assert.Equal(learner, await ReadMarkedAsync());
+
+        await RunAsync<ILearnerStore>(learners => learners.NoteVisitAsync(learner, Now, default));
+
+        Assert.Equal(Guid.Empty, await ReadMarkedAsync());
+    }
+
+    private Task NoteLastVisitAsync(Guid learner, string at) =>
+        Database.ExecuteAsync($"UPDATE progress.learners SET last_seen_at = '{at}' WHERE id = '{learner}'");
+
+    /// <summary>The learner who is marked as deleted, or an empty id.</summary>
+    private Task<Guid> ReadMarkedAsync() => Database.QueryAsync<Guid>(
+        "SELECT coalesce((SELECT id FROM progress.learners WHERE deleted_at IS NOT NULL), '00000000-0000-0000-0000-000000000000')");
 
     /// <summary>Puts a row in every table.</summary>
     private Task FillAsync(Guid learner) => Database.ExecuteAsync(
@@ -118,11 +147,10 @@ public sealed class LearnerTests : ProgressTest
         INSERT INTO progress.item_memory VALUES ('{learner}', 'w-kate', 1, '2026-12-30 17:30Z');
         """);
 
-    /// <summary>For every table there is, so that a new one that isn't tied to a learner is noticed.</summary>
-    private Task<string> CountRowsAsync() => Database.QueryAsync<string>(
+    /// <summary>Every table there is, so that a new one that isn't tied to a learner is noticed.</summary>
+    private Task<string[]> ReadTablesAsync() => Database.QueryAsync<string[]>(
         """
-        SELECT string_agg((xpath('//n/text()',
-            query_to_xml(format('SELECT count(*) AS n FROM progress.%I', table_name), false, true, '')))[1]::text, ',')
-        FROM information_schema.tables WHERE table_schema = 'progress'
+        SELECT array_agg(table_name::text) FROM information_schema.tables
+        WHERE table_schema = 'progress' AND table_name <> 'learners'
         """);
 }

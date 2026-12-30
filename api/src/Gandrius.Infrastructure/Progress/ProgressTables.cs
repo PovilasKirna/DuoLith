@@ -5,8 +5,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Gandrius.Infrastructure.Progress;
 
 /// <summary>
-/// Every table but the first belongs to a learner and goes when the learner goes. Item and lesson ids don't refer to
-/// the course, because progress outlives the lines and lessons that leave it.
+/// Every table but the first belongs to a learner. Learners are never removed, only marked as deleted, and the database
+/// refuses to remove one with anything saved for them. Item and lesson ids don't refer to the course, because progress
+/// outlives the lines and lessons that leave it.
 /// </summary>
 internal sealed class ProgressTables :
     IEntityTypeConfiguration<Learner>,
@@ -60,6 +61,6 @@ internal sealed class ProgressTables :
     {
         builder.ToTable(table, Schema);
         builder.HasKey(key);
-        builder.HasOne<Learner>().WithMany().HasForeignKey("LearnerId").OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Learner>().WithMany().HasForeignKey("LearnerId").OnDelete(DeleteBehavior.Restrict);
     }
 }
