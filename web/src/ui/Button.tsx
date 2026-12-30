@@ -37,10 +37,12 @@ export const buttonVariants = cva(
 );
 
 type Props = ComponentProps<'button'> &
-  VariantProps<typeof buttonVariants> & {
-    /** Gives the look to its only child instead, such as a link. */
-    asChild?: boolean;
-  };
+  VariantProps<typeof buttonVariants> &
+  (
+    | { asChild?: false }
+    /** Gives the look to its only child instead, such as a link. Only a button can be disabled. */
+    | { asChild: true; disabled?: never }
+  );
 
 export function Button({ variant, size, asChild, disabled, className, children, ...rest }: Props) {
   const look = cn(
