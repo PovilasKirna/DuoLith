@@ -33,6 +33,8 @@ public abstract class ProgressTest : DatabaseTest
     }
 
     protected override void ConfigureServices(IServiceCollection services) => services
+        .AddLogging()
+        .AddEmails(orToLog: false) // Without a key, so it sends nothing
         .AddSingleton<TimeProvider>(new StoppedClock())
         .ConfigureDbContext<GandriusDbContext>(options => options.AddInterceptors(Watch));
 

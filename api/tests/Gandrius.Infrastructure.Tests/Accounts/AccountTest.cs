@@ -17,7 +17,7 @@ public abstract class AccountTest : ProgressTest
         Database.QueryAsync<bool>($"SELECT deleted_at IS NOT NULL FROM progress.learners WHERE id = '{learner}'");
 
     protected async Task<RememberedLearner> SignInAsync(ProvenIdentity person, Guid? guest) =>
-        (await RunAsync<IAccountStore, RememberedLearner?>(accounts => accounts.SignInAsync(person, guest, Now, default)))!;
+        (await RunAsync<IAccountStore, SignedIn?>(accounts => accounts.SignInAsync(person, guest, Now, default)))!.Learner;
 
     protected async Task<RememberedLearner> RememberAsync(GuestKey key)
     {

@@ -11,7 +11,7 @@ public interface IAccountStore
     /// </summary>
     /// <param name="guest">Who the browser's cookie belongs to.</param>
     /// <returns>Null when the account wants a second step. Then nothing has changed.</returns>
-    Task<RememberedLearner?> SignInAsync(
+    Task<SignedIn?> SignInAsync(
         ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>The second step for someone who has done the first. Too many wrong codes lock it for an hour.</summary>
@@ -56,6 +56,9 @@ public interface IAccountStore
     /// </summary>
     Task<EraseResult> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+/// <param name="IsNew">They have made the account with this.</param>
+public sealed record SignedIn(RememberedLearner Learner, bool IsNew);
 
 /// <param name="IsErased">False when nothing was removed.</param>
 /// <param name="JoinedAccount">

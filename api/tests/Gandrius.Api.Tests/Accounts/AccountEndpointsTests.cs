@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Web;
 using Gandrius.Api.Tests.Course;
+using Gandrius.Application.Accounts;
 using Gandrius.Tests.Support;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -70,6 +71,24 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         await AssertAccountAsync(_browser, guest, """[{ "way": "google", "address": "ona@example.com" }]""");
         using var late = await SendKeyAsync(NewBrowser(), key);
         Assert.Equal(HttpStatusCode.Unauthorized, late.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task SomeoneNewFromGoogleIsWelcomedOnce()
+    {
+        var emails = new FakeEmails();
+        using var api = _api!.WithWebHostBuilder(host => host.ConfigureTestServices(
+            services => services.AddSingleton<IAccountEmails>(emails)));
+        using var browser = NewBrowser(api);
+
+        await FakeGoogle.SignInAsync(browser, _ona);
+        await FakeGoogle.SignInAsync(browser, _ona);
+        Assert.Equal("ona@example.com", Assert.Single(emails.Welcomes));
+
+        // Without an address that Google has checked, there's nobody to write to.
+        await FakeGoogle.SignInAsync(
+            browser, FakeGoogle.NewPerson().Replace("true", "false", StringComparison.Ordinal));
+        Assert.Single(emails.Welcomes);
     }
 
     [PostgresFact]

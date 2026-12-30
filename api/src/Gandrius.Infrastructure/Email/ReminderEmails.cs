@@ -7,9 +7,6 @@ namespace Gandrius.Infrastructure.Email;
 
 internal sealed class ReminderEmails(IEmailSender sender) : IReminderEmails
 {
-    /// <summary>The live site, like every other link and picture in the emails.</summary>
-    private const string Site = "https://gandrius.povilaskirna.com";
-
     private static readonly CultureInfo English = CultureInfo.InvariantCulture;
 
     public bool CanSend => sender.CanSend;
@@ -20,8 +17,8 @@ internal sealed class ReminderEmails(IEmailSender sender) : IReminderEmails
     {
         var (template, kind, values) = Read(email);
         var off = $"emails/off/{Base64Url.EncodeToString(offKey)}/{EmailKindName.Of(kind)}";
-        values["switchOff"] = $"{Site}/{off}";
-        return sender.SendAsync(address, template, values, $"{Site}/api/{off}", cancellationToken);
+        values["switchOff"] = $"{IEmailSender.Site}/{off}";
+        return sender.SendAsync(address, template, values, $"{IEmailSender.Site}/api/{off}", cancellationToken);
     }
 
     private static (string Template, EmailKind Kind, Dictionary<string, string> Values) Read(ReminderEmail email) =>

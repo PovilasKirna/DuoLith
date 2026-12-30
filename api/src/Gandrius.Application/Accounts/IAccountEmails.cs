@@ -11,6 +11,9 @@ public interface IAccountEmails
     /// <returns>False when the email couldn't be sent. The reason is in the log.</returns>
     Task<bool> SendCodeAsync(EmailAddress address, string digits, CancellationToken cancellationToken);
 
+    /// <summary>For someone who has just made an account.</summary>
+    Task SendWelcomeAsync(EmailAddress address, CancellationToken cancellationToken);
+
     /// <summary>
     /// Tells the owner that their account was deleted, at every address that we know, so that nobody can hide it by adding
     /// an address of their own. When it can't be sent, only the log says so.

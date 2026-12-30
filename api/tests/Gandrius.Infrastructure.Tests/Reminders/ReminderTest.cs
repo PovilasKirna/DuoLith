@@ -17,7 +17,7 @@ public abstract class ReminderTest : AccountTest
     protected override void ConfigureServices(IServiceCollection services)
     {
         base.ConfigureServices(services);
-        services.AddLogging().AddSingleton<TimeProvider>(Clock).AddSingleton<IReminderEmails>(Emails);
+        services.AddSingleton<TimeProvider>(Clock).AddSingleton<IReminderEmails>(Emails);
     }
 
     /// <param name="days">With a finished lesson, for 10 XP each.</param>

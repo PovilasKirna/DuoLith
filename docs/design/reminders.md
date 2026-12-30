@@ -81,7 +81,7 @@ The link has a random key that belongs to the account and only does this. It nev
 | They switch it off while a run is sending | One last email can still arrive |
 | The address doesn't exist, or they mark the email as spam | Resend [stops sending to it](https://resend.com/docs/dashboard/emails/email-suppressions) by itself, sign-in codes too. So people who mark a reminder as spam get no more codes until we take the address off Resend's list. An easy way to switch reminders off makes that rarer |
 | They delete the account | No more emails. Signing in brings everything back, the choices too. When we erase someone for good, the choices, the key and the notes of what was sent go too |
-| The welcome fails | It isn't sent again. Nobody misses it |
+| The welcome fails | It isn't sent again. Nobody misses it. Signing in waits three seconds for it at most |
 
 ## Tables
 

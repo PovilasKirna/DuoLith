@@ -13,14 +13,16 @@ namespace Gandrius.Infrastructure.Accounts;
 internal sealed class AccountStore(
     GandriusDbContext database, UserManager<Account> accounts, SecondStepCheck secondStep) : IAccountStore
 {
-    public Task<RememberedLearner?> SignInAsync(
+    public Task<SignedIn?> SignInAsync(
         ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync(
+        database.InLockedTransactionAsync<SignedIn?>(
             LockKeyOf(person),
             async cancellation =>
             {
+                var isNew = false;
                 if (await LockAccountAsync(person, cancellation) is not var (account, learner))
                 {
+                    isNew = true;
                     learner = await FindLearnerForNewAccountAsync(guest, now, cancellation);
                     account = await CreateAsync(person, learner);
                 }
@@ -29,7 +31,7 @@ internal sealed class AccountStore(
                     return null;
                 }
 
-                return await WelcomeAsync(person, account, learner, now, cancellation);
+                return new SignedIn(await WelcomeAsync(person, account, learner, now, cancellation), isNew);
             },
             cancellationToken);
 
