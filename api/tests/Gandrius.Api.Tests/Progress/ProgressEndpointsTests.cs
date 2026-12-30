@@ -22,6 +22,18 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     private const string Settings =
         """{ "kind": "settings", "id": "ID", "at": "2026-12-29T22:50:00Z", "settings": { "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 } } }""";
 
+    private const string Import =
+        """
+        {
+          "id": "ID",
+          "progress": {
+            "hearts": 5, "nextHeartAt": null, "lessonsDone": { "raides-1": 2 }, "xpByDay": { "2026-12-28": 15 },
+            "items": { "w-kate": { "strength": 2, "dueAt": "2026-12-30T10:00:00Z" } },
+            "settings": { "dailyGoal": 30, "soundEffects": true, "haptics": true, "start": null }
+          }
+        }
+        """;
+
     // Every client is a browser with its own cookies.
     private readonly HttpClient _browser = NewBrowser(released.Api);
 
@@ -178,6 +190,48 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
+    public async Task ProgressFromBeforeIsImportedOnce()
+    {
+        var import = New(Import);
+
+        using var tooEarly = await PostAsync(_browser, import, "import");
+        using var guest = await SendAsync(_browser, NewKey());
+        using var first = await PostAsync(_browser, import, "import");
+        using var events = await SendAsync(_browser, null, New(Lesson));
+        using var again = await PostAsync(_browser, import, "import");
+        using var another = await PostAsync(_browser, New(Import), "import");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, tooEarly.StatusCode);
+        Assert.Equal(1, await ReadRevisionAsync(first));
+        Assert.Equal(2, await ReadRevisionAsync(events));
+        AssertJson(await events.Content.ReadAsStringAsync(), await again.Content.ReadAsStringAsync());
+        Assert.Contains("\"raides-1\":3", await again.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Conflict, another.StatusCode);
+    }
+
+    public static TheoryData<string, string> BadImports => new()
+    {
+        { "\"raides-1\": 2", "\"raides-1\": 1.5" },
+        { "\"2026-12-28\": 15", "\"yesterday\": 15" },
+        { """{ "strength": 2, "dueAt": "2026-12-30T10:00:00Z" }""", "null" },
+        { "\"strength\": 2,", "" },
+        { "\"strength\": 2", "\"strength\": 9" },
+        { "\"progress\"", "\"other\"" },
+    };
+
+    [PostgresTheory]
+    [MemberData(nameof(BadImports))]
+    public async Task ABadImportIsRefused(string good, string bad)
+    {
+        Assert.Contains(good, Import, StringComparison.Ordinal);
+
+        using var response = await PostAsync(
+            _browser, New(Import).Replace(good, bad, StringComparison.Ordinal), "import");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task OneAddressCannotMakeGuestsWithoutEnd()
     {
         await using var api = released.StartAnother();
@@ -234,10 +288,10 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
             ? Body(events).Replace("\"KEY\"", "null", StringComparison.Ordinal)
             : Body(events).Replace("KEY", key, StringComparison.Ordinal));
 
-    private static async Task<HttpResponseMessage> PostAsync(HttpClient browser, string body)
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient browser, string body, string to = "events")
     {
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
-        return await browser.PostAsync("/api/progress/events", content);
+        return await browser.PostAsync($"/api/progress/{to}", content);
     }
 
     private static string CookieOf(HttpResponseMessage response) =>

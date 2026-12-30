@@ -123,6 +123,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/progress/import': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Takes over progress that a browser saved by itself. Works once, for a guest without any. */
+    post: operations['ImportProgress'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -273,6 +290,27 @@ export interface components {
       id: string;
       /** Format: date-time */
       at: string;
+    };
+    SentImport: {
+      /** Format: uuid */
+      id: string;
+      progress: components['schemas']['SentProgress'];
+    };
+    SentProgress: {
+      /** Format: int32 */
+      hearts: number;
+      /** Format: date-time */
+      nextHeartAt: null | string;
+      lessonsDone: {
+        [key: string]: number;
+      };
+      xpByDay: {
+        [key: string]: number;
+      };
+      items: {
+        [key: string]: components['schemas']['ItemStrength'];
+      };
+      settings: components['schemas']['Settings'];
     };
     Settings: {
       /** Format: int32 */
@@ -520,6 +558,57 @@ export interface operations {
       };
       /** @description Too Many Requests */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ImportProgress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentImport'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgressSnapshot'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

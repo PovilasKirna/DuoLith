@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Gandrius.Application.Progress;
 
 namespace Gandrius.Api.Progress;
@@ -16,8 +17,10 @@ internal sealed record ProgressSnapshot(
     IReadOnlyDictionary<string, ItemStrength> Items,
     Settings Settings);
 
+/// <summary>A struct, so that the JSON reader refuses null for it inside a dictionary too.</summary>
 /// <param name="Strength">0 to 5.</param>
-internal sealed record ItemStrength(int Strength, DateTimeOffset DueAt);
+[method: JsonConstructor]
+internal readonly record struct ItemStrength(int Strength, DateTimeOffset DueAt);
 
 internal static class ProgressMapping
 {

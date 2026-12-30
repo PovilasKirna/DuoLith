@@ -20,7 +20,17 @@ public interface ILearnerStore
     /// other. Returns null when there is no such learner.
     /// </summary>
     Task<SavedProgress?> SaveAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Takes over the progress when the learner has none yet. The same import again changes nothing. Returns null when
+    /// there is no such learner.
+    /// </summary>
+    Task<ImportResult?> ImportAsync(
+        Guid learnerId, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+/// <param name="IsRefused">The learner already had progress, or another import.</param>
+public sealed record ImportResult(SavedProgress Saved, bool IsRefused);
 
 /// <param name="Revision">Goes up with every change, so the browser can tell which of two answers is newer.</param>
 public sealed record SavedProgress(LearnerProgress Progress, LearnerSettings Settings, int Revision);
