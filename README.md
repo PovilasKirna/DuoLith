@@ -1,87 +1,75 @@
-# DuoLith
+<p align="center">
+  <a href="https://gandrius.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.webp">
+      <img src="docs/media/banner.webp" width="100%" alt="Gandrius the stork on his nest above Lithuanian fields. Learn Lithuanian: short lessons, real sentences, every ending explained.">
+    </picture>
+  </a>
+</p>
 
-Gandrius is a Duolingo-style app for learning Lithuanian, led by a stork. It has seven levels: 85 topics, 265 lessons and 1,046 lines. The order of topics follows Lithuanian school practice books, but the app is for anyone learning the language.
+<h1 align="center">Gandrius</h1>
 
-The app sits on top of the content, and the content sits on top of the grammar rules:
+<p align="center">
+  Learn Lithuanian with a stork who tells you <em>why</em>.<br>
+  Free, in your browser, on a phone or a computer. No account needed.
+</p>
 
-| Folder | What it holds |
-| --- | --- |
-| `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
-| `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
-| `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
-| `api/` | The C# API |
-| `web/` | The website |
-| `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
-| `tools/`, `test/` | Scripts that build and check everything |
+<p align="center">
+  <a href="https://gandrius.vercel.app"><b>Start learning</b></a>
+  &nbsp;·&nbsp;
+  <a href="docs/media/promo.mp4"><b>Watch the film</b></a>
+  &nbsp;·&nbsp;
+  <a href="#under-the-hood"><b>Look under the hood</b></a>
+</p>
 
-## Develop
+<p align="center">
+  <a href="docs/media/promo.mp4"><img src="docs/media/promo-poster.webp" width="100%" alt="Watch the film: 32 seconds, best with sound"></a>
+</p>
 
-Needs Node 22 or later.
+## One cat, three endings
 
-```
-npm ci
-npm run dev          # builds the content, then starts the app with live reload
-npm run content      # checks every line against the rules and dictionary, and packs the voices
-npm run build        # content, then the website in dist/
-npm test             # compares the grammar rules with UniMorph, then builds the content
-npm run typecheck
-npm run lint
-npm run test:unit
-npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
-```
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/endings.webp">
+  <img src="docs/media/endings-loop.webp" width="100%" alt="The word for cat changes its ending: graži katė, a beautiful cat. Aš matau katę, I see a cat. Trys katės, three cats.">
+</picture>
 
-After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
+In Lithuanian, the end of a word tells you what the word is doing. Gandrius drills one ending at a time, inside real sentences, until picking the right one feels natural.
 
-## How the website is put together
+## Get it wrong, find out why
 
-`web/` is a React app in strict TypeScript, built with Vite:
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/lesson.webp">
+  <img src="docs/media/lesson-loop.webp" width="100%" alt="A learner picks the ending “as” in “Knyga yra ant stal_”. The app answers: not quite. After ant, use the genitive, so stalas becomes stalo.">
+</picture>
 
-| Folder in `web/src/` | What it holds |
-| --- | --- |
-| `web/` | The website |
-| `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
-| `api/` | The typed client for the API. `schema.ts` is generated |
-| `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
-| `exercises/`, `player/`, `results/` | Playing a lesson |
-| `onboarding/`, `pages/`, `layout/` | Everything around lessons |
-| `ui/`, `styles.css` | Buttons, icons, the stork, colours and type |
+A wrong ending doesn't just turn red. You see the rule behind it, hear the right sentence, and get another go before the lesson ends.
 
-A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is kept in the browser until there are accounts. `vercel.json` holds the hosting settings and security headers.
+## Hear it said
 
-`app/` is the first version, which still runs as a claude.ai artifact with Studio. Corrections, recordings and progress made there live in the artifact, **not in this repository**.
+<img src="docs/media/voice.webp" width="100%" alt="Gandrius calling out the nine letters English doesn’t have: ą, č, ę, ė, į, š, ų, ū and ž">
 
-## The API
+Four voices speak the lessons. Listen, slow it down, then tap or type what you heard.
 
-`api/` is an ASP.NET Core solution. It needs the .NET 10 SDK and Postgres. From that folder:
+## From first letter to full sentences
 
-```
-export DATABASE_URL=postgresql://postgres@localhost:5432/gandrius
-export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
+<img src="docs/media/levels.webp" width="100%" alt="A path climbs through seven numbered levels to the stork’s nest. Seven levels, 85 topics, 265 short lessons.">
 
-dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
-dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
-dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to course/ and rules/
-dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
-dotnet run --project src/Gandrius.Api -- deploy ..   # those three together, while other deployments wait
-dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
-dotnet test
-dotnet format --verify-no-changes                    # code style, also checked on every pull request
-docker build -t gandrius-api .                       # the image Vercel runs
-```
+- **Start where you are.** Begin from zero, or take a short test and skip ahead.
+- **Remember it.** Words come back for review just before you'd forget them.
+- **Keep going.** Daily goals, streaks and hearts, with a stork who cheers.
+- **Day or night.** It follows your device's light or dark mode.
 
-Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
+<p align="center">
+  <a href="https://gandrius.vercel.app"><b>Start your first lesson</b></a>
+</p>
 
-`GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
+---
 
-The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
+## Under the hood
 
-Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+<img src="docs/media/engine.webp" width="100%" alt="The rules write the endings. The noun lova, bed, becomes lovos, lovai, lovą and lovoje. The rules agree with 99.5% of 25,460 word forms from UniMorph.">
 
-To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
-
-## Adding lines
-
-Edit a topic in `course/level-N/skills/`, then run the build. **Never change an `Id`**, because corrections, recordings and progress are stored under it. In a drill, name the word and form and let the rules work out the endings:
+The hard part of a Lithuanian course is getting every ending right. So the ending drills don't store the answer. A drill names a word and a form, and a grammar engine works out the ending and the wrong options:
 
 ```yaml
 - Id: 1d-suo-prie-lovos
@@ -90,34 +78,55 @@ Edit a topic in `course/level-N/skills/`, then run the build. **Never change an 
   Rule: prie
 ```
 
-## Voices
-
-Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt`). Books 1 to 3 are done.
-
+```mermaid
+flowchart LR
+  course["Lessons<br>YAML in git"] --> check
+  rules["Grammar rules<br>C# domain"] --> check
+  dictionary["Lithuanian<br>dictionary"] --> check
+  check{"Every line<br>right?"} -- yes --> release["Numbered release<br>Postgres"]
+  check -- no --> refused["Release refused,<br>with the reasons"]
+  release --> api["REST API<br>ASP.NET Core"]
+  course --> web["Website<br>React"]
+  api -. "typed client,<br>generated" .-> web
 ```
-node tools/voice.js 4 0        # shows how many lines and credits level 4 needs, makes nothing
-node tools/voice.js 4 3000     # makes them, using at most 3,000 credits
-python3 tools/voice-check.py   # finds clips that are oddly short, long or quiet (needs ffmpeg)
-npm run pack
+
+- **Checked against real data.** The rules are compared with every noun, adjective and verb in [UniMorph](https://github.com/unimorph/lit)'s Lithuanian set. Each accepted difference is [listed](api/tests/Gandrius.Domain.Tests/Grammar/Golden/unimorph-accepted-differences.tsv), so a new one fails the build.
+- **Every lesson gets played.** On each pull request, a [test learner](test/e2e/learner.ts) reads the screen, listens to the clips and finishes all 265 lessons in a browser.
+- **A mistake stops the release.** The API [refuses a release](api/src/Gandrius.Application/Course/CourseChecker.cs) with a word that isn't in the dictionary or a drill that doesn't work, and can go back to any earlier version.
+- **The site and the API can't drift apart.** The website's client is generated from the API, and a pull request fails if they no longer match.
+
+| Part | Built with |
+| --- | --- |
+| **Website** | React 19, strict TypeScript, Vite, Tailwind, Motion, Radix |
+| **API** | C# on ASP.NET Core and .NET 10, EF Core, Clean Architecture |
+| **Data** | Postgres on Neon |
+| **Tests** | Vitest, Playwright, xUnit |
+| **Hosting** | Vercel: the site, and the API as a container |
+
+### Run it
+
+Needs Node 22 or later.
+
+```bash
+npm ci
+npm run dev
 ```
 
-`tools/voice.js` holds no key. It expects the network to add the `xi-api-key` header for `api.elevenlabs.io`, as a Claude Code cloud environment does with a network secret. **Never commit a key.**
+[Working on Gandrius](docs/development.md) covers the API, the tests and adding lessons. [Technical decisions](docs/decisions.md) says what was chosen and why, and [Voices](docs/voices.md) how the lines are recorded.
 
-Single words sound wrong when they're generated alone, so the script reads them in lists of about six and cuts them apart at the pauses. That needs ffmpeg.
+## Licences and credits
 
-If a word still sounds wrong, add it to `voice/pairs.json` with a short lead-in and run `node tools/voice-pairs.js 100`. Alice says the lead-in and then the word, and only the separate word goes into the course:
+| What | Licence |
+| --- | --- |
+| Code | [AGPL-3.0](LICENSE). Use it and change it, but if you run a changed version for others, share its source |
+| Lessons in `course/`, and the word drawings | [CC BY-NC-SA 4.0](course/LICENSE). Share and adapt them with credit, not for profit, under the same licence |
+| Voice clips in `voice/` | Made with [ElevenLabs](https://elevenlabs.io). Non-commercial use only, with credit to ElevenLabs |
+| The Gandrius name, the stork and the images in `docs/media/` | All rights reserved. If you publish your own version, give it its own name and mascot |
 
-- An adjective is usually enough: "Didelis autobusas. Autobusas."
-- Words stressed on the ending (kava, mašina, arklys) need a whole sentence: "Čia yra kava. Kava."
-
-If a word only works inside its sentence, put that clip in `voice/sentences/` and give its entry in `voice/alice/index.json` the fields `use` (`"sentences"`), `say` and `en`. The app then plays the sentence and shows what it said.
-
-To redo a clip, delete its entry from `voice/<speaker>/index.json` and run the script again.
-
-## Sources and licences
-
-- **Voices:** made on the free ElevenLabs plan, for non-commercial use with credit to [ElevenLabs](https://elevenlabs.io).
-- **Topic order:** follows Lithuanian school programmes listed in `course/sources.yaml`. No text was copied from them.
 - **Test data:** `data/unimorph-lit.tsv` is from [UniMorph](https://github.com/unimorph/lit), CC BY-SA 3.0. It's used only for testing.
 - **Spelling check:** `dictionary-lt`, BSD-3-Clause.
+- **Topic order:** follows Lithuanian school programmes listed in `course/sources.yaml`. No text was copied from them.
 - **Course format:** inspired by [LibreLingo](https://github.com/LibreLingo/LibreLingo). None of its code is used.
+- **Film:** music and some sounds made with ElevenLabs.
+
+Gandrius is an independent project and isn't connected to Duolingo.
