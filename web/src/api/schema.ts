@@ -537,6 +537,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every line of the live course in the order of the path, with the recording it plays now. */
+    get: operations['GetLines'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/checks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What each person said last about each text and each sound. The newest comes first, and is the one that counts. */
+    get: operations['GetChecks'];
+    put?: never;
+    /** Saves up to 50 checks. Sending one again changes nothing. */
+    post: operations['SaveChecks'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -583,12 +618,77 @@ export interface components {
      * @enum {unknown}
      */
     AddResult: 'added' | 'taken' | 'has-another' | 'wrong' | 'ended';
+    AdminLine: {
+      id: string;
+      topicId: string;
+      kind: components['schemas']['AdminLineKind'];
+      /** @description With the right ending when it's a drill. */
+      lt: string;
+      en: string;
+      /** @description Changes with either side of the line. A check of the text names it. */
+      textHash: string;
+      recording: null | components['schemas']['Recording'];
+    };
+    /** @enum {unknown} */
+    AdminLineKind: 'word' | 'phrase' | 'drill';
+    AdminLines: {
+      topics: components['schemas']['AdminTopic'][];
+      lines: components['schemas']['AdminLine'][];
+    };
+    AdminTopic: {
+      id: string;
+      name: string;
+      translation: string;
+      /** Format: int32 */
+      level: number;
+    };
     AuthenticatorResponse: {
       /** @description For an app that can’t scan the picture, in base32. */
       secret: string;
       /** @description What the QR code says. */
       uri: string;
     };
+    CheckRequest: {
+      /** Format: uuid */
+      id: string;
+      lineId: string;
+      subject: components['schemas']['CheckSubject'];
+      hash: string;
+      isRight: boolean;
+      /**
+       * Format: date-time
+       * @description When it was said. One that waited for a connection doesn't count over a later one.
+       */
+      at: string;
+      note?: null | string;
+    };
+    CheckResponse: {
+      /** Format: uuid */
+      id: string;
+      lineId: string;
+      subject: components['schemas']['CheckSubject'];
+      hash: string;
+      isRight: boolean;
+      note: null | string;
+      /** @description Who said it. Null when their account was erased. */
+      by: null | string;
+      isMine: boolean;
+      /** Format: date-time */
+      at: string;
+    };
+    ChecksRequest: {
+      /**
+       * Format: uuid
+       * @description Whose they are. Another tab can have signed in someone else since, and a 409 says so.
+       */
+      by: string;
+      /** @description In the order in which they were made. */
+      checks: components['schemas']['CheckRequest'][];
+      /** @description The ids of earlier checks to take back. Someone else's stays. */
+      takenBack: string[];
+    };
+    /** @enum {unknown} */
+    CheckSubject: 'text' | 'sound';
     CodeResponse: {
       result: components['schemas']['CodeResult'];
       /**
@@ -704,6 +804,8 @@ export interface components {
       topics: components['schemas']['Topic'][];
     };
     MemberResponse: {
+      /** Format: uuid */
+      learner: string;
       /** @description What the others see. */
       name: string;
       role: components['schemas']['Role'];
@@ -2466,6 +2568,140 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLines'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetChecks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CheckResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveChecks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChecksRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

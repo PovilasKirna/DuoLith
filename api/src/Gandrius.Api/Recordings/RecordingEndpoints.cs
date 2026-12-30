@@ -20,8 +20,8 @@ internal static class RecordingEndpoints
     /// <summary>The names of voices and ways, as in "words-before".</summary>
     public static void AddRecordingNames(this JsonSerializerOptions options)
     {
-        options.Converters.Add(new JsonStringEnumConverter<Voice>(JsonNamingPolicy.KebabCaseLower));
-        options.Converters.Add(new JsonStringEnumConverter<RecordingWay>(JsonNamingPolicy.KebabCaseLower));
+        options.Converters.Add(new JsonStringEnumConverter<Voice>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<RecordingWay>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
     }
 
     private static async Task<Results<Ok<IReadOnlyList<Recording>>, StatusCodeHttpResult>> GetRecordingsAsync(

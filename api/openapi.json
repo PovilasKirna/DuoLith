@@ -1791,6 +1791,153 @@
           }
         }
       }
+    },
+    "/api/admin/lines": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every line of the live course in the order of the path, with the recording it plays now.",
+        "operationId": "GetLines",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/checks": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What each person said last about each text and each sound. The newest comes first, and is the one that counts.",
+        "operationId": "GetChecks",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CheckResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Saves up to 50 checks. Sending one again changes nothing.",
+        "operationId": "SaveChecks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1901,6 +2048,103 @@
         ],
         "description": "With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps."
       },
+      "AdminLine": {
+        "required": [
+          "id",
+          "topicId",
+          "kind",
+          "lt",
+          "en",
+          "textHash",
+          "recording"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topicId": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AdminLineKind"
+          },
+          "lt": {
+            "type": "string",
+            "description": "With the right ending when it's a drill."
+          },
+          "en": {
+            "type": "string"
+          },
+          "textHash": {
+            "type": "string",
+            "description": "Changes with either side of the line. A check of the text names it."
+          },
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What learners hear now. Null when the line is silent.",
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          }
+        }
+      },
+      "AdminLineKind": {
+        "enum": [
+          "word",
+          "phrase",
+          "drill"
+        ]
+      },
+      "AdminLines": {
+        "required": [
+          "topics",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTopic"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLine"
+            }
+          }
+        }
+      },
+      "AdminTopic": {
+        "required": [
+          "id",
+          "name",
+          "translation",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AuthenticatorResponse": {
         "required": [
           "secret",
@@ -1917,6 +2161,134 @@
             "description": "What the QR code says."
           }
         }
+      },
+      "CheckRequest": {
+        "required": [
+          "id",
+          "lineId",
+          "subject",
+          "hash",
+          "isRight",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/CheckSubject"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it was said. One that waited for a connection doesn't count over a later one.",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CheckResponse": {
+        "required": [
+          "id",
+          "lineId",
+          "subject",
+          "hash",
+          "isRight",
+          "note",
+          "by",
+          "isMine",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/CheckSubject"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who said it. Null when their account was erased."
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChecksRequest": {
+        "required": [
+          "by",
+          "checks",
+          "takenBack"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Whose they are. Another tab can have signed in someone else since, and a 409 says so.",
+            "format": "uuid"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckRequest"
+            },
+            "description": "In the order in which they were made."
+          },
+          "takenBack": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The ids of earlier checks to take back. Someone else's stays."
+          }
+        }
+      },
+      "CheckSubject": {
+        "enum": [
+          "text",
+          "sound"
+        ]
       },
       "CodeResponse": {
         "required": [
@@ -2329,12 +2701,17 @@
       },
       "MemberResponse": {
         "required": [
+          "learner",
           "name",
           "role",
           "rights"
         ],
         "type": "object",
         "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
           "name": {
             "type": "string",
             "description": "What the others see."
