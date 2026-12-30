@@ -2095,13 +2095,18 @@
       },
       "SentAppCode": {
         "required": [
-          "code"
+          "code",
+          "secret"
         ],
         "type": "object",
         "properties": {
           "code": {
             "type": "string",
             "description": "Six digits from the authenticator app."
+          },
+          "secret": {
+            "type": "string",
+            "description": "The secret that this page shows. Another tab can have made a new one since."
           }
         }
       },
@@ -2614,8 +2619,10 @@
       "TwoStepResult": {
         "enum": [
           "on",
-          "wrong"
-        ]
+          "wrong",
+          "replaced"
+        ],
+        "description": "With “replaced”, another tab or device made a new secret, and they have to start again."
       },
       "WayToSignInResponse": {
         "required": [

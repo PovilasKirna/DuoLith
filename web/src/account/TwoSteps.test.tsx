@@ -111,7 +111,7 @@ describe('switching it on', () => {
     );
 
     await userEvent.type(screen.getByLabelText('The six digits'), '012345');
-    expect(service.switchOnTwoSteps).toHaveBeenCalledExactlyOnceWith(ONA, '012345');
+    expect(service.switchOnTwoSteps).toHaveBeenCalledExactlyOnceWith(ONA, 'JBSWY3DPEHPK3PXP', '012345');
     expect(await screen.findByRole('heading', { name: 'Save your recovery codes' })).toHaveFocus();
     expect(screen.getAllByRole('listitem').map((code) => code.textContent)).toEqual([
       '2FBQC-9XKDP',
@@ -170,6 +170,16 @@ describe('switching it on', () => {
     await userEvent.type(await screen.findByLabelText('The six digits'), '012345');
     expect(await screen.findByRole('alert')).toHaveTextContent('That’s not the code.');
     expect(screen.getByRole('button', { name: 'Switch it on' })).toBeEnabled();
+  });
+
+  test('someone who started again in another tab can start here too', async () => {
+    await open('/settings/two-step', ACCOUNT, { switchOnTwoSteps: async () => 'replaced' });
+    await press('Set it up');
+    await userEvent.type(await screen.findByLabelText('The six digits'), '012345');
+    expect(await screen.findByRole('alert')).toHaveTextContent('You started again in another tab');
+    expect(screen.queryByText('JBSW Y3DP EHPK 3PXP')).not.toBeInTheDocument();
+    await press('Set it up');
+    expect(await screen.findByLabelText('The six digits')).toHaveValue('');
   });
 
   test('long after the sign-in, the settings ask who it is first', async () => {

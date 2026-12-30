@@ -126,7 +126,7 @@ internal static class TwoStepEndpoints
         }
 
         var signedInAt = await context.ReadSignInTimeAsync();
-        var on = await twoSteps.SwitchOnAsync(owner, sent.Code, clock.GetUtcNow(), CancellationToken.None);
+        var on = await twoSteps.SwitchOnAsync(owner, sent.Code, sent.Secret, clock.GetUtcNow(), CancellationToken.None);
         switch (on.Outcome)
         {
             case TwoStepOutcome.Done:
@@ -134,6 +134,8 @@ internal static class TwoStepEndpoints
                 return TypedResults.Ok(new TwoStepResponse(TwoStepResult.On, on.RecoveryCodes));
             case TwoStepOutcome.Wrong:
                 return TypedResults.Ok(new TwoStepResponse(TwoStepResult.Wrong));
+            case TwoStepOutcome.Replaced:
+                return TypedResults.Ok(new TwoStepResponse(TwoStepResult.Replaced));
             case TwoStepOutcome.AlreadyOn:
                 return AlreadyOn();
             default:

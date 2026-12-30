@@ -75,11 +75,31 @@ test.each([
 test.each<[string, Account | null, Partial<AccountService>]>([
   ['who has answered', { ...NEW, isOfferDue: false }, {}],
   ['who signed in long ago', { ...NEW, hasJustSignedIn: false }, {}],
-  ['without a connection', null, {}],
 ])('nothing is offered to someone %s', async (_, account, options) => {
   const { path } = await open(account, options, '/signed-in?from=settings');
   await waitFor(() => expect(path()).toBe('/settings'));
   expect(screen.queryByRole('heading', { name: OFFER })).not.toBeInTheDocument();
+});
+
+test('without a connection, it doesn’t go on as if there were no second step', async () => {
+  const { service, path } = await open(null, {}, '/signed-in?from=settings');
+  expect(await screen.findByRole('heading', { name: 'No connection' })).toBeInTheDocument();
+  expect(path()).toBe('/signed-in');
+  vi.mocked(service.read).mockResolvedValue({
+    ...NEW,
+    learner: null,
+    waysToSignIn: [],
+    needsSecondStep: true,
+  });
+  await press('Try again');
+  expect(await screen.findByRole('heading', { name: 'One more step' })).toBeInTheDocument();
+});
+
+test('someone who can’t wait for the connection can go on', async () => {
+  const { path } = await open(null, {}, '/signed-in?from=settings');
+  await screen.findByRole('heading', { name: 'No connection' });
+  await press('Go on without it');
+  await waitFor(() => expect(path()).toBe('/settings'));
 });
 
 test('an authenticator app can be added instead, and that’s an answer too', async () => {

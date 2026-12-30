@@ -20,14 +20,18 @@ export async function startTwoSteps(learner: string): Promise<NewAuthenticator> 
   return data;
 }
 
-export async function switchOnTwoSteps(learner: string, code: string): Promise<SwitchedOn> {
+export async function switchOnTwoSteps(learner: string, secret: string, code: string): Promise<SwitchedOn> {
   const { data, response } = await inTurn(() =>
-    api.POST('/api/account/two-step', { params: { query: { learner } }, body: { code }, signal: timeout() }),
+    api.POST('/api/account/two-step', {
+      params: { query: { learner } },
+      body: { code, secret },
+      signal: timeout(),
+    }),
   );
   const why = refusal(response);
   if (why) return why;
   if (!data) throw new Error(`Switching two-step sign-in on: ${response.status}`);
-  return data.result === 'on' ? { recoveryCodes: data.recoveryCodes ?? [] } : 'wrong';
+  return data.result === 'on' ? { recoveryCodes: data.recoveryCodes ?? [] } : data.result;
 }
 
 export async function switchOffTwoSteps(learner: string) {
