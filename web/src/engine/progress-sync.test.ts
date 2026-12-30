@@ -55,7 +55,8 @@ function fakeServer() {
     },
     async identify(key) {
       reached('identify');
-      if (ended.has(key)) return 'ended';
+      if (guests.get(cookie ?? '')?.isAccount) return 'someone-else';
+      if (ended.has(key)) return ended.get(key) ? 'ended' : 'gone';
       if (!guests.has(key)) guests.set(key, { snapshot: blank(), ids: new Set() });
       cookie = key;
       return current().snapshot;
@@ -165,6 +166,15 @@ function fakeServer() {
     keys: () => [...guests.keys()],
   };
   return state;
+}
+
+/** The guest joins, or is left out, but nobody hears of it. */
+function loseNextAnswer() {
+  const { join } = online.server;
+  vi.spyOn(online.server, 'join').mockImplementationOnce(async (...sent) => {
+    await join(...sent);
+    throw new Error('Connection lost');
+  });
 }
 
 /** A tab with the app in it. */
@@ -783,6 +793,51 @@ describe('signing in', () => {
     expect(online.guests.size).toBe(0);
   });
 
+  test('erasing an account also ends what its guest still had to send', async () => {
+    const guest = await comeBack();
+    const { sync, answer } = open(online.server);
+    await sync();
+    guest.now().finishLesson(lesson('raides-2'));
+    loseNextAnswer();
+    await answer(true);
+    online.erase('ona');
+
+    const { sync: later, outbox } = open(online.server);
+    await later();
+    expect(online.guests.size).toBe(0);
+    expect(outbox.isEmpty()).toBe(true);
+  });
+
+  test('after a no whose answer got lost, a guest starts again with what they do next', async () => {
+    await comeBack();
+    const { sync, answer } = open(online.server);
+    await sync();
+    loseNextAnswer();
+    await answer(false);
+    online.loseCookie();
+
+    const later = open(online.server);
+    vi.spyOn(online.server, 'identify').mockRejectedValueOnce(new Error('No connection'));
+    await later.sync();
+    later.now().finishLesson(lesson('labas-2'));
+    await later.sync();
+    expect(online.saved().lessonsDone).toEqual({ 'labas-2': 1 });
+  });
+
+  test('a tab that has just asked who is here undoes no sign-in in another tab', async () => {
+    online.signIn('ona');
+    online.loseCookie();
+    const { sync, now } = open(online.server);
+    now().finishLesson(lesson());
+    vi.spyOn(online.server, 'read').mockImplementationOnce(async () => {
+      online.signIn('ona');
+      return null;
+    });
+    await sync();
+    expect(online.saved()).toBe(online.guests.get('ona')?.snapshot);
+    expect(online.keys()).toEqual(['ona']);
+  });
+
   test('when the sign-in has ended, the account’s progress does not become a guest’s', async () => {
     await comeBack();
     const { sync, answer, now } = open(online.server);
@@ -1087,11 +1142,7 @@ describe('progress from before the server kept it', () => {
     online.signIn('ona');
     const { sync, answer } = open(online.server);
     await sync();
-    const join = online.server.join;
-    vi.spyOn(online.server, 'join').mockImplementationOnce(async (...sent) => {
-      await join(...sent);
-      throw new Error('Connection lost');
-    });
+    loseNextAnswer();
     await answer(true);
     online.loseCookie();
 

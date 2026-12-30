@@ -35,8 +35,14 @@ test('only identifying sends the guest key', async () => {
 });
 
 test('a guest key that has ended is no reason to try again', async () => {
-  serve(problem(401));
-  expect(await progressServer.identify('secret')).toBe('ended');
+  for (const [status, reason] of [
+    [401, 'ended'],
+    [409, 'someone-else'],
+    [410, 'gone'],
+  ] as const) {
+    serve(problem(status));
+    expect(await progressServer.identify('secret')).toBe(reason);
+  }
   serve(problem(500));
   await expect(progressServer.identify('secret')).rejects.toThrow('500');
 });
