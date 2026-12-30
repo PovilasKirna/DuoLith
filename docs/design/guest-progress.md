@@ -28,6 +28,8 @@ sequenceDiagram
 
 **The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson ends, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
 
+**Settings go through the outbox too**: the daily goal, sound, vibration, and the first-visit answers (reason for learning and starting level). Each event holds all of them, so the last one counts. An answer from the API can't undo a change that hasn't been sent.
+
 **Order matters.** A wrong answer and then a right one leaves a word stronger than the other way round. So:
 
 - Event times only go up in a browser, even when its clock is set back. The app already does this for saved progress.
@@ -82,8 +84,7 @@ Progress from before this existed has totals but no events. The import fills the
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new |
-| `POST /api/progress/events` | Up to 200 events. The first request also sends the guest key. Returns the new progress and its revision |
-| `PUT /api/progress/settings` | Daily goal, sound, vibration, and the first-visit answers: reason for learning and starting level. The first request also sends the guest key |
+| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key. Returns the new progress and its revision |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history |
 
 Creating guests is rate limited, so nobody can fill the free database with them.
@@ -111,7 +112,7 @@ An account can have several devices, so events can arrive in another order than 
 
 1. The rules in C#, with the shared cases.
 2. Tables, guest cookie and `GET /api/progress`.
-3. Saving events and settings. Tests: the same batch twice, two first requests at once, and a mistake in practice.
+3. Saving events, settings included. Tests: the same batch twice, two first requests at once, and a mistake in practice.
 4. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
 5. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, and an answer that comes too late.
 6. Deleting guests who haven't come back for 12 months.
