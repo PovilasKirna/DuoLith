@@ -164,14 +164,16 @@ function LineRow({ line }: { line: AdminLine }) {
         </span>
         {by && <span className="block text-muted">{by}</span>}
         {me.rights.includes('make-recordings') && (
-          <Button asChild variant="link" size="sm" className="-ml-2 w-fit">
-            <Link to="/admin/check/sound/$lineId" params={{ lineId: line.id }} search={choice}>
-              {line.newRecordings ? `${line.newRecordings} new` : 'Make one'}{' '}
-              <span className="sr-only">
-                for <span lang="lt">{line.lt}</span>
-              </span>
-            </Link>
-          </Button>
+          <div className="-ml-2 flex">
+            <Button asChild variant="link" size="sm">
+              <Link to="/admin/check/sound/$lineId" params={{ lineId: line.id }} search={choice}>
+                {line.newRecordings ? `${line.newRecordings} new` : 'Make one'}{' '}
+                <span className="sr-only">
+                  for <span lang="lt">{line.lt}</span>
+                </span>
+              </Link>
+            </Button>
+          </div>
         )}
       </td>
     </tr>

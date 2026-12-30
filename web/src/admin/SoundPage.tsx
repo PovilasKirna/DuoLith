@@ -217,12 +217,14 @@ function BackLink() {
   const choice = useChoice();
   const name = SHOWN_NAMES[choice.show ?? 'left'];
   return (
-    <Button asChild variant={wide ? 'link' : 'ghost'} size={wide ? 'sm' : 'icon'} className="-ml-2.5 w-fit">
-      <Link to="/admin/check/list" search={choice} aria-label={`Back to the list: ${name}`}>
-        <Icon name="back" size={wide ? 18 : 24} />
-        {wide && name}
-      </Link>
-    </Button>
+    <div className="-ml-2.5 flex">
+      <Button asChild variant={wide ? 'link' : 'ghost'} size={wide ? 'sm' : 'icon'}>
+        <Link to="/admin/check/list" search={choice} aria-label={`Back to the list: ${name}`}>
+          <Icon name="back" size={wide ? 18 : 24} />
+          {wide && name}
+        </Link>
+      </Button>
+    </div>
   );
 }
 
