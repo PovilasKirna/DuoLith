@@ -11,6 +11,12 @@ public interface ILearnerStore
     /// </summary>
     Task<RememberedLearner?> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Whether nothing of a guest with this ended key should come back: they were left out of an account, or erased.
+    /// Otherwise, they have an account now.
+    /// </summary>
+    Task<bool> IsGoneAsync(GuestKey key, CancellationToken cancellationToken);
+
     /// <summary>False when the learner is gone, or has another stamp by now.</summary>
     Task<bool> IsStillValidAsync(RememberedLearner learner, CancellationToken cancellationToken);
 
