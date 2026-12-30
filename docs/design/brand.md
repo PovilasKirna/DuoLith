@@ -36,7 +36,7 @@ The exact values, also for the dark and for the levels, are in `web/src/theme.cs
 
 Lexend for everything. Headlines are extra bold, with the letters 3.5% closer together, and end with a full stop.
 
-**The ending is what we teach,** so it stands out by its colour: Baltic on light and on amber, amber on dark. Lithuanian words always keep their letters.
+**The ending is what we teach,** so it stands out by its colour: Baltic on light, its darker edge (`#0C5492`) on amber, and amber on dark. Baltic itself is too pale for amber. Lithuanian words always keep their letters.
 
 ## Pictures
 
