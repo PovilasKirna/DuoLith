@@ -75,6 +75,7 @@ public sealed class VercelBlobTests : IDisposable
 
     [Theory]
     [InlineData("""{ "error": { "code": "store_suspended" } }""", "403 store_suspended")]
+    [InlineData("""{ "error": { "code": "forbidden", "message": "Wrong key" } }""", "403 forbidden Wrong key")]
     [InlineData("""{ "error": null }""", "403")]
     public async Task AClearNoIsNotTriedAgain(string answer, string reason)
     {
@@ -101,7 +102,7 @@ public sealed class VercelBlobTests : IDisposable
         Assert.Equal(["a1", "b2"], (await Files(Key).ListAsync(default)).Order());
 
         Assert.Equal(
-            ["?limit=1000&prefix=recordings/&cursor=", "?limit=1000&prefix=recordings/&cursor=a%2Bb"],
+            ["?limit=1000&prefix=recordings/", "?limit=1000&prefix=recordings/&cursor=a%2Bb"],
             _store.Requests.Select(sent => sent.Request.RequestUri!.Query).Distinct());
         Assert.All(_store.Requests, sent => Assert.Equal(HttpMethod.Get, sent.Request.Method));
     }

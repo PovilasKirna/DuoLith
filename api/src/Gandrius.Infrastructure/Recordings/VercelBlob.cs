@@ -60,9 +60,12 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
     public async Task<IReadOnlySet<string>> ListAsync(CancellationToken cancellationToken)
     {
         HashSet<string> hashes = [];
-        for (string? cursor = ""; cursor is not null;)
+        string? cursor = null;
+        do
         {
-            var address = $"?limit=1000&prefix={Folder}&cursor={Uri.EscapeDataString(cursor)}";
+            // The first page has no cursor. An empty one is refused.
+            var address = $"?limit=1000&prefix={Folder}"
+                + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
             var (page, problem) = await SendAsync(
                 () => new HttpRequestMessage(HttpMethod.Get, address),
                 content => content.ReadFromJsonAsync<Page>(cancellationToken),
@@ -75,6 +78,7 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
             hashes.UnionWith(page.Blobs.Select(file => Path.GetFileNameWithoutExtension(file.Pathname)));
             cursor = page.HasMore ? page.Cursor : null;
         }
+        while (cursor is not null);
 
         return hashes;
     }
@@ -139,11 +143,10 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
 
     private static async Task<Problem> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        string? code = null;
+        ErrorDetails? error = null;
         try
         {
-            var answer = await response.Content.ReadFromJsonAsync<ErrorAnswer>(cancellationToken);
-            code = answer?.Error?.Code;
+            error = (await response.Content.ReadFromJsonAsync<ErrorAnswer>(cancellationToken))?.Error;
         }
         catch (JsonException)
         {
@@ -151,9 +154,9 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
         }
 
         // Vercel's package tries an unknown error again too, whatever its status is.
-        var canPass = code == "unknown_error"
+        var canPass = error?.Code == "unknown_error"
             || response.StatusCode is HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError;
-        return new Problem($"{(int)response.StatusCode} {code}".TrimEnd(), canPass);
+        return new Problem($"{(int)response.StatusCode} {error?.Code} {error?.Message}".TrimEnd(), canPass);
     }
 
     /// <param name="CanPass">Whether trying again in a moment can help.</param>
@@ -167,5 +170,6 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
     private sealed record ErrorAnswer(ErrorDetails? Error);
 
     /// <param name="Code">Such as "store_suspended", when a limit of the free plan is used up.</param>
-    private sealed record ErrorDetails(string? Code);
+    /// <param name="Message">What was wrong with the request, in words.</param>
+    private sealed record ErrorDetails(string? Code, string? Message);
 }
