@@ -44,7 +44,7 @@ export function SignInPage({ returnTo, onBack }: Props) {
       }
       const waitUntil = Date.now() + answer.wait * 1000;
       // The code from just before still works.
-      if (step === 'address' && sent?.email === email && sent.worksUntil > Date.now()) {
+      if (step === 'address' && sent?.email === email && !sent.hasEnded && sent.worksUntil > Date.now()) {
         show({ ...sent, waitUntil });
         return null;
       }
@@ -63,6 +63,8 @@ export function SignInPage({ returnTo, onBack }: Props) {
       if (result === 'wrong')
         return `That’s not the code. ${triesLeft === 1 ? '1 try' : `${triesLeft} tries`} left.`;
       if (result === 'ended') {
+        saveSentCode(null);
+        setSent({ ...sent, hasEnded: true });
         setStep('code');
         return 'This code doesn’t work any more. Get a new one.';
       }

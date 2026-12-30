@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { type AccountService, useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
+import { Problem } from '@/ui/Problem';
 
 /** What someone who comes back from Google may have to hear. For pages where a dialog doesn't interrupt a lesson. */
 export function AccountDialogs() {
@@ -21,6 +22,12 @@ const later = new WeakSet<AccountService>();
 function JoinQuestion({ service }: { service: AccountService }) {
   const isAsked = useSyncExternalStore(service.subscribe, service.isAsked);
   const [isLater, setLater] = useState(later.has(service));
+  const [hasFailed, setFailed] = useState(false);
+  const answer = (add: boolean) =>
+    service.answer(add).then(
+      () => setFailed(false),
+      () => setFailed(true),
+    );
   const notNow = () => {
     later.add(service);
     setLater(true);
@@ -33,8 +40,11 @@ function JoinQuestion({ service }: { service: AccountService }) {
           Someone learned here without signing in. If it was you, add it to your account. If not, leave it
           out. You can’t change this later.
         </DialogDescription>
-        <Button onClick={() => void service.answer(true)}>Add it</Button>
-        <Button variant="secondary" onClick={() => void service.answer(false)}>
+        {hasFailed && (
+          <Problem>This browser has no space left to save your answer. Make some room and try again.</Problem>
+        )}
+        <Button onClick={() => void answer(true)}>Add it</Button>
+        <Button variant="secondary" onClick={() => void answer(false)}>
           Leave it out
         </Button>
         <Button variant="link" size="sm" onClick={notNow}>

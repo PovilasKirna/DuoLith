@@ -4,6 +4,8 @@ export type SentCode = {
   /** Until then, the API sends no other one to this address. */
   waitUntil: number;
   worksUntil: number;
+  /** Used, or tried too often. */
+  hasEnded?: boolean;
 };
 
 const KEY = 'gandrius-code';
