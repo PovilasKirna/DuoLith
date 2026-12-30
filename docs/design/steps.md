@@ -1,6 +1,6 @@
 # Steps with several lessons, and gold
 
-Waiting for the owner's yes, 30 December 2026.
+Agreed, 30 December 2026.
 
 ## Why
 
