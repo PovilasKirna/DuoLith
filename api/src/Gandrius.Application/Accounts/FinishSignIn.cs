@@ -28,11 +28,13 @@ public sealed class FinishSignIn(IAccountStore accounts, IAccountEmails emails, 
 }
 
 /// <param name="Learner">Once they're signed in.</param>
+/// <param name="WasChecked">False when the second step was switched off meanwhile, so that any code would do.</param>
 /// <param name="RecoveryCode">When it was one, and not from the app.</param>
 /// <param name="GoogleAdded">Where to write to the owner, when this gave their account Google as a way to sign in.</param>
 public sealed record SecondStep(
     SecondStepOutcome Outcome,
     RememberedLearner? Learner = null,
+    bool WasChecked = false,
     UsedRecoveryCode? RecoveryCode = null,
     IReadOnlyList<EmailAddress>? GoogleAdded = null);
 

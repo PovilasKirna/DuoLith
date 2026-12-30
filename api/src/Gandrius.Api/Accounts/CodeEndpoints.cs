@@ -103,7 +103,7 @@ internal static class CodeEndpoints
             address, browser, sent.Code.Trim(), guest, sent.MayCreate, cancellationToken);
         if (result.Learner is { } learner)
         {
-            await context.RememberLearnerAsync(learner, signedInAt: clock.GetUtcNow());
+            await context.RememberLearnerAsync(learner, new SignIn(clock.GetUtcNow(), IsStrong: false));
             secondStep.Forget(context);
         }
         else if (result.Person is { } person)
