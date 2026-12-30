@@ -346,6 +346,24 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Contains("passkey", (await ReadAccountAsync(_browser)).GetProperty("offered").GetRawText(), StringComparison.Ordinal);
     }
 
+    [PostgresFact]
+    public async Task WithoutTheCertificateNoQuestionFromBeforeCanBeAnswered()
+    {
+        var signedIn = await FakeGoogle.SignInAndCopyCookieAsync(_browser, FakeGoogle.NewPerson());
+        var learner = (await ReadAccountAsync(_browser)).GetProperty("learner").GetString()!;
+        await AddAsync(_browser, learner, _phone);
+        using var computer = new FakeDevice();
+        var (toAdd, cookieToAdd) = await AskAndCopyCookieAsync($"/api/account/passkeys/new?learner={learner}");
+        var (question, cookie) = await AskAndCopyCookieAsync("/api/account/passkeys/question");
+        using var online = _api!.WithWebHostBuilder(host => host.UseEnvironment("Production"));
+        using var browser = NewBrowser(online);
+
+        Assert.Equal("ended", await SendAsync(
+            browser, $"/api/account/passkeys?learner={learner}", computer.Make(toAdd), $"{signedIn}; {cookieToAdd}"));
+        Assert.Equal("ended", await SendAsync(browser, "/api/account/passkeys/sign-in", _phone.Answer(question), cookie));
+        Assert.Single(_emails.Passkeys);
+    }
+
     private static HttpClient NewBrowser(WebApplicationFactory<Program> api) =>
         api.CreateClient(new WebApplicationFactoryClientOptions
         {
