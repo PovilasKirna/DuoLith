@@ -77,6 +77,7 @@ export function LessonRun({
           step={current.step}
           position={session.index}
           repeat={current.repeat}
+          repeatsMisses
           progress={progressShare(session)}
           hearts={lesson.kind === 'practice' ? null : session.hearts}
           run={session.run}

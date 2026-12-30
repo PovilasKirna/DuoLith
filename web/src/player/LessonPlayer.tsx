@@ -19,6 +19,8 @@ export type LessonPlayerProps = {
   position: number;
   /** The step was missed earlier in this lesson. */
   repeat: boolean;
+  /** Missed steps are asked again at the end, and the learner is told so. */
+  repeatsMisses: boolean;
   /** Share of the lesson that is done, 0 to 1. */
   progress: number;
   /** Null hides the hearts, as in practice. */
@@ -69,6 +71,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
           step={step}
           praise={position}
           repeat={props.repeat}
+          repeatsMisses={props.repeatsMisses}
           verdict={props.verdict}
           paused={!!here?.paused}
           onCheck={props.onCheck}
@@ -81,7 +84,10 @@ export function LessonPlayer(props: LessonPlayerProps) {
   );
 }
 
-type StepScreenProps = Pick<LessonPlayerProps, 'step' | 'repeat' | 'verdict' | 'onCheck' | 'onContinue'> & {
+type StepScreenProps = Pick<
+  LessonPlayerProps,
+  'step' | 'repeat' | 'repeatsMisses' | 'verdict' | 'onCheck' | 'onContinue'
+> & {
   praise: number;
   /** Shows that listening is off instead of taking an answer. */
   paused: boolean;
@@ -93,6 +99,7 @@ function StepScreen({
   step,
   praise,
   repeat,
+  repeatsMisses,
   verdict,
   paused,
   onCheck,
@@ -174,7 +181,13 @@ function StepScreen({
           <div role="status" className="min-h-0 overflow-y-auto md:max-h-full">
             {paused && <PausedFeedback />}
             {verdict && !paused && (
-              <AnswerFeedback step={step} verdict={verdict} praise={praise} speech={speech} />
+              <AnswerFeedback
+                step={step}
+                verdict={verdict}
+                comesBack={repeatsMisses && !verdict.ok}
+                praise={praise}
+                speech={speech}
+              />
             )}
           </div>
           {over ? (
