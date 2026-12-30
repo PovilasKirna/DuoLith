@@ -94,11 +94,11 @@ public sealed class LearnerTests : ProgressTest
         await NoteLastVisitAsync(gone, "2025-12-28 18:29Z");
         await NoteLastVisitAsync(stays, "2025-12-28 18:31Z");
 
-        var created = await RunAsync<CreateGuest, Guid>(create => create.ExecuteAsync(NewKey(), default));
+        var created = await RunAsync<CreateGuest, RememberedLearner>(create => create.ExecuteAsync(NewKey(), default));
 
         Assert.Null(await ReadAsync(gone));
         Assert.NotNull(await ReadAsync(stays));
-        Assert.NotNull(await ReadAsync(created));
+        Assert.NotNull(await ReadAsync(created.Id));
 
         Task NoteLastVisitAsync(Guid learner, string at) =>
             Database.ExecuteAsync($"UPDATE progress.learners SET last_seen_at = '{at}' WHERE id = '{learner}'");

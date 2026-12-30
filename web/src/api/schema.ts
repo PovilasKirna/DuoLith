@@ -231,6 +231,8 @@ export interface components {
       instance?: null | string;
     };
     ProgressSnapshot: {
+      /** Format: uuid */
+      learner: string;
       /** Format: int32 */
       revision: number;
       /** Format: int32 */
@@ -255,6 +257,8 @@ export interface components {
     SentEvents: {
       events: components['schemas']['SentEvent'][];
       guestKey?: null | string;
+      /** Format: uuid */
+      learner?: null | string;
     };
     SentEventSentAnswer: {
       /** @enum {string} */
@@ -295,6 +299,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       progress: components['schemas']['SentProgress'];
+      /** Format: uuid */
+      learner?: null | string;
     };
     SentProgress: {
       /** Format: int32 */
@@ -567,6 +573,15 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

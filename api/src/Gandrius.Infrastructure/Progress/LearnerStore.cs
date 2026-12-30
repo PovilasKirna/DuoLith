@@ -12,18 +12,19 @@ namespace Gandrius.Infrastructure.Progress;
 
 internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore releases) : ILearnerStore
 {
-    public Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
+    public Task<RememberedLearner?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
         database.Learners
             .Where(learner => learner.GuestKeyHash == key.Hash)
-            .Select(learner => (Guid?)learner.Id)
+            .Select(learner => new RememberedLearner(learner.Id, learner.Stamp))
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<Guid> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<RememberedLearner> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var learner = new Learner
         {
             Id = Guid.CreateVersion7(now),
             GuestKeyHash = key.Hash,
+            Stamp = Guid.NewGuid(),
             CreatedAt = now.ToUniversalTime(),
             LastSeenAt = now.ToUniversalTime(),
             Hearts = Hearts.Full.Count,
@@ -33,7 +34,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
         try
         {
             await database.SaveChangesAsync(cancellationToken);
-            return learner.Id;
+            return new RememberedLearner(learner.Id, learner.Stamp);
         }
         catch (DbUpdateException error)
             when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
@@ -43,6 +44,9 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             return await FindAsync(key, cancellationToken) ?? throw new InvalidOperationException("The learner is gone again", error);
         }
     }
+
+    public Task<bool> IsStillValidAsync(RememberedLearner learner, CancellationToken cancellationToken) =>
+        database.Learners.AnyAsync(row => row.Id == learner.Id && row.Stamp == learner.Stamp, cancellationToken);
 
     public Task<int> DeleteNotSeenSinceAsync(DateTimeOffset time, CancellationToken cancellationToken)
     {

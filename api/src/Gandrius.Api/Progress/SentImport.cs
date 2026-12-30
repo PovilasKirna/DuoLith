@@ -6,7 +6,8 @@ using Gandrius.Domain.Progress;
 namespace Gandrius.Api.Progress;
 
 /// <param name="Id">Made by the browser. Sending the same import again changes nothing.</param>
-internal sealed record SentImport(Guid Id, SentProgress Progress)
+/// <param name="Learner">Whose progress this is. Nothing is saved when the cookie is someone else's by now.</param>
+internal sealed record SentImport(Guid Id, SentProgress Progress, Guid? Learner = null)
 {
     public bool TryCheck([NotNullWhen(true)] out CheckedImport? import, [NotNullWhen(false)] out string? problem) =>
         CheckedImport.TryCheck(

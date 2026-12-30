@@ -10,6 +10,9 @@ internal sealed class Learner
 
     public required byte[] GuestKeyHash { get; init; }
 
+    /// <summary>A cookie only counts with the same stamp.</summary>
+    public required Guid Stamp { get; init; }
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     public required DateTimeOffset LastSeenAt { get; set; }

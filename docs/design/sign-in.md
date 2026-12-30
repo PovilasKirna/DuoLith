@@ -21,7 +21,7 @@ Four things change:
 - **The cookie gets a stamp**, and the learner has the same one. A cookie with another stamp is worth nothing. The stamp changes when a guest signs in for the first time, when two-step sign-in is switched on or off, and when a passkey is removed. The browser that did it gets a new cookie, and all others have to sign in again.
 - **The account endpoints read the cookie too.** The course must stay the same for everyone in shared caches, so no other endpoint reads or renews it.
 - **A guest key that has ended stays known as ended**, also when its learner is deleted. A late request with it gets a 401. Without that, it would make a new, empty guest.
-- **The browser says whose events it sends.** The API's progress comes with an id of the learner. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409.
+- **The browser says whose events it sends.** The API's progress comes with the learner's id. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409.
 
 ## The ways to sign in
 
@@ -130,7 +130,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | `email_codes` | New: the hash of the address and of the code, the browser that asked, wrong tries, when |
 | `imports` | Several for each learner |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays when the guest or the account is deleted, and then says nothing about anyone |
-| `learners` | The stamp, and the id that the browser sees. The hash of the guest key can be empty |
+| `learners` | The stamp. The hash of the guest key can be empty |
 
 We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. From Google we keep only the id and the address, and no tokens.
 
@@ -163,7 +163,10 @@ The API refuses changes that a page of another address asks for. That protects s
 
 1. The cookie's new name and path, and refusing changes from other addresses.
 2. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
-3. Identity, Google, the cookie's stamp, signing out and deleting the account, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, events for another learner, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
+3. In the API, three pull requests:
+   - The cookie's stamp, and whose events the browser sends. Tests: a new stamp, and events for another learner.
+   - Identity, Google, signing out and deleting the account. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
+   - Encrypting the keys that protect the cookies. It needs a certificate in Vercel's settings, and comes before the first account.
 4. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
 5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save, the address from Google too. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
 6. The emailed code, and the emails about the account. Tests: every limit above, and that the deletion email only goes out once the account is gone. It needs a key from Resend that can only send.

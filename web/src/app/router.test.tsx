@@ -35,6 +35,7 @@ test('someone who knows some Lithuanian can take the placement test', async () =
 test('a learner whose lessons come back from the server leaves the first questions', async () => {
   const { path, store } = await renderAt('/welcome');
   const saved = {
+    learner: crypto.randomUUID(),
     revision: 1,
     hearts: 5,
     nextHeartAt: null,

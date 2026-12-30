@@ -58,20 +58,20 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
-        Assert.Matches("^__Host-guest=.+; expires=.+; path=/; secure; samesite=lax; httponly$", cookie);
+        Assert.Matches("^__Host-learner=.+; expires=.+; path=/; secure; samesite=lax; httponly$", cookie);
 
         var progress = await response.Content.ReadAsStringAsync();
         AssertJson(
             """
             {
-              "revision": 1, "hearts": 4, "nextHeartAt": "2026-12-29T23:10:00+00:00",
+              "learner": "ID", "revision": 1, "hearts": 4, "nextHeartAt": "2026-12-29T23:10:00+00:00",
               "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-12-30": 15 },
               "items": { "w-kate": { "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00" } },
               "settings": {
                 "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 }
               }
             }
-            """,
+            """.Replace("ID", await ReadLearnerAsync(response), StringComparison.Ordinal),
             progress);
         using var later = await _browser.GetAsync("/api/progress");
         Assert.True(later.Headers.CacheControl?.NoStore);
@@ -145,6 +145,47 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
+    public async Task ANewStampEndsTheCookie()
+    {
+        var key = NewKey();
+        using var first = await SendAsync(_browser, key, New(Lesson));
+        await released.Database.ExecuteAsync(
+            $"UPDATE progress.learners SET stamp = gen_random_uuid() WHERE id = '{await ReadLearnerAsync(first)}'");
+
+        using var progress = await _browser.GetAsync("/api/progress");
+        using var refused = await SendAsync(_browser, null, New(Lesson));
+        using var back = await SendAsync(_browser, key);
+        using var known = await _browser.GetAsync("/api/progress");
+
+        Assert.Equal(HttpStatusCode.NoContent, progress.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Equal(1, await ReadRevisionAsync(back));
+        Assert.Equal(1, await ReadRevisionAsync(known));
+    }
+
+    [PostgresFact]
+    public async Task NothingIsSavedForAnotherLearnerThanTheSenderMeans()
+    {
+        using var other = await SendAsync(NewBrowser(released.Api), NewKey());
+        using var first = await SendAsync(_browser, NewKey());
+        var (someoneElse, learner) = (await ReadLearnerAsync(other), await ReadLearnerAsync(first));
+
+        using var events = await PostAsync(_browser, For(someoneElse, NoKey(New(Lesson))));
+        using var import = await PostAsync(_browser, For(someoneElse, New(Import)), "import");
+        using var before = await _browser.GetAsync("/api/progress");
+        using var ownImport = await PostAsync(_browser, For(learner, New(Import)), "import");
+        using var ownEvents = await PostAsync(_browser, For(learner, NoKey(New(Lesson))));
+
+        Assert.Equal(HttpStatusCode.Conflict, events.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, import.StatusCode);
+        Assert.Equal(0, await ReadRevisionAsync(before));
+        Assert.Equal(1, await ReadRevisionAsync(ownImport));
+        Assert.Equal(2, await ReadRevisionAsync(ownEvents));
+
+        static string For(string learner, string body) => $$"""{ "learner": "{{learner}}", {{body.Trim()[1..]}}""";
+    }
+
+    [PostgresFact]
     public async Task AnOldCookieIsRenewedButNotByTheCourse()
     {
         using var first = await SendAsync(_browser, NewKey());
@@ -154,7 +195,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         using var progress = await GetWithCookieAsync(NewBrowser(later), CookieOf(first));
         using var course = await GetWithCookieAsync(NewBrowser(later), CookieOf(first), "/api/course");
 
-        Assert.StartsWith("__Host-guest=", CookieOf(progress), StringComparison.Ordinal);
+        Assert.StartsWith("__Host-learner=", CookieOf(progress), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, course.StatusCode);
         Assert.False(course.Headers.Contains("Set-Cookie"));
         Assert.True(course.Headers.CacheControl?.Public);
@@ -321,9 +362,12 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     private static string Body(params string[] events) =>
         $$"""{ "guestKey": "KEY", "events": [{{string.Join(", ", events)}}] }""";
 
+    private static string NoKey(params string[] events) =>
+        Body(events).Replace("\"KEY\"", "null", StringComparison.Ordinal);
+
     private static Task<HttpResponseMessage> SendAsync(HttpClient browser, string? key, params string[] events) =>
         PostAsync(browser, key is null
-            ? Body(events).Replace("\"KEY\"", "null", StringComparison.Ordinal)
+            ? NoKey(events)
             : Body(events).Replace("KEY", key, StringComparison.Ordinal));
 
     private static async Task<HttpResponseMessage> PostAsync(HttpClient browser, string body, string to = "events")
@@ -343,10 +387,16 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         return await browser.SendAsync(request);
     }
 
-    private static async Task<int> ReadRevisionAsync(HttpResponseMessage response)
+    private static async Task<int> ReadRevisionAsync(HttpResponseMessage response) =>
+        (await ReadAsync(response)).GetProperty("revision").GetInt32();
+
+    private static async Task<string> ReadLearnerAsync(HttpResponseMessage response) =>
+        (await ReadAsync(response)).GetProperty("learner").GetString()!;
+
+    private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("revision").GetInt32();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
     private static void AssertJson(string expected, string actual)

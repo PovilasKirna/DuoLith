@@ -23,6 +23,7 @@ function fakeServer() {
   const log: string[] = [];
   let cookie: string | null = null;
   const blank = (): Snapshot => ({
+    learner: crypto.randomUUID(),
     revision: 0,
     hearts: 5,
     nextHeartAt: null,
@@ -58,7 +59,7 @@ function fakeServer() {
       if (guest.ids.has(id)) return guest.snapshot;
       if (guest.ids.size) return 'refused';
       guest.ids.add(id);
-      guest.snapshot = { ...progress, revision: 1 };
+      guest.snapshot = { ...progress, learner: guest.snapshot.learner, revision: 1 };
       return guest.snapshot;
     },
     async send(events) {
