@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Progress;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Tests.Accounts;
 using Gandrius.Tests.Support;
@@ -164,19 +165,19 @@ public sealed class SendRemindersTests : AccountTest
     }
 
     /// <param name="days">With a finished lesson.</param>
-    private async Task<Guid> AddAsync(ProvenIdentity person, string? zone, params string[] days)
+    private async Task<RememberedLearner> AddAsync(ProvenIdentity person, string? zone, params string[] days)
     {
-        var learner = (await SignInAsync(person, guest: null)).Id;
+        var learner = await SignInAsync(person, guest: null);
         await ChooseAsync(learner, new EmailChoices(true, false, false, zone));
         foreach (var day in days)
         {
-            await Database.ExecuteAsync($"INSERT INTO progress.daily_xp VALUES ('{learner}', '{day}', 10)");
+            await Database.ExecuteAsync($"INSERT INTO progress.daily_xp VALUES ('{learner.Id}', '{day}', 10)");
         }
 
         return learner;
     }
 
-    private Task ChooseAsync(Guid learner, EmailChoices choices) =>
+    private Task ChooseAsync(RememberedLearner learner, EmailChoices choices) =>
         RunAsync<IEmailChoiceStore>(emails => emails.SaveAsync(learner, choices, Now, default));
 
     /// <param name="now">By default 19:00 on 29 December in Vilnius.</param>

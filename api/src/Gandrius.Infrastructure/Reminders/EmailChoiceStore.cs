@@ -1,3 +1,4 @@
+using Gandrius.Application.Progress;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -15,15 +16,15 @@ internal sealed class EmailChoiceStore(GandriusDbContext database) : IEmailChoic
             .SingleOrDefaultAsync(cancellationToken) ?? EmailChoices.AllOff;
 
     public Task<bool> SaveAsync(
-        Guid learnerId, EmailChoices choices, DateTimeOffset now, CancellationToken cancellationToken) =>
+        RememberedLearner learner, EmailChoices choices, DateTimeOffset now, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
             {
-                // Two first choices at once would both add a row.
-                await database.LockLearnerAsync(learnerId, cancellation);
-                var userId = await database.Users.Where(account => account.LearnerId == learnerId)
+                // Two first choices at once would both add a row. And the account can be deleted while this waits.
+                var isStillValid = (await database.LockLearnerAsync(learner.Id, cancellation))?.Stamp == learner.Stamp;
+                var userId = await database.Users.Where(account => account.LearnerId == learner.Id)
                     .Select(account => (Guid?)account.Id).SingleOrDefaultAsync(cancellation);
-                if (userId is not { } id)
+                if (!isStillValid || userId is not { } id)
                 {
                     return false;
                 }

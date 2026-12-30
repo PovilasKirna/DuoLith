@@ -64,7 +64,7 @@ internal static class EmailChoiceEndpoints
 
         var zone = LocalTime.IsKnown(sent.TimeZone) ? sent.TimeZone : null;
         var choices = new EmailChoices(sent.StreakReminder, sent.WeeklySummary, sent.BeenAway, zone);
-        return await emails.SaveAsync(current.Id, choices, clock.GetUtcNow(), cancellationToken)
+        return await emails.SaveAsync(current, choices, clock.GetUtcNow(), cancellationToken)
             ? TypedResults.NoContent()
             : RecentSignIn.NobodySignedIn();
     }

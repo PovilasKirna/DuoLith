@@ -1,3 +1,5 @@
+using Gandrius.Application.Accounts;
+using Gandrius.Application.Progress;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Tests.Accounts;
 using Gandrius.Tests.Support;
@@ -14,7 +16,7 @@ public sealed class EmailChoiceTests : AccountTest
         var ona = await SignInAsync(Ona, guest: null);
         Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
 
-        Assert.True(await SaveAsync(ona.Id, EmailChoices.AllOff));
+        Assert.True(await SaveAsync(ona, EmailChoices.AllOff));
         Assert.Equal(0, await CountAsync("email_choices"));
     }
 
@@ -22,8 +24,8 @@ public sealed class EmailChoiceTests : AccountTest
     public async Task ChoicesBelongToOneAccount()
     {
         var (ona, jonas) = (await SignInAsync(Ona, guest: null), await SignInAsync(Jonas, guest: null));
-        Assert.True(await SaveAsync(ona.Id, StreakOnly));
-        Assert.True(await SaveAsync(jonas.Id, new EmailChoices(false, true, true, "America/New_York")));
+        Assert.True(await SaveAsync(ona, StreakOnly));
+        Assert.True(await SaveAsync(jonas, new EmailChoices(false, true, true, "America/New_York")));
 
         Assert.Equal(StreakOnly, await FindAsync(ona.Id));
         Assert.Equal(new EmailChoices(false, true, true, "America/New_York"), await FindAsync(jonas.Id));
@@ -33,7 +35,7 @@ public sealed class EmailChoiceTests : AccountTest
     public async Task AGuestHasNoChoices()
     {
         var guest = await FindLearnerAsync();
-        Assert.False(await SaveAsync(guest, StreakOnly));
+        Assert.False(await SaveAsync(await RememberAsync(guest), StreakOnly));
         Assert.Equal(EmailChoices.AllOff, await FindAsync(guest));
     }
 
@@ -41,8 +43,8 @@ public sealed class EmailChoiceTests : AccountTest
     public async Task AnEmailThatIsOnKeepsTheTimeWhenItWasSwitchedOn()
     {
         var ona = await SignInAsync(Ona, guest: null);
-        await SaveAsync(ona.Id, StreakOnly);
-        await SaveAsync(ona.Id, new EmailChoices(true, true, false, "Asia/Tokyo"), Now.AddDays(1));
+        await SaveAsync(ona, StreakOnly);
+        await SaveAsync(ona, new EmailChoices(true, true, false, "Asia/Tokyo"), Now.AddDays(1));
 
         Assert.Equal(Now.UtcDateTime, await ReadAsync<DateTime>("streak_reminder_since"));
         Assert.Equal(Now.AddDays(1).UtcDateTime, await ReadAsync<DateTime>("weekly_summary_since"));
@@ -53,13 +55,13 @@ public sealed class EmailChoiceTests : AccountTest
     public async Task SwitchingEverythingOffForgetsTheTimeZoneButKeepsTheKeyOfOldLinks()
     {
         var ona = await SignInAsync(Ona, guest: null);
-        await SaveAsync(ona.Id, StreakOnly);
+        await SaveAsync(ona, StreakOnly);
         var key = await ReadAsync<byte[]>("off_key");
 
-        await SaveAsync(ona.Id, StreakOnly with { StreakReminder = false });
+        await SaveAsync(ona, StreakOnly with { StreakReminder = false });
         Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
 
-        await SaveAsync(ona.Id, StreakOnly);
+        await SaveAsync(ona, StreakOnly);
         Assert.Equal(key, await ReadAsync<byte[]>("off_key"));
     }
 
@@ -68,9 +70,9 @@ public sealed class EmailChoiceTests : AccountTest
     {
         var all = new EmailChoices(true, true, true, "Europe/Vilnius");
         var (jonas, ona) = (await SignInAsync(Jonas, guest: null), await SignInAsync(Ona, guest: null));
-        await SaveAsync(ona.Id, all);
+        await SaveAsync(ona, all);
         var key = await ReadAsync<byte[]>("off_key");
-        await SaveAsync(jonas.Id, all);
+        await SaveAsync(jonas, all);
 
         await SwitchOffAsync(key, EmailKind.StreakReminder);
         Assert.Equal(all with { StreakReminder = false }, await FindAsync(ona.Id));
@@ -81,7 +83,7 @@ public sealed class EmailChoiceTests : AccountTest
         await SwitchOffAsync(key, EmailKind.BeenAway);
         Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
 
-        await SaveAsync(ona.Id, all);
+        await SaveAsync(ona, all);
         await SwitchOffAsync(key, Enum.GetValues<EmailKind>());
         Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
         Assert.Equal(all, await FindAsync(jonas.Id));
@@ -91,17 +93,29 @@ public sealed class EmailChoiceTests : AccountTest
     public async Task TwoFirstChoicesAtOnceBothWork()
     {
         var ona = await SignInAsync(Ona, guest: null);
-        var saved = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => SaveAsync(ona.Id, StreakOnly)));
+        var saved = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => SaveAsync(ona, StreakOnly)));
 
         Assert.All(saved, Assert.True);
         Assert.Equal(1, await CountAsync("email_choices"));
     }
 
     [PostgresFact]
+    public async Task ARequestFromBeforeTheAccountWasDeletedSavesNothing()
+    {
+        var before = await SignInAsync(Ona, guest: null);
+        await RunAsync<IAccountStore>(accounts => accounts.DeleteAsync(before, Now, default));
+        Assert.False(await SaveAsync(before, StreakOnly));
+
+        var back = await SignInAsync(Ona, guest: null);
+        Assert.False(await SaveAsync(before, StreakOnly));
+        Assert.Equal(EmailChoices.AllOff, await FindAsync(back.Id));
+    }
+
+    [PostgresFact]
     public async Task ADeletedAccountComesBackWithItsChoicesAndAnErasedOneLeavesNothing()
     {
         var ona = await SignInAsync(Ona, guest: null);
-        await SaveAsync(ona.Id, StreakOnly);
+        await SaveAsync(ona, StreakOnly);
         await Database.ExecuteAsync(
             "INSERT INTO accounts.sent_emails (user_id, kind, day, noted_at) "
             + "SELECT id, 'StreakReminder', '2026-12-30', now() FROM accounts.users");
@@ -118,7 +132,7 @@ public sealed class EmailChoiceTests : AccountTest
     private Task<EmailChoices> FindAsync(Guid learner) =>
         RunAsync<IEmailChoiceStore, EmailChoices>(emails => emails.FindAsync(learner, default));
 
-    private Task<bool> SaveAsync(Guid learner, EmailChoices choices, DateTimeOffset? at = null) =>
+    private Task<bool> SaveAsync(RememberedLearner learner, EmailChoices choices, DateTimeOffset? at = null) =>
         RunAsync<IEmailChoiceStore, bool>(emails => emails.SaveAsync(learner, choices, at ?? Now, default));
 
     private Task SwitchOffAsync(byte[] key, params EmailKind[] kinds) =>
