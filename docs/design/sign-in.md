@@ -37,11 +37,19 @@ Four things change:
 
 The email is a React Email template. A command turns it into HTML that is committed, and the API fills in the code.
 
-**A passkey.** It's added by someone who is signed in, and there can be several. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own. When one is added, the account's address gets an email that says when, from which browser, and how to remove it. An account that only uses Google has no saved address, so it gets none.
+**A passkey.** It's added by someone who is signed in, and there can be several. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own.
 
 **Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Switching it on shows 10 recovery codes, once. Too many wrong codes lock the second step for a while. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
 
 After the first sign-in, one page offers a passkey and then two steps, or "Not now". It comes after the question about joining, and once for each account. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
+
+## Emails about the account
+
+People get an email when a passkey was added, two-step sign-in was switched off, a recovery code was used, or the account was deleted. It says when and from which browser, and what to do if it wasn't them. These emails can't be switched off. The one about a deleted account goes out once the deletion is saved.
+
+They go to the address that gets the codes and to the one from Google. If an account has both, both get it, so nobody can hide a warning by adding an address of their own. We save the address from Google only for this, only if Google says it's verified, and take over a new one at each sign-in. It never says who someone is.
+
+Reminders to practise come later. They're off until someone switches them on in the settings.
 
 ## Signing in with Google
 
@@ -75,7 +83,7 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 | They cancel at Google, or it fails | They're still a guest, with a message |
 | The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
 
-**Signing out** sends the outbox first. Then the API removes the cookie, and only when that has worked does the browser delete what it saved. The next person starts as a new guest. Without a connection nobody can sign out, because only the API can remove the cookie, and the app says so. If there is a connection but some events can't be sent, the app says what would be lost and lets the learner choose.
+**Signing out** sends the outbox first. Then the API removes the cookie, and only when that has worked does the browser delete what it saved. The next person starts as a new guest. It does this under the lock that sending uses, so no other tab has a request on the way whose answer could bring the cookie back. Without a connection nobody can sign out, because only the API can remove the cookie, and the app says so. If there is a connection but some events can't be sent, the app says what would be lost and lets the learner choose.
 
 **Deleting the account** deletes the learner with everything saved for them, after a confirmation. The 12-month clean-up is only for guests.
 
@@ -110,7 +118,7 @@ Joining can lower the XP a little: a lesson that was finished for the first time
 
 An import only has totals, so nobody can say what happened before it in which order. When one side has an import and the other has events from before it, those events count for lessons and XP. They don't change hearts, and they only change a word that the import doesn't have. So an old mistake can't undo what the import knows.
 
-If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts.
+If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts. The account keeps both imports, each with the time it arrived, and working everything out again starts from the two together. So the table of imports allows several for each learner.
 
 The app asks for the progress when it opens. With several devices it also asks when a tab is shown again after five minutes or more.
 
@@ -118,12 +126,13 @@ The app asks for the progress when it opens. With several devices it also asks w
 
 | Table | Change |
 | --- | --- |
-| Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to. A login is Google's id for the person, or an email address that got a code |
+| Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, and the address from Google. A login is Google's id for the person, or an email address that got a code |
 | `email_codes` | New: the hash of the address and of the code, the browser that asked, wrong tries, when |
+| `imports` | Several for each learner |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays when the guest or the account is deleted, and then says nothing about anyone |
 | `learners` | The stamp. The hash of the guest key can be empty |
 
-We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. We keep nothing else from Google, and no tokens.
+We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. From Google we keep only the id and the address, and no tokens.
 
 The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone. That only counts for new keys, so the old ones are deleted before the first account. Cookies from before then stop working, and the guest key brings those guests back.
 
@@ -131,14 +140,14 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 
 | Endpoint | Does |
 | --- | --- |
-| `GET /api/account` | The email address, or 204 for a guest |
+| `GET /api/account` | The ways this account can sign in, with the address of each if there is one. 204 for a guest |
 | `GET /api/account/google` | Goes to Google. The page to come back to must be a path on this site |
 | `GET /api/account/google/callback` | Signs in and goes back to that page |
 | `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |
 | `POST /api/account/second-step` | Finishes signing in with a code from the authenticator app, or a recovery code |
 | `/api/account/passkeys`, `/api/account/two-step` | Sign in with a passkey. List, add and remove them. Switch the second step on and off |
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, or that the app has to ask. Safe to repeat |
-| `POST /api/account/sign-out` | Removes the cookie |
+| `POST /api/account/sign-out` | Removes the cookie. Other devices stay signed in |
 | `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |
 | `DELETE /api/account` | Deletes everything |
 
@@ -159,7 +168,7 @@ The API refuses changes that a page of another address asks for. That protects s
    - Identity, Google, signing out and deleting the account. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
    - Encrypting the keys that protect the cookies. It needs a certificate in Vercel's settings, and comes before the first account.
 4. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
-5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
-6. The emailed code. Tests: every limit above. It needs a key from Resend that can only send.
+5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save, the address from Google too. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
+6. The emailed code, and the emails about the account. Tests: every limit above, and that the deletion email only goes out once the account is gone. It needs a key from Resend that can only send.
 7. Passkeys, and the page after the first sign-in.
 8. The second step.
