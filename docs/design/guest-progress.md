@@ -102,6 +102,16 @@ To see which lines are too hard, or marked too strictly, it isn't enough to know
 - The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
 - Answers from before this have no exercise and no text.
 
+Five views make it readable. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
+
+| Query | Shows |
+| --- | --- |
+| `SELECT * FROM insights.lines` | Every line with how often the first try was right and the most common mistake, the hardest first |
+| `SELECT * FROM insights.wrong_answers` | Wrong answers that many people gave. One of these can be a right answer that the course doesn't know yet |
+| `SELECT * FROM insights.weeks` | Each week's learners, how many are new or came back from the week before, lessons finished, and how often a first try was right |
+| `SELECT * FROM insights.line_weeks WHERE line = 'p-skanu'` | One line week by week, to see if changing it helped |
+| `SELECT * FROM insights.answers ORDER BY answered_at DESC` | Every answer, the newest first |
+
 ## Endpoints
 
 | Endpoint | Does |
@@ -137,4 +147,4 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
 8. Marking guests who haven't come back for 12 months as deleted. *Built.*
-9. What people answer, also in the placement test: first the API, then the browser, then views to read it with. *The API and the browser are built.*
+9. What people answer, also in the placement test: the API, the browser, and views to read it with. *Built.*
