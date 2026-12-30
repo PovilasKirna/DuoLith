@@ -49,7 +49,7 @@ The earlier recording stays, and can be chosen again.
 | With words before it | *Čia yra kava. Kava.* | Only the second *Kava*. Single words sound wrong alone, so this is the usual way for them. The words before it can be changed |
 | In a sentence | *Čia yra kava.* | The whole sentence, and the screen shows it |
 
-The voice can be changed too: Alice, George, Jessica or Will.
+The voice can be changed too: Rima, Žilvinas, Alice, George, Jessica or Will. **Rima and Žilvinas are native speakers,** and the other four aren't. That's why they come first in the list. The owner tried one of them with "Su gimtadieniu. Kada tavo gimtadienis?", and it sounded much better than what we have.
 
 **Many at once:** the list of those that sound wrong has "Make one for each", with the price of all of them. They're made one after the other, and it can be stopped. Lines without a sound work the same way.
 
@@ -189,6 +189,7 @@ The rest is in [the course editor](course-editor.md#when-things-go-wrong).
 | A sound doesn't load | It says so and offers to try again. It can't be marked as right without having played |
 | The connection drops while one is being made | The server finishes it. The page asks for it by its id, and it isn't paid twice |
 | ElevenLabs made it, but it couldn't be cut or saved | The credits are gone, and the page says so. It never tries again by itself |
+| The owner of a voice takes it out of the library | ElevenLabs gives two years' notice for these two. The recordings made with it stay |
 | The limit of the key is reached, or ElevenLabs is off | The page says which, and nothing is spent. Listening and marking go on |
 | A chosen one was a mistake | Choose the earlier recording again. It was never deleted |
 | The store is off or can't be reached | What the browser and Vercel still have goes on playing. The rest is silent, and the lessons work |
@@ -248,6 +249,7 @@ Then a release, and listening starts.
 - The recordings live in Vercel Blob. The store is `gandrius-recordings`, in Frankfurt and connected to both sites.
 - The first admin is made with a command, not with a setting.
 - Someone with a role signs in again after 12 hours.
+- Rima and Žilvinas are among the voices. Both are from the ElevenLabs library and in the owner's account, and cost the same as the others.
 
 ## Considered instead
 
