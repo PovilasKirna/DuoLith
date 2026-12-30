@@ -14,6 +14,7 @@ The repository is public. Without a licence nobody may use any of it, and with a
 
 ## Consequences
 
-- Anyone can read, run and learn from it, but not turn it into a closed or paid copy.
+- Anyone can use the code and even charge for a copy, but whoever gets one also gets its source under the same licence.
+- Nobody can sell the lessons or the word drawings.
 - Someone who runs a changed version for others has to share its source, and give it another name and mascot.
 - The voice clips follow the terms of ElevenLabs, as [the README](../../README.md#licences-and-credits) says.
