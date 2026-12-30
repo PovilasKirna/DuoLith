@@ -22,7 +22,7 @@ internal static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
         account.MapGet("/", GetAccountAsync)
             .WithName("GetAccount")
-            .WithSummary("How the learner that the cookie belongs to can sign in, or nothing for a guest.");
+            .WithSummary("How the learner that the cookie belongs to can sign in, and which ways there are.");
         account.MapDelete("/", DeleteAccountAsync)
             .WithName("DeleteAccount")
             .WithSummary("Marks the account as deleted and signs out every device. Signing in again brings it back.")
@@ -47,12 +47,19 @@ internal static class AccountEndpoints
         account.MapGet("/google", GoToGoogleAsync).ExcludeFromDescription();
     }
 
-    private static async Task<Results<Ok<AccountResponse>, NoContent>> GetAccountAsync(
-        HttpContext context, IAccountStore accounts, CancellationToken cancellationToken) =>
-        await context.ReadLearnerAsync() is { } learner
-        && await accounts.FindWaysToSignInAsync(learner.Id, cancellationToken) is { Count: > 0 } ways
-            ? TypedResults.Ok(new AccountResponse([.. ways.Select(way => new WayToSignInResponse(way.Way, way.Address))]))
-            : TypedResults.NoContent();
+    private static async Task<Ok<AccountResponse>> GetAccountAsync(
+        HttpContext context,
+        IAccountStore accounts,
+        IAuthenticationSchemeProvider schemes,
+        CancellationToken cancellationToken)
+    {
+        var learner = (await context.ReadLearnerAsync())?.Id;
+        var ways = learner is { } id ? await accounts.FindWaysToSignInAsync(id, cancellationToken) : [];
+        return TypedResults.Ok(new AccountResponse(
+            learner,
+            [.. ways.Select(way => new WayToSignInResponse(way.Way, way.Address))],
+            await schemes.GetSchemeAsync(GoogleSignIn.Scheme) is null ? [] : [GoogleSignIn.Scheme]));
+    }
 
     /// <param name="returnTo">The page to come back to, as a path on this site.</param>
     private static async Task<Results<ChallengeHttpResult, ProblemHttpResult>> GoToGoogleAsync(
