@@ -63,12 +63,15 @@ async function draw(browser, file, { html, width, height }) {
 (async () => {
   const wanted = process.argv[2] ?? '';
   const browser = await chromium.launch();
-  for (const [file, name] of Object.entries(boards))
-    if (file.includes(wanted)) await draw(browser, file, boardPage(name));
-  for (const [file, icon] of Object.entries(icons))
-    if (file.includes(wanted)) await draw(browser, file, iconPage(icon));
-  await browser.close();
-  fs.rmSync(out, { recursive: true });
+  try {
+    for (const [file, name] of Object.entries(boards))
+      if (file.includes(wanted)) await draw(browser, file, boardPage(name));
+    for (const [file, icon] of Object.entries(icons))
+      if (file.includes(wanted)) await draw(browser, file, iconPage(icon));
+  } finally {
+    await browser.close();
+    fs.rmSync(out, { recursive: true });
+  }
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;
