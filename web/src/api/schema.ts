@@ -428,6 +428,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/emails': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which emails the owner of the account wants, and where they go. */
+    get: operations['GetEmailChoices'];
+    /** Switches emails on and off. Safe to repeat. */
+    put: operations['SaveEmailChoices'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -504,6 +522,18 @@ export interface components {
     DrillOption: {
       text: string;
       name: null | string;
+    };
+    EmailChoicesResponse: {
+      /** @description The one that gets the codes, or else the one from Google. Null when Google hasn’t verified it. */
+      address: null | string;
+      /** @description In the evening, when a streak is about to end. */
+      streakReminder: boolean;
+      /** @description On Monday, about the week before. */
+      weeklySummary: boolean;
+      /** @description After two weeks without a lesson. */
+      beenAway: boolean;
+      /** @description The emails go by the time there. Null when it’s unknown, or when all are off. */
+      timeZone: null | string;
     };
     HealthResponse: {
       status: string;
@@ -655,6 +685,13 @@ export interface components {
     SentCodeToAdd: {
       email: string;
       code: string;
+    };
+    SentEmailChoices: {
+      streakReminder: boolean;
+      weeklySummary: boolean;
+      beenAway: boolean;
+      /** @description As the browser names it, such as “Europe/Vilnius”. Null when the browser doesn’t know. */
+      timeZone: null | string;
     };
     SentEvent:
       | components['schemas']['SentEventSentAnswer']
@@ -1982,6 +2019,106 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetEmailChoices: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EmailChoicesResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveEmailChoices: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentEmailChoices'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown;
         };

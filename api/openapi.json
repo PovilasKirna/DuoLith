@@ -1430,6 +1430,131 @@
           }
         }
       }
+    },
+    "/api/account/emails": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Which emails the owner of the account wants, and where they go.",
+        "operationId": "GetEmailChoices",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailChoicesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Switches emails on and off. Safe to repeat.",
+        "operationId": "SaveEmailChoices",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentEmailChoices"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1634,6 +1759,44 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "EmailChoicesResponse": {
+        "required": [
+          "address",
+          "streakReminder",
+          "weeklySummary",
+          "beenAway",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The one that gets the codes, or else the one from Google. Null when Google hasn’t verified it."
+          },
+          "streakReminder": {
+            "type": "boolean",
+            "description": "In the evening, when a streak is about to end."
+          },
+          "weeklySummary": {
+            "type": "boolean",
+            "description": "On Monday, about the week before."
+          },
+          "beenAway": {
+            "type": "boolean",
+            "description": "After two weeks without a lesson."
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The emails go by the time there. Null when it’s unknown, or when all are off."
           }
         }
       },
@@ -2142,6 +2305,33 @@
           },
           "code": {
             "type": "string"
+          }
+        }
+      },
+      "SentEmailChoices": {
+        "required": [
+          "streakReminder",
+          "weeklySummary",
+          "beenAway",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "streakReminder": {
+            "type": "boolean"
+          },
+          "weeklySummary": {
+            "type": "boolean"
+          },
+          "beenAway": {
+            "type": "boolean"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "As the browser names it, such as “Europe/Vilnius”. Null when the browser doesn’t know."
           }
         }
       },
