@@ -1,0 +1,695 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-29T13:58:59Z"
+ },
+ "title": "Gandrius app design",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "app",
+   "name": "The app"
+  },
+  {
+   "id": "admin",
+   "name": "Admin panel"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Listen and pick the letter",
+   "is_interactive": true
+  },
+  "Sentence.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Build the sentence",
+   "is_interactive": true
+  },
+  "Picture.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Pick the picture",
+   "is_interactive": true
+  },
+  "Ending.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Choose the ending: wrong answer"
+  },
+  "Welcome.dc.html": {
+   "x": 0,
+   "y": 1290,
+   "w": 390,
+   "h": 844,
+   "title": "Welcome"
+  },
+  "Home.dc.html": {
+   "x": 470,
+   "y": 1290,
+   "w": 390,
+   "h": 844,
+   "title": "Learn: the path"
+  },
+  "Complete.dc.html": {
+   "x": 940,
+   "y": 1290,
+   "w": 390,
+   "h": 844,
+   "title": "Lesson complete"
+  },
+  "Desktop.dc.html": {
+   "x": 1410,
+   "y": 1290,
+   "w": 1280,
+   "h": 980,
+   "title": "Learn on a computer",
+   "expand": "fill"
+  },
+  "Scheme.dc.html": {
+   "x": 0,
+   "y": 2640,
+   "w": 1240,
+   "h": 1160,
+   "title": "Colours, type and parts"
+  },
+  "Match.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Match the pairs",
+   "is_interactive": true
+  },
+  "Typing.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Type what you hear",
+   "is_interactive": true
+  },
+  "Meaning.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "What does it mean?",
+   "is_interactive": true
+  },
+  "Practise.dc.html": {
+   "x": 0,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Practise"
+  },
+  "Words.dc.html": {
+   "x": 470,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "My words"
+  },
+  "Notes.dc.html": {
+   "x": 940,
+   "y": 4220,
+   "w": 390,
+   "h": 1740,
+   "title": "Topic notes"
+  },
+  "Hearts.dc.html": {
+   "x": 1410,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Out of hearts"
+  },
+  "Streak.dc.html": {
+   "x": 1880,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Day streak"
+  },
+  "HomeDark.dc.html": {
+   "x": 0,
+   "y": 6406,
+   "w": 390,
+   "h": 844,
+   "title": "Learn, dark"
+  },
+  "MainDark.dc.html": {
+   "x": 470,
+   "y": 6406,
+   "w": 390,
+   "h": 844,
+   "title": "Listen and pick, dark",
+   "is_interactive": true
+  },
+  "DesktopLesson.dc.html": {
+   "x": 940,
+   "y": 6406,
+   "w": 1280,
+   "h": 800,
+   "title": "Lesson on a computer",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Reason.dc.html": {
+   "x": 2350,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Why are you learning?",
+   "is_interactive": true
+  },
+  "Goal.dc.html": {
+   "x": 2820,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Daily goal",
+   "is_interactive": true
+  },
+  "TapHear.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Tap what you hear",
+   "is_interactive": true
+  },
+  "Missed.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Between exercises: one you missed"
+  },
+  "Placement.dc.html": {
+   "x": 3290,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Find your level"
+  },
+  "EmailInbox.dc.html": {
+   "x": 0,
+   "y": 7696,
+   "w": 390,
+   "h": 103,
+   "title": "Code email in the inbox"
+  },
+  "EmailCode.dc.html": {
+   "x": 470,
+   "y": 7696,
+   "w": 390,
+   "h": 655,
+   "title": "Sign-in code"
+  },
+  "EmailCodeWide.dc.html": {
+   "x": 940,
+   "y": 7696,
+   "w": 640,
+   "h": 668,
+   "title": "Sign-in code on a computer"
+  },
+  "EmailCodeDark.dc.html": {
+   "x": 1660,
+   "y": 7696,
+   "w": 390,
+   "h": 655,
+   "title": "Sign-in code, dark"
+  },
+  "EmailPasskey.dc.html": {
+   "x": 2130,
+   "y": 7696,
+   "w": 390,
+   "h": 604,
+   "title": "New passkey"
+  },
+  "EmailNotices.dc.html": {
+   "x": 0,
+   "y": 8810,
+   "w": 390,
+   "h": 309,
+   "title": "Notices in the inbox"
+  },
+  "EmailTwoStepOff.dc.html": {
+   "x": 470,
+   "y": 8810,
+   "w": 390,
+   "h": 604,
+   "title": "Two-step sign-in switched off"
+  },
+  "EmailRecoveryCode.dc.html": {
+   "x": 940,
+   "y": 8810,
+   "w": 390,
+   "h": 685,
+   "title": "A recovery code was used"
+  },
+  "EmailDeleted.dc.html": {
+   "x": 1410,
+   "y": 8810,
+   "w": 390,
+   "h": 701,
+   "title": "Account deleted"
+  },
+  "EmailDeletedDark.dc.html": {
+   "x": 1880,
+   "y": 8810,
+   "w": 390,
+   "h": 701,
+   "title": "Account deleted, dark"
+  },
+  "Notifications.dc.html": {
+   "x": 2350,
+   "y": 8810,
+   "w": 390,
+   "h": 911,
+   "title": "Notifications"
+  },
+  "EmailNewSignInWay.dc.html": {
+   "x": 2820,
+   "y": 8810,
+   "w": 390,
+   "h": 736,
+   "title": "New way to sign in"
+  },
+  "EmailNews.dc.html": {
+   "x": 0,
+   "y": 10167,
+   "w": 390,
+   "h": 411,
+   "title": "Welcome and reminders in the inbox"
+  },
+  "EmailWelcome.dc.html": {
+   "x": 470,
+   "y": 10167,
+   "w": 390,
+   "h": 786,
+   "title": "Welcome"
+  },
+  "EmailStreak.dc.html": {
+   "x": 940,
+   "y": 10167,
+   "w": 390,
+   "h": 645,
+   "title": "Streak reminder"
+  },
+  "EmailStreakDark.dc.html": {
+   "x": 1410,
+   "y": 10167,
+   "w": 390,
+   "h": 645,
+   "title": "Streak reminder, dark"
+  },
+  "EmailWeek.dc.html": {
+   "x": 1880,
+   "y": 10167,
+   "w": 390,
+   "h": 826,
+   "title": "Weekly summary"
+  },
+  "EmailAway.dc.html": {
+   "x": 2350,
+   "y": 10167,
+   "w": 390,
+   "h": 772,
+   "title": "Been away"
+  },
+  "AdminStart.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 760,
+   "title": "Start",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminCourse.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 1180,
+   "title": "Course",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminLine.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 1010,
+   "title": "A phrase",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminDrill.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 920,
+   "title": "An ending drill, with a problem",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminConflict.dc.html": {
+   "x": 5440,
+   "y": 0,
+   "w": 1280,
+   "h": 1010,
+   "title": "Two people changed the same line",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminCheck.dc.html": {
+   "x": 0,
+   "y": 1620,
+   "w": 1280,
+   "h": 860,
+   "title": "Check lines",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminAnswers.dc.html": {
+   "x": 1360,
+   "y": 1620,
+   "w": 1280,
+   "h": 930,
+   "title": "Wrong answers that many gave",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminInsights.dc.html": {
+   "x": 2720,
+   "y": 1620,
+   "w": 1280,
+   "h": 1080,
+   "title": "Insights",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminRelease.dc.html": {
+   "x": 0,
+   "y": 3140,
+   "w": 1280,
+   "h": 1000,
+   "title": "A release with a problem",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminReleaseReady.dc.html": {
+   "x": 1360,
+   "y": 3140,
+   "w": 1280,
+   "h": 1000,
+   "title": "A release that can go",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminPeople.dc.html": {
+   "x": 2720,
+   "y": 3140,
+   "w": 1280,
+   "h": 1140,
+   "title": "People",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminHistory.dc.html": {
+   "x": 4080,
+   "y": 3140,
+   "w": 1280,
+   "h": 900,
+   "title": "History",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminStartPhone.dc.html": {
+   "x": 0,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "Start on a phone",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "AdminCheckPhone.dc.html": {
+   "x": 470,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "Check on a phone",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "AdminCheckPhoneDark.dc.html": {
+   "x": 940,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "Check on a phone, dark",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "AdminLinePhone.dc.html": {
+   "x": 1410,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "Correct a line on a phone",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "AdminCourseDark.dc.html": {
+   "x": 1880,
+   "y": 4720,
+   "w": 1280,
+   "h": 1180,
+   "title": "Course, dark",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "StepsPath.dc.html": {
+   "x": 0,
+   "y": 11593,
+   "w": 390,
+   "h": 844,
+   "title": "Steps: gold, done, started, locked"
+  },
+  "StepsLesson.dc.html": {
+   "x": 470,
+   "y": 11593,
+   "w": 390,
+   "h": 844,
+   "title": "A lesson before the last"
+  },
+  "StepsLast.dc.html": {
+   "x": 940,
+   "y": 11593,
+   "w": 390,
+   "h": 844,
+   "title": "The last lesson, with gold to win"
+  },
+  "StepsAgain.dc.html": {
+   "x": 1410,
+   "y": 11593,
+   "w": 390,
+   "h": 844,
+   "title": "Coming back to a green step"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Sentence.dc.html",
+  "Picture.dc.html",
+  "Ending.dc.html",
+  "Welcome.dc.html",
+  "Home.dc.html",
+  "Complete.dc.html",
+  "Desktop.dc.html",
+  "Scheme.dc.html",
+  "Match.dc.html",
+  "Typing.dc.html",
+  "Meaning.dc.html",
+  "Practise.dc.html",
+  "Words.dc.html",
+  "Notes.dc.html",
+  "Hearts.dc.html",
+  "Streak.dc.html",
+  "HomeDark.dc.html",
+  "MainDark.dc.html",
+  "DesktopLesson.dc.html",
+  "Reason.dc.html",
+  "Goal.dc.html",
+  "TapHear.dc.html",
+  "Missed.dc.html",
+  "Placement.dc.html",
+  "EmailInbox.dc.html",
+  "EmailCode.dc.html",
+  "EmailCodeWide.dc.html",
+  "EmailCodeDark.dc.html",
+  "EmailPasskey.dc.html",
+  "EmailNotices.dc.html",
+  "EmailTwoStepOff.dc.html",
+  "EmailRecoveryCode.dc.html",
+  "EmailDeleted.dc.html",
+  "EmailDeletedDark.dc.html",
+  "Notifications.dc.html",
+  "EmailNewSignInWay.dc.html",
+  "EmailNews.dc.html",
+  "EmailWelcome.dc.html",
+  "EmailStreak.dc.html",
+  "EmailStreakDark.dc.html",
+  "EmailWeek.dc.html",
+  "EmailAway.dc.html",
+  "StepsPath.dc.html",
+  "StepsLesson.dc.html",
+  "StepsLast.dc.html",
+  "StepsAgain.dc.html",
+  "AdminStart.dc.html",
+  "AdminCourse.dc.html",
+  "AdminLine.dc.html",
+  "AdminDrill.dc.html",
+  "AdminConflict.dc.html",
+  "AdminCheck.dc.html",
+  "AdminAnswers.dc.html",
+  "AdminInsights.dc.html",
+  "AdminRelease.dc.html",
+  "AdminReleaseReady.dc.html",
+  "AdminPeople.dc.html",
+  "AdminHistory.dc.html",
+  "AdminStartPhone.dc.html",
+  "AdminCheckPhone.dc.html",
+  "AdminCheckPhoneDark.dc.html",
+  "AdminLinePhone.dc.html",
+  "AdminCourseDark.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Exercises",
+   "kind": "title1",
+   "maxW": 4150
+  },
+  "t2": {
+   "x": 0,
+   "y": 990,
+   "text": "Pages",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t3": {
+   "x": 0,
+   "y": 2340,
+   "text": "Design scheme",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t4": {
+   "x": 0,
+   "y": 3920,
+   "text": "Practice, progress and first questions",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "t5": {
+   "x": 0,
+   "y": 6106,
+   "text": "Dark mode and computer",
+   "kind": "title1",
+   "maxW": 2220
+  },
+  "t6": {
+   "x": 0,
+   "y": 7396,
+   "text": "Emails",
+   "kind": "title1",
+   "maxW": 2520
+  },
+  "t7": {
+   "x": 0,
+   "y": 8510,
+   "text": "Account notices and notification settings",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "t8": {
+   "x": 0,
+   "y": 9867,
+   "text": "Welcome and reminders (ideas, nothing is sent)",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "a1": {
+   "x": 0,
+   "y": -300,
+   "text": "Find a line and correct it",
+   "kind": "title1",
+   "maxW": 6720,
+   "page": "admin"
+  },
+  "a2": {
+   "x": 0,
+   "y": 1320,
+   "text": "Check lines, and see what learners do",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "admin"
+  },
+  "a3": {
+   "x": 0,
+   "y": 2840,
+   "text": "Releases, people and history",
+   "kind": "title1",
+   "maxW": 5360,
+   "page": "admin"
+  },
+  "a4": {
+   "x": 0,
+   "y": 4420,
+   "text": "On a phone, and dark",
+   "kind": "title1",
+   "maxW": 3160,
+   "page": "admin"
+  },
+  "t9": {
+   "x": 0,
+   "y": 11293,
+   "text": "Steps with several lessons, and gold (to agree on)",
+   "kind": "title1",
+   "maxW": 1800
+  }
+ },
+ "designSystems": []
+}
