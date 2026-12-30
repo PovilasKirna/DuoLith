@@ -30,16 +30,16 @@ public interface ILearnerStore
     /// <summary>
     /// Saves all new events of the batch and what follows from them, or nothing. When one of them happened before an
     /// event that is already saved, everything is worked out again. Batches of one learner wait for each other. Returns
-    /// null when there is no such learner.
+    /// null when the learner is gone, or has another stamp by now.
     /// </summary>
-    Task<SavedProgress?> SaveAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken);
+    Task<SavedProgress?> SaveAsync(RememberedLearner learner, EventBatch batch, CancellationToken cancellationToken);
 
     /// <summary>
     /// Takes over the progress when the learner has none yet. The same import again changes nothing. Returns null when
-    /// there is no such learner.
+    /// the learner is gone, or has another stamp by now.
     /// </summary>
     Task<ImportResult?> ImportAsync(
-        Guid learnerId, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken);
+        RememberedLearner learner, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>What a browser's cookie says.</summary>

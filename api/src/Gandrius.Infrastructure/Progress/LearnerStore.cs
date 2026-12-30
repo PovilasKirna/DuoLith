@@ -69,16 +69,16 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             // Everything as it was at one moment, even when a batch is saved between two queries.
             IsolationLevel.RepeatableRead);
 
-    public Task<SavedProgress?> SaveAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken) =>
+    public Task<SavedProgress?> SaveAsync(RememberedLearner remembered, EventBatch batch, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
             {
-                if (await database.LockLearnerAsync(learnerId, cancellation) is not { } learner)
+                if (await LockAsync(remembered, cancellation) is not { } learner)
                 {
                     return null;
                 }
 
-                var known = await FindKnownAsync(learnerId, batch, cancellation);
+                var known = await FindKnownAsync(learner.Id, batch, cancellation);
                 var state = await LoadAsync(learner, cancellation);
                 var saved = state.ToSaved();
                 var added = batch.FindNew(known);
@@ -99,11 +99,11 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             cancellationToken);
 
     public Task<ImportResult?> ImportAsync(
-        Guid learnerId, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken) =>
+        RememberedLearner remembered, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
             {
-                if (await database.LockLearnerAsync(learnerId, cancellation) is not { } learner)
+                if (await LockAsync(remembered, cancellation) is not { } learner)
                 {
                     return null;
                 }
@@ -111,11 +111,11 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 learner.NoteVisit(now);
                 var state = await LoadAsync(learner, cancellation);
                 var saved = state.ToSaved();
-                var earlier = await database.Imports.SingleOrDefaultAsync(row => row.LearnerId == learnerId, cancellation);
+                var earlier = await database.Imports.SingleOrDefaultAsync(row => row.LearnerId == learner.Id, cancellation);
                 var isRefused = earlier is null ? learner.EventCount > 0 : earlier.ImportId != import.Id;
                 if (earlier is null && !isRefused)
                 {
-                    database.Add(StoredImport.From(learnerId, import, now));
+                    database.Add(StoredImport.From(learner.Id, import, now));
                     saved = import.ArrivedAt(now.ToUniversalTime(), learner.Revision + 1);
                     state.Update(saved, database);
                 }
@@ -124,6 +124,12 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 return new ImportResult(saved, isRefused);
             },
             cancellationToken);
+
+    /// <summary>Null as well when the guest signed in, or the account was deleted, after the cookie was checked.</summary>
+    private async Task<Learner?> LockAsync(RememberedLearner remembered, CancellationToken cancellationToken) =>
+        await database.LockLearnerAsync(remembered.Id, cancellationToken) is { } learner && learner.Stamp == remembered.Stamp
+            ? learner
+            : null;
 
     private async Task<RememberedLearner?> AddAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
     {

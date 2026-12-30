@@ -1,5 +1,6 @@
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
+using Gandrius.Domain.Progress;
 using Gandrius.Infrastructure.Tests.Progress;
 using Gandrius.Tests.Support;
 using Npgsql;
@@ -62,6 +63,21 @@ public sealed class AccountTests : ProgressTest
 
         Assert.Null(await late);
         Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM progress.learners"));
+    }
+
+    [PostgresFact]
+    public async Task ARequestFromBeforeTheSignInSavesNothing()
+    {
+        // The API has already found out who sent it.
+        var guest = await RememberAsync(NewKey());
+        var signedIn = await SignInAsync(Ona, guest.Id);
+
+        Assert.Null(await SendAsync(guest, Answered("w-kava")));
+        Assert.Null(await RunAsync<ILearnerStore, ImportResult?>(learners =>
+            learners.ImportAsync(guest, Check(LearnerProgress.Blank, Guid.NewGuid()), Now, default)));
+
+        Assert.Equal(0, (await ReadAsync(signedIn.Id))!.Revision);
+        Assert.Equal(1, (await SendAsync(signedIn, Answered("w-kava")))!.Revision);
     }
 
     [PostgresFact]
