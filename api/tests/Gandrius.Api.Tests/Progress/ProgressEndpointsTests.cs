@@ -8,6 +8,7 @@ using Gandrius.Api.Progress;
 using Gandrius.Api.Tests.Course;
 using Gandrius.Tests.Support;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gandrius.Api.Tests.Progress;
 
@@ -45,7 +46,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
-        Assert.Matches("^guest=.+; expires=.+; path=/api/progress; secure; samesite=lax; httponly$", cookie);
+        Assert.Matches("^__Host-guest=.+; expires=.+; path=/; secure; samesite=lax; httponly$", cookie);
 
         var progress = await response.Content.ReadAsStringAsync();
         AssertJson(
@@ -129,6 +130,40 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
             NewBrowser(released.Api), cookie[..^5] + (cookie[^5] == 'A' ? 'B' : 'A') + cookie[^4..]);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task AnOldCookieIsRenewedButNotByTheCourse()
+    {
+        using var first = await SendAsync(_browser, NewKey());
+        await using var later = released.Api.WithWebHostBuilder(host => host.ConfigureServices(services =>
+            services.AddSingleton<TimeProvider>(new LaterClock(TimeSpan.FromDays(250)))));
+
+        using var progress = await GetWithCookieAsync(NewBrowser(later), CookieOf(first));
+        using var course = await GetWithCookieAsync(NewBrowser(later), CookieOf(first), "/api/course");
+
+        Assert.StartsWith("__Host-guest=", CookieOf(progress), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, course.StatusCode);
+        Assert.False(course.Headers.Contains("Set-Cookie"));
+        Assert.True(course.Headers.CacheControl?.Public);
+    }
+
+    [PostgresTheory]
+    [InlineData("Sec-Fetch-Site", "same-origin", HttpStatusCode.OK)]
+    [InlineData("Sec-Fetch-Site", "same-site", HttpStatusCode.Forbidden)]
+    [InlineData("Sec-Fetch-Site", "cross-site", HttpStatusCode.Forbidden)]
+    [InlineData("Origin", "https://localhost", HttpStatusCode.OK)]
+    [InlineData("Origin", "https://other.localhost", HttpStatusCode.Forbidden)]
+    [InlineData("Origin", "null", HttpStatusCode.Forbidden)]
+    public async Task OnlyThisSiteCanChangeSomething(string header, string value, HttpStatusCode expected)
+    {
+        _browser.DefaultRequestHeaders.Add(header, value);
+
+        using var response = await SendAsync(_browser, NewKey());
+        using var read = await _browser.GetAsync("/api/health");
+
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
     }
 
     [PostgresFact]
@@ -216,7 +251,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         }
     }
 
-    private static HttpClient NewBrowser(CourseApi api) =>
+    private static HttpClient NewBrowser(WebApplicationFactory<Program> api) =>
         api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
     private static string NewKey() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
@@ -243,9 +278,10 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     private static string CookieOf(HttpResponseMessage response) =>
         response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
 
-    private static async Task<HttpResponseMessage> GetWithCookieAsync(HttpClient browser, string cookie)
+    private static async Task<HttpResponseMessage> GetWithCookieAsync(
+        HttpClient browser, string cookie, string path = "/api/progress")
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/progress");
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.Add("Cookie", cookie);
         return await browser.SendAsync(request);
     }
@@ -265,4 +301,9 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
 
     private Task<long> CountGuestsAsync() =>
         released.Database.QueryAsync<long>("SELECT count(*) FROM progress.learners");
+
+    private sealed class LaterClock(TimeSpan later) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + later;
+    }
 }
