@@ -14,8 +14,8 @@ for (const { id, lessons } of topics)
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await listen(page);
-    for (const part of [...lessons.keys()].map((i) => `${i + 1}`).concat('r')) {
-      await page.goto(`/lesson/${id}-${part}`);
+    for (const lesson of lessons) {
+      await page.goto(`/lesson/${lesson.id}`);
       await playLesson(page);
       await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
     }

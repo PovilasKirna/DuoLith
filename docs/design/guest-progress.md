@@ -1,0 +1,120 @@
+# Saving a guest's progress
+
+Agreed, 29 December 2026. Step 4 of the [plan](../plan.md). Nothing here is built yet.
+
+## Why
+
+Progress lives only in the browser's storage. Clearing it, or a phone that cleans up old site data, loses everything. Accounts need it on the server too: [a guest can sign in later](../adr/0011-guest-first.md) and keep what they did.
+
+**This does:** save answers, XP, streaks, hearts, reviews and settings for a guest, on one browser.
+
+**This doesn't:** sync between devices, sign anyone in, or work fully offline.
+
+## How it works
+
+The browser keeps working as it does now, so nobody waits for the server between exercises. It also writes down what happened and sends it. The API works out the totals, and its answer replaces the browser's own.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant D as Postgres
+    B->>B: Answer or finished lesson: update the screen, add an event to the outbox
+    B->>A: POST /api/progress/events (the oldest events, up to 200)
+    A->>D: Lock the learner, skip ids it already has, apply the rest
+    A-->>B: The learner's progress and its revision
+    B->>B: Take those events out of the outbox
+```
+
+**The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson ends, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
+
+**Settings go through the outbox too**: the daily goal, sound, vibration, and the first-visit answers (reason for learning and starting level). Each event holds all of them, so the last one counts. An answer from the API can't undo a change that hasn't been sent.
+
+**Order matters.** A wrong answer and then a right one leaves a word stronger than the other way round. So:
+
+- Event times only go up in a browser, even when its clock is set back. The app already does this for saved progress.
+- One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more.
+- The API applies events in the order they arrive. A guest has one browser, so that is the order in which they happened.
+
+**The streak is counted in the browser**, as it is now, from the XP of each day that the API returns. Only the browser knows which day it is for the learner, so the API never needs their time zone.
+
+**Taking over the server's progress:** each change on the server raises the learner's revision. The browser ignores a revision older than the one it has, and takes over a newer one only when the outbox is empty. So neither a slow answer nor an unsent event undoes anything on screen.
+
+## What happens when
+
+| Case | Result |
+| --- | --- |
+| The connection drops during a lesson | The lesson goes on. The outbox is sent later |
+| The same events arrive twice | Every event has an id made by the browser. The second one is skipped |
+| The answer to an import gets lost | The browser sends it again with the same id, and gets the progress |
+| Two tabs want to send | The Web Lock lets one send, and it sends the events of both |
+| A request seemed lost, but arrives after its retry | Its events are already known, so they're skipped |
+| More than 200 events are waiting | They go in batches. Each batch leaves the outbox when the API has it |
+| Events arrive days later | XP counts for the day the lesson ended for the learner, so a streak isn't lost |
+| The device clock is wrong | A time in the future counts as the moment it arrived |
+| A line or lesson has left the course | Its history is kept, and it's left out of reviews |
+| The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
+| Storage and cookie are both gone | The learner starts again. Only an account can prevent that |
+
+## Who the guest is
+
+Opening the site creates nothing. Before the first send, the browser makes a random **guest key** and stores it, and every tab uses the same one. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner.
+
+The answer sets a cookie: `HttpOnly`, `Secure`, `SameSite=Lax`. It's an ASP.NET Core authentication cookie holding only the learner's id, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
+
+The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out.
+
+## Tables
+
+| Table | Holds |
+| --- | --- |
+| `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes |
+| `answers` | Event id, learner, item, kind of lesson, right or wrong, first try in that lesson or not, when. The kind matters because a mistake in practice costs no heart, and answers from unfinished lessons count too |
+| `finished_lessons` | Event id, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
+| `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
+| `item_memory` | Learner, item, strength 0 to 5, when it's due |
+| `lessons_done` | Learner, lesson, how many times |
+| `daily_xp` | Learner, calendar day, XP |
+| `imports` | Import id, learner, the progress from before this existed exactly as the browser had it, when |
+
+`answers`, `finished_lessons` and `settings_changes` are the history. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
+
+Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order.
+
+## Endpoints
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /api/progress` | The learner's progress. 204 for someone new |
+| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key. Returns the new progress and its revision |
+| `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress |
+
+Creating guests is rate limited, so nobody can fill the free database with them.
+
+## The same rules in two languages
+
+XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them in C#, and the browser keeps its copy to update the screen at once. To stop the two from drifting apart, one JSON file of cases (progress, event, expected progress) is run by the tests of both.
+
+## Considered instead
+
+- **Send the whole progress and save it as it is.** Much less work. But two tabs overwrite each other, there's no history to learn from, and the API would accept any total, which [the plan](../plan.md) rules out.
+- **Ask the API after every answer.** One copy of the rules, but each exercise would wait for the network, and a dropped connection would end the lesson.
+
+## Settled
+
+- **The API trusts the browser on whether an answer was right.** Exercises are put together in the browser, so checking again would mean moving that to C# too. Cheating only fools the cheater while there are no leaderboards.
+- **A guest who doesn't come back for 12 months is deleted**, with everything saved for them.
+- **Every answer is kept**, not only the totals. They show which lines people get wrong, and allow better review timing later.
+
+## Left for the sign-in design
+
+An account can have several devices, so events can arrive in another order than they happened. That design has to say how the history is put in order and the totals are worked out again.
+
+## Steps, one pull request each
+
+1. The rules in C#, with the shared cases.
+2. Tables, guest cookie and `GET /api/progress`.
+3. Saving events, settings included. Tests: the same batch twice, two first requests at once, and a mistake in practice.
+4. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
+5. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, and an answer that comes too late.
+6. Deleting guests who haven't come back for 12 months.

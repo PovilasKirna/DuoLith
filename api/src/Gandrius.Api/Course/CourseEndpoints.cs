@@ -21,6 +21,9 @@ internal static class CourseEndpoints
             .WithName("GetCourse")
             .WithSummary("The live version of the course: levels, topics and lessons, without the lines.")
             .Produces(StatusCodes.Status304NotModified);
+        course.MapGet("/{version:int}/items", GetItemsAsync)
+            .WithName("GetItems")
+            .WithSummary("Every line of the course, each once.");
         course.MapGet("/{version:int}/lessons/{lessonId}", GetLessonAsync)
             .WithName("GetLesson")
             .WithSummary("One lesson with all its lines, ready to play without a connection.");
@@ -49,6 +52,18 @@ internal static class CourseEndpoints
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
         return TypedResults.Ok(release.ToOverview());
+    }
+
+    private static async Task<Results<Ok<CourseItems>, NotFound>> GetItemsAsync(
+        int version, HttpResponse response, IReleaseStore releases, CancellationToken cancellationToken)
+    {
+        if (await releases.FindAsync(version, cancellationToken) is not { } release)
+        {
+            return TypedResults.NotFound();
+        }
+
+        response.Headers.CacheControl = Forever;
+        return TypedResults.Ok(release.ToItems());
     }
 
     private static async Task<Results<Ok<LessonContent>, NotFound>> GetLessonAsync(

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import type { ItemId, LessonKind, Progress } from '@/types';
+import type { ItemId, Lesson, LessonKind, Progress } from '@/types';
 import file from '../../../test/progress-cases.json';
 import { createCourse } from './course';
 import { answer, blankProgress, dayOf, finishLesson } from './progress';
@@ -29,7 +29,22 @@ type Reward = { xp: number; isPerfect: boolean; isFirstToday: boolean; streak: n
 
 // The type that TypeScript works out has every id and day in the file as a property.
 const shared = file as unknown as SharedCases;
-const topics = shared.topics.map((topic) => ({ ...topic, name: '', translation: '', grammar: '' }));
+/** Named the way the API names them: raides-1, raides-2 and raides-r. */
+const lessonsOf = (topicId: string, lessons: ItemId[][]): Lesson[] =>
+  [...lessons.map((_, i) => `${i + 1}`), 'r'].map((part, i) => {
+    const kind = part === 'r' ? 'review' : 'new';
+    return {
+      id: `${topicId}-${part}`,
+      name: '',
+      kind,
+      itemIds: lessons[i] ?? lessons.flat(),
+      topicId,
+      level: 1,
+    };
+  });
+const topics = shared.topics.map(({ id, lessons }) => {
+  return { id, name: '', translation: '', grammar: '', lessons: lessonsOf(id, lessons) };
+});
 const course = createCourse({ items: [], levels: [{ number: 1, name: '', topics }] });
 
 // These rules take the learner's day from the clock of the device.

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useCourse, useProgress } from '@/app/services';
+import { useProgress } from '@/app/services';
 import { nodeState } from '@/layout/coursePath';
 import { cx } from '@/lib/cx';
 import type { Lesson, Topic } from '@/types';
@@ -25,7 +25,7 @@ type Props = {
 
 export function TopicSection({ topic, current, place }: Props) {
   const { isDone, isOpen } = useProgress();
-  const lessons = useCourse().lessonsOf(topic);
+  const { lessons } = topic;
   const doneCount = lessons.filter((lesson) => isDone(lesson.id)).length;
 
   return (

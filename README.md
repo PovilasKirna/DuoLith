@@ -13,7 +13,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `web/` | The website |
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
-| `docs/` | The [plan](docs/plan.md) and the [decision records](docs/adr/README.md): what we chose, and why |
+| `docs/` | The [plan](docs/plan.md), the [decision records](docs/adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
 
 ## Develop
 
@@ -33,11 +33,11 @@ npm run test:unit
 npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. Lessons and topic notes come from the API. The learning path, My words, practice and the placement test still use the course that `npm run content` puts in the site; a test checks that both have the same one.
+The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. The course comes from the API. Tests know it from `web/src/content/course.json`, which `npm run content` writes and the site leaves out; one of them checks that both are the same.
 
 `npm ci` also sets up two git hooks. A commit formats and lints the files in it: Biome for TypeScript, CSS and JSON, `dotnet format` for C#. A push runs the type check and the unit tests. Lint rules are in `biome.json`, editor settings and C# style in `.editorconfig`. `--no-verify` skips a hook; a pull request checks the same things.
 
-After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone --project course` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
+After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
@@ -45,7 +45,7 @@ After changing `course/` or `voice/`, run `npm run content`; the open page reloa
 
 | Folder in `web/src/` | What it holds |
 | --- | --- |
-| `api/` | The typed client for the API, and loading lessons with it. `schema.ts` is generated |
+| `api/` | The typed client for the API, and loading the course with it. `schema.ts` is generated |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
