@@ -11,6 +11,9 @@ public sealed class AccountTests : AccountTest
 {
     private static readonly ProvenIdentity OnasEmail = new(WayToSignIn.Email, "ona@example.org", VerifiedEmail: null);
 
+    /// <summary>Google is sure that the address is hers, and a code went to the same one.</summary>
+    private static readonly ProvenIdentity SureOna = Ona with { VerifiedEmail = "Ona@Example.org", OwnsEmail = true };
+
     [PostgresFact]
     public async Task ANewAccountGetsTheGuestWithAllTheirProgress()
     {
@@ -164,6 +167,80 @@ public sealed class AccountTests : AccountTest
         await DeleteAsync(other);
         Assert.Equal("Taken", await AddAsync(ona, OnasEmail));
         Assert.Equal(other.Id, (await SignInAsync(OnasEmail, guest: null)).Id);
+    }
+
+    [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GoogleAndACodeForTheSameAddressLeadToOneAccount(bool isGoogleFirst)
+    {
+        var (first, second) = isGoogleFirst ? (SureOna, OnasEmail) : (OnasEmail, SureOna);
+        Assert.False(await ExistsAsync(second));
+        var ona = await SignInAsync(first, await FindLearnerAsync());
+
+        Assert.True(await ExistsAsync(second));
+        Assert.Equal(ona, await SignInAsync(second, guest: null));
+
+        // Also when it was marked as deleted.
+        await DeleteAsync(ona);
+        Assert.Equal(ona.Id, (await SignInAsync(second, guest: null)).Id);
+        Assert.False(await IsDeletedAsync(ona.Id));
+        Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.users"));
+    }
+
+    [PostgresFact]
+    public async Task GoogleAndACodeAtOnceMakeOneAccount()
+    {
+        var signedIn = await Task.WhenAll(
+            Enumerable.Range(0, 6).Select(each => SignInAsync(each % 2 == 0 ? SureOna : OnasEmail, guest: null)));
+
+        Assert.Single(signedIn.Distinct());
+        Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.users"));
+    }
+
+    [PostgresFact]
+    public async Task AnAddressThatGoogleIsNotSureOfFindsNobody()
+    {
+        var unsure = SureOna with { OwnsEmail = false };
+        var google = await SignInAsync(unsure, guest: null);
+        Assert.False(await ExistsAsync(OnasEmail));
+
+        var code = await SignInAsync(OnasEmail, guest: null);
+        Assert.NotEqual(google.Id, code.Id);
+        Assert.False(await ExistsAsync(unsure with { Id = "1003" }));
+
+        // Two accounts stay two, also once Google is sure.
+        Assert.Equal(google.Id, (await SignInAsync(SureOna, guest: null)).Id);
+        Assert.Equal(code.Id, (await SignInAsync(OnasEmail, guest: null)).Id);
+    }
+
+    [PostgresFact]
+    public async Task AnAddressThatTwoAccountsHaveFindsNeither()
+    {
+        // A company gave it to someone new.
+        await SignInAsync(SureOna, guest: null);
+        await SignInAsync(SureOna with { Id = Jonas.Id }, guest: null);
+
+        Assert.False(await ExistsAsync(OnasEmail));
+    }
+
+    [PostgresFact]
+    public async Task AnAccountWithGoogleDoesNotGetAnotherOne()
+    {
+        var ona = await SignInAsync(OnasEmail, guest: null);
+        Assert.Equal("Added ona@example.org jonas@example.com", await AddAsync(ona, Jonas));
+
+        Assert.NotEqual(ona.Id, (await SignInAsync(SureOna, guest: null)).Id);
+    }
+
+    [PostgresFact]
+    public async Task AnAddressThatFindsAnotherAccountIsNotAdded()
+    {
+        var ona = await SignInAsync(SureOna, guest: null);
+        var jonas = await SignInAsync(Jonas, guest: null);
+
+        Assert.Equal("Taken", await AddAsync(jonas, OnasEmail));
+        Assert.Equal("Added ona@example.org", await AddAsync(ona, OnasEmail));
     }
 
     [PostgresFact]
@@ -377,6 +454,9 @@ public sealed class AccountTests : AccountTest
         Assert.Equal(
             new[] { (before.Id, true), (after.Id, false) }.Order(), found.Select(each => (each.Id, each.IsDeleted)).Order());
     }
+
+    private Task<bool> ExistsAsync(ProvenIdentity person) =>
+        RunAsync<IAccountStore, bool>(accounts => accounts.ExistsAsync(person, default));
 
     private async Task<string> AddAsync(RememberedLearner learner, ProvenIdentity person)
     {

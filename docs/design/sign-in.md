@@ -51,7 +51,7 @@ After the first sign-in, one page offers a passkey or a second step, or "Not now
 
 People get an email when a passkey or another way to sign in was added, two-step sign-in was switched off, a recovery code was used, or the account was deleted. It says when and from which browser, and what to do if it wasn't them. These emails can't be switched off. The one about a deleted account goes out once the deletion is saved.
 
-They go to the address that gets the codes and to the one from Google. If an account has both, both get it, so nobody can hide a warning by adding an address of their own. We save the address from Google only for this, only if Google says it's verified, and take over a new one at each sign-in. It never says who someone is.
+They go to the address that gets the codes and to the one from Google. If an account has both, both get it, so nobody can hide a warning by adding an address of their own. We save the address from Google only if Google says it's verified, and take over a new one at each sign-in. It also finds the same account when someone signs in with a code, see [below](#tables).
 
 Reminders to practise have [a design of their own](reminders.md). They're off until someone switches them on in the settings.
 
@@ -144,7 +144,14 @@ The app asks for the progress when it opens. With several devices it also asks w
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |
 | `learners` | The stamp. The hash of the guest key can be empty. For a guest who joined, the account's learner |
 
-We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings, but only one that has no account of its own. Otherwise two learners would have to become one. An account has at most one Google account and one address that gets codes. From Google we keep only the id and the address, and no tokens.
+We recognise a person by Google's id, or by the address that got a code. If neither has an account yet, the address decides ([decision 20](../adr/0020-one-account-for-one-address.md)):
+
+- **A code, after Google.** It opens the account whose address from Google is the same. If two accounts have that address, it opens neither.
+- **Google, after a code.** Google is added to the account that gets codes at the same address, and the owner gets the email about a new way to sign in. If that account already has another Google account, nothing is added.
+- **Only if Google is sure of the address.** That's an address at `gmail.com`, or one from the company or school that runs the Google account (`hd`). [Google says so itself](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). Any other address was only checked once, and can belong to someone else by now.
+- **The second step comes first.** Until then, nothing changes.
+
+If a code is right and there's no account, the app says so before it makes one. While signed in, people can add the other way in the settings, but only one that has no account of its own. Two accounts that exist already stay two, because two learners would have to become one. An account has at most one Google account and one address that gets codes. From Google we keep only the id, the address and whether Google is sure of it, and no tokens.
 
 The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone. From the first deployment with the certificate, keys that aren't encrypted no longer count, even if a container of the deployment before still makes one. Cookies from before then stop working, and the guest key brings those guests back. Online, signing in is off until the certificate is there.
 
@@ -171,7 +178,7 @@ The API refuses changes that a page of another address asks for. That protects s
 
 ## Considered instead
 
-- **Joining accounts whose email addresses match.** Fewer double accounts, but whoever gets an old address of someone else would get their account too.
+- **Joining accounts whenever their addresses match,** also when Google only checked the address once. Whoever gets an old address of someone else would get their account too.
 - **Applying events in the order they arrive, also with several devices.** No extra work, but an old mistake that arrives late would undo what the learner has shown since.
 - **Joining the guest to the account without asking.** One step less, but on a shared computer it mixes two people's progress for good.
 

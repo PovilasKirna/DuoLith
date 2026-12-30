@@ -21,6 +21,7 @@ public static class ApplicationServices
             .AddScoped<SaveEvents>()
             .AddScoped<CreateGuest>()
             .AddScoped<WelcomeNewcomer>()
+            .AddScoped<SignInWithGoogle>()
             .AddScoped<SignInWithCode>()
             .AddScoped<AddWayToSignIn>()
             .AddScoped<AddPasskey>()

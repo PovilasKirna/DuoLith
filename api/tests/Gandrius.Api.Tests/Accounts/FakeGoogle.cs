@@ -24,9 +24,15 @@ internal sealed class FakeGoogle : HttpMessageHandler
             .ConfigureTestServices(services => services.Configure<GoogleOptions>(
                 "google", options => options.BackchannelHttpHandler = new FakeGoogle())));
 
+    /// <summary>With this address, Google only knows that it was theirs once.</summary>
     /// <returns>The code that this person brings back from Google.</returns>
-    public static string NewPerson() =>
-        $$"""{ "sub": "{{Guid.NewGuid():N}}", "email": "ona@example.com", "email_verified": true, "name": "Ona" }""";
+    public static string NewPerson(string email = "ona@example.com") =>
+        $$"""{ "sub": "{{Guid.NewGuid():N}}", "email": "{{email}}", "email_verified": true, "name": "Ona" }""";
+
+    /// <summary>With an address that a company gives out, which runs their Google account too.</summary>
+    /// <returns>The code that this person brings back from Google.</returns>
+    public static string NewColleague(string email) =>
+        NewPerson(email).Replace("{ ", """{ "hd": "example.com", """, StringComparison.Ordinal);
 
     /// <summary>Goes to Google, but doesn't come back yet.</summary>
     /// <returns>The state that has to come back with them.</returns>

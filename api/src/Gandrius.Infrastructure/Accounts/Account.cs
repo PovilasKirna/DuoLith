@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Identity;
 namespace Gandrius.Infrastructure.Accounts;
 
 /// <summary>
-/// The ways one learner can sign in. The email address is the one from Google. Identity also has columns for passwords and
-/// phone numbers, which stay empty.
+/// The ways one learner can sign in. The email address is the one from Google, and it's confirmed when Google is sure that
+/// it's still theirs. Identity also has columns for passwords and phone numbers, which stay empty.
 /// </summary>
 internal sealed class Account : IdentityUser<Guid>
 {

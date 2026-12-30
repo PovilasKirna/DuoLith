@@ -2,7 +2,7 @@ using Gandrius.Application.Progress;
 
 namespace Gandrius.Application.Accounts;
 
-/// <summary>The second step. After a recovery code, the owner hears about it.</summary>
+/// <summary>The second step. The owner hears about a recovery code, and about Google as a new way to sign in.</summary>
 public sealed class FinishSignIn(IAccountStore accounts, IAccountEmails emails, TimeProvider clock)
 {
     /// <param name="person">Who the first step has shown them to be.</param>
@@ -18,14 +18,23 @@ public sealed class FinishSignIn(IAccountStore accounts, IAccountEmails emails, 
             await emails.SendRecoveryCodeUsedAsync(used.Addresses, used.Left, now, where);
         }
 
+        if (step.GoogleAdded is { } addresses)
+        {
+            await emails.SendWayAddedAsync(addresses, "Google", now, where);
+        }
+
         return step;
     }
 }
 
 /// <param name="Learner">Once they're signed in.</param>
 /// <param name="RecoveryCode">When it was one, and not from the app.</param>
+/// <param name="GoogleAdded">Where to write to the owner, when this gave their account Google as a way to sign in.</param>
 public sealed record SecondStep(
-    SecondStepOutcome Outcome, RememberedLearner? Learner = null, UsedRecoveryCode? RecoveryCode = null);
+    SecondStepOutcome Outcome,
+    RememberedLearner? Learner = null,
+    UsedRecoveryCode? RecoveryCode = null,
+    IReadOnlyList<EmailAddress>? GoogleAdded = null);
 
 /// <param name="Left">How many the account still has.</param>
 /// <param name="Addresses">Where to write to the owner.</param>

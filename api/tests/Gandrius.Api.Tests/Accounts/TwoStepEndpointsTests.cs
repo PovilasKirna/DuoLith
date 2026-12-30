@@ -83,6 +83,32 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task GoogleIsOnlyAddedByItsAddressAfterTheSecondStep()
+    {
+        var (learner, app, _) = await SwitchOnAsync();
+        var address = $"{Guid.NewGuid():N}@example.com";
+        await _released.Database.ExecuteAsync(
+            $"""
+            UPDATE accounts.logins SET login_provider = 'email', provider_key = '{address}'
+            WHERE user_id = (SELECT id FROM accounts.users WHERE learner_id = '{learner}')
+            """);
+        var logins = $"SELECT count(*) FROM accounts.logins JOIN accounts.users u ON u.id = user_id WHERE learner_id = '{learner}'";
+        using var other = NewBrowser(_api!);
+
+        await FakeGoogle.SignInAsync(other, FakeGoogle.NewColleague(address));
+
+        Assert.True(await IsAsync(other, "needsSecondStep"));
+        Assert.Equal("wrong", await FinishAsync(other, app.ShowWrong()));
+        Assert.Equal(1, await _released.Database.QueryAsync<long>(logins));
+        Assert.Empty(_emails.Added);
+
+        Assert.Equal("signed-in", await FinishAsync(other, app.Show(1)));
+        Assert.Equal(learner, (await ReadAccountAsync(other)).GetProperty("learner").GetString());
+        Assert.Equal(2, await _released.Database.QueryAsync<long>(logins));
+        Assert.Equal((address, "Google"), Assert.Single(_emails.Added.Select(each => (each.To, each.Way))));
+    }
+
+    [PostgresFact]
     public async Task APasskeyIsEnoughByItself()
     {
         var (learner, _, _) = await SwitchOnAsync();
