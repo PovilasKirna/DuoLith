@@ -38,6 +38,23 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
             },
             cancellationToken);
 
+    public async Task<IReadOnlyList<WayToSignIn>> FindWaysToSignInAsync(Guid learnerId, CancellationToken cancellationToken) =>
+        await (from account in database.Users
+               where account.LearnerId == learnerId
+               join login in database.UserLogins on account.Id equals login.UserId
+               orderby login.LoginProvider
+               select new WayToSignIn(login.LoginProvider, account.Email)).ToListAsync(cancellationToken);
+
+    public Task DeleteAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var (at, stamp) = (now.ToUniversalTime(), Guid.NewGuid());
+        return database.Learners
+            .Where(learner => learner.Id == learnerId && database.Users.Any(account => account.LearnerId == learnerId))
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(learner => learner.DeletedAt, at).SetProperty(learner => learner.Stamp, stamp),
+                cancellationToken);
+    }
+
     private async Task<Learner> FindLearnerForNewAccountAsync(
         Guid? guest, DateTimeOffset now, CancellationToken cancellationToken)
     {

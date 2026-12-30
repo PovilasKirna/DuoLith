@@ -19,7 +19,7 @@ internal static class ProgressEndpoints
     public static void MapProgress(this IEndpointRouteBuilder routes)
     {
         var progress = routes.MapGroup("/progress").WithTags("Progress")
-            .AddEndpointFilter(NeverCacheAsync)
+            .NeverCache()
             .ReadFromThisSiteOnly()
             .ProducesProblem(StatusCodes.Status403Forbidden);
         progress.MapGet("/", GetProgressAsync)
@@ -144,10 +144,4 @@ internal static class ProgressEndpoints
 
     private static ProblemHttpResult Problem(int status, string detail) =>
         TypedResults.Problem(detail, statusCode: status);
-
-    private static ValueTask<object?> NeverCacheAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        context.HttpContext.Response.Headers.CacheControl = "private, no-store";
-        return next(context);
-    }
 }

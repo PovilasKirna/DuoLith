@@ -12,7 +12,19 @@ public interface IAccountStore
     /// <param name="guest">Who the browser's cookie belongs to.</param>
     Task<RememberedLearner> SignInAsync(
         ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Empty for a guest.</summary>
+    Task<IReadOnlyList<WayToSignIn>> FindWaysToSignInAsync(Guid learnerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marks the account's learner as deleted and ends all cookies. Everything stays, so that signing in brings it back. For
+    /// a guest, it does nothing.
+    /// </summary>
+    Task DeleteAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+/// <param name="Address">The email address that belongs to it, if there is one.</param>
+public sealed record WayToSignIn(string Way, string? Address);
 
 /// <summary>Who someone has shown to be, in one of the ways to sign in.</summary>
 /// <param name="Id">What this way calls the person. Unlike an email address, it never moves to someone else.</param>
