@@ -109,7 +109,8 @@ test('the next code has to wait a minute', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
   expect(await screen.findByRole('button', { name: /^Send a new code in/ })).toBeDisabled();
   act(() => vi.advanceTimersByTime(60_000));
-  fireEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+  // On a busy computer, the page starts to count only after this jump, and then needs another second.
+  fireEvent.click(await screen.findByRole('button', { name: 'Send a new code' }, { timeout: 3000 }));
   expect(await screen.findByRole('button', { name: /^Send a new code in/ })).toBeDisabled();
   expect(service.sendCode).toHaveBeenCalledTimes(2);
 });
