@@ -24,15 +24,21 @@ public sealed class EmailAddressTests
     [InlineData("ona@example.com, jonas@example.com")]
     [InlineData("Ona <ona@example.com>")]
     [InlineData("\"ona ona\"@example.com")]
+    [InlineData("\"ona\"@example.com")]
     [InlineData("ona@example.com\r\nBcc: jonas@example.com")]
     [InlineData("jūratė@example.com")]
     [InlineData("ona@[127.0.0.1]")]
     public void RefusesWhatIsNotOneAddress(string? typed) => Assert.False(EmailAddress.TryRead(typed, out _));
 
     [Fact]
-    public void HasALimit()
+    public void HasLimits()
     {
-        Assert.True(EmailAddress.TryRead($"{new string('a', 242)}@example.com", out _));
-        Assert.False(EmailAddress.TryRead($"{new string('a', 243)}@example.com", out _));
+        Assert.True(EmailAddress.TryRead($"{new string('a', 64)}@example.com", out _));
+        Assert.False(EmailAddress.TryRead($"{new string('a', 65)}@example.com", out _));
+
+        // 254 letters, and 255.
+        var domain = string.Concat(Enumerable.Repeat("example.", 31)) + "com";
+        Assert.True(EmailAddress.TryRead($"on@{domain}", out _));
+        Assert.False(EmailAddress.TryRead($"ona@{domain}", out _));
     }
 }

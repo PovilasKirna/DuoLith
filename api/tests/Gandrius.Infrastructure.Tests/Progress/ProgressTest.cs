@@ -164,6 +164,10 @@ public abstract class ProgressTest : DatabaseTest
     private sealed class StoppedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => Now;
+
+        /// <summary>Nothing in the background waits.</summary>
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            base.CreateTimer(callback, state, TimeSpan.FromMilliseconds(1), period);
     }
 
     /// <summary>Counts what is sent to the database, and can lose the connection at the worst moment.</summary>

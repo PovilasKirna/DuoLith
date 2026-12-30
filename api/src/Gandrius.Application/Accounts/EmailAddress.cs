@@ -9,6 +9,7 @@ namespace Gandrius.Application.Accounts;
 public sealed class EmailAddress
 {
     private const int MaxLength = 254;
+    private const int MaxLengthBeforeAt = 64;
 
     private static readonly IdnMapping Idn = new() { UseStd3AsciiRules = true };
 
@@ -23,9 +24,10 @@ public sealed class EmailAddress
         var trimmed = text?.Trim() ?? "";
 
         // This also accepts a name in front, which isn't an address. Letters outside ASCII are only possible after the @,
-        // because hardly any mail server takes them before it.
+        // because hardly any mail server takes them before it. Quotes would make two spellings of the same address.
         if (!MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed || !Ascii.IsValid(parsed.User)
-            || parsed.User.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)) || !parsed.Host.Contains('.'))
+            || parsed.User.Length > MaxLengthBeforeAt || !parsed.Host.Contains('.')
+            || parsed.User.Any(c => c == '"' || char.IsWhiteSpace(c) || char.IsControl(c)))
         {
             return false;
         }
