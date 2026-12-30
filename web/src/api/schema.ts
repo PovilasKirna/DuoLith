@@ -153,7 +153,7 @@ export interface paths {
     post?: never;
     /**
      * Marks the account as deleted and signs out every device. Signing in again brings it back.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that nobody else is an admin.
      */
     delete: operations['DeleteAccount'];
     options?: never;
@@ -393,7 +393,7 @@ export interface paths {
     post?: never;
     /**
      * Removes a passkey and signs out every other browser. Safe to repeat.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.
      */
     delete: operations['RemovePasskey'];
     options?: never;
@@ -437,7 +437,7 @@ export interface paths {
     post: operations['SwitchOnTwoStep'];
     /**
      * Stops asking for the second step, and signs out every other browser. Safe to repeat.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.
      */
     delete: operations['SwitchOffTwoStep'];
     options?: never;
@@ -540,6 +540,8 @@ export interface components {
       hasTwoSteps: boolean;
       /** @description Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before. */
       needsSecondStep: boolean;
+      /** @description Whether they may use the admin panel. Changing the account then needs a sign-in with a passkey or a second step. */
+      hasRole: boolean;
       /** @description The ways that are set up here, for anyone. */
       offered: string[];
     };
@@ -1359,6 +1361,15 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   SignOut: {
@@ -2010,6 +2021,15 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   StartTwoStep: {
@@ -2179,6 +2199,15 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

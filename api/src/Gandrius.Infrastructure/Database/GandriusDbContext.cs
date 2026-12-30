@@ -156,6 +156,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             .Concat(FinishedLessons.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
             .Concat(SettingsChanges.Where(row => row.LearnerId == learnerId).Select(row => row.EventId));
 
+    /// <summary>Whether they may do something in the admin panel.</summary>
+    public Task<bool> HasRoleAsync(Guid learnerId, CancellationToken cancellationToken) =>
+        Members.AnyAsync(member => member.LearnerId == learnerId && member.Role != null, cancellationToken);
+
     /// <summary>
     /// Whoever changes something about a learner waits here for the one before, until the end of the transaction.
     /// </summary>

@@ -33,10 +33,11 @@ internal static class TwoStepEndpoints
         twoSteps.MapDelete("/", SwitchOffAsync)
             .WithName("SwitchOffTwoStep")
             .WithSummary("Stops asking for the second step, and signs out every other browser. Safe to repeat.")
-            .WithDescription(Tried)
+            .WithDescription($"{Tried} A 422 means that it’s the last key of someone with a role in the admin panel.")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
     private static async Task<Ok<SecondStepResponse>> FinishAsync(
@@ -164,17 +165,8 @@ internal static class TwoStepEndpoints
         }
 
         var signIn = await context.ReadSignInAsync();
-        if (await switchOff.ExecuteAsync(owner, BrowserName.Read(context.Request)) is not { } remembered)
-        {
-            return RecentSignIn.NobodySignedIn();
-        }
-
-        if (remembered != owner)
-        {
-            await context.RememberLearnerAsync(remembered, signIn);
-        }
-
-        return TypedResults.NoContent();
+        var removed = await switchOff.ExecuteAsync(owner, BrowserName.Read(context.Request));
+        return await PasskeyEndpoints.AnswerRemovedAsync(context, owner, signIn, removed);
     }
 
     /// <summary>

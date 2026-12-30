@@ -45,11 +45,7 @@ public interface IAccountStore
     /// Marks the account's learner as deleted and ends all cookies. Everything stays, so that signing in brings it back. For
     /// a guest, it does nothing.
     /// </summary>
-    /// <returns>
-    /// The addresses that belong to it, or null when this cookie had ended already, so that a late request can't delete what
-    /// is back by then.
-    /// </returns>
-    Task<IReadOnlyList<EmailAddress>?> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<DeletedAccount> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>By the address from Google, or the one that gets the codes. The deleted ones too.</summary>
     Task<IReadOnlyList<LearnerWithAccount>> FindByAddressAsync(string address, CancellationToken cancellationToken);
@@ -65,6 +61,20 @@ public interface IAccountStore
 /// <param name="GoogleAdded">Where to write to the owner, when this gave their account Google as a way to sign in.</param>
 public sealed record SignedIn(
     RememberedLearner Learner, bool IsNew = false, IReadOnlyList<EmailAddress>? GoogleAdded = null);
+
+/// <param name="Addresses">Those that belong to it, once it's deleted.</param>
+public sealed record DeletedAccount(DeleteOutcome Outcome, IReadOnlyList<EmailAddress>? Addresses = null);
+
+public enum DeleteOutcome
+{
+    Deleted,
+
+    /// <summary>Nobody else could give a role to anyone.</summary>
+    IsLastAdmin,
+
+    /// <summary>The cookie had ended already. Otherwise a late request could delete what is back by then.</summary>
+    SignedOut,
+}
 
 /// <param name="IsErased">False when nothing was removed.</param>
 /// <param name="JoinedAccount">

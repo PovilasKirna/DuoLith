@@ -13,6 +13,7 @@ const GUEST: Account = {
   hasJustSignedIn: false,
   isOfferDue: false,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google'],
 };
@@ -22,6 +23,7 @@ const ACCOUNT: Account = {
   hasJustSignedIn: true,
   isOfferDue: false,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google'],
 };
@@ -125,6 +127,17 @@ describe('in the settings', () => {
     expect(again.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
     await userEvent.click(again.getByRole('link', { name: 'Continue with email' }));
     expect(await screen.findByLabelText('Your email address')).toHaveValue('ona@example.com');
+  });
+
+  test('the only admin is told why they can’t delete their account', async () => {
+    const leave = vi.fn(async (): Promise<LeaveResult> => 'last-admin');
+    await settings(fakeAccount({ ...ACCOUNT, hasRole: true }, { leave }).service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    await press('Delete account');
+    const dialog = await screen.findByRole('dialog', { name: 'You’re the only admin' });
+    expect(dialog).toHaveTextContent('Make someone else an admin first.');
+    await press('OK');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('without a way to sign in again, deleting has to wait', async () => {

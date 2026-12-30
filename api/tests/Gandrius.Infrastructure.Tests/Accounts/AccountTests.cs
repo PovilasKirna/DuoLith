@@ -530,9 +530,9 @@ public sealed class AccountTests : AccountTest
 
     private async Task<string?> DeleteAsync(RememberedLearner learner)
     {
-        var addresses = await RunAsync<IAccountStore, IReadOnlyList<EmailAddress>?>(
+        var (outcome, addresses) = await RunAsync<IAccountStore, DeletedAccount>(
             accounts => accounts.DeleteAsync(learner, Now, default));
-        return addresses is null ? null : string.Join(' ', addresses);
+        return outcome is DeleteOutcome.Deleted ? string.Join(' ', addresses!) : null;
     }
 
     private Task<string> ReadEmailAsync() => Database.QueryAsync<string>("SELECT email FROM accounts.users");

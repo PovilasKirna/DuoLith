@@ -21,6 +21,7 @@ const GUEST: Account = {
   hasJustSignedIn: false,
   isOfferDue: false,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google'],
 };

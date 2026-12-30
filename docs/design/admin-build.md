@@ -110,7 +110,7 @@ Rights are a list in the code: `CheckLines`, `MakeRecordings`, `EditCourse`, `De
 
 The page's code is loaded only at `/admin`, and only after `GET /api/admin/me` has answered. Everyone else gets the page for an unknown address.
 
-**The keys of someone with a role.** To add a passkey or change the two steps, they need a strong sign-in. The last key can't be removed while they have a role.
+**The keys of someone with a role.** To change anything about their account, they need a strong sign-in from the last 10 minutes. Otherwise whoever reads their emails could add a passkey, and get in with that. The last key can't be removed while they have a role.
 
 **The first admin:** nobody can give the first role in the panel, because nobody can get in yet. So the owner runs a command once, on their own computer, with the connection string of the live database only for that command: `Gandrius.Api make-admin <learner id> <name>`. It needs the .NET 10 SDK or Docker. `find` already gives the id for an address. It refuses an account without a passkey or two steps. It also works when there is an admin already, for the case that the only one has lost every key.
 
