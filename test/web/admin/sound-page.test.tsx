@@ -1,0 +1,150 @@
+import { fakeAccount } from '@test/helpers/fakes';
+import { renderAt } from '@test/helpers/renderAt';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, test, vi } from 'vitest';
+import type { Recording, RecordingMade, RecordingOrder, Right } from '@/api/admin';
+import { line, ONA, saved, topics } from './lines';
+
+const CAKE = line('t', 'tortas', 'birthday cake');
+const first: Recording = { text: 'tortas', hash: 'sound-t', voice: 'jessica', way: 'alone', number: 1 };
+const fresh: Recording = { text: 'tortas', hash: 'sound-new', voice: 'rima', way: 'words-before' };
+
+type Options = {
+  rights?: Right[];
+  canMake?: boolean;
+  /** What making one gives. */
+  made?: Partial<RecordingMade>;
+  wide?: boolean;
+};
+
+/** The page for "tortas", which has one recording that sounds wrong. */
+async function open({ rights, canMake = true, made, wide = true }: Options = {}) {
+  const orders: RecordingOrder[] = [];
+  const chosen: object[] = [];
+  let spoken = first;
+  vi.stubGlobal('fetch', async (request: Request) => {
+    const { pathname } = new URL(request.url);
+    if (request.method === 'POST') {
+      orders.push(await request.json());
+      return Response.json({ recording: fresh, problem: null, credits: 23, ...made });
+    }
+    if (request.method === 'PUT') {
+      chosen.push(await request.json());
+      spoken = fresh;
+      return new Response(null, { status: 204 });
+    }
+    const answers: Record<string, unknown> = {
+      '/api/admin/me': {
+        learner: ONA,
+        name: 'Ona',
+        role: 'admin',
+        rights: rights ?? ['check-lines', 'make-recordings'],
+      },
+      '/api/admin/lines': { topics, lines: [{ ...CAKE, recording: spoken }] },
+      '/api/admin/checks': [saved('1', 't', 'sound', { isRight: false, note: 'like English' })],
+      '/api/admin/recordings': [{ recording: first, addedAt: '2026-12-12T10:00:00Z', isSpoken: true }],
+      '/api/admin/recordings/credits': { canMake, used: [] },
+    };
+    return Response.json(answers[pathname]);
+  });
+  const page = await renderAt('/admin/check/list?show=sound', { wide, account: fakeAccount(null).service });
+  if (!rights) await userEvent.click(await screen.findByRole('link', { name: 'Make one for tortas' }));
+  return { ...page, orders, chosen };
+}
+
+const press = async (name: string | RegExp) => userEvent.click(await screen.findByRole('button', { name }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+test('a new one is made for the price on the button, played, and only then chosen', async () => {
+  const { orders, chosen, sound } = await open();
+  expect(await screen.findByRole('heading', { name: 'tortas' })).toBeInTheDocument();
+  expect(screen.getByText('Jonas: “like English”')).toBeInTheDocument();
+  expect(screen.getByRole('listitem')).toHaveTextContent('Jessica, the first one');
+  expect(screen.getByRole('listitem')).toHaveTextContent('In the course');
+
+  await press('Make a new one, 23 credits');
+  expect(orders).toMatchObject([
+    { text: 'tortas', voice: 'rima', way: 'words-before', reads: 'Čia yra tortas. Tortas.', credits: 23 },
+  ]);
+  const [newest, before] = await waitFor(() => {
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    return items as [HTMLElement, HTMLElement];
+  });
+  expect(sound.playFile).toHaveBeenCalledWith('sound-new');
+  expect(newest).toHaveTextContent('With words before it, just now');
+  expect(chosen).toEqual([]);
+
+  await userEvent.click(within(newest).getByRole('button', { name: 'Use this one' }));
+  expect(await within(newest).findByText('In the course')).toBeInTheDocument();
+  expect(within(before).queryByText('In the course')).not.toBeInTheDocument();
+  expect(chosen).toEqual([{ lineId: 't', text: 'tortas', hash: 'sound-new' }]);
+  expect(screen.getByText('Learners hear this one now.')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('link', { name: 'Back to the list: Sounds wrong' }));
+  expect(await screen.findByText('0 lines')).toBeInTheDocument();
+});
+
+test('another way, voice and sentence change the price, and a mistake costs nothing', async () => {
+  const { orders } = await open();
+  await userEvent.click(await screen.findByRole('radio', { name: /^In a sentence/ }));
+  await press('Žilvinas');
+  const reads = screen.getByLabelText('The voice reads');
+  await userEvent.clear(reads);
+  await userEvent.type(reads, 'Tortas skanus.');
+  await press('Make a new one, 14 credits');
+  expect(screen.getByRole('alert')).toHaveTextContent('Say what the sentence means in English.');
+  expect(orders).toEqual([]);
+
+  await userEvent.type(screen.getByLabelText('What it means in English'), 'The cake is tasty.');
+  await press('Make a new one, 14 credits');
+  await waitFor(() =>
+    expect(orders).toMatchObject([
+      { voice: 'zilvinas', way: 'sentence', reads: 'Tortas skanus.', meaning: 'The cake is tasty.' },
+    ]),
+  );
+});
+
+test('when it can’t be made, the page says why and what it cost', async () => {
+  await open({ made: { recording: null, problem: 'no-credits' } });
+  await press(/^Make a new one/);
+  expect(await screen.findByRole('alert')).toHaveTextContent('There are no credits left for this month');
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+});
+
+test('without the key nothing can be made, and the page says so', async () => {
+  await open({ canMake: false });
+  expect(await screen.findByRole('button', { name: /^Make a new one/ })).toBeDisabled();
+  expect(screen.getByText(/This site doesn’t have the key/)).toBeInTheDocument();
+});
+
+test('someone who may only check doesn’t get there', async () => {
+  const { go } = await open({ rights: ['check-lines'] });
+  expect(await screen.findByRole('row', { name: /tortas/ })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Make one/ })).not.toBeInTheDocument();
+  await go('/admin/check/sound/t');
+  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+});
+
+test('on a phone, the lowest button is always the next step, and never pays by accident', async () => {
+  const { orders } = await open({ wide: false });
+  const lowest = () => screen.getByRole('main').querySelector('[data-slot=buttons] > :last-child');
+  await press('Change how it’s made');
+  const dialog = await screen.findByRole('dialog', { name: 'How to make it' });
+  await userEvent.click(within(dialog).getByRole('radio', { name: /^Alone/ }));
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Make a new one, 7 credits' }));
+
+  expect(await screen.findByRole('radio', { name: /^Rima/ })).toBeChecked();
+  expect(
+    screen.getByRole('radio', { name: /^Jessica, the first one\s*In the course now/ }),
+  ).not.toBeChecked();
+  expect(lowest()).toHaveTextContent('Use this one');
+  await press('Use this one');
+  await waitFor(() => expect(lowest()).toHaveTextContent('Back to the list'));
+  expect(orders).toHaveLength(1);
+});

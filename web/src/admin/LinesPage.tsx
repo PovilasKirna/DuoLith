@@ -11,18 +11,12 @@ import { Select } from '@/ui/Select';
 import { AdminHeader } from './AdminFrame';
 import { useCheck, WaitingNotice } from './CheckData';
 import { TopicSelect, useChange, useChoice } from './ChoiceFields';
-import { chosen, type Shown } from './choice';
+import { chosen, SHOWN_NAMES, type Shown } from './choice';
+import { useAdmin } from './useAdmin';
 import { inWords, KINDS, saidBy } from './words';
 
 const AT_ONCE = 100;
 const PAGE = '/admin/check/list';
-
-const SHOWN: Record<Shown, string> = {
-  left: 'Not checked yet',
-  wrong: 'Wrong',
-  silent: 'Without sound',
-  all: 'All of them',
-};
 
 /** All lines, for reading and searching. What it shows can also be listened to one by one. */
 export function LinesPage() {
@@ -52,7 +46,7 @@ export function LinesPage() {
             value={choice.show ?? 'left'}
             onChange={({ target }) => change(PAGE, { show: target.value as Exclude<Shown, 'left'> })}
           >
-            {Object.entries(SHOWN).map(([value, name]) => (
+            {Object.entries(SHOWN_NAMES).map(([value, name]) => (
               <option key={value} value={value}>
                 {name}
               </option>
@@ -133,6 +127,8 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 
 function LineRow({ line }: { line: AdminLine }) {
   const { topics, said } = useCheck();
+  const { me } = useAdmin();
+  const choice = useChoice();
   const sound = useSound();
   const { recording } = line;
   const state = said.stateOf(line);
@@ -167,6 +163,16 @@ function LineRow({ line }: { line: AdminLine }) {
           {inWords(state, !!recording)}
         </span>
         {by && <span className="block text-muted">{by}</span>}
+        {me.rights.includes('make-recordings') && (
+          <Button asChild variant="link" size="sm" className="-ml-2 w-fit">
+            <Link to="/admin/check/sound/$lineId" params={{ lineId: line.id }} search={choice}>
+              {line.newRecordings ? `${line.newRecordings} new` : 'Make one'}{' '}
+              <span className="sr-only">
+                for <span lang="lt">{line.lt}</span>
+              </span>
+            </Link>
+          </Button>
+        )}
       </td>
     </tr>
   );

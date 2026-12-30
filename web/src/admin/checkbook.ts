@@ -20,6 +20,8 @@ export type LineState = {
 
 export type Snapshot = {
   stateOf(line: AdminLine): LineState;
+  /** What counts for a recording, also for one that no line plays. */
+  soundOf(hash: string): SavedCheck | undefined;
   /** The line that this person checked last, also on another device. */
   lastLineId: string | null;
   /** How many the server doesn't have yet, after trying. */
@@ -49,7 +51,7 @@ const keyOf = (subject: Subject, hash: string, lineId: string) =>
 export function createCheckbook({ me, saved, room, send, onClosed }: Options) {
   const listeners = new Set<() => void>();
   /** The newest first. */
-  let checks = saved;
+  let checks: SavedCheck[] = [];
   const takenBack = new Set<string>();
   let isSending = false;
   let hasFailed = false;
@@ -77,6 +79,7 @@ export function createCheckbook({ me, saved, room, send, onClosed }: Options) {
         const isWrong = text?.isRight === false || sound?.isRight === false;
         return { text, sound, isWrong, isLeft: !isWrong && (!text || (!!line.recording && !sound)) };
       },
+      soundOf: (hash) => counting.get(keyOf('sound', hash, '')),
       lastLineId: valid.find(({ isMine }) => isMine)?.lineId ?? null,
       waiting: hasFailed ? room.list().size : 0,
     };
@@ -108,13 +111,18 @@ export function createCheckbook({ me, saved, room, send, onClosed }: Options) {
     }
   }
 
-  for (const one of room.list().values()) {
-    if ('check' in one) see(one.check);
-    else takenBack.add(one.takenBack);
+  /** What the server has, and what still waits here. */
+  function load(all: SavedCheck[]) {
+    checks = all;
+    for (const one of room.list().values()) {
+      if ('check' in one) see(one.check);
+      else takenBack.add(one.takenBack);
+    }
+    // What waited can be older than what someone has said since.
+    checks = checks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    refresh();
   }
-  // What waited can be older than what someone has said since.
-  checks = checks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  refresh();
+  load(saved);
 
   return {
     subscribe(listener: () => void) {
@@ -147,6 +155,7 @@ export function createCheckbook({ me, saved, room, send, onClosed }: Options) {
       void sendAll();
     },
     send: sendAll,
+    load,
   };
 }
 

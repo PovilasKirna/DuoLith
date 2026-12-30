@@ -783,6 +783,15 @@
    "w": 390,
    "h": 844,
    "title": "A section is finished, 1.9 seconds"
+  },
+  "AdminSoundHowPhone.dc.html": {
+   "x": 4180,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "How to make a new recording, on a phone",
+   "page": "admin",
+   "is_interactive": true
   }
  },
  "order": [
@@ -879,7 +888,8 @@
   "AdminSounds.dc.html",
   "AdminSound.dc.html",
   "AdminSoundPhone.dc.html",
-  "AdminSoundPhoneDark.dc.html"
+  "AdminSoundPhoneDark.dc.html",
+  "AdminSoundHowPhone.dc.html"
  ],
  "notes": {
   "t1": {

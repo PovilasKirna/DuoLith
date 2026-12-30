@@ -30,6 +30,19 @@ export function inWords({ text, sound }: LineState, hasSound: boolean): string {
   return hasSound ? 'Not checked' : 'Not checked, no sound yet';
 }
 
+const MINUTE = 60_000;
+
+/** Such as "3 minutes ago", "today" or "12 December". */
+export function whenWas(at: string, now = new Date()): string {
+  const then = new Date(at);
+  const minutes = Math.floor((now.getTime() - then.getTime()) / MINUTE);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return minutes === 1 ? 'a minute ago' : `${minutes} minutes ago`;
+  if (then.toDateString() === now.toDateString()) return 'today';
+  const year = then.getFullYear() === now.getFullYear() ? undefined : 'numeric';
+  return then.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year });
+}
+
 /** Who else has said it. Nobody has to be told what they said themselves. */
 export function saidBy({ text, sound }: LineState): string | null {
   const others = [text, sound].flatMap((check) =>
