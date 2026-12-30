@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,12 +52,35 @@ public sealed class ApiTests(WebApplicationFactory<Program> factory) : IClassFix
         Assert.DoesNotContain(FailAfterRouting.Cause, await response.Content.ReadAsStringAsync());
     }
 
+    [Theory]
+    [InlineData("1", "203.0.113.7")]
+    [InlineData(null, "unknown")]
+    public async Task OnlyVercelIsBelievedAboutTheVisitorsAddress(string? vercel, string expected)
+    {
+        using var hosted = factory.WithWebHostBuilder(host => host
+            .UseSetting("VERCEL", vercel)
+            .ConfigureServices(services => services.AddSingleton<IStartupFilter, AnswerWithAddress>()));
+        using var browser = hosted.CreateClient();
+        browser.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.7");
+
+        Assert.Equal(expected, await browser.GetStringAsync("/address"));
+    }
+
     private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode expected)
     {
         Assert.Equal(expected, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.Equal((int)expected, problem?.Status);
+    }
+
+    private sealed class AnswerWithAddress : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            next(app);
+            app.Run(context => context.Response.WriteAsync(context.Connection.RemoteIpAddress?.ToString() ?? "unknown"));
+        };
     }
 
     private sealed class FailAfterRouting : IStartupFilter

@@ -44,6 +44,7 @@ if (isCommand)
     return await CourseCommands.RunAsync(app.Services, args, Console.Out);
 }
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

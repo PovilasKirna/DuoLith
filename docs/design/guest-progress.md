@@ -92,7 +92,7 @@ Progress from before this existed has totals but no events. The import fills the
 | `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key, and so does one after a 401. The list can be empty, to get a new cookie. Returns the new progress and its revision |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress |
 
-An address can create 100 guests an hour, so nobody can easily fill the free database with them. Each container counts for itself. A browser that gets a 429 keeps its events and tries again the next time.
+An address can create 100 guests an hour, so nobody can easily fill the free database with them. Each container counts for itself. The address comes from a header that Vercel sets, because the API only sees Vercel's proxy. A browser that gets a 429 keeps its events and tries again the next time.
 
 ## The same rules in two languages
 
