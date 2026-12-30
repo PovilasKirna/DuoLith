@@ -78,5 +78,5 @@ export function Button({ variant, size, asChild, disabled, className, children, 
 
 /** Buttons under each other, all the same size and equally far apart: the main one, the others, then links. */
 export const Buttons = ({ className, ...rest }: ComponentProps<'div'>) => (
-  <div className={cn('flex w-full flex-col gap-4', className)} {...rest} />
+  <div data-slot="buttons" className={cn('flex w-full flex-col gap-4', className)} {...rest} />
 );

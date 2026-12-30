@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTitle } from '@/layout/useTitle';
+import { Buttons } from '@/ui/Button';
 import { Message, Screen } from '@/ui/Screen';
 import type { StorkMood } from '@/ui/Stork';
 
@@ -25,7 +26,7 @@ export function MessagePage({ as = 'main', mood, title, text, children }: Props)
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 px-5 pt-8 pb-7">
       <div className="my-auto">{message}</div>
-      {children}
+      <Buttons>{children}</Buttons>
     </div>
   );
 }
