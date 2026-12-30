@@ -33,10 +33,11 @@ public sealed class SignInWithCode(IEmailCodeStore codes, IAccountStore accounts
             return new CodeSignIn(CodeOutcome.NoAccount);
         }
 
-        return await codes.EndAsync(browser, now, cancellationToken)
-            ? new CodeSignIn(
-                CodeOutcome.SignedIn, Learner: await accounts.SignInAsync(person, guest, now, cancellationToken))
-            : new CodeSignIn(CodeOutcome.Ended);
+        var learner = await codes.UseAsync(
+            browser, now, cancellation => accounts.SignInAsync(person, guest, now, cancellation), cancellationToken);
+        return learner is null
+            ? new CodeSignIn(CodeOutcome.Ended)
+            : new CodeSignIn(CodeOutcome.SignedIn, Learner: learner);
     }
 }
 

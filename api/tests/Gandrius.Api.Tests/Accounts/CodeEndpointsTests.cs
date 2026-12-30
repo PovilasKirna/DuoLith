@@ -115,6 +115,12 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Empty(_emails.Codes);
+
+        // Nor does it take a code from before the certificate went missing.
+        using var sent = await SendAsync(_address);
+        browser.DefaultRequestHeaders.Add("Cookie", sent.Headers.GetValues("Set-Cookie").Single().Split(';')[0]);
+        Assert.Equal("""{"result":"ended","triesLeft":null}""", await CheckAsync(browser, mayCreate: true));
+        Assert.Equal("""{"result":"signed-in","triesLeft":null}""", await CheckAsync(_browser, mayCreate: true));
     }
 
     [PostgresFact]

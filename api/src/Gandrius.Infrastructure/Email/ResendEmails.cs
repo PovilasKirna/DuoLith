@@ -90,18 +90,24 @@ internal sealed partial class ResendEmails(
         try
         {
             var answer = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-            name = answer.ValueKind == JsonValueKind.Object && answer.TryGetProperty("name", out var value) ? value.GetString() : null;
+            name = answer.ValueKind == JsonValueKind.Object && answer.TryGetProperty("name", out var value)
+                && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         }
         catch (JsonException)
         {
             // Something in between answered, and the status says enough.
         }
 
-        // All emails of the day or month being used up is also a 429, and takes more than a moment.
-        var isUsedUp = name is "daily_quota_exceeded" or "monthly_quota_exceeded";
-        return new Problem(
-            $"{(int)response.StatusCode} {name}",
-            CanPass: !isUsedUp && (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500));
+        var canPass = response.StatusCode switch
+        {
+            // All emails of the day or month being used up takes more than a moment.
+            HttpStatusCode.TooManyRequests => name is not ("daily_quota_exceeded" or "monthly_quota_exceeded"),
+
+            // An earlier attempt got no answer, and Resend is still busy with it.
+            HttpStatusCode.Conflict => name is "concurrent_idempotent_requests",
+            var status => (int)status >= 500,
+        };
+        return new Problem($"{(int)response.StatusCode} {name}", canPass);
     }
 
     [LoggerMessage(LogLevel.Error, "The email {Template} wasn't sent after {Attempts} attempts: {Reason}")]

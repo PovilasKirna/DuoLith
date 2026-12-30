@@ -61,21 +61,26 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             // Otherwise every query is in the log, which hides everything else.
             .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)));
 
-    /// <summary>Runs the work in one transaction, and again from the start when the connection drops.</summary>
+    /// <summary>
+    /// Runs the work in one transaction, and again from the start when the connection drops. Inside another one, the work
+    /// is part of that.
+    /// </summary>
     public Task<T> InTransactionAsync<T>(
         Func<CancellationToken, Task<T>> work,
         CancellationToken cancellationToken,
         IsolationLevel isolation = IsolationLevel.ReadCommitted) =>
-        Database.CreateExecutionStrategy().ExecuteAsync(
-            async cancellation =>
-            {
-                ChangeTracker.Clear();
-                await using var transaction = await Database.BeginTransactionAsync(isolation, cancellation);
-                var result = await work(cancellation);
-                await transaction.CommitAsync(cancellation);
-                return result;
-            },
-            cancellationToken);
+        Database.CurrentTransaction is not null
+            ? work(cancellationToken)
+            : Database.CreateExecutionStrategy().ExecuteAsync(
+                async cancellation =>
+                {
+                    ChangeTracker.Clear();
+                    await using var transaction = await Database.BeginTransactionAsync(isolation, cancellation);
+                    var result = await work(cancellation);
+                    await transaction.CommitAsync(cancellation);
+                    return result;
+                },
+                cancellationToken);
 
     /// <summary>
     /// A transaction during which no other work with the same lock runs. The lock ends with the transaction, so it also

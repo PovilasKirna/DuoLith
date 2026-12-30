@@ -1,5 +1,9 @@
 using Gandrius.Application.Accounts;
+using Gandrius.Infrastructure.Accounts;
 using Gandrius.Tests.Support;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Gandrius.Infrastructure.Tests.Accounts;
 
@@ -26,6 +30,17 @@ public sealed class EmailCodeTests : AccountTest
         // The next time, with a new code, it's the same person.
         var again = await SignInAsync(await SendAsync(OnaAddress), mayCreate: false);
         Assert.Equal(signedIn.Learner, again.Learner);
+    }
+
+    [PostgresFact]
+    public async Task ACodeStillWorksWhenSigningInFailed()
+    {
+        var code = await SendAsync(OnaAddress);
+        await Database.ExecuteAsync("ALTER TABLE accounts.users ADD CONSTRAINT nobody CHECK (false)");
+        await Assert.ThrowsAsync<DbUpdateException>(() => SignInAsync(code));
+
+        await Database.ExecuteAsync("ALTER TABLE accounts.users DROP CONSTRAINT nobody");
+        Assert.Equal(CodeOutcome.SignedIn, (await SignInAsync(code)).Outcome);
     }
 
     [PostgresFact]
@@ -123,7 +138,7 @@ public sealed class EmailCodeTests : AccountTest
     }
 
     [PostgresFact]
-    public async Task TheDatabaseHasNeitherTheAddressNorTheCodeAndForgetsAfterADay()
+    public async Task TheDatabaseHasNeitherTheAddressNorTheCode()
     {
         var code = await SendAsync(OnaAddress);
         var row = await Database.QueryAsync<string>(
@@ -132,10 +147,26 @@ public sealed class EmailCodeTests : AccountTest
         {
             Assert.DoesNotContain(secret, row, StringComparison.Ordinal);
         }
-
-        await SendAsync(JonasAddress, Now.AddDays(1));
-        Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.email_codes"));
     }
+
+    [PostgresFact]
+    public Task OldCodesAreForgottenAlsoWhenNobodyAsksForOne() => RunAsync<IServiceProvider>(async services =>
+    {
+        await SendAsync(OnaAddress, Now.AddDays(-1));
+        await SendAsync(JonasAddress, Now.AddDays(-1).AddMinutes(1));
+
+        var forgetting = Assert.Single(services.GetServices<IHostedService>().OfType<ForgetEmailCodes>());
+        await forgetting.StartAsync(default);
+        for (var tries = 0; tries < 100 && await CountAsync() == 2; tries++)
+        {
+            await Task.Delay(50);
+        }
+
+        await forgetting.StopAsync(default);
+        Assert.Equal(1, await CountAsync());
+    });
+
+    private Task<long> CountAsync() => Database.QueryAsync<long>("SELECT count(*) FROM accounts.email_codes");
 
     private static EmailAddress Address(string text)
     {

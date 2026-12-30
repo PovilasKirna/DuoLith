@@ -15,8 +15,17 @@ public interface IEmailCodeStore
     Task<CodeCheck> CheckAsync(
         EmailAddress address, BrowserSecret browser, string code, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <returns>False when it had ended already, so that a code signs in only once.</returns>
-    Task<bool> EndAsync(BrowserSecret browser, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>Ends the code and does the work with it, or neither when the work fails.</summary>
+    /// <returns>Null when it had ended already, so that a code signs in only once.</returns>
+    Task<T?> UseAsync<T>(
+        BrowserSecret browser,
+        DateTimeOffset now,
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken)
+        where T : class;
+
+    /// <summary>Removes the ones that no longer count for how often someone can ask.</summary>
+    Task ForgetOldAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <param name="Code">Null when it's too soon.</param>
