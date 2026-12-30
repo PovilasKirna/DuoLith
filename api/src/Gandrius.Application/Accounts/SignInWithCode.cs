@@ -34,20 +34,18 @@ public sealed class SignInWithCode(
             return new CodeSignIn(CodeOutcome.NoAccount);
         }
 
-        var isNew = false;
         var result = await codes.UseAsync(
             browser,
             now,
             async cancellation =>
             {
                 var signedIn = await accounts.SignInAsync(person, guest, now, cancellation);
-                isNew = signedIn?.IsNew is true;
                 return signedIn is null
                     ? new CodeSignIn(CodeOutcome.NeedsSecondStep, Person: person)
-                    : new CodeSignIn(CodeOutcome.SignedIn, Learner: signedIn.Learner);
+                    : new CodeSignIn(CodeOutcome.SignedIn, Learner: signedIn.Learner, IsNew: signedIn.IsNew);
             },
             cancellationToken);
-        if (isNew)
+        if (result?.IsNew is true)
         {
             await welcome.ExecuteAsync(person);
         }
@@ -59,8 +57,13 @@ public sealed class SignInWithCode(
 /// <param name="TriesLeft">After a wrong code.</param>
 /// <param name="Learner">Once they're signed in.</param>
 /// <param name="Person">Who needs the second step.</param>
+/// <param name="IsNew">Whether this made their account.</param>
 public sealed record CodeSignIn(
-    CodeOutcome Outcome, int TriesLeft = 0, RememberedLearner? Learner = null, ProvenIdentity? Person = null);
+    CodeOutcome Outcome,
+    int TriesLeft = 0,
+    RememberedLearner? Learner = null,
+    ProvenIdentity? Person = null,
+    bool IsNew = false);
 
 public enum CodeOutcome
 {
