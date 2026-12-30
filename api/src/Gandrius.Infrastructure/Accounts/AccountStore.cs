@@ -45,14 +45,15 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                orderby login.LoginProvider
                select new WayToSignIn(login.LoginProvider, account.Email)).ToListAsync(cancellationToken);
 
-    public Task DeleteAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var (at, stamp) = (now.ToUniversalTime(), Guid.NewGuid());
-        return database.Learners
-            .Where(learner => learner.Id == learnerId && database.Users.Any(account => account.LearnerId == learnerId))
+        return await database.Learners
+            .Where(row => row.Id == learner.Id && row.Stamp == learner.Stamp
+                && database.Users.Any(account => account.LearnerId == row.Id))
             .ExecuteUpdateAsync(
-                set => set.SetProperty(learner => learner.DeletedAt, at).SetProperty(learner => learner.Stamp, stamp),
-                cancellationToken);
+                set => set.SetProperty(row => row.DeletedAt, at).SetProperty(row => row.Stamp, stamp),
+                cancellationToken) > 0;
     }
 
     private async Task<Learner> FindLearnerForNewAccountAsync(
