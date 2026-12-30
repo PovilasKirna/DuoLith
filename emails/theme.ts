@@ -1,8 +1,10 @@
 import { pixelBasedPreset, type TailwindConfig } from 'react-email';
 
-/** Where mail apps find the stork and the font. Pictures in an email need a full address. */
-const files = 'https://gandrius.povilaskirna.com/email';
-export const stork = `${files}/stork.png`;
+export const site = 'https://gandrius.povilaskirna.com';
+
+/** Where mail apps find the pictures and the font. They need a full address. */
+const files = `${site}/email`;
+export const picture = (name: string) => `${files}/${name}.png`;
 
 /* The colours of web/src/styles.css. Mail apps don't know CSS variables, so they are written out. */
 export const tailwind = {

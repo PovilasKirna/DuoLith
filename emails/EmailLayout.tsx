@@ -13,21 +13,25 @@ import {
   Tailwind,
   Text,
 } from 'react-email';
-import { stork, styles, tailwind } from './theme';
+import { picture, styles, tailwind } from './theme';
 
 type Props = {
   subject: string;
   /** What the inbox shows after the subject. */
   preview: string;
-  title: string;
+  title: ReactNode;
   intro: string;
-  /** Why this person got the email. */
-  reason: string;
+  /** Why this person got the email, and how to stop it if they can. */
+  reason: ReactNode;
+  /** Emails that aren't about safety have a larger stork, above the title. */
+  largeStork?: 'standing' | 'happy';
+  /** Shown before the title. */
+  above?: ReactNode;
   children: ReactNode;
 };
 
 /** The amber band with the stork, a card with a title, and the reason below it. */
-export function EmailLayout({ subject, preview, title, intro, reason, children }: Props) {
+export function EmailLayout({ subject, preview, title, intro, reason, largeStork, above, children }: Props) {
   return (
     <Html lang="en">
       <Tailwind config={tailwind}>
@@ -43,16 +47,10 @@ export function EmailLayout({ subject, preview, title, intro, reason, children }
           <Preview useTitleTag={false}>{preview}</Preview>
           <Container className="max-w-[480px]">
             <Section className="rounded-t-[26px] border-0 border-amber-edge border-b-8 border-solid bg-amber px-6 pt-[18px]">
-              <Row>
-                <Column className="w-[105px] align-bottom">
-                  <Img src={stork} alt="" width="91" height="96" className="block" />
-                </Column>
-                <Column className="align-middle">
-                  <Text className="m-0 font-extrabold text-[28px] text-on-amber leading-[1.1]">Gandrius</Text>
-                </Column>
-              </Row>
+              {largeStork ? <LargeStork mood={largeStork} /> : <SmallStork />}
             </Section>
             <Section className="on-panel rounded-b-[26px] bg-panel px-6 pt-7 pb-8">
+              {above}
               <Heading className="in-ink m-0 font-extrabold text-[31px] text-ink leading-[1.15]">
                 {title}
               </Heading>
@@ -66,6 +64,34 @@ export function EmailLayout({ subject, preview, title, intro, reason, children }
         </Body>
       </Tailwind>
     </Html>
+  );
+}
+
+function SmallStork() {
+  return (
+    <Row>
+      <Column className="w-[105px] align-bottom">
+        <Img src={picture('stork')} alt="" width="91" height="96" className="block" />
+      </Column>
+      <Column className="align-middle">
+        <Text className="m-0 font-extrabold text-[28px] text-on-amber leading-[1.1]">Gandrius</Text>
+      </Column>
+    </Row>
+  );
+}
+
+function LargeStork({ mood }: { mood: 'standing' | 'happy' }) {
+  return (
+    <>
+      <Text className="m-0 font-extrabold text-[20px] text-on-amber leading-[1.1]">Gandrius</Text>
+      <Img
+        src={picture(mood === 'happy' ? 'stork-happy' : 'stork')}
+        alt=""
+        width="123"
+        height="130"
+        className="mx-auto block"
+      />
+    </>
   );
 }
 

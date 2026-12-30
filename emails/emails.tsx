@@ -1,11 +1,15 @@
 import type { ReactElement } from 'react';
 import { pretty, render } from 'react-email';
 import { AccountDeleted, subject as accountDeletedSubject } from './templates/AccountDeleted';
+import { BeenAway, subject as beenAwaySubject } from './templates/BeenAway';
 import { NewPasskey, subject as newPasskeySubject } from './templates/NewPasskey';
 import { NewSignInWay, subject as newSignInWaySubject } from './templates/NewSignInWay';
 import { RecoveryCodeUsed, subject as recoveryCodeUsedSubject } from './templates/RecoveryCodeUsed';
 import { SignInCode, subject as signInCodeSubject } from './templates/SignInCode';
+import { StreakEnds, subject as streakEndsSubject } from './templates/StreakEnds';
 import { TwoStepOff, subject as twoStepOffSubject } from './templates/TwoStepOff';
+import { type Week, WeeklySummary, subject as weeklySummarySubject } from './templates/WeeklySummary';
+import { Welcome, subject as welcomeSubject } from './templates/Welcome';
 
 /** The API puts the real values in the place of these. */
 const code = '{{code}}';
@@ -13,6 +17,19 @@ const when = '{{when}}';
 const where = '{{where}}';
 const left = '{{left}}';
 const way = '{{way}}';
+const emailSettings = '{{emailSettings}}';
+const switchOff = '{{switchOff}}';
+const days = '{{days}}';
+const xp = '{{xp}}';
+const week: Week = {
+  monday: '{{monday}}',
+  tuesday: '{{tuesday}}',
+  wednesday: '{{wednesday}}',
+  thursday: '{{thursday}}',
+  friday: '{{friday}}',
+  saturday: '{{saturday}}',
+  sunday: '{{sunday}}',
+};
 
 const emails = [
   { name: 'SignInCode', subject: signInCodeSubject({ code }), body: <SignInCode code={code} /> },
@@ -32,6 +49,32 @@ const emails = [
     name: 'AccountDeleted',
     subject: accountDeletedSubject(),
     body: <AccountDeleted when={when} where={where} />,
+  },
+  { name: 'Welcome', subject: welcomeSubject(), body: <Welcome emailSettings={emailSettings} /> },
+  {
+    name: 'StreakEnds',
+    subject: streakEndsSubject({ days }),
+    body: <StreakEnds days={days} switchOff={switchOff} />,
+  },
+  {
+    name: 'WeeklySummary',
+    subject: weeklySummarySubject({ xp }),
+    body: (
+      <WeeklySummary
+        dates="{{dates}}"
+        days={days}
+        xp={xp}
+        newLines="{{newLines}}"
+        ready="{{ready}}"
+        week={week}
+        switchOff={switchOff}
+      />
+    ),
+  },
+  {
+    name: 'BeenAway',
+    subject: beenAwaySubject(),
+    body: <BeenAway lithuanian="{{lithuanian}}" english="{{english}}" switchOff={switchOff} />,
   },
 ];
 
