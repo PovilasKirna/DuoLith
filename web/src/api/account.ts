@@ -23,18 +23,26 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
     return data;
   }
 
+  /** What the guest did last goes with them. The page closes after signing in, so nothing can be left only in it. */
+  async function sendLastAnswers() {
+    await sync.send();
+    if (sync.wouldLoseSomething()) throw new Error('The last answers are only in this page');
+  }
+
   return {
     problem,
     read,
     async signIn(returnTo) {
-      // What the guest did last goes with them. If we can't be reached now, the browser would only show an error page.
-      await sync.send();
+      // If we can't be reached now, the browser would only show an error page.
       await read();
-      if (sync.wouldLoseSomething()) throw new Error('The last answers are only in this page');
+      await sendLastAnswers();
       location.assign(`/api/account/google?returnTo=${encodeURIComponent(returnTo)}`);
     },
     async sendCode(email) {
-      const { response } = await api.POST('/api/account/code', { body: { email }, signal: timeout() });
+      // In turn, because the answer to an older check can remove the cookie that a new code needs.
+      const { response } = await inTurn(() =>
+        api.POST('/api/account/code', { body: { email }, signal: timeout() }),
+      );
       if (response.ok) return 'sent';
       if (response.status === 400) return 'no-address';
       return response.status === 429
@@ -42,8 +50,7 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
         : 'not-sent';
     },
     async checkCode(sent) {
-      // What the guest did last goes with them, as with Google.
-      await sync.send();
+      await sendLastAnswers();
       const { data, response } = await inTurn(() =>
         api.POST('/api/account/code/check', { body: sent, signal: timeout() }),
       );

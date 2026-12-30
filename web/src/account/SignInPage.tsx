@@ -21,6 +21,7 @@ export function SignInPage({ returnTo, onBack }: Props) {
   const [step, setStep] = useState<'address' | 'code' | 'new' | 'done'>(sent ? 'code' : 'address');
   const [code, setCode] = useState('');
   const attempt = useAttempt();
+  const account = useAccount();
   useTitle('Sign in');
 
   function show(next: SentCode) {
@@ -92,6 +93,8 @@ export function SignInPage({ returnTo, onBack }: Props) {
       <button
         type="button"
         aria-label="Back"
+        // The answer to a code would come too late for the page before.
+        disabled={attempt.isBusy && step !== 'address'}
         onClick={back}
         className="-ml-2 grid size-11 place-items-center rounded-xl text-muted"
       >
@@ -100,9 +103,15 @@ export function SignInPage({ returnTo, onBack }: Props) {
       {step === 'code' && sent ? (
         <CodeStep key={sent.worksUntil} {...attempt} sent={sent} first={code} onCheck={check} onSend={send} />
       ) : step === 'new' && sent ? (
-        <NewStep {...attempt} email={sent.email} returnTo={returnTo} onCreate={() => check(code, true)} />
+        <NewStep
+          {...attempt}
+          account={account}
+          email={sent.email}
+          returnTo={returnTo}
+          onCreate={() => check(code, true)}
+        />
       ) : (
-        <AddressStep {...attempt} returnTo={returnTo} last={sent?.email} onSend={send} />
+        <AddressStep {...attempt} account={account} returnTo={returnTo} last={sent?.email} onSend={send} />
       )}
     </main>
   );
@@ -122,14 +131,14 @@ function Title({ children, detail }: { children: ReactNode; detail: ReactNode })
 }
 
 type AddressProps = Attempt & {
+  account: ReturnType<typeof useAccount>;
   returnTo: ReturnTo;
   last: string | undefined;
   onSend: (email: string) => Promise<string | null>;
 };
 
-function AddressStep({ problem, isBusy, run, returnTo, last, onSend }: AddressProps) {
+function AddressStep({ problem, isBusy, run, account, returnTo, last, onSend }: AddressProps) {
   const service = useAccountService();
-  const account = useAccount();
   const [typed, setTyped] = useState<string | null>(null);
   const id = useId();
   if (!service || account === 'failed')
@@ -253,26 +262,27 @@ function CodeStep({ problem, isBusy, run, sent, first, onCheck, onSend }: CodePr
   );
 }
 
-type NewProps = Attempt & { email: string; returnTo: ReturnTo; onCreate: () => Promise<string | null> };
+type NewProps = Pick<AddressProps, 'account' | 'returnTo'> &
+  Attempt & { email: string; onCreate: () => Promise<string | null> };
 
 /** Otherwise someone who has used Google before would start again from nothing, and not know why. */
-function NewStep({ problem, isBusy, run, email, returnTo, onCreate }: NewProps) {
-  const ways = waysOffered(useAccount());
+function NewStep({ problem, isBusy, run, account, email, returnTo, onCreate }: NewProps) {
+  const ways = waysOffered(account);
+  const isGoogleLikely = account === 'failed' || ways.includes('google');
   return (
     <>
       <Title
         detail={
           <>
             Nobody has signed in with <b className="text-ink">{email}</b> before.
-            {ways.includes('google') &&
-              ' If you used Google the last time, use it again to find your progress.'}
+            {isGoogleLikely && ' If you used Google the last time, use it again to find your progress.'}
           </>
         }
       >
         Are you new here?
       </Title>
       <div className="flex flex-col gap-4">
-        <Button disabled={isBusy} onClick={() => run(onCreate)}>
+        <Button disabled={isBusy || !account} onClick={() => run(onCreate)}>
           Make a new account
         </Button>
         {problem && <Problem>{problem}</Problem>}

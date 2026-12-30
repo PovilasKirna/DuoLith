@@ -38,6 +38,26 @@ test.each([true, false])('nobody goes to Google when that loses answers: %s', as
   expect(assign.mock.calls).toEqual(wouldLoseSomething ? [] : [['/api/account/google?returnTo=%2Fwords']]);
 });
 
+test('checking and sending a code wait for each other', async () => {
+  const request = vi.fn(async (_: string, work: () => unknown) => work());
+  vi.stubGlobal('navigator', { locks: { request } });
+  vi.stubGlobal('fetch', async () => Response.json({ result: 'signed-in' }));
+  const sync = { send: async () => {}, wouldLoseSomething: () => false } as ProgressSync;
+  const service = createAccountService(sync, null);
+  await service.sendCode('ona@example.com');
+  await service.checkCode({ email: 'ona@example.com', code: '012345', mayCreate: false });
+  expect(request.mock.calls.map(([name]) => name)).toEqual(['gandrius-progress', 'gandrius-progress']);
+});
+
+test('nobody signs in with a code when that loses answers', async () => {
+  const fetched = vi.fn();
+  vi.stubGlobal('fetch', fetched);
+  const sync = { send: async () => {}, wouldLoseSomething: () => true } as ProgressSync;
+  const checking = createAccountService(sync, null).checkCode({ email: 'a', code: '1', mayCreate: false });
+  await expect(checking).rejects.toThrow('only in this page');
+  expect(fetched).not.toHaveBeenCalled();
+});
+
 test.each([
   ['/words?sign-in=cancelled', 'cancelled', '/words'],
   ['/?a=1&sign-in=failed#level-2', 'failed', '/?a=1#level-2'],

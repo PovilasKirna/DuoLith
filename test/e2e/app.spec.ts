@@ -102,13 +102,16 @@ test('a code from an email only works when it is right', async ({ page, isMobile
   await page.goto('/sign-in');
   await page.getByLabel('Your email address').fill(`${crypto.randomUUID()}@example.com`);
   await press(page, 'Email me a code');
-  // Which digits are wrong depends on the code, but two different ones can't both be right.
+  const problem = page.getByRole('alert');
   for (const digits of ['000000', '111111']) {
-    await page.getByLabel('The six digits').fill('');
     await page.getByLabel('The six digits').fill(digits);
-    await expect(page.getByRole('alert').or(page.getByText('Are you new here?'))).toBeVisible();
+    await expect(problem.or(page.getByText('Are you new here?'))).toBeVisible();
+    if (await problem.isVisible()) break;
+    // By chance, it was the code. Then the other one isn't.
+    await press(page, 'Back');
+    await press(page, 'Email me a code');
   }
-  await expect(page.getByRole('alert')).toContainText('That’s not the code');
+  await expect(problem).toContainText('That’s not the code');
 });
 
 test('a lesson that has started can be finished without a connection', async ({ page, context }) => {
