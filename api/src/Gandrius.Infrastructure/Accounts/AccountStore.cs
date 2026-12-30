@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
+using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Progress;
 using Microsoft.AspNetCore.Identity;
@@ -139,7 +140,8 @@ internal sealed class AccountStore(
 
     public Task<IReadOnlyList<EmailAddress>?> DeleteAsync(
         RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken) =>
-        database.InTransactionAsync<IReadOnlyList<EmailAddress>?>(
+        database.InLockedTransactionAsync<IReadOnlyList<EmailAddress>?>(
+            MemberStore.RolesLock,
             async cancellation =>
             {
                 var (at, stamp) = (now.ToUniversalTime(), Guid.NewGuid());
@@ -149,7 +151,13 @@ internal sealed class AccountStore(
                     .ExecuteUpdateAsync(
                         set => set.SetProperty(row => row.DeletedAt, at).SetProperty(row => row.Stamp, stamp),
                         cancellation) > 0;
-                return isDeleted ? await FindAddressesAsync(learner.Id, cancellation) : null;
+                if (!isDeleted)
+                {
+                    return null;
+                }
+
+                await TakeRoleAsync(learner.Id, by: learner.Id, at, cancellation);
+                return await FindAddressesAsync(learner.Id, cancellation);
             },
             cancellationToken);
 
@@ -170,7 +178,8 @@ internal sealed class AccountStore(
     }
 
     public Task<EraseResult> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        database.InTransactionAsync(
+        database.InLockedTransactionAsync(
+            MemberStore.RolesLock,
             async cancellation =>
             {
                 if (await database.LockLearnerAsync(learnerId, cancellation) is not { } learner)
@@ -210,6 +219,8 @@ internal sealed class AccountStore(
                 await database.LessonsDone.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.StepParts.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.DailyXp.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await TakeRoleAsync(learnerId, by: null, now.ToUniversalTime(), cancellation);
+                await database.Members.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.JoinedId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.Id == learnerId).ExecuteDeleteAsync(cancellation);
                 return new EraseResult(IsErased: true);
@@ -229,6 +240,20 @@ internal sealed class AccountStore(
         {
             throw new InvalidOperationException(string.Join(' ', result.Errors.Select(error => error.Code)));
         }
+    }
+
+    /// <summary>Signing in again brings the account back, but not the role.</summary>
+    private async Task TakeRoleAsync(Guid learnerId, Guid? by, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        if (await database.Members.SingleOrDefaultAsync(row => row.LearnerId == learnerId, cancellationToken)
+            is not { Role: { } role } member)
+        {
+            return;
+        }
+
+        (member.Role, member.Since, member.GivenBy) = (null, at, by);
+        database.Add(StoredChange.OfRole(at, by, learnerId, role, after: null));
+        await database.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>By this way to sign in, or else by the address that they have shown to be theirs.</summary>

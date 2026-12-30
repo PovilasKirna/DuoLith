@@ -333,6 +333,87 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("used_passkey_questions", "accounts");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("After")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("after");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("before");
+
+                    b.Property<Guid?>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("subject");
+
+                    b.HasKey("Id")
+                        .HasName("pk_changes");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_changes_at");
+
+                    b.HasIndex("Subject")
+                        .HasDatabaseName("ix_changes_subject");
+
+                    b.ToTable("changes", "admin");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredMember", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<Guid?>("GivenBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("given_by");
+
+                    b.Property<DateTimeOffset?>("LastHereAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_here_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<DateTimeOffset>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.HasKey("LearnerId")
+                        .HasName("pk_members");
+
+                    b.ToTable("members", "admin");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Course.DraftLexicon", b =>
                 {
                     b.Property<int>("Id")
@@ -1047,6 +1128,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasForeignKey("LearnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_ended_guest_keys_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredMember", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithOne()
+                        .HasForeignKey("Gandrius.Infrastructure.Admin.StoredMember", "LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_members_learners_learner_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Course.ReleaseActivation", b =>

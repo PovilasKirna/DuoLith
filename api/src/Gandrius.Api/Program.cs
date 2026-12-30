@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Gandrius.Api;
 using Gandrius.Api.Accounts;
+using Gandrius.Api.Admin;
 using Gandrius.Api.Course;
 using Gandrius.Api.Health;
 using Gandrius.Api.Hosting;
@@ -30,6 +31,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     // The fields of an object have no order. By default the kind of an event would have to come first.
     options.SerializerOptions.AllowOutOfOrderMetadataProperties = true;
     options.SerializerOptions.RefuseMissingKind();
+    options.SerializerOptions.AddAdminNames();
 });
 builder.Services.AddProblemDetails();
 
@@ -57,6 +59,7 @@ app.UseOnlyThisSite();
 
 // Answers when Google sends someone back. It reads no cookie for other requests.
 app.UseAuthentication();
+app.UseAdminAccess();
 
 var api = app.MapGroup("/api");
 api.MapOpenApi("/openapi/{documentName}.json");
@@ -65,6 +68,7 @@ api.MapCourse();
 api.MapProgress();
 api.MapAccount();
 api.MapReminders();
+api.MapAdmin();
 
 app.Run();
 return 0;
