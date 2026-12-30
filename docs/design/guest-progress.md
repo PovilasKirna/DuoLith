@@ -95,10 +95,10 @@ Progress from before this existed has totals but no events. The import fills the
 
 ## What people answer
 
-To see which lines are too hard, or marked too strictly, it isn't enough to know that an answer was wrong. So each one is saved with the kind of exercise and what the learner answered: the words they typed or put together, the ending or letter they picked, or the id of the word they picked. For matching pairs it's only the kind of exercise.
+To see which lines are too hard, or marked too strictly, it isn't enough to know that an answer was wrong. So each one is saved with the kind of exercise and what the learner answered: the words they typed or put together, the ending or letter they picked, or the id of the word they picked. For matching pairs it's only the kind of exercise, and only for words that are new to the learner.
 
 - It never changes progress, and nothing in the app shows it.
-- People can type anything, also about themselves. At most 200 letters are kept. The page about what we save has to say so, and erasing someone's data erases this too.
+- People can type anything, also about themselves. At most 200 letters are kept. The page about what we save has to say so, and has to be there before this goes live. Erasing someone's data erases this too.
 - The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
 - Answers from before this have no exercise and no text.
 

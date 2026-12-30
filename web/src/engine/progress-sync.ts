@@ -22,6 +22,8 @@ export type ProgressServer = {
 export const GUEST_KEY = 'gandrius-guest';
 const LOCK = 'gandrius-progress';
 const MAX_EVENTS = 200;
+/** Browsers refuse a request of more than 64 KiB that has to go on after the page is closed. */
+const MAX_BYTES = 60_000;
 
 /**
  * `import` is progress that the server has no events for, until the server has it. The events up to `upTo` are in it:
@@ -114,7 +116,9 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
 
   async function sendEvents() {
     let atOnce = MAX_EVENTS;
-    for (let waiting = outbox.oldest(atOnce); waiting.size; waiting = outbox.oldest(atOnce)) {
+    for (;;) {
+      const waiting = outbox.oldest(atOnce, MAX_BYTES);
+      if (!waiting.size) return;
       const snapshot = await server.send([...waiting.values()]);
       if (snapshot !== 'refused') {
         outbox.remove(waiting.keys());
