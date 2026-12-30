@@ -31,7 +31,7 @@ public sealed class CheckedImport
         [NotNullWhen(true)] out CheckedImport? import,
         [NotNullWhen(false)] out string? problem)
     {
-        problem = FindProblem(progress) ?? settings.FindProblem();
+        problem = id == Guid.Empty ? "no id" : FindProblem(progress) ?? settings.FindProblem();
         import = problem is null ? new CheckedImport(id, progress, settings) : null;
         return problem is null;
     }

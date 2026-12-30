@@ -37,6 +37,10 @@ public sealed class CheckedImportTests
             Guid.NewGuid(), Blank, LearnerSettings.Default with { DailyGoal = 0 }, out _, out _));
 
     [Fact]
+    public void NeedsAnId() =>
+        Assert.False(CheckedImport.TryCheck(Guid.Empty, Blank, LearnerSettings.Default, out _, out _));
+
+    [Fact]
     public void TakesBlankProgress() =>
         Assert.True(CheckedImport.TryCheck(Guid.NewGuid(), Blank, LearnerSettings.Default, out _, out _));
 }
