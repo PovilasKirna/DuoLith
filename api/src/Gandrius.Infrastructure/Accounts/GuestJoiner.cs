@@ -10,7 +10,12 @@ namespace Gandrius.Infrastructure.Accounts;
 internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore releases) : IGuestJoiner
 {
     public Task<GuestOutcome?> JoinAsync(
-        RememberedLearner account, GuestKey guest, bool? add, DateTimeOffset now, CancellationToken cancellationToken) =>
+        RememberedLearner account,
+        GuestKey guest,
+        bool? add,
+        bool hasUnsent,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
         database.InTransactionAsync<GuestOutcome?>(
             async cancellation =>
             {
@@ -21,13 +26,18 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
                 }
 
                 return await database.Users.AnyAsync(user => user.LearnerId == learner.Id, cancellation)
-                    ? await JoinAsync(learner, guest, add, now.ToUniversalTime(), cancellation)
+                    ? await JoinAsync(learner, guest, add, hasUnsent, now.ToUniversalTime(), cancellation)
                     : GuestOutcome.NoAccount;
             },
             cancellationToken);
 
     private async Task<GuestOutcome> JoinAsync(
-        Learner account, GuestKey key, bool? add, DateTimeOffset now, CancellationToken cancellationToken)
+        Learner account,
+        GuestKey key,
+        bool? add,
+        bool hasUnsent,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         await database.LockGuestKeyAsync(key, cancellationToken);
         var guest = await database.Learners
@@ -40,6 +50,11 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
                 .SingleOrDefaultAsync(row => row.Hash == key.Hash, cancellationToken);
             if (ended is null)
             {
+                if (add is null && hasUnsent)
+                {
+                    return GuestOutcome.Ask;
+                }
+
                 ended = database.Add(new EndedGuestKey(key.Hash, account.Id, now)).Entity;
                 await database.SaveChangesAsync(cancellationToken);
             }
@@ -48,7 +63,7 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
         }
 
         var hasProgress = await HasProgressAsync(guest, cancellationToken);
-        if (add is null && hasProgress)
+        if (add is null && (hasProgress || hasUnsent))
         {
             return GuestOutcome.Ask;
         }
