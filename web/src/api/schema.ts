@@ -803,7 +803,9 @@ export interface operations {
   };
   DeleteAccount: {
     parameters: {
-      query?: never;
+      query: {
+        learner: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -835,11 +837,22 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   SignOut: {
     parameters: {
-      query?: never;
+      query: {
+        learner: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -855,6 +868,15 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
