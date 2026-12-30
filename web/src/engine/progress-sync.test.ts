@@ -116,16 +116,19 @@ function fakeServer() {
       };
       return 'joined';
     },
-    async signOut() {
+    async signOut(learner) {
       reached('sign out');
+      if (cookie !== null && current().snapshot.learner !== learner) return 'gone';
       cookie = null;
+      return 'done';
     },
-    async deleteAccount() {
+    async deleteAccount(learner) {
       reached('delete');
-      if (state.isSignInOld) return 'refused';
-      guests.delete(cookie ?? '');
+      if (cookie === null || current().snapshot.learner !== learner) return 'gone';
+      if (state.isSignInOld) return 'sign-in-again';
+      guests.delete(cookie);
       cookie = null;
-      return 'deleted';
+      return 'done';
     },
   };
   const state = {
@@ -730,6 +733,22 @@ describe('signing in', () => {
 });
 
 describe('leaving', () => {
+  test.each([true, false])(
+    'a sign-in at the last moment is left alone (deleting: %s)',
+    async (isDeleting) => {
+      const tab = await signedIn();
+      const send = online.server.send;
+      vi.spyOn(online.server, 'send').mockImplementationOnce(async (...sent) => {
+        const saved = await send(...sent);
+        online.signIn('jonas');
+        return saved;
+      });
+      expect(await tab.leave({ learner: tab.ona, isDeleting })).toBe('gone');
+      expect(online.keys()).toEqual(['ona', 'jonas']);
+      expect(tab.progress().learner).toBe(online.saved().learner);
+    },
+  );
+
   /** Ona has signed in here, and has a lesson that isn't sent. */
   async function signedIn() {
     online.signIn('ona');

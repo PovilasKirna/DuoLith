@@ -28,10 +28,10 @@ export type ProgressServer = {
     account: string,
     more: { add: boolean | undefined; hasUnsent: boolean },
   ): Promise<'ask' | 'joined' | 'left-out' | 'no-account'>;
-  /** Only in this browser. */
-  signOut(): Promise<void>;
-  /** Marks the account as deleted, everywhere. Refused when the last sign-in is too long ago. */
-  deleteAccount(): Promise<'deleted' | 'refused'>;
+  /** Only in this browser. "Gone" when it's someone else's by now. */
+  signOut(learner: string): Promise<'done' | 'gone'>;
+  /** Marks the account as deleted, everywhere. */
+  deleteAccount(learner: string): Promise<'done' | 'gone' | 'sign-in-again'>;
 };
 
 const LOCK = 'gandrius-progress';
@@ -332,11 +332,10 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     } catch {
       if (!isDeleting && !isForced && isAnythingUnsent()) return 'unsent';
     }
-    if ((await server.read())?.learner !== shown) return 'gone';
-    if (!isDeleting) await server.signOut();
-    else if ((await server.deleteAccount()) === 'refused') return 'sign-in-again';
-    forget();
-    return 'done';
+    // Google can bring in someone else at any time, without the lock. So the server checks whose cookie it is.
+    const result = await (isDeleting ? server.deleteAccount(shown) : server.signOut(shown));
+    if (result === 'done') forget();
+    return result;
   }
 
   async function leave(options: LeaveOptions): Promise<LeaveResult> {

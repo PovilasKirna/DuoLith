@@ -98,10 +98,10 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     public async Task AGuestHasNoAccount()
     {
         Assert.Null(await ReadAccountAsync(_browser));
-        await StartAsync(_browser, NewKey());
+        var guest = await StartAsync(_browser, NewKey());
         Assert.Null(await ReadAccountAsync(_browser));
 
-        using var response = await _browser.DeleteAsync("/api/account");
+        using var response = await _browser.DeleteAsync($"/api/account?learner={guest}");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
@@ -197,10 +197,13 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         await SignInAsync(_browser, _ona);
         using var phone = NewBrowser();
         await SignInAsync(phone, _ona);
+        var signOut = $"/api/account/sign-out?learner={await ReadLearnerAsync(_browser)}";
 
-        using var response = await _browser.PostAsync("/api/account/sign-out", content: null);
+        using var response = await _browser.PostAsync(signOut, content: null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        using var again = await _browser.PostAsync(signOut, content: null);
+        Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
         Assert.Null(await ReadLearnerAsync(_browser));
         Assert.NotNull(await ReadLearnerAsync(phone));
     }
@@ -213,7 +216,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         using var phone = NewBrowser();
         await SignInAsync(phone, _ona);
 
-        using var response = await _browser.DeleteAsync("/api/account");
+        using var response = await _browser.DeleteAsync($"/api/account?learner={learner}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Null(await ReadLearnerAsync(_browser));
@@ -226,6 +229,23 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task SomeoneElseWhoHasSignedInMeanwhileIsNeitherSignedOutNorDeleted()
+    {
+        await SignInAsync(_browser, _ona);
+        var ona = await ReadLearnerAsync(_browser);
+        await SignInAsync(_browser, Person());
+        var jonas = await ReadLearnerAsync(_browser);
+        Assert.NotEqual(ona, jonas);
+
+        using var signOut = await _browser.PostAsync($"/api/account/sign-out?learner={ona}", content: null);
+        using var delete = await _browser.DeleteAsync($"/api/account?learner={ona}");
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict), (signOut.StatusCode, delete.StatusCode));
+        Assert.Equal(jonas, await ReadLearnerAsync(_browser));
+        Assert.False(await IsDeletedAsync(ona));
+    }
+
+    [PostgresFact]
     public async Task DeletingNeedsASignInFromTheLastTenMinutes()
     {
         await SignInAsync(_browser, _ona);
@@ -233,7 +253,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         var cookie = await CopyCookieAsync(_ona);
         using var later = _api!.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
             services.AddSingleton<TimeProvider>(new LaterClock(TimeSpan.FromMinutes(11)))));
-        using var request = new HttpRequestMessage(HttpMethod.Delete, "/api/account");
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/account?learner={learner}");
         request.Headers.Add("Cookie", cookie);
 
         using var response = await NewBrowser(later).SendAsync(request);
