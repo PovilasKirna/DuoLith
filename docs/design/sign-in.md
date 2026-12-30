@@ -96,7 +96,7 @@ A phone that was offline can send yesterday's answers after today's from the lap
 So the API compares the oldest new event with the newest one it already has:
 
 - **It's newer:** apply it to the totals, as now. This is nearly always the case.
-- **It's older:** work everything out again. Start from the import, if there is one, and apply the whole history by time. Events with the same time keep the order in which they were saved.
+- **It's older:** work everything out again. Start from the import, if there is one, and apply the whole history by time. The import is stored as the browser sent it, so it's corrected in the same way as when it arrived, with the time it arrived. Events with the same time keep the order in which they were saved.
 
 A learner's history has positions, which say in which order events were saved. When a guest joins, their events get new positions after the last one of the account, in the order they had. So at the same time, the account's events come first, and working everything out again always gives the same result.
 
@@ -125,7 +125,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 
 We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. We keep nothing else from Google, and no tokens.
 
-The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone.
+The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone. That only counts for new keys, so the old ones are deleted before the first account. Cookies from before then stop working, and the guest key brings those guests back.
 
 ## Endpoints
 
