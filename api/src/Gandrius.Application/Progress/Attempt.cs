@@ -20,10 +20,12 @@ public sealed record Attempt(string Exercise, string? Given)
         }
 
         // Postgres can't keep a zero byte or half a character.
-        return Given is { } given && (given.Length > MaxLength || given.EnumerateRunes().Any(IsBroken))
+        return Given is { } given && (given.Length > MaxLength || given.Any(char.IsControl) || HasHalfCharacter(given))
             ? $"an answer that is longer than {MaxLength} letters, or has characters that aren't text"
             : null;
     }
 
-    private static bool IsBroken(Rune letter) => Rune.IsControl(letter) || letter == Rune.ReplacementChar;
+    // Reading half a character gives a "�", which people can also type themselves.
+    private static bool HasHalfCharacter(string text) =>
+        text.EnumerateRunes().Count(letter => letter == Rune.ReplacementChar) > text.Count(letter => letter == '\ufffd');
 }
