@@ -561,6 +561,132 @@
           }
         }
       }
+    },
+    "/api/account/code": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Emails a code to sign in with. It only works in this browser, for 10 minutes.",
+        "description": "The answer is the same whether or not the address has an account. With a 429, Retry-After says how many seconds to wait.",
+        "operationId": "SendCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentAddress"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/code/check": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Signs in with the code from the email.",
+        "operationId": "CheckCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -596,6 +722,34 @@
             "description": "The ways that are set up here, for anyone."
           }
         }
+      },
+      "CodeResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/CodeResult"
+          },
+          "triesLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "After a wrong code: how many more tries there are.",
+            "format": "int32"
+          }
+        }
+      },
+      "CodeResult": {
+        "enum": [
+          "signed-in",
+          "no-account",
+          "wrong",
+          "ended"
+        ],
+        "description": "With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser."
       },
       "CourseItems": {
         "required": [
@@ -1021,6 +1175,37 @@
           },
           "settings": {
             "$ref": "#/components/schemas/Settings"
+          }
+        }
+      },
+      "SentAddress": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "SentCode": {
+        "required": [
+          "email",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "mayCreate": {
+            "type": "boolean",
+            "description": "Whether to make an account when there is none with this address. Ask after a “no-account”: someone may have used Google before.",
+            "default": false
           }
         }
       },
@@ -1459,14 +1644,14 @@
         "properties": {
           "way": {
             "type": "string",
-            "description": "Only “google” until there are more."
+            "description": "“google”, or “email” for a code."
           },
           "address": {
             "type": [
               "null",
               "string"
             ],
-            "description": "What Google says the address is. Null when Google hasn’t verified it."
+            "description": "The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it."
           }
         }
       }
