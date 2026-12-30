@@ -48,7 +48,6 @@ export const progressServer: ProgressServer = {
       signal: limit(),
     });
     if (data) return data.outcome;
-    if (response.status === 401) return 'no account';
     throw failed('Joining the guest', response.status);
   },
 };

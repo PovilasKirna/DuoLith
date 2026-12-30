@@ -26,7 +26,7 @@ export type ProgressServer = {
     guestKey: string,
     account: string,
     add?: boolean,
-  ): Promise<'ask' | 'joined' | 'left-out' | 'no account'>;
+  ): Promise<'ask' | 'joined' | 'left-out' | 'no-account'>;
 };
 
 const LOCK = 'gandrius-progress';
@@ -98,13 +98,13 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   }
 
   /** What the guest of this browser did stays with them until it's clear whether it goes to this account. */
-  async function settleGuest(account: string): Promise<'joined' | 'settled' | 'no account'> {
+  async function settleGuest(account: string): Promise<'joined' | 'settled' | 'no-account'> {
     const before = guest().account;
     if (before !== undefined && before !== account) forget();
     const { key, add, import: old, account: known } = guest();
     if (key === null || isAsked(guest())) return 'settled';
     const outcome = await server.join(key, account, add);
-    if (outcome === 'no account') return outcome;
+    if (outcome === 'no-account') return outcome;
     if (known === undefined) outbox.moveTo(aside);
     if (outcome === 'ask') {
       save({ key, import: old, account });
@@ -133,7 +133,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
       store.look();
       if (known.learner === progress().learner && !isAnswered(guest())) return keepNewer(known);
       const outcome = await settleGuest(known.learner);
-      if (outcome === 'no account') return keepNewer(known);
+      if (outcome === 'no-account') return keepNewer(known);
       // Joining has changed their progress.
       return outcome === 'joined' ? server.read() : known;
     }

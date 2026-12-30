@@ -45,10 +45,10 @@ test('joining tells the API who is signed in, and what the learner said', async 
   const asked = serve(Response.json({ outcome: 'left-out' }));
   expect(await progressServer.join('secret', 'me', false)).toBe('left-out');
   expect(asked).toEqual(['POST /api/account/guest', '{"guestKey":"secret","learner":"me","add":false}']);
-  serve(problem(401));
-  expect(await progressServer.join('secret', 'me')).toBe('no account');
-  serve(problem(409));
-  await expect(progressServer.join('secret', 'me')).rejects.toThrow('409');
+  for (const status of [401, 409]) {
+    serve(problem(status));
+    await expect(progressServer.join('secret', 'me')).rejects.toThrow(String(status));
+  }
 });
 
 test('tells what will never work from what can be tried again', async () => {

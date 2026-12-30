@@ -96,7 +96,7 @@ function fakeServer() {
     async join(key, account, add) {
       reached(`join ${add}`);
       const to = current();
-      if (!to.isAccount) return 'no account';
+      if (!to.isAccount) return 'no-account';
       if (account !== to.snapshot.learner) throw new Error('409');
       const guest = guests.get(key);
       if (!guest) return ended.get(key) === null ? 'left-out' : 'joined';
