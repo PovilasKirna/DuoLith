@@ -43,6 +43,8 @@ internal static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        account.MapCodes();
+
         // A page that the browser goes to, not a request of the website's code.
         account.MapGet("/google", GoToGoogleAsync).ExcludeFromDescription();
     }
@@ -51,14 +53,28 @@ internal static class AccountEndpoints
         HttpContext context,
         IAccountStore accounts,
         IAuthenticationSchemeProvider schemes,
+        IAccountEmails emails,
+        IConfiguration configuration,
+        IHostEnvironment environment,
         CancellationToken cancellationToken)
     {
+        List<string> offered = [];
+        if (await schemes.GetSchemeAsync(GoogleSignIn.Scheme) is not null)
+        {
+            offered.Add(GoogleSignIn.Scheme);
+        }
+
+        if (CodeEndpoints.IsOffered(emails, configuration, environment))
+        {
+            offered.Add(WayToSignIn.Email);
+        }
+
         var learner = (await context.ReadLearnerAsync())?.Id;
         var ways = learner is { } id ? await accounts.FindWaysToSignInAsync(id, cancellationToken) : [];
         return TypedResults.Ok(new AccountResponse(
             learner,
             [.. ways.Select(way => new WayToSignInResponse(way.Way, way.Address))],
-            await schemes.GetSchemeAsync(GoogleSignIn.Scheme) is null ? [] : [GoogleSignIn.Scheme]));
+            offered));
     }
 
     /// <param name="returnTo">The page to come back to, as a path on this site.</param>

@@ -188,7 +188,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         using var response = await browser.GetAsync("/api/account/google");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        await AssertAccountAsync(browser, learner: null, waysToSignIn: "[]", offered: "[]");
+        await AssertAccountAsync(browser, learner: null, waysToSignIn: "[]", offered: """["email"]""");
     }
 
     [PostgresFact]
@@ -396,7 +396,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     private static async Task AssertAccountAsync(
-        HttpClient browser, string? learner, string waysToSignIn, string offered = """["google"]""")
+        HttpClient browser, string? learner, string waysToSignIn, string offered = """["google", "email"]""")
     {
         using var response = await browser.GetAsync("/api/account");
         Assert.True(response.Headers.CacheControl?.NoStore);

@@ -1,0 +1,118 @@
+using System.Globalization;
+using Gandrius.Api.Hosting;
+using Gandrius.Api.Progress;
+using Gandrius.Application.Accounts;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace Gandrius.Api.Accounts;
+
+/// <summary>Signing in with six digits that someone gets by email. See docs/design/sign-in.md.</summary>
+internal static class CodeEndpoints
+{
+    private const string Cookie = "__Host-code";
+
+    public static void MapCodes(this RouteGroupBuilder account)
+    {
+        account.MapPost("/code", SendCodeAsync)
+            .WithName("SendCode")
+            .WithSummary("Emails a code to sign in with. It only works in this browser, for 10 minutes.")
+            .WithDescription(
+                "The answer is the same whether or not the address has an account. With a 429, Retry-After says how many seconds to wait.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status502BadGateway);
+        account.MapPost("/code/check", CheckCodeAsync)
+            .WithName("CheckCode")
+            .WithSummary("Signs in with the code from the email.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+    }
+
+    /// <summary>Like Google, only where a copy of the database isn't enough to sign in as someone.</summary>
+    public static bool IsOffered(IAccountEmails emails, IConfiguration configuration, IHostEnvironment environment) =>
+        emails.CanSend && CookieKeySettings.AreKeysProtected(configuration, environment);
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> SendCodeAsync(
+        SentAddress sent,
+        HttpContext context,
+        IEmailCodeStore codes,
+        IAccountEmails emails,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (!IsOffered(emails, configuration, environment))
+        {
+            return Problem(StatusCodes.Status404NotFound, "Signing in with a code isn't set up here.");
+        }
+
+        if (!EmailAddress.TryRead(sent.Email, out var address))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "This isn't an email address.");
+        }
+
+        var visitor = Visitor.HomeOf(context.Connection.RemoteIpAddress).ToString();
+        var (code, wait) = await codes.CreateAsync(address, visitor, clock.GetUtcNow(), cancellationToken);
+        if (code is null)
+        {
+            context.Response.Headers.RetryAfter =
+                ((long)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            return Problem(StatusCodes.Status429TooManyRequests, "Too many codes. Wait before asking for another one.");
+        }
+
+        if (!await emails.SendCodeAsync(address, code.Digits, cancellationToken))
+        {
+            return Problem(StatusCodes.Status502BadGateway, "The email couldn't be sent.");
+        }
+
+        context.Response.Cookies.Append(Cookie, code.Browser.ToText(), CookieOptions());
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<Ok<CodeResponse>, ProblemHttpResult>> CheckCodeAsync(
+        SentCode sent,
+        HttpContext context,
+        SignInWithCode signIn,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (!EmailAddress.TryRead(sent.Email, out var address))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "This isn't an email address.");
+        }
+
+        if (!BrowserSecret.TryRead(context.Request.Cookies[Cookie], out var browser))
+        {
+            return TypedResults.Ok(new CodeResponse(CodeResult.Ended));
+        }
+
+        var guest = (await context.ReadLearnerAsync())?.Id;
+        var result = await signIn.ExecuteAsync(
+            address, browser, sent.Code.Trim(), guest, sent.MayCreate, cancellationToken);
+        if (result.Learner is { } learner)
+        {
+            await context.RememberLearnerAsync(learner, signedInAt: clock.GetUtcNow());
+        }
+
+        if (result.Outcome is CodeOutcome.SignedIn or CodeOutcome.Ended)
+        {
+            context.Response.Cookies.Delete(Cookie, CookieOptions());
+        }
+
+        return TypedResults.Ok(CodeResponse.From(result));
+    }
+
+    /// <summary>With this name and path, no other site under the same domain can put one there.</summary>
+    private static CookieOptions CookieOptions() => new()
+    {
+        Path = "/",
+        Secure = true,
+        HttpOnly = true,
+        SameSite = SameSiteMode.Strict,
+        MaxAge = TimeSpan.FromMinutes(10),
+    };
+
+    private static ProblemHttpResult Problem(int status, string detail) =>
+        TypedResults.Problem(detail, statusCode: status);
+}
