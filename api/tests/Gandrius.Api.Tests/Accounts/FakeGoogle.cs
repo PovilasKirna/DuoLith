@@ -24,6 +24,31 @@ internal sealed class FakeGoogle : HttpMessageHandler
             .ConfigureTestServices(services => services.Configure<GoogleOptions>(
                 "google", options => options.BackchannelHttpHandler = new FakeGoogle())));
 
+    /// <returns>The code that this person brings back from Google.</returns>
+    public static string NewPerson() =>
+        $$"""{ "sub": "{{Guid.NewGuid():N}}", "email": "ona@example.com", "email_verified": true, "name": "Ona" }""";
+
+    /// <summary>Goes to Google, but doesn't come back yet.</summary>
+    /// <returns>The state that has to come back with them.</returns>
+    public static async Task<string> AskAsync(HttpClient browser, string returnTo, string? addTo = null)
+    {
+        var toAdd = addTo is null ? null : $"&addTo={addTo}";
+        using var response = await browser.GetAsync(
+            $"/api/account/google?returnTo={Uri.EscapeDataString(returnTo)}{toAdd}");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return Uri.EscapeDataString(HttpUtility.ParseQueryString(response.Headers.Location!.Query)["state"]!);
+    }
+
+    /// <returns>Where the browser goes in the end.</returns>
+    public static async Task<string?> SignInAsync(
+        HttpClient browser, string person, string returnTo = "/", string? addTo = null)
+    {
+        var state = await AskAsync(browser, returnTo, addTo);
+        using var response = await browser.GetAsync(
+            $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
+        return response.Headers.Location?.OriginalString;
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {

@@ -114,6 +114,18 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.Contains("AccountDeleted wasn't sent", Assert.Single(_log.Lines), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ANewWayToSignInIsNamed()
+    {
+        await Emails("re_test", orToLog: false).SendWayAddedAsync(
+            [Read("ona@example.com")], "o'na@example.org", DateTimeOffset.UnixEpoch, "Safari on an iPhone");
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        Assert.Equal("A new way to sign in was added", email.GetProperty("subject").GetString());
+        Assert.Contains("o'na@example.org", email.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.Contains("o&#39;na@example.org", email.GetProperty("html").GetString(), StringComparison.Ordinal);
+    }
+
     private static EmailAddress Ona() => Read("ona@example.com");
 
     private static EmailAddress Read(string text)

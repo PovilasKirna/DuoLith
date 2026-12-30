@@ -20,6 +20,7 @@ public static class ApplicationServices
             .AddScoped<SaveEvents>()
             .AddScoped<CreateGuest>()
             .AddScoped<SignInWithCode>()
+            .AddScoped<AddWayToSignIn>()
             .AddScoped<DeleteAccount>();
     }
 }

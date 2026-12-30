@@ -26,15 +26,41 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                 learner.NoteVisit(now);
                 learner.DeletedAt = null;
                 account ??= await CreateAsync(person, learner);
-
-                if (person.VerifiedEmail is { } email && account.Email != email)
-                {
-                    (account.Email, account.EmailConfirmed) = (email, true);
-                    Check(await accounts.UpdateAsync(account));
-                }
-
+                await KeepAddressAsync(account, person);
                 await database.SaveChangesAsync(cancellation);
                 return new RememberedLearner(learner.Id, learner.Stamp);
+            },
+            cancellationToken);
+
+    public Task<AddedWay> AddWayAsync(
+        RememberedLearner learner, ProvenIdentity person, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync(
+            LockKeyOf(person),
+            async cancellation =>
+            {
+                if (await database.LockLearnerAsync(learner.Id, cancellation) is not { } row
+                    || row.Stamp != learner.Stamp
+                    || await database.Users.SingleOrDefaultAsync(user => user.LearnerId == learner.Id, cancellation)
+                        is not { } account)
+                {
+                    return new AddedWay(AddOutcome.SignedOut, []);
+                }
+
+                if (await accounts.FindByLoginAsync(person.Way, person.Id) is { } owner)
+                {
+                    return new AddedWay(owner.Id == account.Id ? AddOutcome.AlreadyThere : AddOutcome.Taken, []);
+                }
+
+                if (await database.UserLogins.AnyAsync(
+                    login => login.UserId == account.Id && login.LoginProvider == person.Way, cancellation))
+                {
+                    return new AddedWay(AddOutcome.HasAnother, []);
+                }
+
+                await AddLoginAsync(account, person);
+                await KeepAddressAsync(account, person);
+                await database.SaveChangesAsync(cancellation);
+                return new AddedWay(AddOutcome.Added, await FindAddressesAsync(learner.Id, cancellation));
             },
             cancellationToken);
 
@@ -162,8 +188,21 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
         var id = Guid.CreateVersion7();
         var account = new Account { Id = id, UserName = id.ToString(), LearnerId = learner.Id };
         Check(await accounts.CreateAsync(account));
-        Check(await accounts.AddLoginAsync(account, new UserLoginInfo(person.Way, person.Id, providerDisplayName: null)));
+        await AddLoginAsync(account, person);
         return account;
+    }
+
+    private async Task AddLoginAsync(Account account, ProvenIdentity person) => Check(
+        await accounts.AddLoginAsync(account, new UserLoginInfo(person.Way, person.Id, providerDisplayName: null)));
+
+    /// <summary>The one from Google, which can change.</summary>
+    private async Task KeepAddressAsync(Account account, ProvenIdentity person)
+    {
+        if (person.VerifiedEmail is { } email && account.Email != email)
+        {
+            (account.Email, account.EmailConfirmed) = (email, true);
+            Check(await accounts.UpdateAsync(account));
+        }
     }
 
     /// <summary>Someone who signs in twice at once would otherwise get two accounts, or an error.</summary>

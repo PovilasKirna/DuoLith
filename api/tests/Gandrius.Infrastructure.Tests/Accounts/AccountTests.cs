@@ -9,6 +9,8 @@ namespace Gandrius.Infrastructure.Tests.Accounts;
 
 public sealed class AccountTests : AccountTest
 {
+    private static readonly ProvenIdentity OnasEmail = new(WayToSignIn.Email, "ona@example.org", VerifiedEmail: null);
+
     [PostgresFact]
     public async Task ANewAccountGetsTheGuestWithAllTheirProgress()
     {
@@ -124,6 +126,67 @@ public sealed class AccountTests : AccountTest
         Assert.Equal(guest, Assert.Single(signedIn.Distinct()).Id);
         Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.users"));
         Assert.Single((await Task.WhenAll(SignInAsync(Jonas, null), SignInAsync(Jonas, null))).Distinct());
+    }
+
+    [PostgresFact]
+    public async Task ASecondWayLeadsToTheSameLearner()
+    {
+        var ona = await SignInAsync(Ona, await FindLearnerAsync());
+
+        Assert.Equal("Added ona@example.org ona@example.com", await AddAsync(ona, OnasEmail));
+        Assert.Equal("AlreadyThere", await AddAsync(ona, OnasEmail));
+        Assert.Equal("HasAnother", await AddAsync(ona, OnasEmail with { Id = "ona@example.net" }));
+
+        // The cookie still counts, and either way brings the same one.
+        Assert.True(await IsStillValidAsync(ona));
+        Assert.Equal(ona, await SignInAsync(OnasEmail, guest: null));
+        Assert.Equal(ona, await SignInAsync(Ona, guest: null));
+    }
+
+    [PostgresFact]
+    public async Task TheAddressFromGoogleIsKeptWhenGoogleIsTheSecondWay()
+    {
+        var ona = await SignInAsync(OnasEmail, guest: null);
+
+        Assert.Equal("Added ona@example.org ona@example.com", await AddAsync(ona, Ona));
+        Assert.Equal("ona@example.com", await ReadEmailAsync());
+    }
+
+    [PostgresFact]
+    public async Task AWayThatBelongsToAnotherAccountStaysThere()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        var other = await SignInAsync(OnasEmail, guest: null);
+
+        Assert.Equal("Taken", await AddAsync(ona, OnasEmail));
+
+        // Signing in brings that one back.
+        await DeleteAsync(other);
+        Assert.Equal("Taken", await AddAsync(ona, OnasEmail));
+        Assert.Equal(other.Id, (await SignInAsync(OnasEmail, guest: null)).Id);
+    }
+
+    [PostgresFact]
+    public async Task AGuestOrSomeoneWhoWasSignedOutMeanwhileGetsNoOtherWay()
+    {
+        var guest = await RememberAsync(NewKey());
+        Assert.Equal("SignedOut", await AddAsync(guest, Ona));
+
+        var ona = await SignInAsync(Ona, guest.Id);
+        await DeleteAsync(ona);
+        Assert.Equal("SignedOut", await AddAsync(ona, OnasEmail));
+        Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.logins"));
+    }
+
+    [PostgresFact]
+    public async Task AddingAndSigningInAtOnceGivesTheWayToOneAccount()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+
+        var adding = AddAsync(ona, OnasEmail);
+        var signingIn = SignInAsync(OnasEmail, guest: null);
+
+        Assert.Equal((await adding).StartsWith("Added", StringComparison.Ordinal), (await signingIn).Id == ona.Id);
     }
 
     [PostgresFact]
@@ -259,6 +322,13 @@ public sealed class AccountTests : AccountTest
 
         Assert.Equal(
             new[] { (before.Id, true), (after.Id, false) }.Order(), found.Select(each => (each.Id, each.IsDeleted)).Order());
+    }
+
+    private async Task<string> AddAsync(RememberedLearner learner, ProvenIdentity person)
+    {
+        var (outcome, addresses) = await RunAsync<IAccountStore, AddedWay>(
+            accounts => accounts.AddWayAsync(learner, person, default));
+        return string.Join(' ', [outcome.ToString(), .. addresses.Select(address => address.Value)]);
     }
 
     private async Task<string?> DeleteAsync(RememberedLearner learner)

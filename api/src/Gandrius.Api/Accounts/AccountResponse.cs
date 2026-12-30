@@ -10,6 +10,8 @@ internal sealed record AccountResponse(
     Guid? Learner,
     [property: Description("How this learner can sign in. Empty for a guest.")]
     IReadOnlyList<WayToSignInResponse> WaysToSignIn,
+    [property: Description("Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that.")]
+    bool HasJustSignedIn,
     [property: Description("The ways that are set up here, for anyone.")] IReadOnlyList<string> Offered);
 
 internal sealed record WayToSignInResponse(

@@ -139,7 +139,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |
 | `learners` | The stamp. The hash of the guest key can be empty. For a guest who joined, the account's learner |
 
-We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. From Google we keep only the id and the address, and no tokens.
+We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings, but only one that has no account of its own. Otherwise two learners would have to become one. An account has at most one Google account and one address that gets codes. From Google we keep only the id and the address, and no tokens.
 
 The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone. From the first deployment with the certificate, keys that aren't encrypted no longer count, even if a container of the deployment before still makes one. Cookies from before then stop working, and the guest key brings those guests back. Online, signing in is off until the certificate is there.
 
@@ -149,8 +149,9 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 | --- | --- |
 | `GET /api/account` | The ways this account can sign in, with the address of each if there is one. 204 for a guest |
 | `GET /api/account/google` | Goes to Google. The page to come back to must be a path on this site |
-| `GET /api/account/google/callback` | Signs in and goes back to that page. If it didn't work, `sign-in=cancelled` or `sign-in=failed` is added to the address |
+| `GET /api/account/google/callback` | Signs in and goes back to that page. If it didn't work, `sign-in=` and the reason are added to the address: `cancelled` or `failed`, and when adding Google `cancelled`, `not-added`, `taken`, `has-another` or `too-long-ago` |
 | `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |
+| `GET /api/account/google?addTo=`, `POST /api/account/code/add` | Adds Google, or the address that got a code, to the account of whoever is signed in |
 | `POST /api/account/second-step` | Finishes signing in with a code from the authenticator app, or a recovery code |
 | `/api/account/passkeys`, `/api/account/two-step` | Sign in with a passkey. List, add and remove them. Switch the second step on and off |
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, that the app has to ask, or that nobody has signed in. Safe to repeat |
