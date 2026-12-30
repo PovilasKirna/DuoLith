@@ -29,12 +29,14 @@ export type ProgressSource = {
   subscribe(listener: () => void): () => void;
   /** Looks at what other tabs have saved, and at the clock. */
   look(): void;
-  /** Replaces the progress with a newer copy from the server, unless something hasn't been sent yet. */
+  /** Replaces the progress with a newer copy from the server, or another learner's, unless something hasn't been sent yet. */
   takeOver(snapshot: Snapshot): void;
   /** Goes back to the server's copy after it refused something that is already in ours. */
   undoRefused(snapshot: Snapshot): void;
   /** For when the server has lost its copy: whatever it has next is newer. */
   forgetRevision(): void;
+  /** Forgets everything, in all tabs. */
+  startAgain(): void;
 };
 
 type Options = {
@@ -224,18 +226,22 @@ export function createProgressStore({
   };
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  const replace = (theirs: Snapshot, isWanted: (revision: number) => boolean) =>
+  const replace = (theirs: Snapshot, isWanted: (ours: Progress) => boolean) =>
     change((current, now) =>
-      isWanted(current.revision) && (!outbox || outbox.isEmpty())
-        ? catchUp(progressFrom(theirs, current), now)
-        : null,
+      isWanted(current) && (!outbox || outbox.isEmpty()) ? catchUp(progressFrom(theirs, current), now) : null,
     );
 
   return {
     look,
-    takeOver: (theirs) => replace(theirs, (ours) => theirs.revision > ours),
-    undoRefused: (theirs) => replace(theirs, (ours) => theirs.revision >= ours),
+    // Revisions of two learners have nothing to do with each other.
+    takeOver: (theirs) =>
+      replace(theirs, (ours) => theirs.learner !== ours.learner || theirs.revision > ours.revision),
+    undoRefused: (theirs) => replace(theirs, (ours) => theirs.revision >= ours.revision),
     forgetRevision: () => change((current) => ({ ...current, revision: 0 })),
+    startAgain() {
+      storage?.removeItem(FIRST_VERSION_KEY);
+      change(blankProgress);
+    },
     getSnapshot: () => snapshot,
     subscribe(listener) {
       if (!listeners.size) {

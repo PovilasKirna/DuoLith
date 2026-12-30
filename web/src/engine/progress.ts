@@ -31,6 +31,7 @@ export const blankProgress = (): Progress => ({
   start: null,
   updatedAt: 0,
   revision: 0,
+  learner: null,
 });
 
 /** The learner's own calendar day, "2026-12-29". */

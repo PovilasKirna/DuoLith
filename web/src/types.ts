@@ -103,4 +103,6 @@ export type Progress = {
   updatedAt: number;
   /** Which version of the server's copy this contains. Zero before the server has one. */
   revision: number;
+  /** Whose progress this is, once the server has said so. */
+  learner: string | null;
 };

@@ -15,20 +15,25 @@ export type Outbox = {
    */
   removeUpTo(order: number): void;
   isEmpty(): boolean;
+  clear(): void;
+  /** Puts all events that `isWanted` accepts in another outbox, and forgets the others. */
+  moveTo(other: Outbox, isWanted?: (event: ProgressEvent) => boolean): void;
 };
 
 const PREFIX = 'gandrius-event-';
+/** For events that wait for an answer from the learner. They don't start with the other prefix. */
+export const ASIDE = 'gandrius-aside-';
 const ORDER_LENGTH = 15;
 
 /** Events that the server doesn't have yet. Each has its own place in storage, so tabs can't overwrite each other's. */
-export function createOutbox(storage: Storage): Outbox {
+export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
   /** What didn't fit in storage. It lasts until the page is closed, like the progress itself. */
   const unsaved = new Map<string, ProgressEvent>();
 
   /** The order comes first in a name, so sorting by name puts them in order. */
-  const nameOf = (order: number, id: string) => `${PREFIX}${String(order).padStart(ORDER_LENGTH, '0')}-${id}`;
+  const nameOf = (order: number, id: string) => `${prefix}${String(order).padStart(ORDER_LENGTH, '0')}-${id}`;
   const names = () =>
-    [...Object.keys(storage).filter((name) => name.startsWith(PREFIX)), ...unsaved.keys()].sort();
+    [...Object.keys(storage).filter((name) => name.startsWith(prefix)), ...unsaved.keys()].sort();
 
   function read(name: string): ProgressEvent | null {
     const event = unsaved.get(name);
@@ -47,15 +52,17 @@ export function createOutbox(storage: Storage): Outbox {
     }
   }
 
+  function add(event: ProgressEvent, order: number) {
+    const name = nameOf(order, event.id);
+    try {
+      storage.setItem(name, JSON.stringify(event));
+    } catch {
+      unsaved.set(name, event);
+    }
+  }
+
   return {
-    add(event, order) {
-      const name = nameOf(order, event.id);
-      try {
-        storage.setItem(name, JSON.stringify(event));
-      } catch {
-        unsaved.set(name, event);
-      }
-    },
+    add,
     oldest(max, maxBytes = Number.POSITIVE_INFINITY) {
       const found = new Map<string, ProgressEvent>();
       let bytes = 0;
@@ -76,5 +83,14 @@ export function createOutbox(storage: Storage): Outbox {
     removeUpTo: (order) =>
       remove(names().filter((name) => name < nameOf(order + 1, '') && read(name)?.kind !== 'placement')),
     isEmpty: () => names().length === 0,
+    clear: () => remove(names()),
+    moveTo(other, isWanted = () => true) {
+      for (const name of names()) {
+        const event = read(name);
+        remove([name]);
+        if (event && isWanted(event))
+          other.add(event, Number(name.slice(prefix.length, prefix.length + ORDER_LENGTH)));
+      }
+    },
   };
 }

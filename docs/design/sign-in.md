@@ -78,7 +78,7 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 | A guest with progress, and an existing account | The app asks: "Add the progress from this browser to your account?" It could be someone else's, and adding can't be undone |
 | They answer yes | The guest's history is copied to the account, the totals are worked out again, and the guest is marked as deleted. The account keeps its own settings |
 | They answer no | The guest is marked as deleted, and the browser shows the account's progress |
-| They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
+| They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It shows the account's progress and saves to it, and what the guest hadn't sent waits. If the sign-in ends before there's an answer, the guest is back |
 | The answer to joining gets lost | The browser sends the key again. The API sees that this guest has already joined this account, or was left out, and changes nothing |
 | They cancel at Google, or it fails | They're still a guest, with a message |
 | The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
@@ -97,7 +97,7 @@ All tabs share the cookie, so signing in or out in one of them changes the learn
 
 - **It takes over the new learner's progress whole.** A higher revision only means newer for the same learner, so it isn't compared.
 - **It ignores answers that still arrive for the learner before.**
-- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the outbox. If the learner joins, those events are sent to the account. If not, the browser drops them, as the learner chose.
+- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the browser. If the learner joins, those events are sent to the account. If not, the browser drops them, as the learner chose.
 
 The browser keeps the guest key until the question about joining is settled.
 

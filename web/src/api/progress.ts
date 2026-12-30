@@ -21,12 +21,13 @@ export const progressServer: ProgressServer = {
       body: { events: [], guestKey },
       signal: limit(),
     });
-    if (!data) throw failed('Identifying the guest', response.status);
-    return data;
+    if (data) return data;
+    if (response.status === 401) return 'ended';
+    throw failed('Identifying the guest', response.status);
   },
-  async send(events) {
+  async send(events, learner) {
     const { data, response } = await api.POST('/api/progress/events', {
-      body: { events },
+      body: { events, learner },
       // The request goes on when the page is closed.
       keepalive: true,
       signal: limit(),
@@ -40,5 +41,14 @@ export const progressServer: ProgressServer = {
     if (data) return data;
     if (response.status === 409) return 'refused';
     throw failed('Importing progress', response.status);
+  },
+  async join(guestKey, learner, add) {
+    const { data, response } = await api.POST('/api/account/guest', {
+      body: { guestKey, learner, add },
+      signal: limit(),
+    });
+    if (data) return data.outcome;
+    if (response.status === 401) return 'no account';
+    throw failed('Joining the guest', response.status);
   },
 };
