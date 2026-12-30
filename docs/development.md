@@ -13,7 +13,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/` | Scripts that build everything |
 | `test/` | The tests of the website and the grammar rules. The API has its own in `api/tests/` |
-| `docs/` | The [plan](plan.md), the [decision records](adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
+| `docs/` | The [plan](plan.md), [how Gandrius teaches](learning.md), the [decision records](adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
 
 ## Develop
 
@@ -155,7 +155,14 @@ Recording the lines is in [voices.md](voices.md).
 
 ## The film and images
 
-The images in `docs/media/` were designed in Claude Design. The film is drawn by code in `tools/film/`: `film.js` draws the picture for any moment, and `mix.py` mixes the sound. To make it again (needs ffmpeg, and Python with numpy):
+The pictures in `docs/media/` are drawn from the boards on the "Marketing" page of the [design canvas](design/canvas/README.md). The icons come from two drawings that are changed by hand: `web/public/icon.svg` for the browser tab, with only the head, and `docs/media/icon.svg` for a phone's home screen. If the logo changes, change these too. To make the pictures and PNGs again (needs ffmpeg):
+
+```bash
+node tools/pictures.js           # all of them
+node tools/pictures.js banner    # only the ones with that in their name
+```
+
+The film is drawn by code in `tools/film/`: `film.js` draws the picture for any moment, and `mix.py` mixes the sound. To make it again (needs ffmpeg, and Python with numpy):
 
 ```
 npm run content
