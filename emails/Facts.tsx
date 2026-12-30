@@ -14,7 +14,10 @@ export function Facts({ facts }: { facts: Record<string, string> }) {
       {Object.entries(facts).map(([name, value]) => (
         <Row key={name} className="text-[16px] leading-[1.4]">
           <Column className="in-muted w-[76px] py-1 align-top text-muted">{name}</Column>
-          <Column className="in-ink py-1 align-top font-semibold text-ink">{value}</Column>
+          {/* A long email address has no spaces to wrap at. */}
+          <Column className="in-ink py-1 align-top font-semibold text-ink [word-break:break-word]">
+            {value}
+          </Column>
         </Row>
       ))}
     </Section>

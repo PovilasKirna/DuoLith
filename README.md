@@ -85,9 +85,9 @@ Tests that need Postgres each make a database of their own on the server in `TES
 
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
 
-The emails are generated too. After changing one in `emails/`, `npm run emails` writes its subject, HTML and text to `api/src/Gandrius.Infrastructure/Email/Templates/`. Commit both. The API puts the values in the place of `{{code}}`, `{{when}}`, `{{where}}` and `{{left}}`; in HTML they have to be escaped first. Open `body.html` in a browser to see one.
+The emails are generated too. After changing one in `emails/`, `npm run emails` writes its subject, HTML and text to `api/src/Gandrius.Infrastructure/Email/Templates/`. Commit both. The API puts the values in the place of names such as `{{code}}`; in HTML they have to be escaped first. The comments in `emails/templates/` say what each value looks like. Open `body.html` in a browser to see one.
 
-Mail apps load the stork and the font from `web/public/email/`. The stork is `web/src/ui/Stork.tsx` as a PNG at three times its size, because many mail apps don't show SVG. Emails that were sent long ago still use these files, so don't move or remove them.
+Mail apps load the pictures and the font from `web/public/email/`. The storks are `web/src/ui/Stork.tsx` as PNGs, because many mail apps don't show SVG. All pictures are three times their size. Emails that were sent long ago still use these files, so don't move or remove them.
 
 Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge commit is a release. Vercel deploys only these two branches, each with a database of its own: `main` is the live site and `dev` the test site.
 
