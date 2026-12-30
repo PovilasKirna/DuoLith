@@ -145,4 +145,4 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
 8. Marking guests who haven't come back for 12 months as deleted. *Built.*
-9. What people answer, also in the placement test: first the API, then the browser, then views to read it with. *The API and the browser are built.*
+9. What people answer, also in the placement test: the API, the browser, and views to read it with. *Built.*
