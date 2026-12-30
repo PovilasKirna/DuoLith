@@ -88,7 +88,7 @@
    "title": "Lesson complete"
   },
   "Desktop.dc.html": {
-   "x": 1410,
+   "x": 1880,
    "y": 1290,
    "w": 1280,
    "h": 980,
@@ -145,7 +145,7 @@
    "x": 940,
    "y": 2640,
    "w": 390,
-   "h": 1740,
+   "h": 1640,
    "title": "Topic notes"
   },
   "Hearts.dc.html": {
@@ -783,6 +783,192 @@
    "w": 390,
    "h": 844,
    "title": "A section is finished, 1.9 seconds"
+  },
+  "CompleteGold.dc.html": {
+   "x": 1410,
+   "y": 1290,
+   "w": 390,
+   "h": 844,
+   "title": "A step turned to gold"
+  },
+  "Front.dc.html": {
+   "x": 0,
+   "y": 8710,
+   "w": 1280,
+   "h": 2140,
+   "title": "Front page on a computer",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "FrontPhone.dc.html": {
+   "x": 1360,
+   "y": 8710,
+   "w": 390,
+   "h": 3320,
+   "title": "Front page",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "GuideCases.dc.html": {
+   "x": 1830,
+   "y": 8710,
+   "w": 1280,
+   "h": 2390,
+   "title": "A free guide on a computer",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "GuideCasesPhone.dc.html": {
+   "x": 3190,
+   "y": 8710,
+   "w": 390,
+   "h": 3100,
+   "title": "A free guide",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Word.dc.html": {
+   "x": 0,
+   "y": 13400,
+   "w": 390,
+   "h": 1400,
+   "title": "A word",
+   "is_interactive": true
+  },
+  "WordDark.dc.html": {
+   "x": 470,
+   "y": 13400,
+   "w": 390,
+   "h": 1400,
+   "title": "A word, dark",
+   "is_interactive": true
+  },
+  "PractiseMore.dc.html": {
+   "x": 940,
+   "y": 13400,
+   "w": 390,
+   "h": 924,
+   "title": "Practise, with cards and your endings"
+  },
+  "Endings.dc.html": {
+   "x": 1410,
+   "y": 13400,
+   "w": 390,
+   "h": 980,
+   "title": "Your endings",
+   "is_interactive": true
+  },
+  "EndingsDark.dc.html": {
+   "x": 1880,
+   "y": 13400,
+   "w": 390,
+   "h": 980,
+   "title": "Your endings, dark",
+   "is_interactive": true
+  },
+  "EndingCase.dc.html": {
+   "x": 2350,
+   "y": 13400,
+   "w": 390,
+   "h": 1120,
+   "title": "One case"
+  },
+  "NotesMore.dc.html": {
+   "x": 2820,
+   "y": 13400,
+   "w": 390,
+   "h": 1090,
+   "title": "Topic notes, with a table and the stress"
+  },
+  "EndingsWide.dc.html": {
+   "x": 3290,
+   "y": 13400,
+   "w": 1280,
+   "h": 980,
+   "title": "Your endings on a computer",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "FormTable.dc.html": {
+   "x": 0,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "Fill in the table",
+   "is_interactive": true
+  },
+  "WhoWhat.dc.html": {
+   "x": 470,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "Who sees whom?",
+   "is_interactive": true
+  },
+  "Price.dc.html": {
+   "x": 940,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "How much is it?",
+   "is_interactive": true
+  },
+  "Clock.dc.html": {
+   "x": 1410,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "What time is it?",
+   "is_interactive": true
+  },
+  "Syllables.dc.html": {
+   "x": 1880,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "Build the word",
+   "is_interactive": true
+  },
+  "Cards.dc.html": {
+   "x": 2350,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "Cards to turn over",
+   "is_interactive": true
+  },
+  "ReportLink.dc.html": {
+   "x": 2820,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "After an answer: report a mistake"
+  },
+  "Report.dc.html": {
+   "x": 3290,
+   "y": 15250,
+   "w": 390,
+   "h": 844,
+   "title": "What’s wrong with it?",
+   "is_interactive": true
+  },
+  "GuideNumbers.dc.html": {
+   "x": 3660,
+   "y": 8710,
+   "w": 1280,
+   "h": 3180,
+   "title": "The guide to numbers on a computer",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "GuideNumbersPhone.dc.html": {
+   "x": 5020,
+   "y": 8710,
+   "w": 390,
+   "h": 4270,
+   "title": "The guide to numbers",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -793,6 +979,7 @@
   "Welcome.dc.html",
   "Home.dc.html",
   "Complete.dc.html",
+  "CompleteGold.dc.html",
   "Desktop.dc.html",
   "Scheme.dc.html",
   "Match.dc.html",
@@ -879,7 +1066,29 @@
   "AdminSounds.dc.html",
   "AdminSound.dc.html",
   "AdminSoundPhone.dc.html",
-  "AdminSoundPhoneDark.dc.html"
+  "AdminSoundPhoneDark.dc.html",
+  "Front.dc.html",
+  "FrontPhone.dc.html",
+  "GuideCases.dc.html",
+  "GuideCasesPhone.dc.html",
+  "GuideNumbers.dc.html",
+  "GuideNumbersPhone.dc.html",
+  "Word.dc.html",
+  "WordDark.dc.html",
+  "PractiseMore.dc.html",
+  "Endings.dc.html",
+  "EndingsDark.dc.html",
+  "EndingCase.dc.html",
+  "NotesMore.dc.html",
+  "EndingsWide.dc.html",
+  "FormTable.dc.html",
+  "WhoWhat.dc.html",
+  "Price.dc.html",
+  "Clock.dc.html",
+  "Syllables.dc.html",
+  "Cards.dc.html",
+  "ReportLink.dc.html",
+  "Report.dc.html"
  ],
  "notes": {
   "t1": {
@@ -894,7 +1103,7 @@
    "y": 990,
    "text": "Pages",
    "kind": "title1",
-   "maxW": 1800
+   "maxW": 3160
   },
   "t4": {
    "x": 0,
@@ -1041,6 +1250,27 @@
    "text": "Moments that fill the screen",
    "kind": "title1",
    "maxW": 2270
+  },
+  "t11": {
+   "x": 0,
+   "y": 8410,
+   "text": "Front page and free guides",
+   "kind": "title1",
+   "maxW": 5410
+  },
+  "t12": {
+   "x": 0,
+   "y": 13100,
+   "text": "Words, endings and grammar notes",
+   "kind": "title1",
+   "maxW": 4570
+  },
+  "t13": {
+   "x": 0,
+   "y": 14950,
+   "text": "New exercises, and reporting a mistake",
+   "kind": "title1",
+   "maxW": 3680
   }
  },
  "designSystems": []
