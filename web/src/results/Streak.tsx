@@ -22,7 +22,7 @@ export function Streak({ streak, days, onContinue }: Props) {
     <Screen
       className="bg-sun/65"
       footer={
-        <MainButton aria-describedby="streak-title" onClick={onContinue}>
+        <MainButton variant="secondary" aria-describedby="streak-title" onClick={onContinue}>
           Continue
         </MainButton>
       }

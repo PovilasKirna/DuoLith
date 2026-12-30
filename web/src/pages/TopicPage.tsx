@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
-import { type TopicNotes, useProgress } from '@/app/services';
+import { type TopicNotes, useCourse, useProgress } from '@/app/services';
 import { splitDrill } from '@/engine/judge';
 import { plain } from '@/engine/text';
-import { currentLesson } from '@/layout/coursePath';
+import { currentLesson, findTopic, lessonsIn, placeOf } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
@@ -15,21 +15,27 @@ import { groupTips, splitTip, type TipGroup } from './tipGroups';
 
 /** Notes for one topic, made from its phrases and drills. */
 export function TopicPage({ topic, items }: TopicNotes) {
-  const { isDone } = useProgress();
+  const { stepProgress } = useProgress();
+  const course = useCourse();
   const phrases = items.filter((item): item is Phrase => item.kind === 'phrase');
   const tips = groupTips(items.filter((item): item is Drill => item.kind === 'drill'));
-  const next = currentLesson(topic.lessons, isDone);
-  const review = topic.lessons.at(-1);
-  const lesson = next ?? review;
-  const level = lesson?.level ?? 1;
+  const next = currentLesson(topic.lessons, stepProgress);
+  const lesson = next ?? topic.lessons.at(-1);
+  const level = findTopic(course, topic.id)?.level;
+  const place = level && placeOf(topic, level, currentLesson(lessonsIn(level), stepProgress));
   useTitle(topic.translation);
 
   return (
-    <div className={cn(levelColour(level), 'flex flex-1 flex-col')}>
+    <div className={cn(levelColour(level?.number ?? 1), 'flex flex-1 flex-col')}>
       <header className="bg-(--level) text-white lg:mt-7 lg:rounded-4xl">
         <div className="mx-auto flex max-w-[620px] flex-col gap-2 px-[20px] pt-5 pb-[22px]">
           <Button asChild variant="ghost" size="icon" className="-ml-2.5 text-white outline-white">
-            <Link to="/learn/$level" params={{ level }} hash={topic.id} aria-label="Back to the lessons">
+            <Link
+              to="/learn/$level"
+              params={{ level: level?.number ?? 1 }}
+              hash={topic.id}
+              aria-label="Back to the lessons"
+            >
               <Icon name="x" weight={3} />
             </Link>
           </Button>
@@ -62,7 +68,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
         )}
       </div>
 
-      {lesson && (
+      {lesson && place !== 'later' && (
         <div className="sticky bottom-0 mx-auto mt-6 w-full max-w-[620px] bg-ground px-[20px] pt-3 pb-[max(24px,env(safe-area-inset-bottom))] [@media(max-height:419px)]:static lg:px-0">
           <Button asChild>
             <Link to="/lesson/$lessonId" params={{ lessonId: lesson.id }}>

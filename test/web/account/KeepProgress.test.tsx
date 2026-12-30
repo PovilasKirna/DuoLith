@@ -46,7 +46,7 @@ const press = async (name: string) => userEvent.click(await screen.findByRole('b
 
 /** Finishes a lesson with one letter, and goes on to the second page of the results. */
 async function finishLesson({
-  before = 2,
+  before = 0,
   account = GUEST as Account | null,
   kind = 'new' as Lesson['kind'],
 } = {}) {
@@ -74,11 +74,15 @@ async function finishLesson({
   return { onDone, service };
 }
 
-test.each([2, 9, 29])('after %i lessons, the next one ends with an offer to sign in', async (before) => {
+test.each([
+  [0, 'one step'],
+  [3, '4 steps'],
+  [11, '12 steps'],
+])('after %i steps, the next one ends with an offer to sign in', async (before, finished) => {
   const { onDone, service } = await finishLesson({ before });
   await press('Continue');
   expect(screen.getByRole('heading', { name: 'Keep your progress' })).toBeInTheDocument();
-  expect(screen.getByText(`You’ve finished ${before + 1} lessons`, { exact: false })).toBeInTheDocument();
+  expect(screen.getByText(`You’ve finished ${finished},`, { exact: false })).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Not now' })).toHaveFocus());
   await press('Continue with Google');
   expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/signed-in', undefined);
@@ -103,7 +107,7 @@ test('“Not now” goes on', async () => {
 });
 
 test.each([
-  ['at other times', { before: 3 }, 0],
+  ['at other times', { before: 1 }, 0],
   ['after a practice', { kind: 'practice' as const }, 0],
   [
     'with an account',

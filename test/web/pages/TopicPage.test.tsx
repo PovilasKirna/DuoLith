@@ -29,13 +29,19 @@ test('plays a phrase', async () => {
 });
 
 test('starts the next lesson of the topic, and goes back to its level', async () => {
-  const { path } = await renderAt('/topic/parduotuve', { done: ['parduotuve-b'] });
+  const { path } = await renderAt('/topic/parduotuve', { done: ['parduotuve-1'] });
   expect(await screen.findByRole('link', { name: 'Start lesson' })).toHaveAttribute(
     'href',
-    '/lesson/parduotuve-2',
+    '/lesson/parduotuve-p1',
   );
   await userEvent.click(screen.getByRole('link', { name: 'Back to the lessons' }));
   await waitFor(() => expect(path()).toBe('/learn/2'));
+});
+
+test('a section further on than the next one can be read, but not started', async () => {
+  await renderAt('/topic/seima');
+  await screen.findByRole('heading', { level: 1, name: 'Mano šeima' });
+  expect(screen.queryByRole('link', { name: 'Start lesson' })).not.toBeInTheDocument();
 });
 
 test('every drill in the course lands in one group', () => {

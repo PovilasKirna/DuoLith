@@ -18,6 +18,8 @@ type Props = {
   lesson: Lesson;
   /** What came with the lesson as wrong answers. */
   wrongOptions?: Item[];
+  /** Asks for the hard lesson, for gold. */
+  hard?: boolean;
   /** Which visit of the page this is. The lesson goes on after a refresh, which is the same visit. */
   visit?: string;
   /** Where it's kept for that. A practice for a heart has its own place, so that the lesson keeps its own too. */
@@ -30,7 +32,7 @@ type Props = {
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
-export function LessonFlow({ lesson, wrongOptions, visit, saveAs, byEar, onLeave, onDone }: Props) {
+export function LessonFlow({ lesson, wrongOptions, hard, visit, saveAs, byEar, onLeave, onDone }: Props) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
@@ -95,6 +97,7 @@ export function LessonFlow({ lesson, wrongOptions, visit, saveAs, byEar, onLeave
         <LessonRun
           lesson={lesson}
           wrongOptions={wrongOptions}
+          hard={hard}
           byEar={byEar}
           saved={saved?.session}
           onChange={save}
@@ -127,7 +130,7 @@ type ResultsProps = {
 function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   const course = useCourse();
   const sound = useSound();
-  const { progress, xpToday, finishLesson } = useProgress();
+  const { progress, xpToday, finishLesson, stepProgress } = useProgress();
   const [reward, setReward] = useState(counted);
   const [page, setPage] = useState<'complete' | 'streak' | 'sign in'>('complete');
   const [lessonsBefore] = useState(() => Object.keys(progress.lessonsDone).length);
@@ -157,6 +160,8 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
     <Complete
       lesson={lesson}
       topicName={findTopic(course, lesson.topicId ?? undefined)?.topic.name ?? null}
+      play={result.play}
+      step={stepProgress(lesson)}
       reward={reward}
       right={result.answers.filter((answer) => answer.ok).length}
       total={result.answers.length}

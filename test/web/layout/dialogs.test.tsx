@@ -65,7 +65,7 @@ test('the level menu lists every level with its progress and works with the keyb
   await userEvent.keyboard('{Enter}');
   const levels = await screen.findAllByRole('menuitem');
   expect(levels).toHaveLength(7);
-  expect(levels[0]).toHaveTextContent('1 of 79 lessons');
+  expect(levels[0]).toHaveTextContent('1 of 79 steps');
   expect(levels[0]).toHaveAttribute('aria-current', 'page');
   await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
   expect(await screen.findByRole('heading', { level: 1, name: /^Level 3/ })).toBeInTheDocument();

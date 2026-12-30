@@ -1,14 +1,16 @@
-import { type ReactNode, useEffect, useReducer } from 'react';
+import { type ReactNode, useEffect, useReducer, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
+import { nextPlay } from '@/engine/plan';
 import {
   checkedAnswers,
   currentStep,
   progressShare,
   type Session,
   sessionReducer,
+  spoiltGold,
   startSession,
 } from '@/engine/session';
-import { buildSteps, stepContext } from '@/engine/steps';
+import { buildSteps, itemsIn, stepContext } from '@/engine/steps';
 import { SpeechMemory } from '@/exercises/speech';
 import type { Attempt, Item, Lesson, Verdict } from '@/types';
 import { LessonPlayer } from './LessonPlayer';
@@ -16,6 +18,8 @@ import { LessonPlayer } from './LessonPlayer';
 type Props = {
   lesson: Lesson;
   wrongOptions?: Item[];
+  /** Asks for the long lesson without help, for gold. */
+  hard?: boolean;
   /** Phrases are typed as heard. */
   byEar?: boolean;
   /** Goes on with this session instead of starting one. */
@@ -34,6 +38,7 @@ type Props = {
 export function LessonRun({
   lesson,
   wrongOptions,
+  hard = false,
   byEar = false,
   saved,
   onChange,
@@ -44,27 +49,23 @@ export function LessonRun({
   const sound = useSound();
   const store = useProgress();
   const { hearts, items } = store.progress;
-  const [session, dispatch] = useReducer(
-    sessionReducer,
-    null,
-    () =>
-      saved ??
-      startSession(
-        lesson,
-        buildSteps(lesson, { ...stepContext({ course, sound, progress: store }), wrongOptions, byEar }),
-        hearts,
-        Date.now(),
-      ),
-  );
+  const [session, dispatch] = useReducer(sessionReducer, null, () => {
+    if (saved) return saved;
+    const play = nextPlay(lesson, store.stepProgress(lesson), hard);
+    const context = { ...stepContext({ course, sound, progress: store }), wrongOptions, byEar };
+    return startSession(lesson, play, buildSteps(lesson, play, context), hearts, Date.now());
+  });
 
-  useEffect(() => sound.preload(lesson.itemIds), [sound, lesson]);
+  // Not the lesson's own list: a reminder has older lines too, and a long practice leaves some out.
+  const [lines] = useState(() => [...new Set(session.queue.flatMap(({ step }) => itemsIn(step)))]);
+  useEffect(() => sound.preload(lines), [sound, lines]);
   useEffect(() => dispatch({ type: 'hearts', hearts }), [hearts]);
   useEffect(() => onChange?.(session), [onChange, session]);
 
   const check = (verdict: Verdict, attempt: Attempt) => {
     const action = { type: 'check', verdict } as const;
     for (const { itemId, ok, repeat } of checkedAnswers(sessionReducer(session, action), (id) => id in items))
-      store.recordAnswer({ itemId, ok, repeat, attempt }, lesson.kind);
+      store.recordAnswer({ itemId, ok, repeat, attempt, lessonId: lesson.id }, lesson.kind);
     dispatch(action);
   };
   const goOn = () => dispatch({ type: 'continue', now: Date.now() });
@@ -82,6 +83,7 @@ export function LessonRun({
           hearts={lesson.kind === 'practice' ? null : session.hearts}
           run={session.run}
           verdict={session.verdict}
+          goldIsGone={spoiltGold(session) && !store.stepProgress(lesson).isGold}
           onCheck={check}
           onContinue={goOn}
           onQuit={onQuit}

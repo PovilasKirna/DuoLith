@@ -1,8 +1,9 @@
-import { load } from '@test/helpers/engine';
+import { course, load } from '@test/helpers/engine';
 import { renderAt } from '@test/helpers/renderAt';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
+import { LESSON_KEY } from '@/player/savedLesson';
 
 test.each(['/#level-3', '/#klase-3'])('the old link %s opens level 3', async (link) => {
   const { path } = await renderAt(link);
@@ -129,6 +130,21 @@ test('opening the app takes the focus nowhere', async () => {
   await waitFor(() => expect(path()).toBe('/learn/1'));
   await screen.findByRole('main');
   expect(document.body).toHaveFocus();
+});
+
+test.each([
+  ['/lesson/raides-1?hard=true', true, true],
+  ['/lesson/raides-1?hard=true', false, false],
+  ['/lesson/raides-1?hard=maybe', true, false],
+  ['/lesson/raides-r', false, true],
+])('%s, when the step is done: %s, is the hard lesson: %s', async (address, isDone, isHard) => {
+  // Someone at the first of several lessons can't have the hard one yet.
+  const steps = course.lesson('raides-1');
+  if (steps) steps.parts = 3;
+  await renderAt(address, { done: isDone ? ['raides-1'] : [] });
+  await screen.findByRole('progressbar', { name: 'Lesson progress' });
+  const { session } = JSON.parse(sessionStorage.getItem(LESSON_KEY) ?? '{}');
+  expect(session.play.isHard).toBe(isHard);
 });
 
 test('a topic that the API no longer has leads back to Learn', async () => {

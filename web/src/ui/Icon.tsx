@@ -36,6 +36,17 @@ const paths = {
       <path d="M4 11l8-7 8 7v8.5H4z" fill="currentColor" />
     </>
   ),
+  speech: (
+    <>
+      <path d="M4 5h16v11h-8l-5 4v-4H4zM8 10.5h8" />
+    </>
+  ),
+  flag: (
+    <>
+      <path d="M6 21V4" />
+      <path d="M6 5h12l-3 4 3 4H6z" fill="currentColor" />
+    </>
+  ),
   gym: (
     <>
       <path d="M7 7v10M17 7v10M3.5 9.5v5M20.5 9.5v5M7 12h10" />
@@ -73,7 +84,7 @@ const paths = {
   ),
   forward: (
     <>
-      <path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor" />
+      <path d="M5 5l7 7-7 7M13 5l7 7-7 7" />
     </>
   ),
   mail: (
