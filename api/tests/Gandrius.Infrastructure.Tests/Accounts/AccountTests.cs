@@ -7,11 +7,8 @@ using Npgsql;
 
 namespace Gandrius.Infrastructure.Tests.Accounts;
 
-public sealed class AccountTests : ProgressTest
+public sealed class AccountTests : AccountTest
 {
-    private static readonly ProvenIdentity Ona = new("google", "1001", "ona@example.com");
-    private static readonly ProvenIdentity Jonas = new("google", "1002", "jonas@example.com");
-
     [PostgresFact]
     public async Task ANewAccountGetsTheGuestWithAllTheirProgress()
     {
@@ -176,6 +173,11 @@ public sealed class AccountTests : ProgressTest
         var (guest, jonas) = (await FindLearnerAsync(guestKey), await SignInAsync(Jonas, guest: null));
         await FillAsync(ona.Id);
         await FillAsync(guest);
+
+        // Her phone, which has joined the account.
+        var phoneKey = NewKey();
+        await FillAsync(await FindLearnerAsync(phoneKey));
+        Assert.Equal(GuestOutcome.Joined, await JoinAsync(ona, phoneKey, add: true));
         await FillAsync(jonas.Id);
 
         Assert.True(await EraseAsync(ona.Id));
@@ -189,8 +191,8 @@ public sealed class AccountTests : ProgressTest
 
         Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM progress.learners"));
         Assert.Equal("1002", await Database.QueryAsync<string>("SELECT string_agg(provider_key, ' ') FROM accounts.logins"));
-        Assert.Equal(2, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.ended_guest_keys WHERE learner_id IS NULL"));
-        foreach (var ended in new[] { key, guestKey })
+        Assert.Equal(3, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.ended_guest_keys WHERE learner_id IS NULL"));
+        foreach (var ended in new[] { key, guestKey, phoneKey })
         {
             Assert.Null(await RunAsync<CreateGuest, RememberedLearner?>(create => create.ExecuteAsync(ended, default)));
         }
@@ -213,23 +215,5 @@ public sealed class AccountTests : ProgressTest
             new[] { (before.Id, true), (after.Id, false) }.Order(), found.Select(each => (each.Id, each.IsDeleted)).Order());
     }
 
-    private Task<bool> EraseAsync(Guid learner) =>
-        RunAsync<IAccountStore, bool>(accounts => accounts.EraseAsync(learner, Now, default));
-
-    private Task<bool> IsDeletedAsync(Guid learner) =>
-        Database.QueryAsync<bool>($"SELECT deleted_at IS NOT NULL FROM progress.learners WHERE id = '{learner}'");
-
     private Task<string> ReadEmailAsync() => Database.QueryAsync<string>("SELECT email FROM accounts.users");
-
-    private Task<RememberedLearner> SignInAsync(ProvenIdentity person, Guid? guest) =>
-        RunAsync<IAccountStore, RememberedLearner>(accounts => accounts.SignInAsync(person, guest, Now, default));
-
-    private async Task<RememberedLearner> RememberAsync(GuestKey key)
-    {
-        await FindLearnerAsync(key);
-        return (await RunAsync<ILearnerStore, RememberedLearner?>(learners => learners.FindAsync(key, default)))!;
-    }
-
-    private Task<bool> IsStillValidAsync(RememberedLearner learner) =>
-        RunAsync<ILearnerStore, bool>(learners => learners.IsStillValidAsync(learner, default));
 }

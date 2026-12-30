@@ -278,6 +278,47 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal((1, "Nobody has this address." + Environment.NewLine), await _released.Api.RunAsync("find", "a@example.com"));
     }
 
+    [PostgresFact]
+    public async Task AGuestJoinsAnAccountOnlyWhenTheLearnerSaysSo()
+    {
+        using var phone = NewBrowser();
+        await SignInAsync(phone, _ona);
+        var key = NewKey();
+        var guest = await StartAsync(_browser, key);
+        var answered = new
+        {
+            kind = "answer",
+            id = Guid.NewGuid(),
+            itemId = "w-kava",
+            isRight = true,
+            isPractice = false,
+            isRepeat = false,
+            at = DateTimeOffset.UtcNow,
+        };
+        using var saved = await _browser.PostAsJsonAsync("/api/progress/events", new { events = new[] { answered } });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await JoinAsync(_browser, key, guest)).Status);
+
+        await SignInAsync(_browser, _ona);
+
+        var account = await ReadLearnerAsync(_browser);
+        Assert.Equal((HttpStatusCode.OK, "ask"), await JoinAsync(_browser, key, account));
+        Assert.Equal((HttpStatusCode.OK, "joined"), await JoinAsync(_browser, key, account, add: true));
+        Assert.Equal((HttpStatusCode.OK, "joined"), await JoinAsync(_browser, key, account, add: false));
+        var progress = await phone.GetFromJsonAsync<JsonElement>("/api/progress");
+        Assert.Equal(1, progress.GetProperty("items").GetProperty("w-kava").GetProperty("strength").GetInt32());
+    }
+
+    [PostgresFact]
+    public async Task AnAnswerForTheAccountOfSomeoneElseDoesNothing()
+    {
+        // Another tab has signed in as someone else since the question.
+        await SignInAsync(_browser, _ona);
+
+        Assert.Equal(HttpStatusCode.Conflict, (await JoinAsync(_browser, NewKey(), Guid.NewGuid().ToString(), add: true)).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await JoinAsync(_browser, "short", await ReadLearnerAsync(_browser))).Status);
+    }
+
     private static string Person() =>
         $$"""{ "sub": "{{Guid.NewGuid():N}}", "email": "ona@example.com", "email_verified": true, "name": "Ona" }""";
 
@@ -307,6 +348,14 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         using var response = await browser.GetAsync(
             $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
         return response.Headers.Location?.OriginalString;
+    }
+
+    private static async Task<(HttpStatusCode Status, string? Outcome)> JoinAsync(
+        HttpClient browser, string key, string? learner, bool? add = null)
+    {
+        using var response = await browser.PostAsJsonAsync("/api/account/guest", new { guestKey = key, learner, add });
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return (response.StatusCode, body.TryGetProperty("outcome", out var outcome) ? outcome.GetString() : null);
     }
 
     private static async Task<string?> ReadLearnerAsync(HttpClient browser)

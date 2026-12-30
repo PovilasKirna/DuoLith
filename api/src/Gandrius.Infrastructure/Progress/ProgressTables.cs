@@ -29,6 +29,7 @@ internal sealed class ProgressTables :
         builder.HasIndex(learner => learner.GuestKeyHash).IsUnique();
         // To find who to mark. The ones who already are only get more.
         builder.HasIndex(learner => learner.LastSeenAt).HasFilter("deleted_at IS NULL");
+        builder.HasOne<Learner>().WithMany().HasForeignKey(learner => learner.JoinedId).OnDelete(DeleteBehavior.Restrict);
     }
 
     // Event ids come from browsers. They're only unique for one learner, so nobody can take an id from someone else.
@@ -44,10 +45,10 @@ internal sealed class ProgressTables :
     public void Configure(EntityTypeBuilder<StoredSettings> builder) =>
         BelongsToLearner(builder, "settings_changes", change => new { change.LearnerId, change.EventId });
 
-    // One for each learner.
+    // One for each learner, and one for each guest who joined them.
     public void Configure(EntityTypeBuilder<StoredImport> builder)
     {
-        BelongsToLearner(builder, "imports", import => new { import.LearnerId });
+        BelongsToLearner(builder, "imports", import => new { import.LearnerId, import.ImportId });
         builder.Property(import => import.Progress).HasColumnType("jsonb");
     }
 

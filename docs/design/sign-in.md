@@ -74,9 +74,9 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 | Case | Result |
 | --- | --- |
 | A guest with progress, and a new account | The account is attached to the guest's learner. Nothing moves |
-| No progress, and an existing account | The browser gets the account's progress |
+| No progress, and an existing account | The browser gets the account's progress, without a question. The answers of the first visit aren't progress |
 | A guest with progress, and an existing account | The app asks: "Add the progress from this browser to your account?" It could be someone else's, and adding can't be undone |
-| They answer yes | The guest's history is copied to the account, the totals are worked out again, and the guest is marked as deleted |
+| They answer yes | The guest's history is copied to the account, the totals are worked out again, and the guest is marked as deleted. The account keeps its own settings |
 | They answer no | The guest is marked as deleted, and the browser shows the account's progress |
 | They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
 | The answer to joining gets lost | The browser sends the key again. The API sees that this guest has already joined this account, or was left out, and changes nothing |
@@ -89,7 +89,7 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 
 **Deleting the account** only marks the learner as deleted, after a confirmation. The learner gets a new stamp, so every device is signed out. Everything stays in the database, the ways to sign in too, and signing in again in one of those ways brings the account back. The app says so before the confirmation. Only guests are marked after 12 months without a visit.
 
-**Erasing for good** is only for people who ask us for it. The law in the EU gives them that right, and a mark isn't enough for it. We do it with a command, never the app by itself. It takes the learner's id. Another command finds the ids that belong to an address, because an address can change hands. It removes the learner, their history and totals, and their ways to sign in. Of a guest key only the hash stays, as ended, so that a browser that still has the progress can't bring the person back. The page about what we save says how to ask.
+**Erasing for good** is only for people who ask us for it. The law in the EU gives them that right, and a mark isn't enough for it. We do it with a command, never the app by itself. It takes the learner's id. Another command finds the ids that belong to an address, because an address can change hands. It removes the learner, the guests who joined them, their history and totals, and their ways to sign in. Of a guest key only the hash stays, as ended, so that a browser that still has the progress can't bring the person back. The page about what we save says how to ask.
 
 ## Several tabs
 
@@ -116,13 +116,13 @@ Everything means the strength of words, hearts, finished lessons and XP. The XP 
 
 Working everything out again is simpler than correcting one word at a time, and it's the same code that joins a guest to an account. It happens while the learner is locked, like any other change. The first step measures how long it takes for a long history.
 
-Settings go by time as well: the newest change wins, also when an older one arrives later.
+Settings go by time as well: the newest change wins, also when an older one arrives later. But a guest who joins doesn't bring any along. Otherwise the first questions on a new phone would replace what the learner has chosen.
 
 Joining can lower the XP a little: a lesson that was finished for the first time on both sides counts as a first time only once.
 
-An import only has totals, so nobody can say what happened before it in which order. When one side has an import and the other has events from before it, those events count for lessons and XP. They don't change hearts, and they only change a word that the import doesn't have. So an old mistake can't undo what the import knows.
+An import only has totals, so nobody can say what happened before it in which order. When one side has an import and the other has events from before it, those events count for lessons and XP. They don't change hearts, and they only change a word that the import doesn't have. So an old mistake can't undo what the import knows. This is only for events from another browser. What a browser sends after its own import is always newer, even if it had no connection and the import arrived last. So a copied event says which guest it came from.
 
-If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts. The account keeps both imports, each with the time it arrived, and working everything out again starts from the two together. So the table of imports allows several for each learner.
+If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts, once the older ones have grown back. The account keeps both imports, each with the time it arrived, and working everything out again starts from the two together. So the table of imports allows several for each learner.
 
 The app asks for the progress when it opens. With several devices it also asks when a tab is shown again after five minutes or more.
 
@@ -132,9 +132,10 @@ The app asks for the progress when it opens. With several devices it also asks w
 | --- | --- |
 | Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, and the address from Google. A login is Google's id for the person, or an email address that got a code |
 | `email_codes` | New: the hash of the address and of the code, the browser that asked, wrong tries, when |
-| `imports` | Several for each learner |
+| `imports` | Several for each learner: their own, and those of guests who joined |
+| `answers`, `placement_answers`, `finished_lessons`, `imports` | The guest that a row was copied from. The [insights](guest-progress.md) count the copies and not the guest's own rows, so a person counts once |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |
-| `learners` | The stamp. The hash of the guest key can be empty |
+| `learners` | The stamp. The hash of the guest key can be empty. For a guest who joined, the account's learner |
 
 We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. From Google we keep only the id and the address, and no tokens.
 

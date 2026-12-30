@@ -10,8 +10,12 @@ public static class Replay
 
     /// <summary>What a learner has after these events. It changes nothing itself, so it can safely run again.</summary>
     /// <param name="courseOf">The course as it was when the lesson was saved.</param>
+    /// <param name="knownLater">The items of another browser's import, if it's from after this event.</param>
     public static ReplayedProgress After(
-        this SavedProgress before, IEnumerable<ProgressEvent> events, Func<LessonFinished, ReleasedCourse> courseOf)
+        this SavedProgress before,
+        IEnumerable<ProgressEvent> events,
+        Func<LessonFinished, ReleasedCourse> courseOf,
+        Func<ProgressEvent, IReadOnlySet<string>?>? knownLater = null)
     {
         var (progress, settings, revision) = before;
         var xp = new Dictionary<Guid, int>();
@@ -20,10 +24,11 @@ public static class Replay
             switch (next)
             {
                 case ItemAnswered { Answer: var answer }:
-                    progress = progress.After(answer);
+                    progress = progress.After(answer, knownLater?.Invoke(next));
                     break;
                 case LessonFinished { Lesson: var lesson } finished:
-                    (progress, var reward) = progress.After(lesson, courseOf(finished));
+                    (progress, var reward) = progress.After(
+                        lesson, courseOf(finished), keepsHearts: knownLater?.Invoke(next) is not null);
                     xp.Add(next.Id, reward.Xp);
                     break;
                 case SettingsChanged { Settings: var changed }:

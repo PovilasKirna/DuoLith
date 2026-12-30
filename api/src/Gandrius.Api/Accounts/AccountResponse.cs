@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
+using Gandrius.Application.Accounts;
 
 namespace Gandrius.Api.Accounts;
 
@@ -7,3 +9,33 @@ internal sealed record AccountResponse(IReadOnlyList<WayToSignInResponse> WaysTo
 internal sealed record WayToSignInResponse(
     [property: Description("Only “google” until there are more.")] string Way,
     [property: Description("What Google says the address is. Null when Google hasn’t verified it.")] string? Address);
+
+internal sealed record SentGuest(
+    string GuestKey,
+    [property: Description("Who is signed in, as the browser knows it. A 409 when it’s someone else by now.")] Guid Learner,
+    [property: Description("Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked.")]
+    bool? Add = null);
+
+internal sealed record JoinResponse(JoinOutcome Outcome)
+{
+    public static JoinResponse From(GuestOutcome outcome) => new(outcome switch
+    {
+        GuestOutcome.Ask => JoinOutcome.Ask,
+        GuestOutcome.Joined => JoinOutcome.Joined,
+        _ => JoinOutcome.LeftOut,
+    });
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<JoinOutcome>))]
+[Description("With “ask”, the learner has to say whether to add the progress. Otherwise the guest key has ended.")]
+internal enum JoinOutcome
+{
+    [JsonStringEnumMemberName("ask")]
+    Ask,
+
+    [JsonStringEnumMemberName("joined")]
+    Joined,
+
+    [JsonStringEnumMemberName("left-out")]
+    LeftOut,
+}

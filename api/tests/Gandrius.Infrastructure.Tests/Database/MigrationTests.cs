@@ -25,6 +25,14 @@ public sealed class MigrationTests : DatabaseTest
             SELECT gen_random_uuid(), gen_random_uuid(), now(), now(), 0, 0, 5, 20, true, true FROM generate_series(1, 2)
             """);
 
+        // One of them has the import of a guest who joined, next to their own.
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO progress.imports (learner_id, import_id, progress, imported_at, guest_id)
+            SELECT (SELECT id FROM progress.learners LIMIT 1), gen_random_uuid(), '{}', now(), guest_id
+            FROM (VALUES (null), (gen_random_uuid())) AS guests (guest_id)
+            """);
+
         await RunAsync<GandriusDbContext>(database => database.Database.MigrateAsync("0"));
         Assert.Equal(0, await CountTablesAsync());
 

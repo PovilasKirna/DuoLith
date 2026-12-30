@@ -5,7 +5,9 @@ using Gandrius.Domain.Progress;
 namespace Gandrius.Infrastructure.Progress;
 
 /* The history: rows are only added. It goes by time. Events can have the same time, so Position says in which order they
-   were saved. It counts all events of a learner together. */
+   were saved. It counts all events of a learner together.
+
+   When a guest joins an account, their history is copied to its learner. GuestId then says whose it was. */
 
 internal sealed record StoredAnswer(
     Guid LearnerId,
@@ -17,7 +19,8 @@ internal sealed record StoredAnswer(
     bool IsRepeat,
     DateTimeOffset AnsweredAt,
     string? Exercise,
-    string? Given)
+    string? Given,
+    Guid? GuestId = null)
 {
     /// <summary>Without the attempt, because this is for working out progress.</summary>
     public ItemAnswered ToEvent() => new(EventId, new Answer(ItemId, IsRight, IsPractice, IsRepeat, AnsweredAt));
@@ -32,7 +35,8 @@ internal sealed record StoredPlacementAnswer(
     bool IsRight,
     DateTimeOffset AnsweredAt,
     string Exercise,
-    string? Given);
+    string? Given,
+    Guid? GuestId = null);
 
 internal sealed record StoredLesson(
     Guid LearnerId,
@@ -44,7 +48,8 @@ internal sealed record StoredLesson(
     int Mistakes,
     int Xp,
     DateTimeOffset FinishedAt,
-    DateOnly Day)
+    DateOnly Day,
+    Guid? GuestId = null)
 {
     /// <summary>An event that arrives late can change it, because the first time that a lesson is finished earns more.</summary>
     public int Xp { get; set; } = Xp;
@@ -70,7 +75,8 @@ internal sealed record StoredSettings(
 }
 
 /// <param name="Progress">What the browser sent, before anything in it was corrected, as JSON.</param>
-internal sealed record StoredImport(Guid LearnerId, Guid ImportId, string Progress, DateTimeOffset ImportedAt)
+internal sealed record StoredImport(
+    Guid LearnerId, Guid ImportId, string Progress, DateTimeOffset ImportedAt, Guid? GuestId = null)
 {
     public static StoredImport From(Guid learnerId, CheckedImport import, DateTimeOffset at) => new(
         learnerId,

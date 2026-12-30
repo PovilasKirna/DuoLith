@@ -1,6 +1,7 @@
 using Gandrius.Api.Hosting;
 using Gandrius.Api.Progress;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Progress;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -30,6 +31,14 @@ internal static class AccountEndpoints
             .WithName("SignOut")
             .WithSummary("Removes the cookie. Other devices stay signed in.");
 
+        account.MapPost("/guest", JoinGuestAsync)
+            .WithName("JoinGuest")
+            .WithSummary("Settles what happens to a guest whose browser has signed in to an account that already existed.")
+            .WithDescription("Safe to repeat: once it's settled, the answer stays the same.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         // A page that the browser goes to, not a request of the website's code.
         account.MapGet("/google", GoToGoogleAsync).ExcludeFromDescription();
     }
@@ -54,6 +63,27 @@ internal static class AccountEndpoints
         return await schemes.GetSchemeAsync(GoogleSignIn.Scheme) is null
             ? Problem(StatusCodes.Status404NotFound, "Signing in with Google isn't set up here.")
             : TypedResults.Challenge(new AuthenticationProperties { RedirectUri = returnTo }, [GoogleSignIn.Scheme]);
+    }
+
+    private static async Task<Results<Ok<JoinResponse>, ProblemHttpResult>> JoinGuestAsync(
+        SentGuest sent, HttpContext context, IGuestJoiner guests, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        if (!GuestKey.TryRead(sent.GuestKey, out var key))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "The guest key isn't 32 bytes in base64url.");
+        }
+
+        var learner = await context.ReadLearnerAsync();
+        if (learner is not null && learner.Id != sent.Learner)
+        {
+            // The answer was meant for the account of someone who was signed in before.
+            return Problem(StatusCodes.Status409Conflict, "The cookie belongs to another learner. Read the progress again.");
+        }
+
+        return learner is not null
+            && await guests.JoinAsync(learner, key, sent.Add, clock.GetUtcNow(), cancellationToken) is { } outcome
+                ? TypedResults.Ok(JoinResponse.From(outcome))
+                : Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
     }
 
     private static async Task<NoContent> SignOutAsync(HttpContext context)

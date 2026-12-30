@@ -83,6 +83,11 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                     await database.SaveChangesAsync(cancellation);
                 }
 
+                // Guests who joined them have the same history.
+                var ids = await database.Learners.Where(row => row.JoinedId == learnerId)
+                    .Select(row => row.Id).ToListAsync(cancellation);
+                ids.Add(learnerId);
+
                 await database.EndedGuestKeys.Where(key => key.LearnerId == learnerId)
                     .ExecuteUpdateAsync(set => set.SetProperty(key => key.LearnerId, (Guid?)null), cancellation);
 
@@ -90,14 +95,15 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                 await database.Users.Where(account => account.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
 
                 // The database refuses to remove the learner if a table is missing here.
-                await database.Answers.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
-                await database.PlacementAnswers.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
-                await database.FinishedLessons.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
-                await database.SettingsChanges.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
-                await database.Imports.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
-                await database.Memories.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
-                await database.LessonsDone.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
-                await database.DailyXp.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.Answers.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.PlacementAnswers.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.FinishedLessons.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.SettingsChanges.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.Imports.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.Memories.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.LessonsDone.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.DailyXp.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.Learners.Where(row => row.JoinedId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.Id == learnerId).ExecuteDeleteAsync(cancellation);
                 return true;
             },

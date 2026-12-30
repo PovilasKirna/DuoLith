@@ -46,6 +46,7 @@ public static class InfrastructureServices
         .AddSingleton<ReleaseCache>()
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IAccountStore, AccountStore>()
+        .AddScoped<IGuestJoiner, GuestJoiner>()
         .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
 
