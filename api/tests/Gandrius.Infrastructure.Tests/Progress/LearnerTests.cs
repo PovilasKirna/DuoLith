@@ -86,6 +86,24 @@ public sealed class LearnerTests : ProgressTest
         Assert.NotNull(await ReadAsync(other));
     }
 
+    [PostgresFact]
+    public async Task ANewGuestReplacesTheOnesWhoStayedAwayForAYear()
+    {
+        var (gone, stays) = (await FindLearnerAsync(), await FindLearnerAsync());
+        await FillAsync(gone);
+        await NoteLastVisitAsync(gone, "2025-12-29 18:29Z");
+        await NoteLastVisitAsync(stays, "2025-12-29 18:31Z");
+
+        var created = await RunAsync<CreateGuest, Guid>(create => create.ExecuteAsync(NewKey(), default));
+
+        Assert.Null(await ReadAsync(gone));
+        Assert.NotNull(await ReadAsync(stays));
+        Assert.NotNull(await ReadAsync(created));
+
+        Task NoteLastVisitAsync(Guid learner, string at) =>
+            Database.ExecuteAsync($"UPDATE progress.learners SET last_seen_at = '{at}' WHERE id = '{learner}'");
+    }
+
     /// <summary>Puts a row in every table.</summary>
     private Task FillAsync(Guid learner) => Database.ExecuteAsync(
         $"""

@@ -110,7 +110,7 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 ## Settled
 
 - **The API trusts the browser on whether an answer was right.** Exercises are put together in the browser, so checking again would mean moving that to C# too. Cheating only fools the cheater while there are no leaderboards.
-- **A guest who doesn't come back for 12 months is deleted**, with everything saved for them.
+- **A guest who doesn't come back for 12 months is deleted**, with everything saved for them. That happens when a new guest is made, so nothing has to run on a schedule.
 - **Every answer is kept**, not only the totals. They show which lines people get wrong, and allow better review timing later.
 
 ## Left for the sign-in design
@@ -126,4 +126,4 @@ An account can have several devices, so events can arrive in another order than 
 5. Settings, as an event of their own. *Built.*
 6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
-8. Deleting guests who haven't come back for 12 months.
+8. Deleting guests who haven't come back for 12 months. *Built.*

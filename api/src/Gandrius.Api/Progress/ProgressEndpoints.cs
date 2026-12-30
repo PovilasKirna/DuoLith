@@ -54,8 +54,8 @@ internal static class ProgressEndpoints
         HttpContext context,
         ILearnerStore learners,
         SaveEvents saveEvents,
+        CreateGuest createGuest,
         NewGuestLimit newGuests,
-        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (!CheckedEvents.TryCheck(sent.ToEvents(), out var events, out var problem))
@@ -80,7 +80,7 @@ internal static class ProgressEndpoints
                 return Problem(StatusCodes.Status429TooManyRequests, "Too many new guests from this address. Try again later.");
             }
 
-            learner ??= await learners.CreateAsync(key, clock.GetUtcNow(), cancellationToken);
+            learner ??= await createGuest.ExecuteAsync(key, cancellationToken);
             await context.RememberGuestAsync(learner.Value);
         }
 

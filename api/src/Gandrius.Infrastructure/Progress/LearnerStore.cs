@@ -43,6 +43,12 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
         }
     }
 
+    public Task<int> DeleteNotSeenSinceAsync(DateTimeOffset time, CancellationToken cancellationToken)
+    {
+        var limit = time.ToUniversalTime();
+        return database.Learners.Where(learner => learner.LastSeenAt < limit).ExecuteDeleteAsync(cancellationToken);
+    }
+
     public Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var (visit, yesterday) = (now.ToUniversalTime(), now.ToUniversalTime().AddDays(-1));
