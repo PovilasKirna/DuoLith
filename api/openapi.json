@@ -877,6 +877,51 @@
         }
       }
     },
+    "/api/account/emails/time-zone": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Where the learner is now. Kept only when they have an email switched on. Safe to repeat.",
+        "operationId": "SaveTimeZone",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentTimeZone"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/account/passkeys": {
       "get": {
         "tags": [
@@ -1492,11 +1537,11 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "Account"
         ],
-        "summary": "Switches emails on and off. Safe to repeat.",
+        "summary": "Switches emails on and off, and says which are on then. The ones that aren't sent stay as they are.",
         "operationId": "SaveEmailChoices",
         "parameters": [
           {
@@ -1513,7 +1558,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SentEmailChoices"
+                "$ref": "#/components/schemas/SentEmailChange"
               }
             }
           },
@@ -1550,8 +1595,15 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailChoicesResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2351,23 +2403,27 @@
           }
         }
       },
-      "SentEmailChoices": {
-        "required": [
-          "streakReminder",
-          "weeklySummary",
-          "beenAway",
-          "timeZone"
-        ],
+      "SentEmailChange": {
         "type": "object",
         "properties": {
           "streakReminder": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Null, or left out, when it stays as it is. Like the other two."
           },
           "weeklySummary": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "beenAway": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "timeZone": {
             "type": [
@@ -2725,6 +2781,18 @@
           "code": {
             "type": "string",
             "description": "Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter."
+          }
+        }
+      },
+      "SentTimeZone": {
+        "required": [
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "description": "As the browser names it, such as “Europe/Vilnius”."
           }
         }
       },

@@ -7,8 +7,9 @@ import { CodePage, useEmailCode } from './emailCode';
 import { ADDRESS, type Attempt, FieldPage, NO_CONNECTION, StepPage, useAttempt } from './FormPage';
 import { GoogleButton } from './GoogleButton';
 import { PasskeyButton } from './PasskeyButton';
+import { pageAfter, type ReturnTo } from './returnTo';
 import { OnTheWay } from './SignedInPage';
-import { arePasskeysOffered, pageAfter, type ReturnTo, useWays, waysOffered } from './SignInButtons';
+import { arePasskeysOffered, useWays, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
 type Props = { returnTo: ReturnTo; onBack: () => void };

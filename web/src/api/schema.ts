@@ -289,6 +289,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/emails/time-zone': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Where the learner is now. Kept only when they have an email switched on. Safe to repeat. */
+    put: operations['SaveTimeZone'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/account/passkeys': {
     parameters: {
       query?: never;
@@ -437,13 +454,13 @@ export interface paths {
     };
     /** Which emails the owner of the account wants, and where they go. */
     get: operations['GetEmailChoices'];
-    /** Switches emails on and off. Safe to repeat. */
-    put: operations['SaveEmailChoices'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /** Switches emails on and off, and says which are on then. The ones that aren't sent stay as they are. */
+    patch: operations['SaveEmailChoices'];
     trace?: never;
   };
   '/api/emails/off/{key}/{kind}': {
@@ -706,12 +723,13 @@ export interface components {
       email: string;
       code: string;
     };
-    SentEmailChoices: {
-      streakReminder: boolean;
-      weeklySummary: boolean;
-      beenAway: boolean;
+    SentEmailChange: {
+      /** @description Null, or left out, when it stays as it is. Like the other two. */
+      streakReminder?: null | boolean;
+      weeklySummary?: null | boolean;
+      beenAway?: null | boolean;
       /** @description As the browser names it, such as “Europe/Vilnius”. Null when the browser doesn’t know. */
-      timeZone: null | string;
+      timeZone?: null | string;
     };
     SentEvent:
       | components['schemas']['SentEventSentAnswer']
@@ -819,6 +837,10 @@ export interface components {
     SentSecondStep: {
       /** @description Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter. */
       code: string;
+    };
+    SentTimeZone: {
+      /** @description As the browser names it, such as “Europe/Vilnius”. */
+      timeZone: string;
     };
     Settings: {
       /** Format: int32 */
@@ -1612,6 +1634,39 @@ export interface operations {
       };
     };
   };
+  SaveTimeZone: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentTimeZone'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetPasskeys: {
     parameters: {
       query?: never;
@@ -2117,16 +2172,18 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['SentEmailChoices'];
+        'application/json': components['schemas']['SentEmailChange'];
       };
     };
     responses: {
-      /** @description No Content */
-      204: {
+      /** @description OK */
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['EmailChoicesResponse'];
+        };
       };
       /** @description Unauthorized */
       401: {

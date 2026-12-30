@@ -5,9 +5,9 @@ import { GoalDialog, goalName } from '@/layout/GoalDialog';
 import { useTitle } from '@/layout/useTitle';
 import { hasHaptics } from '@/lib/haptics';
 import { Button } from '@/ui/Button';
-import { Icon, type IconName } from '@/ui/Icon';
-import { Row, RowButton, RowIcon, RowText } from '@/ui/Row';
-import { Switch } from '@/ui/Switch';
+import { Icon } from '@/ui/Icon';
+import { RowButton, RowIcon, RowText } from '@/ui/Row';
+import { SwitchRow } from '@/ui/SwitchRow';
 
 export function SettingsPage() {
   const { progress, setSoundEffects, setHaptics } = useProgress();
@@ -30,7 +30,7 @@ export function SettingsPage() {
       <SwitchRow
         title="Sound effects"
         detail="Taps, right and wrong"
-        icon="vol"
+        icon={<Icon name="vol" size={30} />}
         colour="bg-level-2"
         on={soundEffects}
         onChange={setSoundEffects}
@@ -39,7 +39,7 @@ export function SettingsPage() {
         <SwitchRow
           title="Vibration"
           detail="Feel your taps"
-          icon="phone"
+          icon={<Icon name="phone" size={30} />}
           colour="bg-level-3"
           on={haptics}
           onChange={setHaptics}
@@ -50,29 +50,5 @@ export function SettingsPage() {
         <Link to="/privacy">What we save</Link>
       </Button>
     </div>
-  );
-}
-
-type SwitchRowProps = {
-  title: string;
-  detail: string;
-  icon: IconName;
-  colour: string;
-  on: boolean;
-  onChange: (on: boolean) => void;
-};
-
-function SwitchRow({ title, detail, icon, colour, on, onChange }: SwitchRowProps) {
-  return (
-    <Row asChild variant="label">
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is a button, which a label can name */}
-      <label>
-        <RowIcon colour={colour}>
-          <Icon name={icon} size={30} />
-        </RowIcon>
-        <RowText title={title} detail={detail} />
-        <Switch checked={on} onCheckedChange={onChange} />
-      </label>
-    </Row>
   );
 }

@@ -170,6 +170,12 @@ export type SwitchedOn = { recoveryCodes: string[] } | 'wrong' | 'replaced' | 't
 /** The page can't close now, because the last answers are nowhere else. */
 export class UnsavedAnswers extends Error {}
 
+/** Which reminders someone wants. */
+export type EmailChoices = { streakReminder: boolean; weeklySummary: boolean; beenAway: boolean };
+
+/** Without an address, nothing can be sent. */
+export type ReminderEmails = { address: string | null; choices: EmailChoices };
+
 export interface AccountService {
   /** Why the learner came back from Google without having signed in. */
   problem: SignInProblem | null;
@@ -209,6 +215,15 @@ export interface AccountService {
   switchOnTwoSteps(learner: string, secret: string, code: string): Promise<SwitchedOn>;
   /** Signs out every other browser too. Throws without a connection. */
   switchOffTwoSteps(learner: string): Promise<'off' | 'too-long-ago' | 'signed-out'>;
+  /** Throws without a connection. */
+  readEmails(learner: string): Promise<ReminderEmails | 'signed-out'>;
+  /**
+   * Only what changed, so that an old page can't bring back what was switched off somewhere else. Returns how things are
+   * then. The emails go by the time where this browser is. Throws without a connection.
+   */
+  saveEmails(learner: string, changed: Partial<EmailChoices>): Promise<ReminderEmails | 'signed-out'>;
+  /** Says where this browser is now, every few minutes at most. Nobody has to wait for it or know that it failed. */
+  tellTimeZone(learner: string): Promise<void>;
   /** Loads the app again on this page, with whoever is signed in now. */
   open(page: string): void;
   leave(options: LeaveOptions): Promise<LeaveResult>;

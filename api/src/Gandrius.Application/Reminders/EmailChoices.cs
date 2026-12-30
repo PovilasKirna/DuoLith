@@ -10,3 +10,17 @@ public sealed record EmailChoices(bool StreakReminder, bool WeeklySummary, bool 
 
     public bool IsAnyOn => StreakReminder || WeeklySummary || BeenAway;
 }
+
+/// <summary>
+/// What someone just switched. Null leaves an email as it is, because the page can be old: a link in an email can have
+/// switched one off meanwhile.
+/// </summary>
+/// <param name="TimeZone">Null when the browser doesn't know.</param>
+public sealed record EmailChange(bool? StreakReminder, bool? WeeklySummary, bool? BeenAway, string? TimeZone)
+{
+    public EmailChoices ApplyTo(EmailChoices choices) => new(
+        StreakReminder ?? choices.StreakReminder,
+        WeeklySummary ?? choices.WeeklySummary,
+        BeenAway ?? choices.BeenAway,
+        TimeZone);
+}

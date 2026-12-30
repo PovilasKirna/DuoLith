@@ -4,16 +4,7 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { GoogleButton, useSignIn } from './GoogleButton';
 import { PasskeyButton, usePasskey } from './PasskeyButton';
-
-/** Where signing in brings the learner back to. */
-export type ReturnTo = '/' | '/settings';
-
-/**
- * The page that signing in opens first, and that goes on to this one. Someone with a passkey has nothing to hear there, so
- * they skip it.
- */
-export const pageAfter = (page: ReturnTo) =>
-  page === '/settings' ? '/signed-in?from=settings' : '/signed-in';
+import { pageAfter, type ReturnTo, searchFor } from './returnTo';
 
 const WAYS = ['google', 'email'];
 
@@ -66,7 +57,7 @@ export function SignInButtons({ ways, returnTo }: { ways: string[]; returnTo: Re
           </Button>
         ) : (
           <Button asChild variant="secondary">
-            <Link to="/sign-in" search={returnTo === '/settings' ? { from: 'settings' } : {}}>
+            <Link to="/sign-in" search={searchFor(returnTo)}>
               {email}
             </Link>
           </Button>

@@ -52,7 +52,7 @@ test('a new passkey is confirmed before it goes on', async () => {
   await press('Add a passkey');
   expect(service.addPasskey).toHaveBeenCalledExactlyOnceWith(ONA);
   expect(await screen.findByRole('heading', { name: 'Your passkey is ready' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Continue' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toHaveFocus());
   // Only the button has the focus, so a screen reader says the rest with it.
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveAccessibleDescription(
     'Your passkey is ready Choose “Use a passkey” the next time you sign in.',
@@ -83,7 +83,7 @@ test.each<[string, Account | null, Partial<AccountService>]>([
 
 test('while the progress is on its way, the page starts at its title', async () => {
   await open(NEW, { read: () => new Promise(() => {}) });
-  expect(await screen.findByRole('heading', { name: 'You’re signed in' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'You’re signed in' })).toHaveFocus());
 });
 
 test('without a connection, it doesn’t go on as if there were no second step', async () => {
@@ -118,7 +118,7 @@ test('an authenticator app can be added instead, and that’s an answer too', as
 test('a browser without passkeys only gets the app', async () => {
   await open(NEW, { canUsePasskeys: () => false });
   expect(await screen.findByRole('heading', { name: 'Keep your account safe' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Add an authenticator' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Add an authenticator' })).toHaveFocus());
   expect(screen.queryByRole('button', { name: 'Add a passkey' })).not.toBeInTheDocument();
 });
 

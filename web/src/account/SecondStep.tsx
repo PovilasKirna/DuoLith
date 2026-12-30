@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button';
 import { DigitsPage, FieldPage, NO_CONNECTION, useAttempt } from './FormPage';
 import { whyNot } from './GoogleButton';
 import { PasskeyButton, usePasskey } from './PasskeyButton';
-import { pageAfter, type ReturnTo } from './SignInButtons';
+import { pageAfter, type ReturnTo, searchFor } from './returnTo';
 
 const PROBLEMS = {
   locked: 'Too many wrong codes. Try again in an hour, or sign in with a passkey.',
@@ -51,7 +51,7 @@ export function SecondStep({ returnTo, canUsePasskeys, onDone }: Props) {
   const back = () =>
     void navigate({
       to: '/sign-in',
-      search: returnTo === '/settings' ? { from: 'settings' } : {},
+      search: searchFor(returnTo),
       replace: true,
     });
   const page = {

@@ -34,7 +34,7 @@ describe('the second step of signing in', () => {
     async (page) => {
       const { service } = await open(page, HALFWAY);
       expect(await screen.findByRole('heading', { name: 'One more step' })).toBeInTheDocument();
-      expect(screen.getByLabelText('The six digits')).toHaveFocus();
+      await waitFor(() => expect(screen.getByLabelText('The six digits')).toHaveFocus());
       await type('012345');
       expect(service.finishSignIn).toHaveBeenCalledExactlyOnceWith('012345');
       expect(service.open).toHaveBeenCalledExactlyOnceWith(page);
@@ -73,7 +73,7 @@ describe('the second step of signing in', () => {
     await press('Use a recovery code');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     const field = screen.getByLabelText('Recovery code');
-    expect(field).toHaveFocus();
+    await waitFor(() => expect(field).toHaveFocus());
     await userEvent.type(field, '2fbqc-9xkdp{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('not one of your codes');
     finishSignIn.mockResolvedValue('signed-in');
@@ -112,7 +112,9 @@ describe('switching it on', () => {
 
     await userEvent.type(screen.getByLabelText('The six digits'), '012345');
     expect(service.switchOnTwoSteps).toHaveBeenCalledExactlyOnceWith(ONA, 'JBSWY3DPEHPK3PXP', '012345');
-    expect(await screen.findByRole('heading', { name: 'Save your recovery codes' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Save your recovery codes' })).toHaveFocus(),
+    );
     expect(screen.getAllByRole('listitem').map((code) => code.textContent)).toEqual([
       '2FBQC-9XKDP',
       'R7H2M-4WJTN',
@@ -159,15 +161,15 @@ describe('switching it on', () => {
 
   test('each step starts at its title', async () => {
     await open('/settings/two-step', ACCOUNT);
-    expect(await screen.findByRole('heading', { name: 'Two-step sign-in' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Two-step sign-in' })).toHaveFocus());
     await press('Set it up');
-    expect(await screen.findByRole('heading', { name: /app/ })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: /app/ })).toHaveFocus());
   });
 
   test('a page that finds out later what went wrong also starts at its title', async () => {
     const read = () => new Promise<Account>((_, fail) => setTimeout(() => fail(new Error()), 20));
     await open('/settings/two-step', ACCOUNT, { read });
-    expect(await screen.findByRole('heading', { name: 'Two-step sign-in' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Two-step sign-in' })).toHaveFocus());
   });
 
   test('a wrong code can be corrected', async () => {

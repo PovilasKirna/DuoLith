@@ -37,7 +37,7 @@ export function PrivacyPage() {
         <p>
           From Google we get a number that stands for your account there, and your email address. We don’t get
           your password, and we don’t ask for your name or picture. We only use the address to write to you
-          about your account.
+          about your account, and for the reminders that you switch on.
         </p>
         <p>
           If you sign in with a code, we keep the address that gets it, because it’s how we know you. We also
@@ -52,6 +52,11 @@ export function PrivacyPage() {
           If you add an authenticator app, we keep the key that it has and your recovery codes, encrypted,
           until you switch it off.
         </p>
+        <p>
+          If you switch a reminder on, we keep which one and since when, on which days we sent one, and your
+          time zone, so that it comes at the right time and only once. Without any reminders, we don’t keep
+          your time zone.
+        </p>
       </Part>
 
       <Part title="Why">
@@ -60,7 +65,8 @@ export function PrivacyPage() {
           answers together, to find exercises that are too hard or wrong.
         </p>
         <p>
-          In legal words: we need the first to give you the app, and the second is our legitimate interest.
+          In legal words: we need the first to give you the app, the second is our legitimate interest, and we
+          only send reminders with your consent. You can switch them off at any time.
         </p>
       </Part>
 

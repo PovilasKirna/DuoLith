@@ -1,6 +1,7 @@
 import { type AccountService, type SignInProblem, UnsavedAnswers } from '@/app/services';
 import { inTurn, type ProgressSync } from '@/engine/progress-sync';
 import { api, timeout } from './client';
+import { readEmails, saveEmails, tellTimeZone } from './emails';
 import { forgetCode, markCodeSent, wasReplaced } from './latest-code';
 import {
   addPasskey,
@@ -106,6 +107,9 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
     startTwoSteps,
     switchOnTwoSteps,
     switchOffTwoSteps,
+    readEmails,
+    saveEmails,
+    tellTimeZone,
     open: (page) => location.assign(page),
     leave: sync.leave,
     isAsked: sync.isAsked,

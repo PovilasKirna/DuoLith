@@ -203,6 +203,19 @@
       "dependencies": ["class-variance-authority", "radix-ui"]
     },
     {
+      "name": "switch-row",
+      "type": "registry:ui",
+      "title": "Switch row",
+      "description": "A setting to switch on and off. All of it can be tapped.",
+      "registryDependencies": ["PovilasKirna/Gandrius/row", "PovilasKirna/Gandrius/switch"],
+      "files": [
+        {
+          "path": "web/src/ui/SwitchRow.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "progress-bar",
       "type": "registry:ui",
       "title": "Progress bar",
