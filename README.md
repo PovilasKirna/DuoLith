@@ -13,6 +13,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
 | `api/` | The C# API |
 | `web/` | The website |
+| `emails/` | The emails that the API sends, made with React Email |
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
 | `docs/` | The [plan](docs/plan.md), the [decision records](docs/adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
@@ -83,6 +84,10 @@ Tests that need Postgres each make a database of their own on the server in `TES
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
 
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
+
+The emails are generated too. After changing one in `emails/`, `npm run emails` writes its subject, HTML and text to `api/src/Gandrius.Infrastructure/Email/Templates/`. Commit both. The API puts the values in the place of `{{code}}`, `{{when}}` and `{{where}}`; in HTML they have to be escaped first. Open `body.html` in a browser to see one.
+
+Mail apps load the stork and the font from `web/public/email/`. The stork is `web/src/ui/Stork.tsx` as a PNG at three times its size, because many mail apps don't show SVG. Emails that were sent long ago still use these files, so don't move or remove them.
 
 Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge commit is a release. Vercel deploys only these two branches, each with a database of its own: `main` is the live site and `dev` the test site.
 

@@ -22,6 +22,9 @@ jobs:
       - run: npm run api-client
       - name: The API client is up to date (npm run api-client)
         run: git diff --exit-code web/src/api
+      - run: npm run emails
+      - name: The emails are up to date (npm run emails)
+        run: git diff --exit-code api/src/Gandrius.Infrastructure/Email
       - run: npm test
       - run: npm run typecheck
       - run: npx biome ci .
