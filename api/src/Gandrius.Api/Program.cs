@@ -39,6 +39,7 @@ builder.Services.AddGoogleSignIn(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<NewGuestLimit>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand, builder.Configuration[CookieKeySettings.Certificate]);
+builder.Services.AddEmails(orToLog: builder.Environment.IsDevelopment());
 
 var app = builder.Build();
 if (isCommand)

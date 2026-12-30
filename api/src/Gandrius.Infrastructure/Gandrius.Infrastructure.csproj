@@ -13,6 +13,8 @@
   <ItemGroup>
     <!-- From the npm package dictionary-lt 2.0.0, which tools/words.js uses. See LICENSE next to them. -->
     <EmbeddedResource Include="Grammar/Dictionary/lt.*" LogicalName="%(Filename)%(Extension)" />
+    <!-- Made by emails/generate.tsx. -->
+    <EmbeddedResource Include="Email/Templates/**" LogicalName="Email/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +25,7 @@
     <!-- Npgsql asks for an older patch. All EF Core packages have to be the same version. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
