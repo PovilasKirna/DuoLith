@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent } from 'react';
 import { useProgress } from '@/app/services';
 import { MainButton, Screen, Spotlight } from '@/ui/Screen';
 import { GoogleButton } from './GoogleButton';
@@ -22,6 +23,13 @@ export function useSignInOffer(before: number): boolean {
 
 export function KeepProgress({ onContinue }: { onContinue: () => void }) {
   const count = Object.keys(useProgress().progress.lessonsDone).length;
+  const account = useAccount();
+  const isSignedIn = account !== null && account !== 'failed' && account.waysToSignIn.length > 0;
+  const goOn = useEffectEvent(onContinue);
+  // They did it in another tab meanwhile.
+  useEffect(() => {
+    if (isSignedIn) goOn();
+  }, [isSignedIn]);
   return (
     <Screen
       footer={

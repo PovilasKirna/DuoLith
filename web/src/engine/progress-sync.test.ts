@@ -1333,6 +1333,24 @@ test('without storage or a safe address, progress stays in the browser', () => {
   });
 });
 
+test('what fits nowhere is only safe once it was sent', async () => {
+  const outbox = createOutbox(localStorage);
+  const store = createProgressStore({ course, outbox });
+  const sync = startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server: online.server });
+  store.getSnapshot().finishLesson(lesson());
+  await sync?.send();
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  });
+  online.isClosed = true;
+  store.getSnapshot().finishLesson(lesson());
+  await sync?.send();
+  expect(sync?.wouldLoseSomething()).toBe(true);
+  online.isClosed = false;
+  await sync?.send();
+  expect(sync?.wouldLoseSomething()).toBe(false);
+});
+
 test('when storage is full, nobody can sign in, nothing is sent and the app works', () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new DOMException('Full', 'QuotaExceededError');
