@@ -21,7 +21,7 @@ export function SignInButtons({ ways, returnTo }: { ways: string[]; returnTo: Re
         <Link
           to="/sign-in"
           search={returnTo === '/settings' ? { from: 'settings' } : {}}
-          className={buttonClass('plain', 'px-3')}
+          className={buttonClass('plain', 'px-3 text-center')}
         >
           <Icon name="mail" size={24} />
           Continue with email
