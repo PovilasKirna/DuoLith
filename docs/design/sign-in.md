@@ -91,6 +91,8 @@ Settings go by time as well: the newest change wins, also when an older one arri
 
 Joining can lower the XP a little: a lesson that was finished for the first time on both sides counts as a first time only once.
 
+An import only has totals, so nobody can say what happened before it in which order. When one side has an import and the other has events from before it, those events count for lessons and XP. They don't change hearts, and they only change a word that the import doesn't have. So an old mistake can't undo what the import knows.
+
 If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts.
 
 The app asks for the progress when it opens. With several devices it also asks when a tab is shown again after five minutes or more.
@@ -133,7 +135,7 @@ We recognise a person by Google's id, never by their email address, because an a
 
 1. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
 2. Sign in with Google, the cookie's stamp, and signing out, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, events for another learner, and a course response that stays the same for everyone. It needs a client id and secret from Google, kept in Vercel's settings, that allow the live site, the test site and a local one.
-3. Join a guest to an account that already exists. Tests: an answer that got lost, and events of both sides with the same time.
+3. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
 4. The website: a button in the settings, an offer after a few lessons, the question about joining, and signing out. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
 5. Deleting the account, and a page that says what we save.
 6. Email, when there's a domain.
