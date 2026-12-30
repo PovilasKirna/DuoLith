@@ -46,6 +46,8 @@ public static class InfrastructureServices
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IAccountStore, AccountStore>()
         .AddScoped<IGuestJoiner, GuestJoiner>()
+        .AddScoped<IEmailCodeStore, EmailCodeStore>()
+        .AddHostedService<ForgetEmailCodes>()
         .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
 

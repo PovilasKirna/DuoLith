@@ -12,7 +12,8 @@ internal sealed class AccountTables :
     IEntityTypeConfiguration<IdentityUserPasskey<Guid>>,
     IEntityTypeConfiguration<IdentityUserToken<Guid>>,
     IEntityTypeConfiguration<IdentityUserClaim<Guid>>,
-    IEntityTypeConfiguration<EndedGuestKey>
+    IEntityTypeConfiguration<EndedGuestKey>,
+    IEntityTypeConfiguration<EmailCode>
 {
     private const string Schema = "accounts";
 
@@ -43,5 +44,14 @@ internal sealed class AccountTables :
         builder.ToTable("ended_guest_keys", Schema);
         builder.HasKey(key => key.Hash);
         builder.HasOne<Learner>().WithMany().HasForeignKey(key => key.LearnerId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<EmailCode> builder)
+    {
+        builder.ToTable("email_codes", Schema);
+        builder.HasKey(code => code.BrowserHash);
+        builder.HasIndex(code => code.AddressHash);
+        builder.HasIndex(code => code.VisitorHash);
+        builder.HasIndex(code => code.CreatedAt);
     }
 }

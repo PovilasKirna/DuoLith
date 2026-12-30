@@ -1,3 +1,4 @@
+using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ public static class ApplicationServices
             .AddScoped<ReleaseCourse>()
             .AddScoped<MakeReleaseLive>()
             .AddScoped<SaveEvents>()
-            .AddScoped<CreateGuest>();
+            .AddScoped<CreateGuest>()
+            .AddScoped<SignInWithCode>();
     }
 }

@@ -38,12 +38,17 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
             },
             cancellationToken);
 
+    public Task<bool> ExistsAsync(ProvenIdentity person, CancellationToken cancellationToken) => database.UserLogins
+        .AnyAsync(login => login.LoginProvider == person.Way && login.ProviderKey == person.Id, cancellationToken);
+
     public async Task<IReadOnlyList<WayToSignIn>> FindWaysToSignInAsync(Guid learnerId, CancellationToken cancellationToken) =>
         await (from account in database.Users
                where account.LearnerId == learnerId
                join login in database.UserLogins on account.Id equals login.UserId
                orderby login.LoginProvider
-               select new WayToSignIn(login.LoginProvider, account.Email)).ToListAsync(cancellationToken);
+               select new WayToSignIn(
+                   login.LoginProvider,
+                   login.LoginProvider == WayToSignIn.Email ? login.ProviderKey : account.Email)).ToListAsync(cancellationToken);
 
     public async Task<bool> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -60,8 +65,11 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
         string address, CancellationToken cancellationToken)
     {
         var normalized = accounts.NormalizeEmail(address);
+        var way = EmailAddress.TryRead(address, out var read) ? read.Value : null;
         return await (from account in database.Users
                       where account.NormalizedEmail == normalized
+                          || database.UserLogins.Any(login => login.UserId == account.Id
+                              && login.LoginProvider == WayToSignIn.Email && login.ProviderKey == way)
                       join learner in database.Learners on account.LearnerId equals learner.Id
                       orderby learner.CreatedAt
                       select new LearnerWithAccount(

@@ -48,6 +48,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<EndedGuestKey> EndedGuestKeys => Set<EndedGuestKey>();
 
+    public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
+
     /// <summary>Protect the guests' cookies. ASP.NET Core makes a new one every 90 days.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -59,21 +61,62 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             // Otherwise every query is in the log, which hides everything else.
             .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)));
 
-    /// <summary>Runs the work in one transaction, and again from the start when the connection drops.</summary>
+    /// <summary>
+    /// Runs the work in one transaction, and again from the start when the connection drops. When it dropped after
+    /// everything was saved, the work isn't done twice. Inside another transaction, the work is part of that.
+    /// </summary>
     public Task<T> InTransactionAsync<T>(
         Func<CancellationToken, Task<T>> work,
         CancellationToken cancellationToken,
-        IsolationLevel isolation = IsolationLevel.ReadCommitted) =>
-        Database.CreateExecutionStrategy().ExecuteAsync(
+        IsolationLevel isolation = IsolationLevel.ReadCommitted)
+    {
+        if (Database.CurrentTransaction is not null)
+        {
+            return work(cancellationToken);
+        }
+
+        var (transactionId, result) = ("", default(T)!);
+        return Database.CreateExecutionStrategy().ExecuteAsync(
             async cancellation =>
             {
+                if (transactionId.Length > 0 && await IsCommittedAsync(transactionId, cancellation))
+                {
+                    return result;
+                }
+
                 ChangeTracker.Clear();
                 await using var transaction = await Database.BeginTransactionAsync(isolation, cancellation);
-                var result = await work(cancellation);
+                result = await work(cancellation);
+
+                // Empty when nothing was written. Then doing it again does no harm.
+                transactionId = await Database
+                    .SqlQuery<string>($"SELECT coalesce(pg_current_xact_id_if_assigned()::text, '') AS \"Value\"")
+                    .SingleAsync(cancellation);
                 await transaction.CommitAsync(cancellation);
                 return result;
             },
             cancellationToken);
+    }
+
+    /// <summary>What became of a transaction whose answer got lost.</summary>
+    private async Task<bool> IsCommittedAsync(string transactionId, CancellationToken cancellationToken)
+    {
+        for (var tries = 0; tries < 100; tries++)
+        {
+            var status = await Database
+                .SqlQuery<string>($"SELECT coalesce(pg_xact_status({transactionId}::xid8), '') AS \"Value\"")
+                .SingleAsync(cancellationToken);
+            if (status != "in progress")
+            {
+                return status == "committed";
+            }
+
+            // The server hasn't noticed yet that the connection is gone, or is still saving.
+            await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
+        }
+
+        throw new TimeoutException("A transaction didn't end after its connection was lost.");
+    }
 
     /// <summary>
     /// A transaction during which no other work with the same lock runs. The lock ends with the transaction, so it also
