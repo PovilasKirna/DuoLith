@@ -67,20 +67,7 @@ public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEv
 /// <param name="Settings">All of them, so the last change counts and the ones before it don't matter.</param>
 public sealed record SettingsChanged(Guid Id, LearnerSettings Settings, DateTimeOffset At) : ProgressEvent(Id)
 {
-    private const int MaxDailyGoal = 1000;
-    private const int MaxLevel = 100;
-
-    internal override string? FindProblem()
-    {
-        if (Settings.DailyGoal is < 1 or > MaxDailyGoal)
-        {
-            return "an impossible daily goal";
-        }
-
-        return Settings.Start is { } start && (start.Level is < 1 or > MaxLevel || !CourseId.IsValid(start.Reason))
-            ? "an impossible starting point"
-            : FindProblem(At);
-    }
+    internal override string? FindProblem() => Settings.FindProblem() ?? FindProblem(At);
 
     internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) => this with { At = Earliest(At, arrival) };
 }

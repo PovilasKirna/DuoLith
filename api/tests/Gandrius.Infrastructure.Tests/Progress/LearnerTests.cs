@@ -78,11 +78,11 @@ public sealed class LearnerTests : ProgressTest
         var (gone, other) = (await FindLearnerAsync(), await FindLearnerAsync());
         await FillAsync(gone);
         await FillAsync(other);
-        Assert.Equal("2,2,2,2,2,2,2", await CountRowsAsync());
+        Assert.Equal("2,2,2,2,2,2,2,2", await CountRowsAsync());
 
         await Database.ExecuteAsync($"DELETE FROM progress.learners WHERE id = '{gone}'");
 
-        Assert.Equal("1,1,1,1,1,1,1", await CountRowsAsync());
+        Assert.Equal("1,1,1,1,1,1,1,1", await CountRowsAsync());
         Assert.NotNull(await ReadAsync(other));
     }
 
@@ -94,6 +94,7 @@ public sealed class LearnerTests : ProgressTest
         INSERT INTO progress.finished_lessons
             VALUES ('{learner}', gen_random_uuid(), 1, 'raides-1', false, 1, 0, 15, now(), '2026-12-29');
         INSERT INTO progress.settings_changes VALUES ('{learner}', gen_random_uuid(), 2, 30, true, true, null, null, now());
+        INSERT INTO progress.imports VALUES ('{learner}', gen_random_uuid(), '{"{}"}', now());
         INSERT INTO progress.lessons_done VALUES ('{learner}', 'raides-1', 2);
         INSERT INTO progress.daily_xp VALUES ('{learner}', '2026-12-29', 15);
         INSERT INTO progress.item_memory VALUES ('{learner}', 'w-kate', 1, '2026-12-30 17:30Z');

@@ -9,6 +9,9 @@ internal static class ProgressEndpoints
     // Two hundred events take about 40 kB.
     private const int MaxRequestBytes = 256 * 1024;
 
+    // Every item of a course of a few thousand.
+    private const int MaxImportBytes = 1024 * 1024;
+
     /// <summary>A guest's own progress. See docs/design/guest-progress.md.</summary>
     public static void MapProgress(this IEndpointRouteBuilder routes)
     {
@@ -23,6 +26,13 @@ internal static class ProgressEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
+        progress.MapPost("/import", ImportProgressAsync)
+            .WithName("ImportProgress")
+            .WithSummary("Takes over progress that a browser saved by itself. Works once, for a guest without any.")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxImportBytes))
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<Results<Ok<ProgressSnapshot>, NoContent>> GetProgressAsync(
@@ -77,6 +87,29 @@ internal static class ProgressEndpoints
         return learner is { } id && await saveEvents.ExecuteAsync(id, events, cancellationToken) is { } saved
             ? TypedResults.Ok(saved.ToSnapshot())
             : Problem(StatusCodes.Status401Unauthorized, "Send the guest key.");
+    }
+
+    private static async Task<Results<Ok<ProgressSnapshot>, ProblemHttpResult>> ImportProgressAsync(
+        SentImport sent,
+        HttpContext context,
+        ILearnerStore learners,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (!sent.TryCheck(out var import, out var problem))
+        {
+            return Problem(StatusCodes.Status400BadRequest, problem);
+        }
+
+        var result = await context.ReadGuestAsync() is { } learner
+            ? await learners.ImportAsync(learner, import, clock.GetUtcNow(), cancellationToken)
+            : null;
+        return result switch
+        {
+            null => Problem(StatusCodes.Status401Unauthorized, "Send events with the guest key first. The list can be empty."),
+            { IsRefused: true } => Problem(StatusCodes.Status409Conflict, "This guest already has progress."),
+            _ => TypedResults.Ok(result.Saved.ToSnapshot()),
+        };
     }
 
     private static ProblemHttpResult Problem(int status, string detail) =>
