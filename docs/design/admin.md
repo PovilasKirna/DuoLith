@@ -1,6 +1,8 @@
 # The admin panel
 
-Draft, 30 December 2026. **What it has to do, before any screens.** One place to run Gandrius, for several people with different rights. The [course editor](course-editor.md) is its largest part and has its own document. **1**, **2** and **3** mean the same in both: the first version, straight after, and later or never.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn, and the tables, the endpoints and the steps come next. Nothing is built yet.
+
+One place to run Gandrius, for several people with different rights. The [course editor](course-editor.md) is its largest part and has its own document. **1**, **2** and **3** mean the same in both: the first version, straight after, and later or never.
 
 ## The parts
 
@@ -14,6 +16,8 @@ It's at `/admin`, on the same site and with the same accounts. The menu shows on
 | People | Accounts, and who may do what | Admins | 1 |
 | History | Who changed what and when, in every part | Admins | 1 |
 | Site | Whether the reminders ran, how many emails are left today, which version is online | Admins | 3 |
+
+Checking lines, wrong answers and releases have their own places in the menu, because people come here for one of them.
 
 A new part needs a page, a line in the menu and a right. Signing in, rights, the history and the look are there already.
 
@@ -35,7 +39,7 @@ A new part needs a page, a line in the menu and a right. Signing in, rights, the
 ## Adding an editor
 
 1. They make an ordinary account and add a passkey or an authenticator app.
-2. An admin finds them by address and makes them an editor.
+2. An admin finds them by address, gives them the name that the others will see, and makes them an editor.
 3. They get an email, and "Admin" shows up in their settings.
 
 The first admin is made with a command, because nobody is there yet to do it.
@@ -46,6 +50,7 @@ The first admin is made with a command, because nobody is there yet to do it.
 | --- | --- | --- |
 | Editors and admins | Who they are, since when, who added them, and when they were last here | 1 |
 | Find an account | By its whole address | 1 |
+| A name for the others | Accounts only have an address. Editors shouldn't see each other's, so an admin gives each a name, such as "Ona". Only admins see the addresses | 1 |
 | Give or take a role | Takes a sign-in from the last ten minutes, as changing an account does now | 1 |
 | Sign someone out everywhere | For a lost phone or laptop | 1 |
 | All accounts | A list by date, with pages: since when, last visit, level, ways to sign in. Never their answers | 2 |
@@ -63,7 +68,7 @@ Someone who gets in can change what every learner sees, or read their addresses.
 - **Lost everything?** Another admin takes the role away. They sign in as a learner, add a new key, and get the role back. If the only admin loses everything, the command helps.
 - **There's always an admin.** The last one can't be removed, and can't delete their account.
 - **An email to all admins** when a role is given or taken, and to the person it's about. It uses the same emails and counts as the others.
-- **The history can't be changed** from the panel. It keeps who, what, when, and old and new, but no addresses, so that erasing someone still erases them.
+- **The history can't be changed** from the panel. It keeps who, what, when, and old and new, but no names or addresses, only which account it was. So erasing someone still erases them, and their changes then say "somebody who left".
 
 Deleting an account takes its role away. Signing in again brings the account back, but not the role.
 
@@ -81,6 +86,32 @@ Deleting an account takes its role away. Signing in again brings the account bac
 - Teams, comments, and tasks for people.
 - Blocking accounts. Learners can't reach each other, so there's nothing to block them for.
 
-## Open question
+## Settled
 
-**May editors release?** Suggested: only admins, at first. A release reaches everyone at once, and with a few editors one last look is worth it. It's one line to change later.
+**Only admins release, at first.** A release reaches everyone at once, and with a few editors one last look is worth it. It's one line to change later.
+
+## The screens
+
+The people and the numbers are made up. The ones of the course are in [its own document](course-editor.md#the-screens). Some show things from part 2 already, such as learners by week, so that there's a place for them.
+
+**Start:** what needs attention, most urgent first.
+
+<img src="admin/start.webp" width="100%" alt="The start page of the admin panel. A list says: one problem stops the next release, 9 wrong answers to look at, 3 lines without sound, 1,028 lines left to check. Beside it are the next release and what happened lately.">
+
+**Insights:** learners and first tries week by week, then the hardest lines.
+
+<img src="admin/insights.webp" width="100%" alt="Insights: four numbers for the last week, two bar charts with learners and first tries right for each week, and a table of the hardest lines with the most common mistake.">
+
+**People:** give someone a role, and see who has one.
+
+<img src="admin/people.webp" width="100%" alt="People: a search by address found an account with a passkey, with a field for a name and buttons to make them an admin or an editor. Under it are a table of the editors and admins, and one of what each role may do.">
+
+**History:** who changed what.
+
+<img src="admin/history.webp" width="100%" alt="History: a table for each day with the time, the person, what they did, and the text before and after.">
+
+**On a phone,** light and dark: the start page, correcting a line, and checking lines with one thumb.
+
+<img src="admin/phone.webp" width="100%" alt="Four phone screens: the start page as a list, a form to correct a line, and one line to check with a large sound button and buttons for both are right, text is wrong and sound is wrong, in light and dark.">
+
+What the panel does differently from the learners' pages is in the [guidelines](guidelines.md#the-admin-panel).

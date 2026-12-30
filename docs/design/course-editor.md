@@ -1,6 +1,6 @@
 # The course editor
 
-Draft, 30 December 2026. **What it has to do, before any screens.** The screens come next, then the tables, the endpoints and the steps. Nothing is built until the owner agrees.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn, and the tables, the endpoints and the steps come next. Nothing is built yet.
 
 This is one part of the [admin panel](admin.md), which has the rights, the people and the history.
 
@@ -12,7 +12,7 @@ The editor closes that circle: see what goes wrong, fix it, release it, see if i
 
 **Who it's for:** people who know Lithuanian and shouldn't need git for it: the owner first, other editors later. On a computer for real work, on a phone to check lines and fix a small mistake.
 
-A **clip** is the sound of one line: a short file with one of the four ElevenLabs voices, made ahead of time.
+A **clip** is the sound of one line: a short file with one of the four ElevenLabs voices, made ahead of time. On the screens it's called a recording.
 
 ## What it has to do
 
@@ -141,9 +141,41 @@ Editors and admins, see the [admin panel](admin.md#who-may-do-what). Everything 
 - Lines or translations written by AI. A Lithuanian speaker has to check every line, and there are already 1,000 waiting.
 - Other languages than Lithuanian.
 
-## Open questions
+## Settled
 
-1. **Where do we edit?** Suggested: only on the live site. The answers are there, a draft is invisible until it's released, and there's only one draft. The test site then gets the course from git and is only for trying the editor itself.
-2. **Can learners report a line?** Suggested: yes, in part 2. It finds what numbers can't, such as a wrong stress. Somebody has to read them, and `/privacy` has to mention them.
-3. **Several right English translations?** Suggested: yes, in part 2. Without them, "accept this answer" only works for answers in Lithuanian.
-4. **Who makes the clips?** Suggested: the tool, as now, but from the list in the editor. The clips then need a deployment before the release. A button would be quicker, but needs a place for the files and a key on the server.
+1. **We edit only on the live site.** The answers are there, a draft is invisible until it's released, and there's only one draft. The test site gets the course from git and is only for trying the editor itself.
+2. **Learners can report a line,** in part 2. It finds what numbers can't, such as a wrong stress. Somebody has to read the reports, and `/privacy` has to mention them.
+3. **Several right English translations,** in part 2. Until then "accept this answer" only works for answers in Lithuanian.
+4. **The tool makes the clips,** as now, but from the list in the editor. They need a deployment before the release. A button would be quicker, but needs a place for the files and a key on the server.
+
+## The screens
+
+The people and the numbers are made up. The phone screens are with the [admin panel](admin.md#the-screens).
+
+**Course:** find a line by level, topic or text.
+
+<img src="admin/course.webp" width="100%" alt="The course: levels 1 to 7 at the top, a search with filters for problems, no sound, to check and changed, the topics on the left, and the lines of each lesson with how often the first try is right.">
+
+**A phrase:** its texts on the left. On the right, how learners get it and how they do.
+
+<img src="admin/line.webp" width="100%" alt="Editing the phrase Aš mėgstu ledus: Lithuanian, English, other right answers, wrong tiles and its recording. Beside it are the exercise to try out and a line chart of first tries right.">
+
+**An ending drill:** the grammar rules make the choices while you type. This one has a problem.
+
+<img src="admin/drill.webp" width="100%" alt="Editing an ending drill: the text before the gap, the word, its form and its rule. The choices and the tip made from it are beside it. A red box says that the dictionary doesn't know Nemegstu and offers Nemėgstu.">
+
+**Two people changed the same line:** the second one chooses.
+
+<img src="admin/conflict.webp" width="100%" alt="A dialog says that Jonas changed this line too. It shows both texts, with the buttons Go on with Jonas's and Save mine instead.">
+
+**Check:** one line after the other, also with the keyboard.
+
+<img src="admin/check.webp" width="100%" alt="Checking a line: a large sound button, the Lithuanian and the English, and the buttons Both are right, Text is wrong, Sound is wrong and Skip.">
+
+**Answers:** what many wrote and was marked wrong.
+
+<img src="admin/answers.webp" width="100%" alt="A list of answers that were marked wrong, each with what people wrote, what is right now, how many people wrote it, and the buttons It's wrong and Accept it.">
+
+**Releases:** what changes, and what stops it.
+
+<img src="admin/release.webp" width="100%" alt="The next release: a list of changed lines, old next to new, one of them with a problem. The button Release it is off until the problem is solved. Earlier versions are listed with a button to go back.">
