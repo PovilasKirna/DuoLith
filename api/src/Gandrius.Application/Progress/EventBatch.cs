@@ -3,10 +3,16 @@ using Gandrius.Domain.Progress;
 
 namespace Gandrius.Application.Progress;
 
-/// <param name="Events">Checked, and in the order in which they happened.</param>
-/// <param name="Release">The version of the course that was live when they arrived.</param>
-public sealed record EventBatch(IReadOnlyList<ProgressEvent> Events, Release Release, DateTimeOffset ArrivedAt)
+/// <param name="release">The version of the course that was live when they arrived.</param>
+public sealed class EventBatch(CheckedEvents events, Release release, DateTimeOffset arrivedAt)
 {
+    /// <summary>In the order in which they happened, and none of them later than the batch arrived.</summary>
+    public IReadOnlyList<ProgressEvent> Events { get; } = events.ArrivedAt(arrivedAt);
+
+    public Release Release { get; } = release;
+
+    public DateTimeOffset ArrivedAt { get; } = arrivedAt;
+
     /// <summary>Applies the events that aren't known yet. It changes nothing itself, so it can safely run again.</summary>
     public BatchOutcome ApplyTo(LearnerProgress progress, IEnumerable<Guid> knownIds)
     {

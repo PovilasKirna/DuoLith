@@ -7,7 +7,7 @@ public sealed record CourseDraft(
     IReadOnlyList<Line> Lines,
     CourseLexicon Lexicon)
 {
-    /// <summary>Finds repeated ids and lessons that can't be played.</summary>
+    /// <summary>Finds repeated and overlong ids, and lessons that can't be played.</summary>
     public IEnumerable<CourseProblem> FindProblems()
     {
         var lineIds = Lines.Select(line => line.Id).ToHashSet();
@@ -15,6 +15,9 @@ public sealed record CourseDraft(
         [
             .. Repeated(Lines.Select(line => line.Id)).Select(id => new CourseProblem(id, "repeated line id")),
             .. Repeated(Topics.Select(topic => topic.Id)).Select(id => new CourseProblem(id, "repeated topic id")),
+            .. Lines.Select(line => line.Id).Concat(Topics.Select(topic => topic.Id))
+                .Where(id => id.Length > CourseId.MaxLengthInCourse)
+                .Select(id => new CourseProblem(id, $"id longer than {CourseId.MaxLengthInCourse} characters")),
             .. Topics.SelectMany(topic => FindLessonProblems(topic, lineIds)),
         ];
     }
