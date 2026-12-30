@@ -34,7 +34,7 @@ internal sealed class MemberStore(GandriusDbContext database) : IMemberStore
             RolesLock,
             async cancellation =>
             {
-                if (await database.LockLearnerAsync(learnerId, cancellation) is not { DeletedAt: null }
+                if (await database.LockLearnerAsync(learnerId, cancellation) is not { DeletedAt: null } learner
                     || await database.Users.AsNoTracking().SingleOrDefaultAsync(
                         user => user.LearnerId == learnerId, cancellation) is not { } account)
                 {
@@ -54,6 +54,8 @@ internal sealed class MemberStore(GandriusDbContext database) : IMemberStore
                     return MakeAdminOutcome.IsAlready;
                 }
 
+                // Ends every cookie. Otherwise a request that began without the role could still add a key, with Google alone.
+                learner.Stamp = Guid.NewGuid();
                 database.Add(StoredChange.OfRole(now, by: null, learnerId, member?.Role, Role.Admin));
                 if (member is null)
                 {

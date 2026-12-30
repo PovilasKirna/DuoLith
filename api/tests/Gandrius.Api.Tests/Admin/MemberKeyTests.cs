@@ -3,8 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Gandrius.Api.Tests.Accounts;
 using Gandrius.Api.Tests.Course;
+using Gandrius.Application.Accounts;
 using Gandrius.Application.Admin;
+using Gandrius.Application.Progress;
 using Gandrius.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gandrius.Api.Tests.Admin;
 
@@ -44,6 +47,23 @@ public sealed class MemberKeyTests : IClassFixture<ReleasedCourse>, IDisposable
 
         await Panel.SignInAsync(editor);
         Assert.Equal(HttpStatusCode.OK, await SendAsync(editor, HttpMethod.Post, "/passkeys/new"));
+    }
+
+    [PostgresFact]
+    public async Task ARequestFromBeforeTheRoleCannotAddAKey()
+    {
+        var person = await _panel!.NewPersonAsync();
+        await using var scope = _panel.Services.CreateAsyncScope();
+        var before = new RememberedLearner(person.Learner, await _released.Database.QueryAsync<Guid>(
+            $"SELECT stamp FROM progress.learners WHERE id = '{person.Learner}'"));
+
+        // It was let in with Google alone, because there was no role yet. Then the role comes, and then it goes on.
+        await _released.Api.RunAsync("make-admin", $"{person.Learner}", "Ona");
+        var asked = await scope.ServiceProvider.GetRequiredService<ITwoStepStore>()
+            .StartAsync(before, default);
+
+        Assert.Equal(TwoStepOutcome.SignedOut, asked.Outcome);
+        Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(person, HttpMethod.Post, "/passkeys/new"));
     }
 
     [PostgresFact]

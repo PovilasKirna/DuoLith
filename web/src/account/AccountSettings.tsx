@@ -19,7 +19,7 @@ import { Passkeys, usePasskeys } from './Passkeys';
 import { SignInAgain } from './SignInAgain';
 import { arePasskeysOffered, SignInButtons, waysOffered } from './SignInButtons';
 import { Stays } from './Stays';
-import { TwoSteps } from './TwoSteps';
+import { TwoSteps, useTwoSteps } from './TwoSteps';
 import { useAccount } from './useAccount';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
 
@@ -29,6 +29,7 @@ const NAMES: Record<string, string> = { google: 'Google', email: 'Email' };
 export function AccountSettings() {
   const service = useAccountService();
   const account = useAccount();
+  const twoSteps = useTwoSteps(account);
   const isSignedIn = account && account !== 'failed' && account.waysToSignIn.length > 0;
   const { passkeys, read } = usePasskeys(isSignedIn ? account.learner : null);
   if (!service || !account) return null;
@@ -52,7 +53,7 @@ export function AccountSettings() {
   }
   const isOwn = (way: string) => account.waysToSignIn.some((each) => each.way === way);
   // For someone with a role in the admin panel, Google or a code alone doesn't show enough.
-  const own = account.hasRole && !account.hasTwoSteps ? [] : ways.filter(isOwn);
+  const own = account.hasRole && !twoSteps.isOn ? [] : ways.filter(isOwn);
   if (canUsePasskeys && passkeys?.length && passkeys !== 'failed') own.push('passkey');
   const missing = ways.find((way) => !isOwn(way));
   return (
@@ -86,7 +87,7 @@ export function AccountSettings() {
         />
       )}
       {account.learner && account.offered.length > 0 && (
-        <TwoSteps account={account} learner={account.learner} own={own} />
+        <TwoSteps {...twoSteps} learner={account.learner} own={own} />
       )}
       <SignOut />
       <DeleteAccount own={own} />

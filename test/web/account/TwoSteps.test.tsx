@@ -271,6 +271,16 @@ describe('switching it off', () => {
     expect(dialog).toHaveTextContent('Add a passkey first.');
   });
 
+  test('someone with a role can’t show who they are with Google after it', async () => {
+    const member = { ...PROTECTED, hasRole: true, hasJustSignedIn: false };
+    await open('/settings', member);
+    await press('Switch off two-step sign-in');
+    await press('Switch it off');
+    await press('Add an authenticator');
+    const dialog = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
+    expect(dialog.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+  });
+
   test('without a connection, it stays on', async () => {
     await open('/settings', PROTECTED, { switchOffTwoSteps: vi.fn().mockRejectedValue(new Error()) });
     await press('Switch off two-step sign-in');
