@@ -1,6 +1,6 @@
 # Sending the reminders
 
-Proposed, 30 December 2026. Comes after steps 5 and 6 of [signing in](sign-in.md#steps-one-pull-request-each), because it needs accounts and the code that sends emails. The emails themselves are in `emails/templates/`.
+Agreed, 30 December 2026. Comes after steps 5 and 6 of [signing in](sign-in.md#steps-one-pull-request-each), because it needs accounts and the code that sends emails. The emails themselves are in `emails/templates/`.
 
 ## Why
 
@@ -12,7 +12,7 @@ A streak is easy to forget, and after a break it's hard to start again. An email
 
 ## The emails
 
-Everything goes by the learner's own time.
+Everything goes by the learner's own time. The hours are the same for everyone.
 
 | Email | Who gets it | When | At most |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Everything goes by the learner's own time.
 
 The first three are off until someone switches them on. The welcome isn't a reminder, so it needs no switch.
 
-They go to one address: the one that gets the codes, or the one from Google if there is no other. The page with the choices shows which. That's different from the [emails that protect an account](sign-in.md#emails-about-the-account), which go to both.
+They go to one address: the one that gets the codes, or the one from Google if there is no other. The page with the choices shows which. That's different from the [emails that protect an account](sign-in.md#emails-about-the-account), which go to both. They come from `gandrius@povilaskirna.com`, like the codes.
 
 ## How it works
 
@@ -62,7 +62,7 @@ Gmail, Yahoo and others also show their own unsubscribe button. For that, each o
 
 The link has a random key that belongs to the account and only does this. It never expires, so the link in an old email still works. An unknown key gets the same answer as a real one.
 
-**Click tracking has to be off.** It's on for `povilaskirna.com` in Resend now, and sends every link through another address first. We don't need to know who clicked, and people should see where a link goes.
+**Click tracking has to be off.** It's on for `povilaskirna.com` in Resend now, and sends every link through another address first. We don't need to know who clicked, and people should see where a link goes. The setting is for the whole domain, so it also stops for anything else sent from it through Resend.
 
 ## What happens when
 
@@ -111,6 +111,7 @@ Schedules on `dev` start switched off, so the test site sends nothing by itself.
 - **A command in its own container, started by Schedules.** No endpoint and no secret, but every deployment would build a second image.
 - **GitHub Actions as the clock.** It starts late or not at all when GitHub is busy.
 - **Switch off as soon as the link opens.** One tap less, but a mail program that checks links would do it for them.
+- **An address of their own for reminders.** Resend keeps one list of blocked addresses for the whole account, so it wouldn't protect the codes.
 
 ## Steps, one pull request each
 
@@ -119,9 +120,3 @@ Schedules on `dev` start switched off, so the test site sends nothing by itself.
 3. The streak reminder, with the headers and the endpoints for switching off. Tests: 18:59 and 19:00, both changes of the clock, New York and Vilnius in the same run, a lesson finished today, two runs at once, a stop between sending and saving, the 51st email, and a POST without `Origin`.
 4. The weekly summary, "been away" and the welcome. Tests: a week without lessons, an import, and one email for each break.
 5. The Notifications page and the page for switching off. It comes last, so nobody can switch on something that doesn't work yet. The page that says what we save gets the time zone and the choices. Click tracking goes off before this is released.
-
-## Open questions
-
-1. **Are 19:00, 17:00 and Monday 08:00 the right times?** Proposed: yes, the same for everyone. A time of their own can come when people ask for it.
-2. **Is it fine to switch click tracking off for the whole domain?** Proposed: yes. It would also stop for anything else that you send from `povilaskirna.com` through Resend.
-3. **Should reminders come from an address of their own, such as `labas@povilaskirna.com`?** Proposed: no, `gandrius@povilaskirna.com` for everything. Resend keeps one list of blocked addresses for the account, so another sender wouldn't protect the codes.
