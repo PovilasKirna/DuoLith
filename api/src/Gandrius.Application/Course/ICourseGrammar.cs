@@ -11,6 +11,9 @@ public interface ICourseGrammar
 
     /// <summary>Whether the dictionary has this word, in any form. Capitals don't matter.</summary>
     bool IsWord(string word);
+
+    /// <summary>The dictionary's entries that this can be a form of. Forms of one word share an entry.</summary>
+    IEnumerable<string> EntriesOf(string word);
 }
 
 /// <param name="Drill">Null when there are problems.</param>

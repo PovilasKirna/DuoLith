@@ -52,6 +52,7 @@ public sealed class CourseDraftStoreTests : DatabaseTest
         var changed = SmallCourse.Create(new Line("w-new", "planas", 0, new Word("nauja", "new")));
         changed.Lines[0].Rewrite(new Word("kava", "a coffee"));
         changed.Topics[0].ArrangeLessons([["w-kava"]]);
+        changed.Topics[0].ArrangePractice([["p-skanu"]]);
 
         Assert.Equal(new DraftChanges(Added: 1, Changed: 2, Removed: 1), await ReplaceAsync(changed));
 

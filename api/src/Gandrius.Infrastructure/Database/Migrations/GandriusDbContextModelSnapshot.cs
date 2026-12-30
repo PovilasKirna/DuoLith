@@ -114,6 +114,11 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
+                    b.Property<string>("Practice")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("practice");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "Gandrius.Domain.Course.Topic.Description#TopicDescription", b1 =>
                         {
                             b1.IsRequired();

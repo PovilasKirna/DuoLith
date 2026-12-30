@@ -10,8 +10,9 @@ test('finds lessons and lines by id', () => {
   expect(() => course.item('nothing')).toThrow('No item nothing');
 });
 
-test('there are 265 lessons, and every line in them exists', () => {
-  expect(new Set(allLessons.map(({ id }) => id)).size).toBe(265);
+test('there are 529 steps of 1,198 lessons, and every line in them exists', () => {
+  expect(new Set(allLessons.map(({ id }) => id)).size).toBe(529);
+  expect(allLessons.reduce((sum, { parts = 1 }) => sum + parts, 0)).toBe(1198);
   for (const lesson of allLessons) expect(lesson.itemIds.map(course.item)).not.toHaveLength(0);
 });
 

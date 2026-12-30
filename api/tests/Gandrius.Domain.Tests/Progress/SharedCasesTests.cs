@@ -6,7 +6,7 @@ using Gandrius.Domain.Progress;
 
 namespace Gandrius.Domain.Tests.Progress;
 
-/// <summary>The website has to pass the same cases: web/src/engine/progress-cases.test.ts.</summary>
+/// <summary>The website has to pass the same cases: test/web/engine/progress-cases.test.ts.</summary>
 public sealed class SharedCasesTests
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

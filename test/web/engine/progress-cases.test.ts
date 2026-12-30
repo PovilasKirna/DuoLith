@@ -2,7 +2,8 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { createCourse } from '@/engine/course';
 import { answer, blankProgress, dayOf, finishLesson } from '@/engine/progress';
-import type { ItemId, Lesson, LessonKind, Progress } from '@/types';
+import type { ItemId, LessonKind, Progress } from '@/types';
+import stepsOf from '../../../tools/steps.js';
 import file from '../../progress-cases.json';
 
 /* The C# rules have to pass the same cases: api/tests/Gandrius.Domain.Tests/Progress/SharedCasesTests.cs. */
@@ -29,21 +30,12 @@ type Reward = { xp: number; isPerfect: boolean; isFirstToday: boolean; streak: n
 
 // The type that TypeScript works out has every id and day in the file as a property.
 const shared = file as unknown as SharedCases;
-/** Named the way the API names them: raides-1, raides-2 and raides-r. */
-const lessonsOf = (topicId: string, lessons: ItemId[][]): Lesson[] =>
-  [...lessons.map((_, i) => `${i + 1}`), 'r'].map((part, i) => {
-    const kind = part === 'r' ? 'review' : 'new';
-    return {
-      id: `${topicId}-${part}`,
-      name: '',
-      kind,
-      itemIds: lessons[i] ?? lessons.flat(),
-      topicId,
-      level: 1,
-    };
-  });
-const topics = shared.topics.map(({ id, lessons }) => {
-  return { id, name: '', translation: '', grammar: '', lessons: lessonsOf(id, lessons) };
+const steps = stepsOf(
+  shared.topics.map((topic) => ({ ...topic, level: 1 })),
+  () => false,
+);
+const topics = shared.topics.map(({ id }, i) => {
+  return { id, name: '', translation: '', grammar: '', lessons: steps[i] ?? [] };
 });
 const course = createCourse({ items: [], levels: [{ number: 1, name: '', topics }] });
 

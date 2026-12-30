@@ -40,6 +40,7 @@ internal sealed class CourseTables :
             description.Property(value => value.Source).HasColumnName("source");
         });
         StoreAsJson(builder.Property(topic => topic.Lessons), "jsonb");
+        StoreAsJson(builder.Property(topic => topic.Practice), "jsonb");
     }
 
     public void Configure(EntityTypeBuilder<Line> builder)

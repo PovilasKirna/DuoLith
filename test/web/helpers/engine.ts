@@ -20,7 +20,8 @@ export const load: CourseLoader = {
   async topic(id) {
     const topic = findTopic(course, id)?.topic;
     if (!topic) return null;
-    const ids = new Set(topic.lessons.flatMap((lesson) => lesson.itemIds));
+    const taught = topic.lessons.filter(({ kind }) => kind === 'new');
+    const ids = new Set(taught.flatMap((lesson) => lesson.itemIds));
     return { topic, items: [...ids].map(course.item) };
   },
 };

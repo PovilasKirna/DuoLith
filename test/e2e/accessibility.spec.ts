@@ -369,7 +369,11 @@ test('the offer to sign in', async ({ page }) => {
   await page.route('**/api/progress/**', (route) => route.abort());
   // The results don't wait for the account. Someone who is quicker than it goes on without the offer.
   const loaded = page.waitForResponse('**/api/account');
-  await page.goto('/lesson/raides-r'); // It also counts the lessons before it.
+  await page.addInitScript(() => {
+    const saved = { version: 1, lessonsDone: { 'raides-1': 1, 'raides-2': 1 } };
+    localStorage.setItem('gandrius-progress', JSON.stringify(saved));
+  });
+  await page.goto('/lesson/raides-r'); // The third one, which is when it's offered.
   await playLesson(page);
   await loaded;
   await press(page, 'Continue');

@@ -16,12 +16,17 @@ test('each lesson says whether it is done, next, locked or a place to jump to', 
   await renderAt('/learn/1', { done: ['raides-1'] });
   expect(await nodes('Raidės')).toEqual([
     'Letters, lesson 1, done',
-    'Start: Letters, lesson 2',
+    'Start: Letters, practice 1',
+    'Letters, lesson 2, locked',
+    'Letters, practice 2, locked',
     'Letters, review, locked',
   ]);
   expect(await nodes('Labas, mano vardas…')).toEqual([
     'Jump here? Hello, my name is…, lesson 1',
+    'Hello, my name is…, practice 1, locked',
+    'Hello, my name is…, reminder, locked',
     'Hello, my name is…, lesson 2, locked',
+    'Hello, my name is…, practice 2, locked',
     'Hello, my name is…, review, locked',
   ]);
 });
@@ -34,7 +39,7 @@ test('after a jump, the path goes on from there and the skipped topics stay open
 });
 
 test('the card of an open lesson starts it, by keyboard too', async () => {
-  const { path } = await renderAt('/learn/1', { done: ['raides-1'] });
+  const { path } = await renderAt('/learn/1', { done: ['raides-p1'] });
   (await screen.findByRole('button', { name: /^Start: / })).focus();
   await userEvent.keyboard('{Enter}');
   const card = within(await screen.findByRole('dialog', { name: 'Raidės' }));

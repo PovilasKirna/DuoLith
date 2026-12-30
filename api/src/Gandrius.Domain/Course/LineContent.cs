@@ -3,7 +3,7 @@ namespace Gandrius.Domain.Course;
 /// <summary>What a line says and how it's practised. Changing a line means giving it new content.</summary>
 public abstract record LineContent(string Translation)
 {
-    /// <summary>All Lithuanian a learner can see or give as an answer.</summary>
+    /// <summary>All Lithuanian a learner can see or give as an answer. What the line itself says comes first.</summary>
     public abstract IEnumerable<string> Lithuanian { get; }
 }
 

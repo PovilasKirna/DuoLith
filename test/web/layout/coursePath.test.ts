@@ -15,8 +15,8 @@ const all = lessons.map(({ id }) => id);
 
 test('the current lesson follows the last finished one, also after a jump', () => {
   expect(currentLesson(lessons, among())?.id).toBe('raides-1');
-  expect(currentLesson(lessons, among('raides-1'))?.id).toBe('raides-2');
-  expect(currentLesson(lessons, among('raides-1', 'seima-1'))?.id).toBe('seima-2');
+  expect(currentLesson(lessons, among('raides-1'))?.id).toBe('raides-p1');
+  expect(currentLesson(lessons, among('raides-1', 'seima-1'))?.id).toBe('seima-p1');
 });
 
 test('at the end of a level, the lessons that were skipped come next', () => {

@@ -300,11 +300,18 @@ for (const mod of course.Modules) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
     if (s.Lessons) t.ls = s.Lessons;
+    if (s.Practice) t.pr = s.Practice;
   }
 }
 for (const b of BOOKS)
-  for (const t of b.t)
+  for (const t of b.t) {
     for (const i of (t.ls || []).flat()) if (!ids.has(i)) errs.push(`${t.id}: lesson uses unknown line ${i}`);
+    for (const i of (t.pr || []).flat())
+      if (!ids.has(i)) errs.push(`${t.id}: Practice uses unknown line ${i}`);
+    // The API checks the rest: CourseDraft.cs that the lists are right, CourseChecker.cs that every word was taught.
+    if (t.pr?.length && t.pr.length !== t.ls?.length)
+      errs.push(`${t.id}: needs a list of Practice for each lesson`);
+  }
 // every drill has its answer among its options, and every Lithuanian word is in the dictionary
 const isWord = require('./words.js')(root),
   unknown = {};
@@ -340,5 +347,5 @@ fs.writeFileSync(
     ';\n',
 );
 console.log(
-  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length + 1 : 0), 0)} lessons`,
+  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length : 0), 0)} New steps, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.pr || []).flat().length, 0)} Practice sentences`,
 );

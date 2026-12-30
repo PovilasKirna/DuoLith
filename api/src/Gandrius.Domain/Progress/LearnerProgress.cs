@@ -11,7 +11,7 @@ public sealed record LessonReward(int Xp, bool IsPerfect, bool IsFirstToday, int
 /// What a learner has reached. The website has the same rules in web/src/engine/progress.ts, and the tests of both run
 /// the cases in test/progress-cases.json.
 /// </summary>
-/// <param name="LessonsDone">How many times each lesson was finished.</param>
+/// <param name="LessonsDone">How many times each step was finished. The ones that were skipped aren't in it.</param>
 /// <param name="XpByDay">By the learner's own calendar day.</param>
 /// <param name="Items">The items the learner has met.</param>
 public sealed record LearnerProgress(
@@ -32,6 +32,14 @@ public sealed record LearnerProgress(
         ImmutableDictionary<string, ItemMemory>.Empty);
 
     public int XpOn(DateOnly day) => XpByDay.GetValueOrDefault(day);
+
+    /// <summary>
+    /// A step also counts as done when a later one of its topic is: for learners who jump ahead, and for steps that were
+    /// added to a topic that they have finished.
+    /// </summary>
+    public bool IsDone(string lessonId, ReleasedCourse course) =>
+        LessonsDone.ContainsKey(lessonId)
+        || LessonsAfter(lessonId, course).Any(later => LessonsDone.ContainsKey(later.Id));
 
     /// <summary>Days in a row with a finished lesson. The streak is safe until today is over.</summary>
     public int StreakOn(DateOnly today)
@@ -65,17 +73,19 @@ public sealed record LearnerProgress(
             : Items.SetItem(answer.ItemId, ItemMemory.After(Items.GetValueOrDefault(answer.ItemId), answer)),
     };
 
-    /// <param name="course">Says which lessons come before this one.</param>
+    /// <param name="course">Says which steps come after this one.</param>
     /// <param name="keepsHearts">It's from before totals of another browser, which already say how many hearts there are.</param>
     public (LearnerProgress Progress, LessonReward Reward) After(
         FinishedLesson finished, ReleasedCourse course, bool keepsHearts = false)
     {
         var isPerfect = finished.Mistakes == 0;
-        var xp = XpFor(finished) + (isPerfect ? PerfectXp : 0);
+        var xp = XpFor(finished, course) + (isPerfect ? PerfectXp : 0);
         var xpBefore = XpOn(finished.Day);
         var progress = this with
         {
-            LessonsDone = finished.IsPractice ? LessonsDone : Complete(finished.LessonId, course),
+            LessonsDone = finished.IsPractice
+                ? LessonsDone
+                : LessonsDone.SetItem(finished.LessonId, LessonsDone.GetValueOrDefault(finished.LessonId) + 1),
             XpByDay = XpByDay.SetItem(finished.Day, xpBefore + xp),
             Hearts = keepsHearts
                 ? Hearts
@@ -105,28 +115,19 @@ public sealed record LearnerProgress(
             one.SetItems(two.Select(each => KeyValuePair.Create(each.Key, one.GetValueOrDefault(each.Key) + each.Value)));
     }
 
-    private int XpFor(FinishedLesson finished)
+    private int XpFor(FinishedLesson finished, ReleasedCourse course)
     {
         if (finished.IsPractice)
         {
             return PracticeXp;
         }
 
-        return LessonsDone.ContainsKey(finished.LessonId) ? LessonAgainXp : LessonXp;
+        return IsDone(finished.LessonId, course) ? LessonAgainXp : LessonXp;
     }
 
-    /// <summary>Also completes the lessons before it in its topic, for learners who jump ahead.</summary>
-    private ImmutableDictionary<string, int> Complete(string lessonId, ReleasedCourse course)
-    {
-        var skipped = LessonsBefore(lessonId, course).Where(id => !LessonsDone.ContainsKey(id));
-        return LessonsDone
-            .AddRange(skipped.Select(id => KeyValuePair.Create(id, 1)))
-            .SetItem(lessonId, LessonsDone.GetValueOrDefault(lessonId) + 1);
-    }
-
-    private static IEnumerable<string> LessonsBefore(string lessonId, ReleasedCourse course) =>
+    private static IEnumerable<Lesson> LessonsAfter(string lessonId, ReleasedCourse course) =>
         // A lesson that has left the course has no topic any more.
         course.FindLesson(lessonId) is { } lesson && course.FindTopic(lesson.TopicId) is { } topic
-            ? course.LessonsOf(topic).Select(other => other.Id).TakeWhile(id => id != lessonId)
+            ? course.LessonsOf(topic).SkipWhile(other => other.Id != lessonId).Skip(1)
             : [];
 }

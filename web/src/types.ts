@@ -21,12 +21,19 @@ export type Topic = {
 export type Level = { number: number; name: string; topics: Topic[] };
 export type CourseData = { items: Item[]; levels: Level[] };
 
-export type LessonKind = 'new' | 'review' | 'practice';
+/**
+ * What a step on the path is for: `new` words, `variations` of them (Practice), a `reminder` of the section before, or
+ * the test, which the code calls `review`. `practice` is the Practise page.
+ */
+export type LessonKind = 'new' | 'variations' | 'reminder' | 'review' | 'practice';
+/** A step on the path, in the words of docs/learning.md. */
 export type Lesson = {
   /** "raides-1", "raides-r" for the review, or "practice". Stable: progress is stored under it. */
   id: string;
   name: string;
   kind: LessonKind;
+  /** How many lessons it takes to finish it. One when it isn't said, as in a copy from before. */
+  parts?: number;
   itemIds: ItemId[];
   topicId: string | null;
   level: number | null;

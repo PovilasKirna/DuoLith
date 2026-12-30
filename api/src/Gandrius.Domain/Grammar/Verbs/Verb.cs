@@ -23,6 +23,19 @@ public sealed record Verb(
 
     public IEnumerable<string> AllForms => Enum.GetValues<Tense>().SelectMany(tense => this[tense].All).Prepend(Infinitive);
 
+    /// <summary>A form with "ne" in front, which merges with a first e or ė: eina, neina; ėjo, nėjo.</summary>
+    public static string Negate(string form) => form switch
+    {
+        "yra" => "nėra",
+        ['e' or 'ė', ..] => "n" + form,
+        _ => "ne" + form,
+    };
+
+    /// <summary>
+    /// The negative of a reflexive verb, from a form without its -si. That moves to the front: moko, mokosi, nesimoko.
+    /// </summary>
+    public static string NegateReflexive(string plainForm) => "nesi" + plainForm;
+
     public static GrammarResult<Verb> Conjugate(PrincipalParts parts)
     {
         var composed = new PrincipalParts(

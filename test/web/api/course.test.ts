@@ -8,6 +8,7 @@ const lesson = {
   id: 'raides-1',
   name: 'Lesson 1',
   kind: 'new',
+  parts: 3,
   itemIds: ['w-kate'],
   topicId: 'raides',
   level: 1,
@@ -48,6 +49,18 @@ test('the path, the lines, the lessons and the notes all come from one version',
   expect(await load.topic('raides')).toEqual(notes);
   expect(await load.topic('nothing')).toBeNull();
   expect(asked().filter((path) => path === '/api/course')).toHaveLength(1);
+});
+
+test('a copy from before steps had parts gets them from the course', async () => {
+  const { parts, ...oldLesson } = lesson;
+  serve({
+    ...start,
+    '/api/course/3/lessons/raides-1': { ...content, lesson: oldLesson },
+    '/api/course/3/topics/raides': { ...notes, topic: { ...topic, lessons: [oldLesson] } },
+  });
+  const { load } = await loadCourse();
+  expect((await load.lesson('raides-1'))?.lesson.parts).toBe(parts);
+  expect((await load.topic('raides'))?.topic).toEqual(topic);
 });
 
 test.each([

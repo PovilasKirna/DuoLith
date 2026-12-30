@@ -45,6 +45,9 @@ internal sealed class TopicFile
 
     public List<List<string>> Lessons { get; init; } = [];
 
+    /// <summary>For each lesson, the phrases that are only there to practise what it teaches.</summary>
+    public List<List<string>> Practice { get; init; } = [];
+
     internal sealed class TopicHeader
     {
         public required string Id { get; init; }

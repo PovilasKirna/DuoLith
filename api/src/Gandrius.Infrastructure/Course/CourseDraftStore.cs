@@ -68,6 +68,7 @@ internal sealed class CourseDraftStore(GandriusDbContext database) : ICourseDraf
                 old.Move(wanted.LevelNumber, wanted.Position);
                 old.Describe(wanted.Description);
                 old.ArrangeLessons(wanted.Lessons);
+                old.ArrangePractice(wanted.Practice);
             },
             cancellationToken);
         await SyncAsync(

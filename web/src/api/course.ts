@@ -14,15 +14,23 @@ function needed<T>(what: string, answer: { data?: T; response: Response }): T {
   return answer.data;
 }
 
-/** Gets lessons whole, so that one that has started doesn't need a connection, and the notes of a topic. */
-const loaderFor = (version: number): CourseLoader => ({
+/**
+ * Gets lessons whole, so that one that has started doesn't need a connection, and the notes of a topic. A browser keeps
+ * these forever, so they can be from before steps had parts and all their kinds. The course itself is always from now.
+ */
+const loaderFor = (version: number, course: Course): CourseLoader => ({
   async lesson(lessonId) {
     const params = { path: { version, lessonId } };
-    return found(`Lesson ${lessonId}`, await api.GET('/api/course/{version}/lessons/{lessonId}', { params }));
+    const answer = await api.GET('/api/course/{version}/lessons/{lessonId}', { params });
+    const content = found(`Lesson ${lessonId}`, answer);
+    return content && { ...content, lesson: course.lesson(lessonId) ?? content.lesson };
   },
   async topic(topicId) {
     const params = { path: { version, topicId } };
-    return found(`Topic ${topicId}`, await api.GET('/api/course/{version}/topics/{topicId}', { params }));
+    const answer = await api.GET('/api/course/{version}/topics/{topicId}', { params });
+    const notes = found(`Topic ${topicId}`, answer);
+    const topics = course.levels.flatMap((level) => level.topics);
+    return notes && { ...notes, topic: topics.find(({ id }) => id === topicId) ?? notes.topic };
   },
 });
 
@@ -31,5 +39,6 @@ export async function loadCourse(): Promise<{ course: Course; load: CourseLoader
   const { version, levels } = needed('The course', await api.GET('/api/course'));
   const params = { path: { version } };
   const { items } = needed('The lines', await api.GET('/api/course/{version}/items', { params }));
-  return { course: createCourse({ levels, items }), load: loaderFor(version) };
+  const course = createCourse({ levels, items });
+  return { course, load: loaderFor(version, course) };
 }
