@@ -402,7 +402,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
 
         using var response = await SendAsync(_browser, key, New(Answer));
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
         Assert.False(response.Headers.Contains("Set-Cookie"));
         Assert.Equal(before, await CountGuestsAsync());
     }

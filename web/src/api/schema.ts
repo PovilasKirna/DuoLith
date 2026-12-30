@@ -388,6 +388,12 @@ export interface components {
       learner: string;
       /** @description Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked. */
       add?: null | boolean;
+      /**
+       * @description Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.
+       * @default false
+       */
+      hasUnsent: boolean;
+      import?: null | components['schemas']['SentImport'];
     };
     SentImport: {
       /** Format: uuid */
@@ -682,6 +688,15 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Gone */
+      410: {
         headers: {
           [name: string]: unknown;
         };

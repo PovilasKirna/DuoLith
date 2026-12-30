@@ -6,7 +6,7 @@ import { createAppRouter } from './app/router';
 import { type Course, ServicesProvider, type Sound, type SoundEffect } from './app/services';
 import { createSound, loadClips } from './audio/sound';
 import { judge } from './engine/judge';
-import { createOutbox } from './engine/outbox';
+import { ASIDE, createOutbox } from './engine/outbox';
 import {
   browserStorage,
   createProgressStore,
@@ -29,8 +29,10 @@ async function start(): Promise<Loaded> {
   const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
-  const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.() });
-  const sync = outbox && startSync({ store, outbox, server: progressServer });
+  const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.send() });
+  const sync =
+    outbox &&
+    startSync({ store, outbox, aside: createOutbox(storage as Storage, ASIDE), server: progressServer });
   const settings = () => store.getSnapshot().progress;
   const sound = createSound({ course, clips, effectsOn: () => settings().soundEffects });
   const effect = (name: SoundEffect) => {

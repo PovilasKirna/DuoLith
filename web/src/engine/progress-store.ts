@@ -29,12 +29,17 @@ export type ProgressSource = {
   subscribe(listener: () => void): () => void;
   /** Looks at what other tabs have saved, and at the clock. */
   look(): void;
-  /** Replaces the progress with a newer copy from the server, unless something hasn't been sent yet. */
-  takeOver(snapshot: Snapshot): void;
+  /**
+   * Replaces the progress with a newer copy from the server, unless something hasn't been sent yet. When it's someone
+   * else's, that doesn't matter, because it isn't in there anyway.
+   */
+  takeOver(snapshot: Snapshot, isSomeoneElse?: boolean): void;
   /** Goes back to the server's copy after it refused something that is already in ours. */
   undoRefused(snapshot: Snapshot): void;
   /** For when the server has lost its copy: whatever it has next is newer. */
   forgetRevision(): void;
+  /** Forgets everything, in all tabs. */
+  startAgain(): void;
 };
 
 type Options = {
@@ -192,16 +197,30 @@ export function createProgressStore({
     describe?: (next: Progress, now: number) => EventDetails,
   ) {
     const now = clock();
+    const shown = snapshot.progress;
     readOtherTabs();
     // Later than the last save even when the clock was set back, so that other tabs accept it and events stay in order.
     const updatedAt = Math.max(now, progress.updatedAt + 1);
+    const note = (next: Progress) => {
+      if (!describe || !outbox) return;
+      outbox.add(
+        { ...describe(next, now), id: crypto.randomUUID(), at: isoTime(now) },
+        updatedAt,
+        next.learner,
+      );
+    };
+    if (describe && progress.learner !== null && progress.learner !== shown.learner) {
+      // Someone has just signed in in another tab. This was still done with the progress on the screen, so it isn't
+      // part of theirs.
+      const done = update(catchUp(shown, now), now);
+      if (done) note(done);
+      publish();
+      return;
+    }
     const changed = update(catchUp(progress, now), now);
     if (!changed) return;
     progress = { ...changed, updatedAt };
-    if (describe && outbox) {
-      const details = describe(progress, now);
-      outbox.add({ ...details, id: crypto.randomUUID(), at: isoTime(now) }, updatedAt);
-    }
+    note(progress);
     save();
     publish();
   }
@@ -224,18 +243,25 @@ export function createProgressStore({
   };
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  const replace = (theirs: Snapshot, isWanted: (revision: number) => boolean) =>
-    change((current, now) =>
-      isWanted(current.revision) && (!outbox || outbox.isEmpty())
-        ? catchUp(progressFrom(theirs, current), now)
-        : null,
-    );
+  const allSent = () => !outbox || outbox.isEmpty();
+  const replace = (theirs: Snapshot, isWanted: (ours: Progress) => boolean) =>
+    change((current, now) => (isWanted(current) ? catchUp(progressFrom(theirs, current), now) : null));
 
   return {
     look,
-    takeOver: (theirs) => replace(theirs, (ours) => theirs.revision > ours),
-    undoRefused: (theirs) => replace(theirs, (ours) => theirs.revision >= ours),
+    // Revisions of two learners have nothing to do with each other.
+    takeOver: (theirs, isSomeoneElse = false) =>
+      replace(theirs, (ours) =>
+        theirs.learner !== ours.learner
+          ? isSomeoneElse || allSent()
+          : theirs.revision > ours.revision && allSent(),
+      ),
+    undoRefused: (theirs) => replace(theirs, (ours) => theirs.revision >= ours.revision && allSent()),
     forgetRevision: () => change((current) => ({ ...current, revision: 0 })),
+    startAgain() {
+      storage?.removeItem(FIRST_VERSION_KEY);
+      change(blankProgress);
+    },
     getSnapshot: () => snapshot,
     subscribe(listener) {
       if (!listeners.size) {

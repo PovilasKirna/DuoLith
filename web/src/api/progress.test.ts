@@ -30,18 +30,48 @@ test('only identifying sends the guest key', async () => {
   await progressServer.identify('secret');
   expect(first).toEqual(['POST /api/progress/events', '{"events":[],"guestKey":"secret"}']);
   const next = serve(Response.json(snapshot));
-  expect(await progressServer.send([event])).toEqual(snapshot);
-  expect(next[1]).toBe(JSON.stringify({ events: [event] }));
+  expect(await progressServer.send([event], 'me')).toEqual(snapshot);
+  expect(next[1]).toBe(JSON.stringify({ events: [event], learner: 'me' }));
+});
+
+test('a guest key that has ended is no reason to try again', async () => {
+  for (const [status, reason] of [
+    [401, 'ended'],
+    [409, 'someone-else'],
+    [410, 'gone'],
+  ] as const) {
+    serve(problem(status));
+    expect(await progressServer.identify('secret')).toBe(reason);
+  }
+  serve(problem(500));
+  await expect(progressServer.identify('secret')).rejects.toThrow('500');
+});
+
+test('joining tells the API who is signed in, and what the learner said', async () => {
+  const asked = serve(Response.json({ outcome: 'left-out' }));
+  expect(await progressServer.join('secret', 'me', { add: false, hasUnsent: true, import: undefined })).toBe(
+    'left-out',
+  );
+  expect(asked).toEqual([
+    'POST /api/account/guest',
+    '{"guestKey":"secret","learner":"me","add":false,"hasUnsent":true}',
+  ]);
+  for (const status of [401, 409]) {
+    serve(problem(status));
+    await expect(
+      progressServer.join('secret', 'me', { add: undefined, hasUnsent: false, import: undefined }),
+    ).rejects.toThrow(String(status));
+  }
 });
 
 test('tells what will never work from what can be tried again', async () => {
   serve(problem(400));
-  expect(await progressServer.send([event])).toBe('refused');
+  expect(await progressServer.send([event], 'me')).toBe('refused');
   serve(problem(409));
   expect(await progressServer.import({} as never)).toBe('refused');
   for (const status of [401, 429, 500]) {
     serve(problem(status));
-    await expect(progressServer.send([event])).rejects.toThrow(String(status));
+    await expect(progressServer.send([event], 'me')).rejects.toThrow(String(status));
   }
   // The browser still has the progress, so an import that makes no sense is no reason to go on without it.
   serve(problem(400));

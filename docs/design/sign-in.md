@@ -20,8 +20,8 @@ Four things change:
 
 - **The cookie gets a stamp**, and the learner has the same one. A cookie with another stamp is worth nothing. The stamp changes when a guest signs in for the first time, when two-step sign-in is switched on or off, when a passkey is removed, and when the account is deleted. The browser that did it gets a new cookie, and all others have to sign in again.
 - **The account endpoints read the cookie too.** The course must stay the same for everyone in shared caches, so no other endpoint reads or renews it.
-- **A guest key that has ended stays known as ended**, also when its learner was deleted or erased. A late request with it gets a 401. Without that, it would make a new, empty guest.
-- **The browser says whose events it sends.** The API's progress comes with the learner's id. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409.
+- **A guest key that has ended stays known as ended**, also when its learner was deleted or erased. A late request with it gets a 401, or a 410 when the guest was erased or left out of an account, so that the browser doesn't send the rest for someone new. Without that, it would make a new, empty guest. While someone is signed in, a guest key gets a 409 and doesn't sign them out.
+- **The browser says whose events it sends.** The API's progress comes with the learner's id. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409. Every event in the outbox has the id of the learner whose progress was on the screen, because two tabs can show two learners for a moment. Before each request, the browser sorts them: this learner's are sent, a guest's wait for the question or go along, and those of someone who has signed out are forgotten.
 
 ## The ways to sign in
 
@@ -76,9 +76,10 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 | A guest with progress, and a new account | The account is attached to the guest's learner. Nothing moves |
 | No progress, and an existing account | The browser gets the account's progress, without a question. The answers of the first visit aren't progress |
 | A guest with progress, and an existing account | The app asks: "Add the progress from this browser to your account?" It could be someone else's, and adding can't be undone |
+| The guest's progress couldn't be sent before they signed in | The browser says that it still has some, so the app asks as well. Totals from before there were events go along with the yes, and the guest gets them before they join |
 | They answer yes | The guest's history is copied to the account, the totals are worked out again, and the guest is marked as deleted. The account keeps its own settings |
-| They answer no | The guest is marked as deleted, and the browser shows the account's progress |
-| They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
+| They answer no | The guest is marked as deleted, and the browser shows the account’s progress. It forgets the guest, even when the API never heard the no |
+| They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It shows the account's progress and saves to it, and what the guest hadn't sent waits. If the sign-in ends before there's an answer, the guest is back |
 | The answer to joining gets lost | The browser sends the key again. The API sees that this guest has already joined this account, or was left out, and changes nothing |
 | They cancel at Google, or it fails | They're still a guest, with a message |
 | The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
@@ -97,7 +98,7 @@ All tabs share the cookie, so signing in or out in one of them changes the learn
 
 - **It takes over the new learner's progress whole.** A higher revision only means newer for the same learner, so it isn't compared.
 - **It ignores answers that still arrive for the learner before.**
-- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the outbox. If the learner joins, those events are sent to the account. If not, the browser drops them, as the learner chose.
+- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the browser. If the learner joins, those events are sent to the account. If not, the browser drops them, as the learner chose.
 
 The browser keeps the guest key until the question about joining is settled.
 

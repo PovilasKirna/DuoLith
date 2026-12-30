@@ -1,54 +1,49 @@
-import type { components } from '@/api/schema';
+import { type Guest, isAnswered, isAsked, newGuest, readGuest, saveGuest } from './guest';
 import type { Outbox, ProgressEvent } from './outbox';
-import { progressToImport, type Snapshot } from './progress-sent';
+import { progressToImport, type SentImport, type Snapshot } from './progress-sent';
 import type { ProgressSource } from './progress-store';
 
-/* Keeps the server's copy of the progress up to date. See docs/design/guest-progress.md. */
-
-type Import = components['schemas']['SentImport'];
+/* Keeps the server's copy of the progress up to date. See docs/design/guest-progress.md and docs/design/sign-in.md. */
 
 /** Everything here throws when it didn't work, and can then be tried again later. */
 export type ProgressServer = {
   /** Null when the browser has no cookie that the server knows. */
   read(): Promise<Snapshot | null>;
-  /** Finds the guest that has this key, or makes a new one, and sets the cookie that the other requests need. */
-  identify(guestKey: string): Promise<Snapshot>;
-  /** Refused when one of the events makes no sense. */
-  send(events: ProgressEvent[]): Promise<Snapshot | 'refused'>;
-  /** Refused when the guest already has progress. */
-  import(sent: Import): Promise<Snapshot | 'refused'>;
+  /**
+   * Finds the guest that has this key, or makes a new one, and sets the cookie that the other requests need. A key has
+   * ended when the guest has an account now. They are gone when they were left out of one, or erased. Changes nothing
+   * while someone is signed in.
+   */
+  identify(guestKey: string): Promise<Snapshot | 'ended' | 'gone' | 'someone-else'>;
+  /** Refused when one of the events makes no sense. Throws when the cookie isn't this learner's. */
+  send(events: ProgressEvent[], learner: string): Promise<Snapshot | 'refused'>;
+  /** Refused when the learner already has progress. */
+  import(sent: SentImport): Promise<Snapshot | 'refused'>;
+  /**
+   * Settles what happens to a guest whose browser signed in to someone's account. "Ask" changes nothing: the learner has
+   * to say whether to add the guest's progress. It always is when we have some that the server can't know about. Safe to
+   * repeat. With a yes, an import goes along that the server doesn't have yet.
+   */
+  join(
+    guestKey: string,
+    account: string,
+    more: { add: boolean | undefined; hasUnsent: boolean; import: SentImport | undefined },
+  ): Promise<'ask' | 'joined' | 'left-out' | 'no-account'>;
 };
 
-export const GUEST_KEY = 'gandrius-guest';
 const LOCK = 'gandrius-progress';
 const MAX_EVENTS = 200;
 /** Browsers refuse a request of more than 64 KiB that has to go on after the page is closed. */
 const MAX_BYTES = 60_000;
 
-/**
- * `import` is progress that the server has no events for, until the server has it. The events up to `upTo` are in it:
- * they are kept until then, in case the server refuses the import.
- */
-type Guest = { key: string; import: (Import & { upTo: number }) | null };
-
-function newKey(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
-}
-
-function readGuest(storage: Storage): Guest | null {
-  try {
-    const guest: Guest | null = JSON.parse(storage.getItem(GUEST_KEY) ?? 'null');
-    return typeof guest?.key === 'string' ? guest : null;
-  } catch {
-    return null;
-  }
-}
-
-type Options = { store: ProgressSource; outbox: Outbox; server: ProgressServer; storage?: Storage };
+type Options = {
+  store: ProgressSource;
+  outbox: Outbox;
+  /** Another outbox, for what a guest did when someone has signed in, until it's clear what happens to it. */
+  aside: Outbox;
+  server: ProgressServer;
+  storage?: Storage;
+};
 
 /**
  * Every browser that can show the app has locks and random ids, but not on an address without https, such as that of a
@@ -57,11 +52,18 @@ type Options = { store: ProgressSource; outbox: Outbox; server: ProgressServer; 
 export const canSync = (storage: Storage | null): storage is Storage =>
   storage !== null && navigator.locks !== undefined;
 
+export type ProgressSync = {
+  /** Sends what is waiting. */
+  send(): Promise<void>;
+  /** Says whether to add the guest's progress to the account that someone signed in to. See `isAsked`. */
+  answer(add: boolean): Promise<void>;
+};
+
 /**
- * Sends what is waiting, now and each time the returned function is called, and when the page is hidden. Call this
- * before anything is recorded, because it decides what an import has to contain.
+ * Sends what is waiting, now and when the page is hidden. Call this before anything is recorded, because it decides what
+ * an import has to contain.
  */
-export function startSync({ store, outbox, server, storage = localStorage }: Options): () => Promise<void> {
+export function startSync({ store, outbox, aside, server, storage = localStorage }: Options): ProgressSync {
   const progress = () => store.getSnapshot().progress;
   const newImport = () => ({
     id: crypto.randomUUID(),
@@ -69,57 +71,186 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
     upTo: progress().updatedAt,
   });
 
-  function saveGuest(guest: Guest) {
-    storage.setItem(GUEST_KEY, JSON.stringify(guest));
-    return guest;
-  }
+  const save = (guest: Guest) => saveGuest(storage, guest);
 
   /** Another tab may have changed it since we last looked. */
   function guest(): Guest {
     const isOld = progress().updatedAt > 0 && progress().revision === 0;
-    return readGuest(storage) ?? saveGuest({ key: newKey(), import: isOld ? newImport() : null });
+    return readGuest(storage) ?? save(newGuest(isOld ? newImport() : null));
   }
 
-  let isKnown = false;
+  /** The learner that the cookie belongs to, as far as this tab knows. */
+  let learner: string | null = null;
+
+  /**
+   * Puts every waiting event where it belongs. Two tabs can show the progress of two learners for a moment, so the outbox
+   * can have events of both.
+   */
+  function sortOut(cookie: string | null) {
+    const place = placeFor(cookie);
+    aside.sort(place);
+    outbox.sort(place);
+  }
+
+  function placeFor(cookie: string | null) {
+    const { key, account, isJoined, learners = [] } = guest();
+    return ({ kind }: ProgressEvent, by: string | null) => {
+      if (by === cookie) return outbox;
+      // Someone who has signed out.
+      if (by !== null && !learners.includes(by)) return null;
+      if (account === undefined) return outbox;
+      if (key !== null) return aside;
+      // The account keeps its own settings.
+      return isJoined && kind !== 'settings' ? outbox : null;
+    };
+  }
+
+  /** As long as nobody else has signed in, every id is the guest's, or the one that they keep with a new account. */
+  function noteGuest(...ids: (string | null)[]) {
+    const { learners = [], ...current } = guest();
+    const all = new Set([...learners, ...ids.filter((id) => id !== null)]);
+    if (current.account === undefined && all.size > learners.length) save({ ...current, learners: [...all] });
+  }
+
+  /**
+   * Whoever uses this browser next starts from nothing. But a guest whose progress never went to the account that someone
+   * signed in to is still here afterwards, unless they said no to that.
+   */
+  function forget() {
+    const { key, account, add, import: old, learners } = guest();
+    if (key !== null && account !== undefined && add !== false) {
+      save({ key, import: old, learners, isBack: true, saidYes: add });
+      sortOut(null);
+    } else {
+      outbox.clear();
+      aside.clear();
+      save(newGuest());
+    }
+    store.startAgain();
+  }
+
+  /** Lessons or answers of the guest. Their first settings are no progress. */
+  function hasUnsent(): boolean {
+    const { import: old, learners = [] } = guest();
+    return old !== null || hasEventsOf((by) => by === null || learners.includes(by));
+  }
+
+  const hasEventsOf = (isTheirs: (by: string | null) => boolean) =>
+    outbox.some(({ kind }, by) => (kind === 'lesson' || kind === 'answer') && isTheirs(by));
+
+  /**
+   * What the guest of this browser did stays with them until it's clear whether it goes to this account. Says "known" when
+   * there was nothing to ask the server.
+   */
+  async function settleGuest(account: string): Promise<'known' | 'settled' | 'no-account'> {
+    const before = guest().account;
+    if (before !== undefined && before !== account) forget();
+    noteGuest(progress().learner);
+    const { key, add, import: old, learners } = guest();
+    if (key === null || isAsked(guest())) return 'known';
+    if (add !== undefined) sortOut(account);
+    const added = add && old ? { id: old.id, progress: old.progress } : undefined;
+    const outcome = await server.join(key, account, { add, hasUnsent: hasUnsent(), import: added });
+    if (outcome === 'no-account') return outcome;
+    // The guest can have done more since we asked, and nobody has said yes to that.
+    const isMore =
+      add === undefined && hasEventsOf((by) => by === null || (by !== account && !!learners?.includes(by)));
+    if (outcome === 'ask' || (outcome === 'joined' && isMore)) {
+      save({ key, import: old, account, learners });
+      return 'settled';
+    }
+    // The server can have added an empty guest before there was a question. A no is still a no.
+    const isJoined = outcome === 'joined' && add !== false;
+    if (old && added) aside.removeUpTo(old.upTo);
+    // Without a question, it's their own account, which can still be empty.
+    save({ key: null, import: isJoined && !added ? old : null, account, isJoined, learners });
+    return 'settled';
+  }
+
+  function keepNewer(found: Snapshot): Snapshot {
+    noteGuest(progress().learner, found.learner);
+    if (found.revision < progress().revision) {
+      // The server had lost this guest, and made a new one. What is here becomes the new one's progress.
+      if (found.revision === 0) save({ ...guest(), import: newImport() });
+      store.forgetRevision();
+    }
+    return found;
+  }
 
   /** Null when there's nothing worth saving yet. */
   async function find(): Promise<Snapshot | null> {
     const known = await server.read();
-    if (known) return known;
-    const { key, import: old } = guest();
-    if (!old && outbox.isEmpty() && progress().revision === 0) return null;
-    return server.identify(key);
-  }
-
-  async function identify(): Promise<boolean> {
-    const found = await find();
-    if (!found) return false;
-    store.look();
-    if (found.revision < progress().revision) {
-      // The server had lost this guest, and made a new one. What is here becomes the new one's progress.
-      if (found.revision === 0) saveGuest({ ...guest(), import: newImport() });
-      store.forgetRevision();
+    if (known) {
+      store.look();
+      const { account, learners } = guest();
+      // The guest, or someone new who has kept what they did as a guest. This page may not have shown it yet.
+      const isGuest = account === undefined && learners?.includes(known.learner);
+      if ((isGuest || known.learner === progress().learner) && !isAnswered(guest())) return keepNewer(known);
+      const outcome = await settleGuest(known.learner);
+      if (outcome === 'no-account') return keepNewer(known);
+      // Joining has changed their progress. By now, another tab can even have signed in someone else.
+      return outcome === 'settled' ? find() : known;
     }
-    store.takeOver(found);
-    return true;
+    if (guest().account !== undefined) {
+      if (await server.read()) return find(); // Another tab has just signed someone in.
+      // Signed out by the server. Whoever it was can sign in again, or was erased.
+      forget();
+    }
+    const { key, import: old, learners } = guest();
+    if (key === null || (!old && !learners && outbox.isEmpty() && progress().revision === 0)) return null;
+    const found = await server.identify(key);
+    if (found === 'someone-else') return find(); // Another tab has just signed them in.
+    const { isBack, saidYes, ...current } = guest();
+    if (found === 'ended' || found === 'gone') {
+      if (await server.read()) return find();
+      if (isBack && old && saidYes) {
+        // The yes got through, and the account has the import.
+        outbox.removeUpTo(old.upTo);
+        save({ ...current, import: null, isBack });
+      }
+      if (isBack && found === 'ended' && hasUnsent()) {
+        // It joined the account without this.
+        save({ ...guest(), key: newGuest().key, isBack: undefined });
+        return find();
+      }
+      forget();
+      return null;
+    }
+    if (isBack) save(current);
+    store.look();
+    return keepNewer(found);
   }
 
-  async function sendImport() {
-    const { key, import: old } = guest();
-    if (!old) return;
-    const { upTo, ...sent } = old;
-    const snapshot = await server.import(sent);
+  async function identify(): Promise<string | null> {
+    const found = await find();
+    if (!found) return null;
+    sortOut(found.learner);
+    store.takeOver(found, guest().account !== undefined);
+    return found.learner;
+  }
+
+  async function sendImport(to: string) {
+    const current = guest();
+    if (!current.import || isAsked(current)) return;
+    const { upTo, ...sent } = current.import;
+    const snapshot = await server.import({ ...sent, learner: to });
     if (snapshot !== 'refused') outbox.removeUpTo(upTo);
-    saveGuest({ key, import: null });
+    // Someone can have signed in meanwhile in another tab, and then it's not theirs.
+    else if ((await server.read())?.learner !== to) throw new Error('The cookie belongs to someone else');
+    save({ ...current, import: null });
     if (snapshot !== 'refused') store.takeOver(snapshot);
   }
 
-  async function sendEvents() {
+  async function sendEvents(from: string) {
     let atOnce = MAX_EVENTS;
     for (;;) {
-      const waiting = outbox.oldest(atOnce, MAX_BYTES);
+      sortOut(from);
+      // Another tab can have added something since then that isn't for this account. The next round sorts that out.
+      const place = placeFor(from);
+      const isTheirs = (event: ProgressEvent, by: string | null) => place(event, by) === outbox;
+      const waiting = outbox.oldest(atOnce, MAX_BYTES, isTheirs);
       if (!waiting.size) return;
-      const snapshot = await server.send([...waiting.values()]);
+      const snapshot = await server.send([...waiting.values()], from);
       if (snapshot !== 'refused') {
         outbox.remove(waiting.keys());
         store.takeOver(snapshot);
@@ -130,7 +261,7 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
         // Without what the learner typed.
         for (const { id, kind } of waiting.values()) console.error('The server refused an event', kind, id);
         const saved = await server.read();
-        if (!saved) throw new Error('The cookie is gone');
+        if (saved?.learner !== from) throw new Error('The cookie is gone, or belongs to someone else');
         outbox.remove(waiting.keys());
         store.undoRefused(saved);
       }
@@ -138,12 +269,19 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
   }
 
   async function sendAll() {
-    isKnown ||= await identify();
-    if (!isKnown) return;
-    await sendImport();
-    await sendEvents();
+    // Another tab can have signed someone in or out.
+    store.look();
+    if (isStale || learner !== progress().learner) learner = null;
+    isStale = false;
+    const current = learner ?? (await identify());
+    learner = current;
+    if (current === null) return;
+    await sendImport(current);
+    await sendEvents(current);
   }
 
+  /** What this tab knows about the cookie has to be asked again. */
+  let isStale = false;
   let running: Promise<void> | null = null;
   let isAskedAgain = false;
 
@@ -155,13 +293,14 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
     } while (isAskedAgain);
   }
 
-  function sync(): Promise<void> {
+  function send(): Promise<void> {
     if (navigator.onLine === false) return Promise.resolve();
     isAskedAgain = true;
     running ??= run()
       .catch(() => {
-        // Everything stays in the outbox until the next time. Perhaps the cookie is gone, so start from there.
-        isKnown = false;
+        // Everything stays in the outbox until the next time. Perhaps the cookie is gone, or someone else's by now, so
+        // start from there.
+        learner = null;
       })
       .finally(() => {
         running = null;
@@ -169,15 +308,21 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
     return running;
   }
 
+  function answer(add: boolean): Promise<void> {
+    if (isAsked(guest())) save({ ...guest(), add });
+    isStale = true;
+    return send();
+  }
+
   try {
     guest();
   } catch {
     // Storage is full, so progress lasts until the page is closed.
-    return () => Promise.resolve();
+    return { send: () => Promise.resolve(), answer: () => Promise.resolve() };
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void sync();
+    if (document.visibilityState === 'hidden') void send();
   });
-  void sync();
-  return sync;
+  void send();
+  return { send, answer };
 }

@@ -28,6 +28,6 @@ public abstract class AccountTest : ProgressTest
     protected Task<bool> IsStillValidAsync(RememberedLearner learner) =>
         RunAsync<ILearnerStore, bool>(learners => learners.IsStillValidAsync(learner, default));
 
-    protected Task<GuestOutcome?> JoinAsync(RememberedLearner account, GuestKey guest, bool? add) =>
-        RunAsync<IGuestJoiner, GuestOutcome?>(guests => guests.JoinAsync(account, guest, add, Now, default));
+    protected Task<GuestOutcome?> JoinAsync(RememberedLearner account, GuestKey guest, bool? add, bool hasUnsent = false, CheckedImport? import = null) =>
+        RunAsync<IGuestJoiner, GuestOutcome?>(guests => guests.JoinAsync(account, guest, add, hasUnsent, import, Now, default));
 }

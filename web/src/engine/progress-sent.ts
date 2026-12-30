@@ -7,6 +7,7 @@ import { startFrom } from './progress-saved';
 type Schemas = components['schemas'];
 export type Snapshot = Schemas['ProgressSnapshot'];
 export type SentProgress = Schemas['SentProgress'];
+export type SentImport = Schemas['SentImport'];
 
 /** The last time that has four digits for its year. */
 const LAST_TIME = Date.UTC(9999, 11, 31);
@@ -55,6 +56,7 @@ export const progressToImport = (progress: Progress): SentProgress => ({
 export const progressFrom = (snapshot: Snapshot, current: Progress): Progress => ({
   ...current,
   revision: snapshot.revision,
+  learner: snapshot.learner,
   hearts: snapshot.hearts,
   nextHeartAt: snapshot.nextHeartAt === null ? null : Date.parse(snapshot.nextHeartAt),
   lessonsDone: snapshot.lessonsDone,

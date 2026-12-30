@@ -1,4 +1,5 @@
 using Gandrius.Api.Hosting;
+using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,7 @@ internal static class ProgressEndpoints
     private const int MaxRequestBytes = 256 * 1024;
 
     // Every item of a course of a few thousand.
-    private const int MaxImportBytes = 1024 * 1024;
+    public const int MaxImportBytes = 1024 * 1024;
 
     private const string SomeoneElse = "The cookie belongs to another learner. Read the progress again.";
 
@@ -32,6 +33,7 @@ internal static class ProgressEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status410Gone)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
         progress.MapPost("/import", ImportProgressAsync)
             .WithName("ImportProgress")
@@ -60,6 +62,7 @@ internal static class ProgressEndpoints
         SentEvents sent,
         HttpContext context,
         ILearnerStore learners,
+        IAccountStore accounts,
         SaveEvents saveEvents,
         CreateGuest createGuest,
         NewGuestLimit newGuests,
@@ -85,6 +88,13 @@ internal static class ProgressEndpoints
         }
         else
         {
+            // The key would otherwise sign them out, when another tab has just signed them in.
+            if (await context.ReadLearnerAsync() is { } current
+                && await accounts.FindWaysToSignInAsync(current.Id, cancellationToken) is { Count: > 0 })
+            {
+                return Problem(StatusCodes.Status409Conflict, SomeoneElse);
+            }
+
             learner = await learners.FindAsync(key, cancellationToken);
             if (learner is null && !newGuests.Allows(context.Connection.RemoteIpAddress))
             {
@@ -94,7 +104,9 @@ internal static class ProgressEndpoints
             learner ??= await createGuest.ExecuteAsync(key, cancellationToken);
             if (learner is null)
             {
-                return Problem(StatusCodes.Status401Unauthorized, "This guest has an account now. Sign in.");
+                return await learners.IsGoneAsync(key, cancellationToken)
+                    ? Problem(StatusCodes.Status410Gone, "This guest is gone, and nothing of them comes back.")
+                    : Problem(StatusCodes.Status401Unauthorized, "This guest has an account now. Sign in.");
             }
         }
 

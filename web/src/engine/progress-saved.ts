@@ -73,6 +73,7 @@ export function readSaved(text: string): Progress | null {
     start: startFrom(saved.start),
     updatedAt: timeOrNull(saved.updatedAt) ?? 0,
     revision: positive(saved.revision) ? saved.revision : 0,
+    learner: typeof saved.learner === 'string' ? saved.learner : null,
   };
 }
 
