@@ -81,7 +81,8 @@ internal static class AccountEndpoints
         }
 
         return learner is not null
-            && await guests.JoinAsync(learner, key, sent.Add, clock.GetUtcNow(), cancellationToken) is { } outcome
+            && await guests.JoinAsync(
+                learner, key, sent.Add, sent.HasUnsent, clock.GetUtcNow(), cancellationToken) is { } outcome
                 ? TypedResults.Ok(JoinResponse.From(outcome))
                 : Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
     }

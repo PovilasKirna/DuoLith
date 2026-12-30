@@ -42,9 +42,9 @@ export const progressServer: ProgressServer = {
     if (response.status === 409) return 'refused';
     throw failed('Importing progress', response.status);
   },
-  async join(guestKey, learner, add) {
+  async join(guestKey, learner, { add, hasUnsent }) {
     const { data, response } = await api.POST('/api/account/guest', {
-      body: { guestKey, learner, add },
+      body: { guestKey, learner, add, hasUnsent },
       signal: limit(),
     });
     if (data) return data.outcome;
