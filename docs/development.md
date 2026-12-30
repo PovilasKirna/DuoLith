@@ -11,7 +11,8 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `web/` | The website |
 | `emails/` | The emails that the API sends, made with React Email |
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
-| `tools/`, `test/` | Scripts that build and check everything |
+| `tools/` | Scripts that build everything |
+| `test/` | The tests of the website and the grammar rules. The API has its own in `api/tests/` |
 | `docs/` | The [plan](plan.md), the [decision records](adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
 
 ## Develop
@@ -52,6 +53,14 @@ After changing `course/` or `voice/`, run `npm run content`, and restart `npm ru
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
 | `ui/`, `theme.css` | Our own component set: buttons, fields, dialogs, icons, the stork, colours and sizes |
 
+The tests are apart from the code, in `test/`:
+
+| Folder in `test/` | What it holds |
+| --- | --- |
+| `web/` | Unit tests, in the same folders as in `web/src/`: `test/web/account/TwoSteps.test.tsx` is for `web/src/account/`. Import the code from `@/`, and what tests share from `@test/helpers/` |
+| `e2e/` | Tests in a browser |
+| `app/` | The first version of the app |
+
 A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is saved in the browser first, and sent to the API from there. `vercel.json` holds the hosting settings and security headers.
 
 ### Components
@@ -59,12 +68,12 @@ A lesson is loaded whole before it starts, so a dropped connection doesn't end i
 `ui/` works like shadcn/ui, with our own look. The files are ours to change, and every page uses them instead of styling its own button:
 
 ```tsx
-<Button variant="secondary" size="sm">Leave</Button>
+<Button variant="secondary">Leave</Button>
 <Button asChild><Link to="/words">My words</Link></Button>
 ```
 
 - **Variants and sizes** are lists in the component, made with `cva`. A look that is needed twice becomes a variant.
-- **`cn`** joins class names. When two set the same thing the last one wins, so `className` can always change a component.
+- **`cn`** joins class names. When two set the same thing the last one wins, so `className` can place a component. A button's size, padding and letters are its own (see the [guidelines](design/guidelines.md)).
 - **`theme.css`** has the colours in light and dark, the text sizes and `--radius`, which every corner follows. Use its names, such as `text-lg` and `rounded-xl`, rather than a size of your own.
 
 `registry.json` makes the set a shadcn registry, so another project can install from this repository:

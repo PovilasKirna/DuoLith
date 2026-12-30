@@ -102,7 +102,7 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
 
 ## Checked by tests
 
-- `web/src/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields, or change a button's size, padding or letters.
+- `test/web/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields, or change a button's size, padding or letters.
 - `test/e2e/accessibility.spec.ts` opens every page and dialog. Add new ones there. On each it checks:
   - contrast, names and roles, in light and dark;
   - with `test/e2e/buttons.ts`, that every button has one line of text, that buttons are 54 pixels high, and that there are 16 between them, also next to rows. On a phone, on the smallest phone (320 × 568) and on a computer.

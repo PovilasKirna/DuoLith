@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import hosting from './vercel.json' with { type: 'json' };
 
 const root = resolve(import.meta.dirname, 'web');
+const tests = resolve(import.meta.dirname, 'test/web');
 // Vercel sends /api/ to the API. Here it goes to the one from `npm run api`, or to the one in API_URL. Our own has to know
 // the address in the browser, because a passkey belongs to it.
 const { API_URL } = process.env;
@@ -15,7 +16,7 @@ const everyPage = hosting.headers.filter(({ source }) => source === '/(.*)');
 export default defineConfig({
   root,
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { '@': resolve(root, 'src') } },
+  resolve: { alias: { '@': resolve(root, 'src'), '@test': tests } },
   server: { proxy },
   // The same headers as production, so the browser tests catch anything the content policy blocks.
   preview: {
@@ -23,5 +24,5 @@ export default defineConfig({
     headers: Object.fromEntries(everyPage.flatMap(({ headers }) => headers.map((h) => [h.key, h.value]))),
   },
   build: { outDir: resolve(import.meta.dirname, 'dist'), emptyOutDir: true, sourcemap: true },
-  test: { environment: 'jsdom', setupFiles: ['src/test-setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
+  test: { environment: 'jsdom', dir: tests, setupFiles: [resolve(tests, 'helpers/setup.ts')] },
 });
