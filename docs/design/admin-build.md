@@ -127,7 +127,7 @@ In `course`, which has the draft and the releases:
 
 | Table | Holds |
 | --- | --- |
-| `checks` | New: an id from the browser, whether it's about the text or the sound, the line, the hash, right or wrong, the note (200 letters at most), which account, when. Rows are only added, so it's its own history. The newest mark for a hash that wasn't taken back counts |
+| `checks` | New: an id from the browser, whether it's about the text or the sound, the line, the hash, right or wrong, the note (200 letters at most), which account, and when it was said, which can be before it was sent. Rows are only added, so it's its own history. The newest mark for a hash that wasn't taken back counts |
 | `checks_taken_back` | New: which mark, by whom, when. It only counts for someone's own marks, so nobody's undo takes away what someone else said |
 | `recordings` | New, one row for each file: the hash, the text, the voice, how it was made (alone, from a list, with a lead-in or in a sentence), its number from before, what it says if that's more than the text, and when. Tries that weren't chosen are here too |
 | `spoken` | New: which recording a text has now. Choosing another one changes this row, and is in the history |

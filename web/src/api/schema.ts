@@ -655,6 +655,11 @@ export interface components {
       subject: components['schemas']['CheckSubject'];
       hash: string;
       isRight: boolean;
+      /**
+       * Format: date-time
+       * @description When it was said. One that waited for a connection doesn't count over a later one.
+       */
+      at: string;
       note?: null | string;
     };
     CheckResponse: {

@@ -2168,7 +2168,8 @@
           "lineId",
           "subject",
           "hash",
-          "isRight"
+          "isRight",
+          "at"
         ],
         "type": "object",
         "properties": {
@@ -2187,6 +2188,11 @@
           },
           "isRight": {
             "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it was said. One that waited for a connection doesn't count over a later one.",
+            "format": "date-time"
           },
           "note": {
             "type": [

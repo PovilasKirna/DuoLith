@@ -7,7 +7,7 @@ internal sealed class StoredCheck
 {
     public required Guid Id { get; init; }
 
-    /// <summary>Goes up with each one. Two can have the same time.</summary>
+    /// <summary>Goes up with each one, for two with the same time.</summary>
     public long Number { get; init; }
 
     public required string LineId { get; init; }
@@ -22,9 +22,10 @@ internal sealed class StoredCheck
 
     public required Guid By { get; init; }
 
+    /// <summary>When it was said, not when it arrived.</summary>
     public required DateTimeOffset At { get; init; }
 
-    public static StoredCheck From(Check check, Guid by, DateTimeOffset at) => new()
+    public static StoredCheck From(Check check, Guid by) => new()
     {
         Id = check.Id,
         LineId = check.LineId,
@@ -33,10 +34,11 @@ internal sealed class StoredCheck
         IsRight = check.IsRight,
         Note = check.Note?.Value,
         By = by,
-        At = at,
+        At = check.At.ToUniversalTime(),
     };
 
-    public Check ToCheck() => new(Id, LineId, Subject, Hash, IsRight, CheckNote.TryRead(Note, out var note) ? note : null);
+    public Check ToCheck() => new(
+        Id, LineId, Subject, Hash, IsRight, CheckNote.TryRead(Note, out var note) ? note : null, At);
 }
 
 /// <summary>A check that somebody took back. It only counts when it was their own.</summary>

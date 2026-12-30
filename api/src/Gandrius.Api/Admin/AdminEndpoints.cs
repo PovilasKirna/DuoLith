@@ -28,10 +28,10 @@ internal static class AdminEndpoints
     /// <summary>The names of roles, rights and the like, as in "check-lines".</summary>
     public static void AddAdminNames(this JsonSerializerOptions options)
     {
-        options.Converters.Add(new JsonStringEnumConverter<Role>(JsonNamingPolicy.KebabCaseLower));
-        options.Converters.Add(new JsonStringEnumConverter<Right>(JsonNamingPolicy.KebabCaseLower));
-        options.Converters.Add(new JsonStringEnumConverter<CheckSubject>(JsonNamingPolicy.KebabCaseLower));
-        options.Converters.Add(new JsonStringEnumConverter<AdminLineKind>(JsonNamingPolicy.KebabCaseLower));
+        options.Converters.Add(new JsonStringEnumConverter<Role>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<Right>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<CheckSubject>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<AdminLineKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
     }
 
     private static async Task<Ok<MemberResponse>> GetMeAsync(

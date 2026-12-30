@@ -91,7 +91,7 @@ internal static partial class CheckEndpoints
             latest.Check.Note?.Value,
             latest.Name,
             latest.By == me,
-            latest.At)));
+            latest.Check.At)));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> SaveChecksAsync(
@@ -108,30 +108,33 @@ internal static partial class CheckEndpoints
             return Refuse($"At most {MostAtOnce} at once.");
         }
 
+        var now = clock.GetUtcNow();
         List<Check> read = [];
         foreach (var sent in request.Checks)
         {
-            if (!Hash().IsMatch(sent.Hash) || sent.LineId.Length is 0 or > 100)
+            if (sent is null || sent.Id == Guid.Empty || !CourseId.IsValid(sent.LineId) || !Hash().IsMatch(sent.Hash))
             {
-                return Refuse("A check needs a line and a SHA-256.");
+                return Refuse("A check needs an id, a line and a SHA-256.");
             }
 
             if (!CheckNote.TryRead(sent.Note, out var note))
             {
-                return Refuse($"A note has at most {CheckNote.MaxLength} letters.");
+                return Refuse($"A note is text with at most {CheckNote.MaxLength} letters.");
             }
 
-            read.Add(new Check(sent.Id, sent.LineId, sent.Subject, sent.Hash, sent.IsRight, note));
+            // A clock that's fast would otherwise keep this one above every later one.
+            var at = sent.At < now ? sent.At : now;
+            read.Add(new Check(sent.Id, sent.LineId, sent.Subject, sent.Hash, sent.IsRight, note, at));
         }
 
-        await checks.SaveAsync(me, read, request.TakenBack, clock.GetUtcNow(), cancellationToken);
+        await checks.SaveAsync(me, read, request.TakenBack, now, cancellationToken);
         return TypedResults.NoContent();
 
         static ProblemHttpResult Refuse(string detail) =>
             TypedResults.Problem(detail, statusCode: StatusCodes.Status400BadRequest);
     }
 
-    [GeneratedRegex("^[0-9a-f]{64}$")]
+    [GeneratedRegex(@"^[0-9a-f]{64}\z")]
     private static partial Regex Hash();
 }
 
@@ -174,4 +177,10 @@ internal sealed record ChecksRequest(
 
 /// <param name="Id">Made by the browser, so that sending it twice counts once.</param>
 internal sealed record CheckRequest(
-    Guid Id, string LineId, CheckSubject Subject, string Hash, bool IsRight, string? Note = null);
+    Guid Id,
+    string LineId,
+    CheckSubject Subject,
+    string Hash,
+    bool IsRight,
+    [property: Description("When it was said. One that waited for a connection doesn't count over a later one.")] DateTimeOffset At,
+    string? Note = null);

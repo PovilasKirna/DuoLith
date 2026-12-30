@@ -4,8 +4,9 @@ namespace Gandrius.Application.Checks;
 public interface ICheckStore
 {
     /// <summary>Saves what isn't there yet, so the same request can come twice.</summary>
-    /// <param name="checks">In the order in which they were made.</param>
+    /// <param name="checks">In the order in which they were made. One from a phone that was offline can be older than what's there.</param>
     /// <param name="takenBack">The ids of earlier checks. Only their own ones count.</param>
+    /// <param name="at">When they were taken back.</param>
     Task SaveAsync(
         Guid by,
         IReadOnlyList<Check> checks,
@@ -19,4 +20,4 @@ public interface ICheckStore
 
 /// <param name="By">Whose account it was.</param>
 /// <param name="Name">What the others call them. Null when their account was erased.</param>
-public sealed record LatestCheck(Check Check, Guid By, string? Name, DateTimeOffset At);
+public sealed record LatestCheck(Check Check, Guid By, string? Name);
