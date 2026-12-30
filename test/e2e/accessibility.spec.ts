@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { checkButtons } from './buttons';
-import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
+import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment } from './learner';
 
 /*
  * Runs axe on every page and exercise, in light and dark, and measures the buttons, also on the smallest phone. Axe
@@ -19,7 +19,11 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect([...new Set(problems)]).toEqual([]));
 
-const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click();
+/** Presses a button, and leaves out the moment that can come after it. */
+async function press(page: Page, name: string | RegExp) {
+  await page.getByRole('button', { name }).click();
+  await skipMoment(page);
+}
 
 async function inspect(page: Page, what: string, part = 'html') {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -459,6 +463,68 @@ test('a step that turns to gold', async ({ page }) => {
   await playLesson(page);
   await expect(page.getByText('You turned this step to gold.')).toBeVisible();
   await inspect(page, 'golden results');
+});
+
+/** Words of a moment that don't fit on the screen. */
+const cutOff = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-moment] p, [data-moment] [lang=lt]')]
+      .filter((words) => {
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        const isGone = right < 0; // The sign that makes room for the next one.
+        return !isGone && (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight);
+      })
+      .map((words) => words.textContent),
+  );
+
+test('the moments that fill the screen', async ({ page }) => {
+  // They wait to be looked at, because the timer that ends them never does. Nothing else waits that long.
+  await page.addInitScript(() => {
+    const real = window.setTimeout;
+    const isMoment = (ms?: number) => !!ms && ms > 1200 && document.querySelector('[data-moment]');
+    window.setTimeout = ((run: () => void, ms?: number) =>
+      isMoment(ms) ? 0 : real(run, ms)) as typeof setTimeout;
+  });
+  const look = async (kind: string) => {
+    const moment = page.locator(`[data-moment=${kind}]`);
+    await expect(moment).toBeVisible();
+    expect(await cutOff(page), kind).toEqual([]);
+    await inspect(page, `moment: ${kind}`, '[data-moment]');
+    await skipMoment(page);
+  };
+  await page.route('**/api/progress/**', (route) => route.abort());
+  await saveProgress(page, { lessonsDone: { 'raides-1': 1, 'raides-p1': 1, 'raides-2': 1, 'raides-p2': 1 } });
+  const continueTo = async (kind: string) => {
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await look(kind);
+  };
+  const takeTest = async () => {
+    await page.getByRole('button', { name: /^Start: Letters, test/ }).click();
+    await page.getByRole('link', { name: /^Take the test/ }).click();
+  };
+  await page.goto('/learn/1');
+  await takeTest();
+  await look('hard');
+  await answerWrongly(page);
+  await continueTo('lost');
+  await press(page, 'Quit lesson');
+  await press(page, 'Leave');
+  await takeTest();
+  await skipMoment(page);
+  const seen: string[] = [];
+  await playLesson(page, async () => {
+    const kind = await momentOn(page);
+    if (!kind) return;
+    seen.push(kind);
+    await look(kind);
+  });
+  expect(seen).toEqual(['five', 'gold']);
+  await expect(page.getByText('You turned this step to gold.')).toBeVisible();
+  await press(page, 'Continue'); // Then the streak.
+  await continueTo('section');
+  await expect(page).toHaveURL('/learn/1');
 });
 
 test('what opens from the numbers at the top', async ({ page }) => {

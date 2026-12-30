@@ -34,6 +34,8 @@ export type Session = {
   answers: LessonResult['answers'];
   startedAt: number;
   interludeSeen: boolean;
+  /** Whether they have had five in a row. */
+  fiveSeen: boolean;
   result: LessonResult | null;
 };
 
@@ -68,6 +70,7 @@ export function startSession(
     answers: [],
     startedAt: now,
     interludeSeen: false,
+    fiveSeen: false,
     result: null,
   });
 }
@@ -122,7 +125,11 @@ export function sessionReducer(session: Session, action: SessionAction): Session
       if (session.phase === 'interlude') return { ...session, phase: 'answering' };
       if (session.phase !== 'checked') return session;
       return session.index + 1 < session.queue.length
-        ? enterStep({ ...session, index: session.index + 1 })
+        ? enterStep({
+            ...session,
+            index: session.index + 1,
+            fiveSeen: session.fiveSeen || session.run === FIVE,
+          })
         : finish(session, action.now);
     case 'hearts': {
       const updated = { ...session, hearts: action.hearts };
@@ -143,9 +150,11 @@ export const currentStep = (session: Session): SessionStep | undefined => sessio
 /** From 0 to 1. Every step counts once it is right, so a miss holds the bar back until its repeat. */
 export const progressShare = (session: Session) => session.right / session.planned;
 
-/** 5, 10, 15… straight after the answer that completed such a run, for "5 in a row". */
-export const runReached = ({ phase, verdict, run }: Session) =>
-  phase === 'checked' && verdict?.ok && run % 5 === 0 ? run : null;
+const FIVE = 5;
+
+/** Whether the answer that was just checked is the fifth right one in a row, for the first time in this lesson. */
+export const firstFive = ({ phase, run, fiveSeen }: Session) =>
+  phase === 'checked' && run === FIVE && !fiveSeen;
 
 /** Whether the answer that was just checked is the first mistake of a hard lesson. */
 export const spoiltGold = ({ play, phase, verdict, mistakes }: Session) =>
