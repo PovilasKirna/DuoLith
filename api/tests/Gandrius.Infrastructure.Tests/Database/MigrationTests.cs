@@ -17,6 +17,14 @@ public sealed class MigrationTests : DatabaseTest
     [PostgresFact]
     public async Task CanBeUndoneAndRepeated()
     {
+        // Two people with an account, who have no guest key any more.
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO progress.learners (id, stamp, created_at, last_seen_at, revision, event_count, hearts, daily_goal,
+                sound_effects, haptics)
+            SELECT gen_random_uuid(), gen_random_uuid(), now(), now(), 0, 0, 5, 20, true, true FROM generate_series(1, 2)
+            """);
+
         await RunAsync<GandriusDbContext>(database => database.Database.MigrateAsync("0"));
         Assert.Equal(0, await CountTablesAsync());
 
