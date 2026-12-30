@@ -1,6 +1,6 @@
 # Sending the reminders
 
-Agreed, 30 December 2026. Comes after steps 5 and 6 of [signing in](sign-in.md#steps-one-pull-request-each), because it needs accounts and the code that sends emails. The emails themselves are in `emails/templates/`.
+Built, 30 December 2026. Came after steps 5 and 6 of [signing in](sign-in.md#steps-one-pull-request-each), because it needs accounts and the code that sends emails. The emails themselves are in `emails/templates/`.
 
 ## Why
 

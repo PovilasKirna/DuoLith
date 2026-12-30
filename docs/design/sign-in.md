@@ -1,6 +1,6 @@
 # Signing in
 
-Proposed, 30 December 2026. Step 5 of the [plan](../plan.md). [Decision 16](../adr/0016-ways-to-sign-in.md) has the ways to sign in and why.
+Built, 30 December 2026. Step 5 of the [plan](../plan.md). [Decision 16](../adr/0016-ways-to-sign-in.md) has the ways to sign in and why.
 
 ## Why
 
@@ -53,7 +53,7 @@ People get an email when a passkey or another way to sign in was added, two-step
 
 They go to the address that gets the codes and to the one from Google. If an account has both, both get it, so nobody can hide a warning by adding an address of their own. We save the address from Google only for this, only if Google says it's verified, and take over a new one at each sign-in. It never says who someone is.
 
-Reminders to practise come later. They're off until someone switches them on in the settings.
+Reminders to practise have [a design of their own](reminders.md). They're off until someone switches them on in the settings.
 
 ## Signing in with Google
 

@@ -16,11 +16,11 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 
 ## Order of work
 
-1. Put the current site online, and test a tiny ASP.NET Core container on the same Vercel project.
-2. Build the new design in React, starting with the letter exercise. The course still comes from generated files.
-3. Build the API: grammar rules, course import and course versions. The app then loads lessons from it.
-4. Guest progress: answers, XP, streaks, hearts and reviews.
-5. Sign-in with Google, emailed codes and passkeys. See the [design](design/sign-in.md).
+1. The site online, with a tiny ASP.NET Core container in the same Vercel project. *Built.*
+2. The new design in React. *Built.*
+3. The API: grammar rules, course import and course versions. The app loads its lessons from it. *Built.*
+4. Guest progress: answers, XP, streaks, hearts and reviews. See the [design](design/guest-progress.md). *Built.*
+5. Sign-in with Google, emailed codes and passkeys, and then the [reminder emails](design/reminders.md), which are off until people switch them on. See the [design](design/sign-in.md). *Built.*
 6. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md).
 
 ## Still to check
@@ -35,4 +35,3 @@ Not part of the first public version.
 - **Request tracing:** follow one tap from the browser through the API to the database with OpenTelemetry.
 - **Pronunciation scoring:** learners speak and get a score. Needs a paid speech service, and Lithuanian quality has to be tested first.
 - **Public case study page:** the architecture, the main decisions and what we'd do differently.
-- **Reminder emails:** for streaks about to end, a weekly summary, and after a break. Off until people switch them on. See the [design](design/reminders.md).
