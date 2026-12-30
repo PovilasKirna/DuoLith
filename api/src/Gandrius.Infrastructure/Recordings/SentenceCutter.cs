@@ -18,8 +18,8 @@ internal sealed class SentenceCutter : ISentenceCutter
     private const int ShortestSound = 12;
 
     /// <summary>
-    /// About a tenth of a second. A frame can need bytes of the ones before it, so the first few can be silent. It has to happen
-    /// before the word begins.
+    /// About a tenth of a second. A frame can need bytes of the three before it, and the sound of the one before it. So the
+    /// first few can be silent, and that has to be over before the word begins. The shortest pause is always long enough.
     /// </summary>
     private const int FramesBefore = 4;
 
@@ -31,7 +31,8 @@ internal sealed class SentenceCutter : ISentenceCutter
             return null;
         }
 
-        var pauses = FindPauses(Decode(frames.From(0)));
+        // One frame alone can't be read, and has no room for two sentences.
+        var pauses = frames.Count > FramesBefore ? FindPauses(Decode(frames.From(0))) : [];
         if (pauses.Count < sentences - 1)
         {
             return null;
@@ -39,7 +40,7 @@ internal sealed class SentenceCutter : ISentenceCutter
 
         var last = pauses.OrderByDescending(pause => pause.Length).Take(sentences - 1).MaxBy(pause => pause.Start)!;
         var word = FrameAt(last.Start + last.Length);
-        return frames.From(Math.Max(word - FramesBefore, FrameAt(last.Start + (last.Length / 2))));
+        return frames.From(word - FramesBefore);
     }
 
     private static int FrameAt(int step) => step * SamplesInStep / Mp3Frames.SamplesInFrame;

@@ -75,11 +75,15 @@ internal sealed class ElevenLabs(HttpClient api, IConfiguration configuration) :
     private static async Task<SpeechNotMadeException> ReadProblemAsync(
         HttpResponseMessage response, CancellationToken cancellationToken)
     {
+        // They say it under both names, and older answers only have the second.
         string? code = null;
+        string? status = null;
         try
         {
             var answer = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-            code = answer.GetProperty("detail").GetProperty("code").GetString();
+            var detail = answer.GetProperty("detail");
+            code = detail.TryGetProperty("code", out var first) ? first.GetString() : null;
+            status = detail.TryGetProperty("status", out var second) ? second.GetString() : null;
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException)
         {
@@ -87,13 +91,14 @@ internal sealed class ElevenLabs(HttpClient api, IConfiguration configuration) :
         }
 
         // Their list of codes isn't complete, so this goes by the words in them.
+        var words = $"{code} {status}";
         var hasNoCredits = response.StatusCode is HttpStatusCode.PaymentRequired
-            || code?.Contains("quota", StringComparison.Ordinal) == true
-            || code?.Contains("credits", StringComparison.Ordinal) == true;
+            || words.Contains("quota", StringComparison.Ordinal)
+            || words.Contains("credits", StringComparison.Ordinal);
         var problem = hasNoCredits ? SpeechProblem.NoCredits
             : response.StatusCode >= HttpStatusCode.InternalServerError ? SpeechProblem.NoAnswer
             : SpeechProblem.Refused;
-        return new SpeechNotMadeException(problem, $"{(int)response.StatusCode} {code}".TrimEnd());
+        return new SpeechNotMadeException(problem, $"{(int)response.StatusCode} {code ?? status}".TrimEnd());
     }
 
     /// <summary>The same as tools/voice.js sends, so that new recordings fit the earlier ones.</summary>

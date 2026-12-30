@@ -40,6 +40,36 @@ public sealed class SentenceCutterTests
         Assert.Null(_cutter.KeepLast(Kava, sentences: 3));
     }
 
+    /// <summary>
+    /// A frame can need up to 511 bytes of the ones before it, which are three frames here, and the sound of one more. In the
+    /// file, the first sentence ends with frame 39 and the word begins with frame 57.
+    /// </summary>
+    [Theory]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(10)]
+    public void AShortPauseStillLeavesFourFramesBeforeTheWord(int pause)
+    {
+        var frames = Mp3Frames.Read(Kava)!;
+        var sentence = frames.From(0).Span[..^frames.From(40).Length];
+        byte[] shorter = [.. sentence, .. frames.From(57 - pause).Span];
+
+        var kept = _cutter.KeepLast(shorter, sentences: 2);
+
+        Assert.Equal(frames.From(57 - 4).ToArray(), kept!.Value.ToArray());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void AMomentOfSoundHasNoSentences(int count)
+    {
+        var frames = Mp3Frames.Read(Kava)!;
+
+        Assert.Null(_cutter.KeepLast(frames.From(frames.Count - count), sentences: 2));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("ID3")]

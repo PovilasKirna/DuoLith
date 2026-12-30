@@ -59,9 +59,10 @@ public sealed class ElevenLabsTests : IDisposable
         Assert.Equal(5, (await ReadAsync("Kava.", Voice.Zilvinas)).Credits);
 
     [Theory]
-    [InlineData(401, """{ "detail": { "code": "quota_exceeded" } }""", SpeechProblem.NoCredits, "401 quota_exceeded")]
+    [InlineData(401, """{ "detail": { "status": "quota_exceeded" } }""", SpeechProblem.NoCredits, "401 quota_exceeded")]
+    [InlineData(401, """{ "detail": { "code": "refused", "status": "quota_exceeded" } }""", SpeechProblem.NoCredits, "401 refused")]
     [InlineData(402, """{ "detail": { "code": "paid_plan_required" } }""", SpeechProblem.NoCredits, "402 paid_plan_required")]
-    [InlineData(400, """{ "detail": { "code": "voice_not_found" } }""", SpeechProblem.Refused, "400 voice_not_found")]
+    [InlineData(400, """{ "detail": { "code": "voice_not_found", "status": "voice_not_found" } }""", SpeechProblem.Refused, "400 voice_not_found")]
     [InlineData(422, """{ "detail": [{ "msg": "Field required" }] }""", SpeechProblem.Refused, "422")]
     [InlineData(429, "[]", SpeechProblem.Refused, "429")]
     [InlineData(503, "Not even JSON", SpeechProblem.NoAnswer, "503")]
