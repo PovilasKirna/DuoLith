@@ -77,7 +77,11 @@ internal static class AccountEndpoints
             return Problem(StatusCodes.Status403Forbidden, "Sign in again first.");
         }
 
-        await accounts.DeleteAsync(learner.Id, now, cancellationToken);
+        if (!await accounts.DeleteAsync(learner, now, cancellationToken))
+        {
+            return Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
+        }
+
         await context.ForgetLearnerAsync();
         return TypedResults.NoContent();
     }
