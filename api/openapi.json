@@ -877,6 +877,51 @@
         }
       }
     },
+    "/api/account/emails/time-zone": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Where the learner is now. Kept only when they have an email switched on. Safe to repeat.",
+        "operationId": "SaveTimeZone",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentTimeZone"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/account/passkeys": {
       "get": {
         "tags": [
@@ -2725,6 +2770,18 @@
           "code": {
             "type": "string",
             "description": "Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter."
+          }
+        }
+      },
+      "SentTimeZone": {
+        "required": [
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "description": "As the browser names it, such as “Europe/Vilnius”."
           }
         }
       },

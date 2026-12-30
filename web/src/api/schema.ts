@@ -289,6 +289,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/emails/time-zone': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Where the learner is now. Kept only when they have an email switched on. Safe to repeat. */
+    put: operations['SaveTimeZone'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/account/passkeys': {
     parameters: {
       query?: never;
@@ -819,6 +836,10 @@ export interface components {
     SentSecondStep: {
       /** @description Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter. */
       code: string;
+    };
+    SentTimeZone: {
+      /** @description As the browser names it, such as “Europe/Vilnius”. */
+      timeZone: string;
     };
     Settings: {
       /** Format: int32 */
@@ -1600,6 +1621,39 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SecondStepResponse'];
         };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveTimeZone: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentTimeZone'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Forbidden */
       403: {
