@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
-import { useAccountService } from '@/app/services';
+import { type Account, useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import {
   Dialog,
@@ -18,17 +18,18 @@ import { SignInAgain } from './SignInAgain';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
 
 type Props = {
+  account: Account;
   learner: string;
   /** How they can show again who they are. */
   own: string[];
-  isOn: boolean;
 };
 
 /** In the settings: whether Google or an emailed code is enough. */
-export function TwoSteps({ learner, own, isOn }: Props) {
-  const [isSwitchedOff, setSwitchedOff] = useState(false);
-  return isOn && !isSwitchedOff ? (
-    <SwitchOff {...{ learner, own }} onDone={() => setSwitchedOff(true)} />
+export function TwoSteps({ account, learner, own }: Props) {
+  // Until the account is read again. Another tab can switch it on by then.
+  const [outdated, setOutdated] = useState<Account | null>(null);
+  return account.hasTwoSteps && account !== outdated ? (
+    <SwitchOff {...{ learner, own }} onDone={() => setOutdated(account)} />
   ) : (
     <SwitchOn own={own} />
   );
@@ -54,7 +55,7 @@ function SwitchOn({ own }: Pick<Props, 'own'>) {
   );
 }
 
-function SwitchOff({ learner, own, onDone }: Omit<Props, 'isOn'> & { onDone: () => void }) {
+function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: () => void }) {
   const service = useAccountService();
   const button = useRef<HTMLButtonElement>(null);
   const { problem, isBusy, run, forget } = useAttempt();

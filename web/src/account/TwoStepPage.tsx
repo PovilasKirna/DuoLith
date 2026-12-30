@@ -1,6 +1,6 @@
 import { Navigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { type NewAuthenticator, useAccountService } from '@/app/services';
+import { type NewAuthenticator, useAccountService, useProgress } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
 import { Problem } from '@/ui/Problem';
@@ -17,13 +17,17 @@ type Props = { onDone: () => void };
 export function TwoStepPage({ onDone }: Props) {
   const service = useAccountService();
   const account = useAccount();
+  const here = useProgress().progress.learner;
   const [startedFor, setStartedFor] = useState<string | null>(null);
   useTitle('Two-step sign-in');
-  const isOwner = account && account !== 'failed' && account.waysToSignIn.length && !account.hasTwoSteps;
+  const hasWays = account !== 'failed' && !!account?.waysToSignIn.length;
+  // Another tab can sign out or change accounts. The key and the codes mustn't stay on the screen then.
+  if (startedFor && !(startedFor === here && (hasWays || account === 'failed'))) setStartedFor(null);
+  const isOwner = hasWays && !account.hasTwoSteps;
   // Coming back from the app reads the account again. It's on by then, but the recovery codes are still to be saved.
   const learner = startedFor ?? (isOwner ? account.learner : null);
   if (service && learner)
-    return <Steps learner={learner} onStart={() => setStartedFor(learner)} onDone={onDone} />;
+    return <Steps key={learner} learner={learner} onStart={() => setStartedFor(learner)} onDone={onDone} />;
   if (!service || account === 'failed')
     return (
       <StepPage

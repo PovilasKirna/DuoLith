@@ -145,6 +145,25 @@ describe('switching it on', () => {
     vi.unstubAllGlobals();
   });
 
+  test.each<[string, Account]>([
+    ['signs out', { ...ACCOUNT, learner: null, waysToSignIn: [] }],
+    ['signs in as someone else', { ...ACCOUNT, learner: '01a2c310-0000-7a0b-a501-315501960732' }],
+  ])('the key is gone when another tab %s', async (_, account) => {
+    const { service } = await open('/settings/two-step', ACCOUNT);
+    await press('Set it up');
+    expect(await screen.findByText('JBSW Y3DP EHPK 3PXP')).toBeInTheDocument();
+    vi.mocked(service.read).mockResolvedValue(account);
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(screen.queryByText('JBSW Y3DP EHPK 3PXP')).not.toBeInTheDocument());
+  });
+
+  test('each step starts at its title', async () => {
+    await open('/settings/two-step', ACCOUNT);
+    expect(await screen.findByRole('heading', { name: 'Two-step sign-in' })).toHaveFocus();
+    await press('Set it up');
+    expect(await screen.findByRole('heading', { name: /app/ })).toHaveFocus();
+  });
+
   test('a wrong code can be corrected', async () => {
     await open('/settings/two-step', ACCOUNT, { switchOnTwoSteps: async () => 'wrong' });
     await press('Set it up');
@@ -194,6 +213,16 @@ describe('switching it off', () => {
     expect(service.switchOffTwoSteps).toHaveBeenCalledExactlyOnceWith(ONA);
     expect(await screen.findByRole('button', { name: 'Add an authenticator app' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+  });
+
+  test('it’s on again when another tab switched it on', async () => {
+    const { service } = await open('/settings', PROTECTED);
+    await press('Switch off two-step sign-in');
+    await press('Switch it off');
+    await screen.findByRole('button', { name: 'Add an authenticator app' });
+    vi.mocked(service.read).mockResolvedValue({ ...PROTECTED });
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(await screen.findByRole('button', { name: 'Switch off two-step sign-in' })).toBeInTheDocument();
   });
 
   test('long after the sign-in, it asks who it is', async () => {
