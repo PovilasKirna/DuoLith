@@ -7,7 +7,11 @@ namespace Gandrius.Application.Reminders;
 
 /// <summary>One run, every hour: finds the people whose time it is, and writes to them. See docs/design/reminders.md.</summary>
 public sealed partial class SendReminders(
-    IReminderStore reminders, IAccountStore accounts, IReminderEmails emails, ILogger<SendReminders> logger)
+    IReminderStore reminders,
+    IAccountStore accounts,
+    IReminderEmails emails,
+    TimeProvider clock,
+    ILogger<SendReminders> logger)
 {
     /// <summary>From here on, the emails of the day are for sign-in codes. The free plan has 100.</summary>
     private const int DailyLimit = 50;
@@ -21,7 +25,7 @@ public sealed partial class SendReminders(
     private static readonly TimeOnly StreakUntil = new(22, 0);
 
     /// <returns>How many emails were sent.</returns>
-    public async Task<int> ExecuteAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
         if (!emails.CanSend)
         {
@@ -35,7 +39,7 @@ public sealed partial class SendReminders(
             EmailAnswer? answer;
             try
             {
-                answer = await RemindOfStreakAsync(person, now, cancellationToken);
+                answer = await RemindOfStreakAsync(person, cancellationToken);
             }
             catch (Exception error) when (!cancellationToken.IsCancellationRequested)
             {
@@ -66,8 +70,10 @@ public sealed partial class SendReminders(
 
     /// <returns>Null when they don't need one.</returns>
     private async Task<EmailAnswer?> RemindOfStreakAsync(
-        Recipient person, DateTimeOffset now, CancellationToken cancellationToken)
+        Recipient person, CancellationToken cancellationToken)
     {
+        // A run can take long enough for someone's evening to end.
+        var now = clock.GetUtcNow();
         var local = LocalTime.In(person.TimeZone, now);
         if (!TimeOnly.FromDateTime(local.DateTime).IsBetween(StreakFrom, StreakUntil))
         {

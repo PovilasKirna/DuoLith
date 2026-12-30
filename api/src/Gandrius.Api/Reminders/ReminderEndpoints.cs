@@ -32,10 +32,9 @@ internal static class ReminderEndpoints
         HttpRequest request,
         IConfiguration configuration,
         SendReminders send,
-        TimeProvider clock,
         CancellationToken cancellationToken) =>
         IsFromSchedule(request, configuration[Secret])
-            ? TypedResults.Ok(new RunResponse(await send.ExecuteAsync(clock.GetUtcNow(), cancellationToken)))
+            ? TypedResults.Ok(new RunResponse(await send.ExecuteAsync(cancellationToken)))
             : TypedResults.Unauthorized();
 
     /// <param name="kind">"streak", "week", "away" or "all".</param>

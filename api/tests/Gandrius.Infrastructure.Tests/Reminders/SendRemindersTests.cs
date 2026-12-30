@@ -11,11 +11,12 @@ namespace Gandrius.Infrastructure.Tests.Reminders;
 public sealed class SendRemindersTests : AccountTest
 {
     private readonly FakeReminders _emails = new();
+    private readonly Clock _clock = new();
 
     protected override void ConfigureServices(IServiceCollection services)
     {
         base.ConfigureServices(services);
-        services.AddLogging().AddSingleton<IReminderEmails>(_emails);
+        services.AddLogging().AddSingleton<TimeProvider>(_clock).AddSingleton<IReminderEmails>(_emails);
     }
 
     [PostgresTheory]
@@ -154,6 +155,18 @@ public sealed class SendRemindersTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task ARunThatGoesOnAfterTheEveningStops()
+    {
+        await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
+        await AddAsync(Jonas, "Europe/Vilnius", "2026-12-27", "2026-12-28");
+        _emails.WhileSending = () => _clock.Time = _clock.Time.AddSeconds(5);
+
+        // Two seconds before 22:00 in Vilnius.
+        Assert.Equal(1, await RunAsync("2026-12-29T19:59:58Z"));
+        Assert.Equal(1, _emails.Asked);
+    }
+
+    [PostgresFact]
     public async Task WithoutAKeyNothingIsNoted()
     {
         await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
@@ -181,8 +194,18 @@ public sealed class SendRemindersTests : AccountTest
         RunAsync<IEmailChoiceStore>(emails => emails.SaveAsync(learner, choices, Now, default));
 
     /// <param name="now">By default 19:00 on 29 December in Vilnius.</param>
-    private Task<int> RunAsync(string now = "2026-12-29T17:00Z") => RunAsync<SendReminders, int>(
-        send => send.ExecuteAsync(DateTimeOffset.Parse(now, CultureInfo.InvariantCulture), default));
+    private Task<int> RunAsync(string now = "2026-12-29T17:00Z")
+    {
+        _clock.Time = DateTimeOffset.Parse(now, CultureInfo.InvariantCulture);
+        return RunAsync<SendReminders, int>(send => send.ExecuteAsync(default));
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Time { get; set; } = Now;
+
+        public override DateTimeOffset GetUtcNow() => Time;
+    }
 
     /// <summary>Gives its answers one after the other, and then says yes. Null is an error.</summary>
     private sealed class FakeReminders : IReminderEmails
@@ -197,12 +220,15 @@ public sealed class SendRemindersTests : AccountTest
 
         public bool CanSend { get; set; } = true;
 
+        public Action? WhileSending { get; set; }
+
         public Task<EmailAnswer> SendStreakAsync(
             EmailAddress address, int days, byte[] offKey, CancellationToken cancellationToken)
         {
             lock (_lock)
             {
                 Asked++;
+                WhileSending?.Invoke();
                 var answer = Answers.TryDequeue(out var next)
                     ? next ?? throw new InvalidOperationException("Something broke")
                     : new EmailAnswer(EmailOutcome.Sent);
