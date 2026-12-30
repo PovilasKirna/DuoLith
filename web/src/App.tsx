@@ -1,9 +1,16 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { createAccountService, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
 import { progressServer } from './api/progress';
 import { createAppRouter } from './app/router';
-import { type Course, ServicesProvider, type Sound, type SoundEffect } from './app/services';
+import {
+  type AccountService,
+  type Course,
+  ServicesProvider,
+  type Sound,
+  type SoundEffect,
+} from './app/services';
 import { createSound, loadClips } from './audio/sound';
 import { judge } from './engine/judge';
 import { ASIDE, createOutbox } from './engine/outbox';
@@ -21,11 +28,13 @@ import { LoadingPage } from './pages/LoadingPage';
 type Loaded = {
   course: Course;
   sound: Sound;
+  account: AccountService | null;
   store: ProgressSource;
   router: ReturnType<typeof createAppRouter>;
 };
 
 async function start(): Promise<Loaded> {
+  const problem = takeSignInProblem();
   const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
@@ -40,7 +49,8 @@ async function start(): Promise<Loaded> {
     if (settings().haptics) vibrate(name);
   };
   const router = createAppRouter({ load });
-  return { course, store, router, sound: { ...sound, effect } };
+  const account = sync ? createAccountService(sync, problem) : null;
+  return { course, store, router, account, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
@@ -56,7 +66,7 @@ export function App() {
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, store, router }: Loaded) {
+function Pages({ course, sound, account, store, router }: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.
@@ -64,7 +74,7 @@ function Pages({ course, sound, store, router }: Loaded) {
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider services={{ course, sound, progress, judge }}>
+    <ServicesProvider services={{ course, sound, progress, judge, account }}>
       <RouterProvider router={router} />
     </ServicesProvider>
   );

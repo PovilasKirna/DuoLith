@@ -2,18 +2,31 @@ import { Dialog as Radix } from 'radix-ui';
 import type { ReactElement, ReactNode } from 'react';
 import { Icon } from '@/ui/Icon';
 
-type Props = { trigger: ReactElement; title: ReactNode; children: ReactNode };
+type Props = {
+  /** Opens it. Without one, `isOpen` says when it's open. */
+  trigger?: ReactElement;
+  isOpen?: boolean;
+  onClose?: () => void;
+  title: ReactNode;
+  children: ReactNode;
+};
 
 /** A sheet at the bottom on phones and a card in the middle elsewhere. The title is the heading. */
-export function Dialog({ trigger, title, children }: Props) {
+export function Dialog({ trigger, isOpen, onClose, title, children }: Props) {
   return (
-    <Radix.Root>
-      <Radix.Trigger asChild>{trigger}</Radix.Trigger>
+    <Radix.Root {...(isOpen !== undefined && { open: isOpen })} onOpenChange={(open) => !open && onClose?.()}>
+      {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
       <Radix.Portal>
         <Radix.Overlay className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 sm:items-center sm:p-6">
           <Radix.Content
             aria-describedby={undefined}
-            className="relative flex max-h-full w-full flex-col items-center gap-5 overflow-y-auto rounded-t-[26px] bg-ground px-[20px] pt-8 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-ink transition duration-200 motion-safe:starting:translate-y-6 starting:opacity-0 sm:max-w-[420px] sm:rounded-[26px]"
+            onOpenAutoFocus={(event) => {
+              if (trigger) return;
+              // Nobody asked for it, so it shouldn't look as if its first button was chosen.
+              event.preventDefault();
+              (event.currentTarget as HTMLElement).focus();
+            }}
+            className="relative outline-none flex max-h-full w-full flex-col items-center gap-5 overflow-y-auto rounded-t-[26px] bg-ground px-[20px] pt-8 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-ink transition duration-200 motion-safe:starting:translate-y-6 starting:opacity-0 sm:max-w-[420px] sm:rounded-[26px]"
           >
             <Radix.Close
               aria-label="Close"

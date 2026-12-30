@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Switch } from 'radix-ui';
+import { AccountSettings } from '@/account/AccountSettings';
 import { useProgress } from '@/app/services';
 import { GoalDialog, goalName } from '@/layout/GoalDialog';
 import { useTitle } from '@/layout/useTitle';
@@ -44,6 +45,7 @@ export function SettingsPage() {
           onChange={setHaptics}
         />
       )}
+      <AccountSettings />
       <Link
         to="/privacy"
         className="grid min-h-11 place-items-center self-center px-3 font-semibold text-pick-text"

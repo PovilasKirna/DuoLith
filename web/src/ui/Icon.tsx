@@ -46,6 +46,12 @@ const paths = {
       <path d="M12 6.5C9.5 4.8 6.5 4.5 4 5v13c2.5-.5 5.5-.2 8 1.5 2.5-1.7 5.5-2 8-1.5V5c-2.5-.5-5.5-.2-8 1.5zM12 6.5v13" />
     </>
   ),
+  person: (
+    <>
+      <circle cx="12" cy="8" r="4" fill="currentColor" />
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0z" fill="currentColor" />
+    </>
+  ),
   sliders: (
     <>
       <path d="M3.5 7.5H12M18 7.5h2.5M3.5 16.5H6M12 16.5h8.5" />

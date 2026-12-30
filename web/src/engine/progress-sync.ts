@@ -1,3 +1,4 @@
+import type { AccountService, LeaveOptions, LeaveResult } from '@/app/services';
 import { GUEST_KEY, type Guest, isAnswered, isAsked, newGuest, readGuest, saveGuest } from './guest';
 import type { Outbox, ProgressEvent } from './outbox';
 import { progressToImport, type SentImport, type Snapshot } from './progress-sent';
@@ -59,25 +60,7 @@ export const canSync = (storage: Storage | null): storage is Storage =>
 export type ProgressSync = {
   /** Sends what is waiting. */
   send(): Promise<void>;
-  /** Whether someone has to say if a guest's progress goes to the account that they signed in to. */
-  isAsked(): boolean;
-  /** Calls back when that can have changed, also in another tab. */
-  subscribe(listener: () => void): () => void;
-  answer(add: boolean): Promise<void>;
-  leave(options: LeaveOptions): Promise<LeaveResult>;
-};
-
-export type LeaveOptions = {
-  /** Whose account was on the screen. */
-  learner: string;
-  /** Also deletes the account. */
-  isDeleting?: boolean;
-  /** Signs out even if that loses something that couldn't be sent. */
-  isForced?: boolean;
-};
-
-/** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
-export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
+} & Pick<AccountService, 'isAsked' | 'subscribe' | 'answer' | 'leave'>;
 
 /**
  * Sends what is waiting, now and when the page is hidden. Call this before anything is recorded, because it decides what

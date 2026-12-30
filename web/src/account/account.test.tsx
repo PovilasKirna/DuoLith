@@ -1,0 +1,177 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi } from 'vitest';
+import type { Account, AccountService, LeaveResult } from '@/app/services';
+import { renderAt } from '@/pages/renderAt';
+
+const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
+const GUEST: Account = { learner: null, waysToSignIn: [], offered: ['google'] };
+const ACCOUNT: Account = {
+  learner: ONA,
+  waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
+  offered: ['google'],
+};
+
+function fakeAccount(account: Account | null, options: Partial<AccountService> = {}) {
+  let isAsked = false;
+  const listeners = new Set<() => void>();
+  const ask = (is: boolean) => {
+    isAsked = is;
+    for (const listener of listeners) listener();
+  };
+  const service = {
+    problem: null,
+    read: vi.fn(async () => {
+      if (!account) throw new Error('No connection');
+      return account;
+    }),
+    signIn: vi.fn(async () => {}),
+    leave: vi.fn(async (): Promise<LeaveResult> => 'done'),
+    isAsked: () => isAsked,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    answer: vi.fn(async () => ask(false)),
+    ...options,
+  };
+  return { service, ask };
+}
+
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const settings = (service: AccountService) =>
+  renderAt('/settings', { done: ['raides-1'], progress: { learner: ONA }, account: service });
+
+describe('in the settings', () => {
+  test('a guest can sign in, and comes back to the same page', async () => {
+    const { service } = fakeAccount(GUEST);
+    await settings(service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
+    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings');
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+  });
+
+  test('without a connection, the button says so and works again', async () => {
+    const { service } = fakeAccount(GUEST, { signIn: vi.fn().mockRejectedValue(new Error()) });
+    await settings(service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('no connection');
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+  });
+
+  test('there’s no button for a way that isn’t set up', async () => {
+    const { service } = fakeAccount({ ...GUEST, offered: [] });
+    await settings(service);
+    await waitFor(() => expect(service.read).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+  });
+
+  test('an account shows its address, and signing out leads to the first page', async () => {
+    const { service } = fakeAccount(ACCOUNT);
+    const { path } = await settings(service);
+    expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
+    await press('Sign out');
+    expect(service.leave).toHaveBeenCalledExactlyOnceWith({ learner: ONA });
+    await waitFor(() => expect(path()).not.toBe('/settings'));
+  });
+
+  test('nobody sees the address of someone whose progress isn’t here yet', async () => {
+    const { service } = fakeAccount({ ...ACCOUNT, learner: 'someone-else' });
+    await settings(service);
+    await waitFor(() => expect(service.read).toHaveBeenCalled());
+    expect(screen.queryByText('ona@example.com')).not.toBeInTheDocument();
+  });
+
+  test('signing out asks first when something would be lost', async () => {
+    const leave = vi.fn(async (): Promise<LeaveResult> => 'unsent');
+    const { service } = fakeAccount(ACCOUNT, { leave });
+    await settings(service);
+    await screen.findByText('ona@example.com');
+    await press('Sign out');
+    await userEvent.click(await screen.findByRole('button', { name: 'Stay signed in' }));
+    expect(leave).toHaveBeenCalledTimes(1);
+    await press('Sign out');
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out anyway' }));
+    expect(leave).toHaveBeenLastCalledWith({ learner: ONA, isForced: true });
+  });
+
+  test('deleting asks first, and needs a recent sign-in', async () => {
+    const leave = vi.fn(async (): Promise<LeaveResult> => 'sign-in-again');
+    const { service } = fakeAccount(ACCOUNT, { leave });
+    await settings(service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    expect(screen.getByRole('dialog', { name: 'Delete your account?' })).toBeInTheDocument();
+    await press('Keep my account');
+    expect(leave).not.toHaveBeenCalled();
+
+    await press('Delete account');
+    await press('Delete account');
+    expect(leave).toHaveBeenCalledExactlyOnceWith({ learner: ONA, isDeleting: true });
+    const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
+    await userEvent.click(again.getByRole('button', { name: 'Continue with Google' }));
+    expect(service.signIn).toHaveBeenCalledWith('/settings');
+  });
+
+  test('without a connection, it says that the account can’t be shown', async () => {
+    await settings(fakeAccount(null).service);
+    expect(await screen.findByText(/can’t be shown without a connection/)).toBeInTheDocument();
+  });
+});
+
+describe('the question about a guest’s progress', () => {
+  test.each([
+    ['Add it', true],
+    ['Leave it out', false],
+  ])('"%s" answers it', async (name, add) => {
+    const { service, ask } = fakeAccount(ACCOUNT);
+    await settings(service);
+    act(() => ask(true));
+    await userEvent.click(await screen.findByRole('button', { name }));
+    expect(service.answer).toHaveBeenCalledExactlyOnceWith(add);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test.each(['Not now', 'Close'])('"%s" waits until the app is loaded again', async (name) => {
+    const { service, ask } = fakeAccount(ACCOUNT);
+    await settings(service);
+    act(() => ask(true));
+    await userEvent.click(await screen.findByRole('button', { name }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Words' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(service.answer).not.toHaveBeenCalled();
+  });
+
+  test('it doesn’t interrupt a lesson', async () => {
+    const { service, ask } = fakeAccount(ACCOUNT);
+    await renderAt('/lesson/raides-1', { progress: { learner: ONA }, account: service });
+    act(() => ask(true));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('coming back from Google', () => {
+  test.each([
+    ['cancelled', 'You’re not signed in'],
+    ['failed', 'Signing in didn’t work'],
+  ] as const)('says when it was %s, once', async (problem, title) => {
+    await settings(fakeAccount(GUEST, { problem }).service);
+    expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
+    await press('OK');
+    await userEvent.click(screen.getByRole('link', { name: 'Words' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('says nothing when they are signed in after all', async () => {
+    await settings(fakeAccount(ACCOUNT, { problem: 'failed' }).service);
+    expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+test('someone with an account can sign in on the first page', async () => {
+  const { service } = fakeAccount(GUEST);
+  await renderAt('/welcome', { account: service });
+  await userEvent.click(await screen.findByRole('button', { name: 'I have an account' }));
+  expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/');
+});
