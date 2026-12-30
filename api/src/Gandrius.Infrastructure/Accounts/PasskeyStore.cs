@@ -102,6 +102,9 @@ internal sealed partial class PasskeyStore(
 
                 made.Passkey.Name = name;
                 AccountStore.Check(await accounts.AddOrUpdatePasskeyAsync(account, made.Passkey));
+
+                // Whoever removes it again doesn't have to be asked once more.
+                await store.AnswerOfferAsync(learner.Id, now, cancellation);
                 return new AddedPasskey(AddPasskeyOutcome.Added, AccountStore.AddressesOf(await store.FindWaysToSignInAsync(learner.Id, cancellation)));
             },
             cancellationToken);

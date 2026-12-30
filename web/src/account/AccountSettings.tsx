@@ -33,8 +33,9 @@ export function AccountSettings() {
     return <p className="text-center text-muted">Your account can’t be shown without a connection.</p>;
   const ways = waysOffered(account);
   const canUsePasskeys = arePasskeysOffered(account, service);
-  if (!account.waysToSignIn.length)
-    return ways.length ? (
+  if (!account.waysToSignIn.length) {
+    const all = canUsePasskeys ? [...ways, 'passkey'] : ways;
+    return all.length ? (
       <Section>
         <Row>
           <RowIcon colour="bg-baltic">
@@ -42,9 +43,10 @@ export function AccountSettings() {
           </RowIcon>
           <RowText title="Keep your progress" detail="Sign in, and go on from any device" />
         </Row>
-        <SignInButtons ways={canUsePasskeys ? [...ways, 'passkey'] : ways} returnTo="/settings" />
+        <SignInButtons ways={all} returnTo="/settings" />
       </Section>
     ) : null;
+  }
   const isOwn = (way: string) => account.waysToSignIn.some((each) => each.way === way);
   const own = ways.filter(isOwn);
   if (canUsePasskeys && passkeys?.length && passkeys !== 'failed') own.push('passkey');
