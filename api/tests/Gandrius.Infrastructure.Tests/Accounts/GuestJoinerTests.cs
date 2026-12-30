@@ -258,6 +258,24 @@ public sealed class GuestJoinerTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task EarlierGoldKeepsItsXpAndItsDayWhenAnImportHasItLater()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        var (monday, tuesday) = (Now.AddDays(-2), Now.AddDays(-1));
+        await SaveAsync(account.Id, Finished("raides-1", part: 3, parts: 3, isHard: true, mistakes: 0, at: monday));
+        await ImportAsync(phone, Totals(5) with
+        {
+            GoldAt = ImmutableDictionary<string, DateTimeOffset>.Empty.Add("raides-1", tuesday),
+        });
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        var joined = (await ReadAsync(account.Id))!.Progress;
+        Assert.Equal([KeyValuePair.Create("raides-1", monday)], joined.GoldAt);
+        Assert.Equal(25, joined.XpOn(DateOnly.FromDateTime(monday.UtcDateTime)));
+    }
+
+    [PostgresFact]
     public async Task OfTwoImportsTheFurtherStepAndTheEarlierGoldCount()
     {
         var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));

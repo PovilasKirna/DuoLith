@@ -129,7 +129,9 @@ export function finishLesson(
   const isPractice = result.kind === 'practice';
   const { lessonId: id, play } = result;
   const wasDone = doneSteps(current, course).has(id);
-  const isForGold = !!play?.isHard && !current.goldAt[id];
+  // Another browser's clock can be ahead. The API has the same rule, for lessons that arrive late.
+  const wasGold = (current.goldAt[id] ?? Number.POSITIVE_INFINITY) <= now;
+  const isForGold = !!play?.isHard && !wasGold;
   const turnedGold = isForGold && perfect;
   const base = isPractice ? XP.practice : isForGold ? XP.hard : wasDone ? XP.again : XP.lesson;
   const xp = base + (perfect ? XP.perfect : 0);
