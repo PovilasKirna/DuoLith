@@ -1,0 +1,171 @@
+# Signing in
+
+Proposed, 30 December 2026. Step 5 of the [plan](../plan.md). [Decision 16](../adr/0016-ways-to-sign-in.md) has the ways to sign in and why.
+
+## Why
+
+A guest's progress belongs to one browser. A new phone, or a browser whose data was cleared, starts from nothing. With an account the learner gets everything back, and can use several devices.
+
+**This does:** sign in with Google, an emailed code or a passkey, keep what the guest did, use several devices, sign out, and delete the account.
+
+**This doesn't:** passwords, Apple, profiles, friends, or live updates between two open devices.
+
+## Who someone is
+
+A learner stays the centre of everything. An account is a way back to a learner. It's a user of ASP.NET Core Identity that points to one learner. Guests have no user.
+
+The cookie from [guest progress](guest-progress.md#who-the-guest-is) already says which learner a browser belongs to. Signing in gives the browser that same cookie, for the learner of the account, once Identity says that the sign-in is complete. Identity's own cookies only last from the first step to the second. So saving progress works the same for guests and accounts.
+
+Four things change:
+
+- **The cookie gets a stamp**, and the learner has the same one. A cookie with another stamp is worth nothing. The stamp changes when a guest signs in for the first time, when two-step sign-in is switched on or off, and when a passkey is removed. The browser that did it gets a new cookie, and all others have to sign in again.
+- **The account endpoints read the cookie too.** The course must stay the same for everyone in shared caches, so no other endpoint reads or renews it.
+- **A guest key that has ended stays known as ended**, also when its learner is deleted. A late request with it gets a 401. Without that, it would make a new, empty guest.
+- **The browser says whose events it sends.** The API's progress comes with an id of the learner. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409.
+
+## The ways to sign in
+
+**Google.** The app only asks who the person is and their email address, so [Google doesn't have to review it](https://support.google.com/cloud/answer/13463073). Until Google has checked the brand, its page doesn't show the app's name or logo. For that check it wants to see our privacy page.
+
+**A code by email.** Six digits, from `gandrius@povilaskirna.com`:
+
+- It works for 10 minutes, once, and only in the browser that asked for it. After 5 wrong tries it's over.
+- A new code ends the one before. An address gets at most one a minute and 10 a day, and there's a limit for each visitor as well. All of them are counted in Postgres, because the container often restarts.
+- The database keeps a hash of the code, made with a secret key. There are only a million codes, so a plain hash would be easy to undo.
+- The answer is the same whether or not an address has an account.
+- The page lets the phone fill in the code: `autocomplete="one-time-code"` and `inputmode="numeric"`.
+
+The email is a React Email template. A command turns it into HTML that is committed, and the API fills in the code.
+
+**A passkey.** It's added by someone who is signed in, and there can be several. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own.
+
+**Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Switching it on shows 10 recovery codes, once. Too many wrong codes lock the second step for a while. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
+
+After the first sign-in, one page offers a passkey and then two steps, or "Not now". It comes after the question about joining, and once for each account. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
+
+## Emails about the account
+
+People get an email when a passkey was added, two-step sign-in was switched off, a recovery code was used, or the account was deleted. It says when and from which browser, and what to do if it wasn't them. These emails can't be switched off. The one about a deleted account goes out once the deletion is saved.
+
+They go to the address that gets the codes and to the one from Google. If an account has both, both get it, so nobody can hide a warning by adding an address of their own. We save the address from Google only for this, only if Google says it's verified, and take over a new one at each sign-in. It never says who someone is.
+
+Reminders to practise come later. They're off until someone switches them on in the settings.
+
+## Signing in with Google
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant G as Google
+    B->>A: Send what is in the outbox
+    B->>A: GET /api/account/google
+    A-->>G: Redirect, with a state that only this browser can use
+    G-->>A: Redirect back with a code
+    A->>G: Exchange the code for who it is
+    A-->>B: Cookie, and back to the page they were on
+    Note over B,A: The second step comes first, if it's switched on
+    B->>A: POST /api/account/guest (guest key)
+    A-->>B: Already joined, or: ask the learner
+```
+
+From `POST /api/account/guest` on, it's the same for every way to sign in:
+
+| Case | Result |
+| --- | --- |
+| A guest with progress, and a new account | The account is attached to the guest's learner. Nothing moves |
+| No progress, and an existing account | The browser gets the account's progress |
+| A guest with progress, and an existing account | The app asks: "Add the progress from this browser to your account?" It could be someone else's, and adding can't be undone |
+| They answer yes | The guest's history moves to the account, the totals are worked out again, and the guest is deleted |
+| They answer no | The guest is deleted, and the browser shows the account's progress |
+| They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
+| The answer to joining gets lost | The browser sends the key again. The API sees that this guest has already joined this account, or was left out, and changes nothing |
+| They cancel at Google, or it fails | They're still a guest, with a message |
+| The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
+
+**Signing out** sends the outbox first. Then the API removes the cookie, and only when that has worked does the browser delete what it saved. The next person starts as a new guest. It does this under the lock that sending uses, so no other tab has a request on the way whose answer could bring the cookie back. Without a connection nobody can sign out, because only the API can remove the cookie, and the app says so. If there is a connection but some events can't be sent, the app says what would be lost and lets the learner choose.
+
+**Deleting the account** deletes the learner with everything saved for them, after a confirmation. The 12-month clean-up is only for guests.
+
+## Several tabs
+
+All tabs share the cookie, so signing in or out in one of them changes the learner for all. Each tab notices by the learner's id, in storage or in an answer from the API. Then:
+
+- **It takes over the new learner's progress whole.** A higher revision only means newer for the same learner, so it isn't compared.
+- **It ignores answers that still arrive for the learner before.**
+- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the outbox. If the learner joins, those events are sent to the account. If not, they're deleted together with the guest.
+
+The browser keeps the guest key until the question about joining is settled.
+
+## Several devices
+
+A phone that was offline can send yesterday's answers after today's from the laptop. Their order matters. A mistake after a right answer leaves a word weaker than the other way round. The first time a lesson is finished earns more XP than the next, and it also completes the lessons before it. Hearts grow back with time.
+
+So the API compares the oldest new event with the newest one it already has:
+
+- **It's newer:** apply it to the totals, as now. This is nearly always the case.
+- **It's older:** work everything out again. Start from the import, if there is one, and apply the whole history by time. The import is stored as the browser sent it, so it's corrected in the same way as when it arrived, with the time it arrived. Events with the same time keep the order in which they were saved.
+
+A learner's history has positions, which say in which order events were saved. When a guest joins, their events get new positions after the last one of the account, in the order they had. So at the same time, the account's events come first, and working everything out again always gives the same result.
+
+Everything means the strength of words, hearts, finished lessons and XP. The XP saved with each lesson is worked out again too, not added up, because an older first time can turn up. Each lesson uses the course version that was saved with it.
+
+Working everything out again is simpler than correcting one word at a time, and it's the same code that joins a guest to an account. It happens while the learner is locked, like any other change. The first step measures how long it takes for a long history.
+
+Settings go by time as well: the newest change wins, also when an older one arrives later.
+
+Joining can lower the XP a little: a lesson that was finished for the first time on both sides counts as a first time only once.
+
+An import only has totals, so nobody can say what happened before it in which order. When one side has an import and the other has events from before it, those events count for lessons and XP. They don't change hearts, and they only change a word that the import doesn't have. So an old mistake can't undo what the import knows.
+
+If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts. The account keeps both imports, each with the time it arrived, and working everything out again starts from the two together. So the table of imports allows several for each learner.
+
+The app asks for the progress when it opens. With several devices it also asks when a tab is shown again after five minutes or more.
+
+## Tables
+
+| Table | Change |
+| --- | --- |
+| Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, and the address from Google. A login is Google's id for the person, or an email address that got a code |
+| `email_codes` | New: the hash of the address and of the code, the browser that asked, wrong tries, when |
+| `imports` | Several for each learner |
+| `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays when the guest or the account is deleted, and then says nothing about anyone |
+| `learners` | The stamp, and the id that the browser sees. The hash of the guest key can be empty |
+
+We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. From Google we keep only the id and the address, and no tokens.
+
+The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone. That only counts for new keys, so the old ones are deleted before the first account. Cookies from before then stop working, and the guest key brings those guests back.
+
+## Endpoints
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /api/account` | The ways this account can sign in, with the address of each if there is one. 204 for a guest |
+| `GET /api/account/google` | Goes to Google. The page to come back to must be a path on this site |
+| `GET /api/account/google/callback` | Signs in and goes back to that page |
+| `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |
+| `POST /api/account/second-step` | Finishes signing in with a code from the authenticator app, or a recovery code |
+| `/api/account/passkeys`, `/api/account/two-step` | Sign in with a passkey. List, add and remove them. Switch the second step on and off |
+| `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, or that the app has to ask. Safe to repeat |
+| `POST /api/account/sign-out` | Removes the cookie. Other devices stay signed in |
+| `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |
+| `DELETE /api/account` | Deletes everything |
+
+The API refuses changes that a page of another address asks for. That protects signing out and deleting as well, because browsers count other sites under `povilaskirna.com` as the same site.
+
+## Considered instead
+
+- **Joining accounts whose email addresses match.** Fewer double accounts, but whoever gets an old address of someone else would get their account too.
+- **Applying events in the order they arrive, also with several devices.** No extra work, but an old mistake that arrives late would undo what the learner has shown since.
+- **Joining the guest to the account without asking.** One step less, but on a shared computer it mixes two people's progress for good.
+
+## Steps, one pull request each
+
+1. The cookie's new name and path, and refusing changes from other addresses.
+2. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
+3. Identity, Google, the cookie's stamp, signing out and deleting the account, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, events for another learner, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
+4. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
+5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save, the address from Google too. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
+6. The emailed code, and the emails about the account. Tests: every limit above, and that the deletion email only goes out once the account is gone. It needs a key from Resend that can only send.
+7. Passkeys, and the page after the first sign-in.
+8. The second step.

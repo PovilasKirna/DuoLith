@@ -20,14 +20,13 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 2. Build the new design in React, starting with the letter exercise. The course still comes from generated files.
 3. Build the API: grammar rules, course import and course versions. The app then loads lessons from it.
 4. Guest progress: answers, XP, streaks, hearts and reviews.
-5. Sign-in with Google and emailed links.
+5. Sign-in with Google, emailed codes and passkeys. See the [design](design/sign-in.md).
 6. The course editor.
 
 ## Still to check
 
 - **Vercel containers are in beta.** They run on the free plan (tested on 29 December 2026). If that changes, the image can go to Azure Container Apps.
 - **First request after a quiet period:** the container took about 0.7 seconds to start. It stops about half a minute after its last request, so this will be common. The database's wake-up time comes on top.
-- **Email service** for sign-in links: not chosen yet.
 
 ## Ideas for later
 
@@ -36,4 +35,4 @@ Not part of the first public version.
 - **Request tracing:** follow one tap from the browser through the API to the database with OpenTelemetry.
 - **Pronunciation scoring:** learners speak and get a score. Needs a paid speech service, and Lithuanian quality has to be tested first.
 - **Public case study page:** the architecture, the main decisions and what we'd do differently.
-- **Reminder emails:** a daily job for streaks about to end. Needs consent and an unsubscribe link.
+- **Reminder emails:** a daily job for streaks about to end. Off until people switch them on in the settings, with an unsubscribe link in each.
