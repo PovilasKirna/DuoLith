@@ -2,7 +2,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, dev]
+    # Not dev: a pull request is already checked together with it, and the free plan has 2,000 minutes a month.
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -75,7 +76,9 @@ jobs:
         with: { global-json-file: api/global.json }
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      # Without --with-deps: the machine has what Chromium needs. That option adds fonts for other scripts, from a mirror
+      # that can be too slow.
+      - run: npx playwright install chromium
       - run: npm run test:e2e -- ${{ matrix.tests }}
       - uses: actions/upload-artifact@v4
         if: failure()

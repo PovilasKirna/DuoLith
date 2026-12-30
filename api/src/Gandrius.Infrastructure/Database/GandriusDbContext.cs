@@ -2,13 +2,15 @@ using System.Data;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Progress;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace Gandrius.Infrastructure.Database;
 
-internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> options) : DbContext(options)
+internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<Level> Levels => Set<Level>();
 
@@ -28,11 +30,18 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<StoredLesson> FinishedLessons => Set<StoredLesson>();
 
+    public DbSet<StoredSettings> SettingsChanges => Set<StoredSettings>();
+
+    public DbSet<StoredImport> Imports => Set<StoredImport>();
+
     public DbSet<StoredMemory> Memories => Set<StoredMemory>();
 
     public DbSet<LessonDone> LessonsDone => Set<LessonDone>();
 
     public DbSet<DailyXp> DailyXp => Set<DailyXp>();
+
+    /// <summary>Protect the guests' cookies. ASP.NET Core makes a new one every 90 days.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public static void Configure(DbContextOptionsBuilder options, string? connection) =>
         options
@@ -72,6 +81,9 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             },
             cancellationToken);
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GandriusDbContext).Assembly);
+        modelBuilder.Entity<DataProtectionKey>().ToTable("data_protection_keys", "hosting");
+    }
 }

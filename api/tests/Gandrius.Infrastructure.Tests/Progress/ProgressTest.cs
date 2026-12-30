@@ -39,7 +39,11 @@ public abstract class ProgressTest : DatabaseTest
     }
 
     protected Task<Guid> FindLearnerAsync(GuestKey? key = null) =>
-        RunAsync<FindLearner, Guid>(find => find.ExecuteAsync(key ?? NewKey(), default));
+        RunAsync<ILearnerStore, Guid>(async learners =>
+        {
+            key ??= NewKey();
+            return await learners.FindAsync(key, default) ?? await learners.CreateAsync(key, Now, default);
+        });
 
     protected Task<SavedProgress?> ReadAsync(Guid learner) =>
         RunAsync<ILearnerStore, SavedProgress?>(learners => learners.FindProgressAsync(learner, default));
@@ -62,6 +66,8 @@ public abstract class ProgressTest : DatabaseTest
 
     protected static LessonFinished Finished(string lesson, DateTimeOffset? at = null, DateOnly? day = null) =>
         new(Guid.NewGuid(), new FinishedLesson(lesson, IsPractice: false, Mistakes: 1, at ?? Now, day ?? Today));
+
+    protected static SettingsChanged Changed(LearnerSettings settings) => new(Guid.NewGuid(), settings, Now);
 
     // Records compare dictionaries by reference, so each part is compared by itself.
     protected static void AssertSame(LearnerProgress expected, LearnerProgress actual)

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Data;
+using System.Text.Json;
 using Gandrius.Application.Progress;
 using Gandrius.Domain.Progress;
 using Gandrius.Infrastructure.Database;
@@ -10,13 +11,14 @@ namespace Gandrius.Infrastructure.Progress;
 
 internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
 {
-    public async Task<Guid> FindOrCreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        if (await FindAsync(key, cancellationToken) is { } known)
-        {
-            return known;
-        }
+    public Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
+        database.Learners
+            .Where(learner => learner.GuestKeyHash == key.Hash)
+            .Select(learner => (Guid?)learner.Id)
+            .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<Guid> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         var learner = new Learner
         {
             Id = Guid.CreateVersion7(now),
@@ -24,6 +26,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             CreatedAt = now.ToUniversalTime(),
             LastSeenAt = now.ToUniversalTime(),
             Hearts = Hearts.Full.Count,
+            Settings = LearnerSettings.Default,
         };
         database.Add(learner);
         try
@@ -40,14 +43,20 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
         }
     }
 
+    public Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var (visit, yesterday) = (now.ToUniversalTime(), now.ToUniversalTime().AddDays(-1));
+        return database.Learners
+            .Where(learner => learner.Id == learnerId && learner.LastSeenAt < yesterday)
+            .ExecuteUpdateAsync(set => set.SetProperty(learner => learner.LastSeenAt, visit), cancellationToken);
+    }
+
     public Task<SavedProgress?> FindProgressAsync(Guid learnerId, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
             {
                 var learner = await database.Learners.SingleOrDefaultAsync(row => row.Id == learnerId, cancellation);
-                return learner is null
-                    ? null
-                    : new SavedProgress((await LoadAsync(learner, cancellation)).ToProgress(), learner.Revision);
+                return learner is null ? null : (await LoadAsync(learner, cancellation)).ToSaved();
             },
             cancellationToken,
 
@@ -58,38 +67,67 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
         database.InTransactionAsync(
             async cancellation =>
             {
-                var learner = await database.Learners
-                    .FromSql($"SELECT * FROM progress.learners WHERE id = {learnerId} FOR UPDATE")
-                    .SingleOrDefaultAsync(cancellation);
-                if (learner is null)
+                if (await LockAsync(learnerId, cancellation) is not { } learner)
                 {
                     return null;
                 }
 
                 var known = await FindKnownAsync(learnerId, batch, cancellation);
                 var state = await LoadAsync(learner, cancellation);
-                var (progress, applied) = batch.ApplyTo(state.ToProgress(), known);
+                var (saved, applied) = batch.ApplyTo(state.ToSaved(), known);
 
-                // The older of two batches can be the last to get here.
-                var arrived = batch.ArrivedAt.ToUniversalTime();
-                learner.LastSeenAt = arrived > learner.LastSeenAt ? arrived : learner.LastSeenAt;
+                NoteVisit(learner, batch.ArrivedAt);
                 if (applied.Count > 0)
                 {
-                    learner.Revision++;
                     AddHistory(learner, applied, batch.Release.Number);
-                    state.Update(progress, database);
+                    state.Update(saved, database);
                 }
 
                 await database.SaveChangesAsync(cancellation);
-                return new SavedProgress(progress, learner.Revision);
+                return saved;
             },
             cancellationToken);
 
-    private Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
+    public Task<ImportResult?> ImportAsync(
+        Guid learnerId, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken) =>
+        database.InTransactionAsync(
+            async cancellation =>
+            {
+                if (await LockAsync(learnerId, cancellation) is not { } learner)
+                {
+                    return null;
+                }
+
+                NoteVisit(learner, now);
+                var state = await LoadAsync(learner, cancellation);
+                var saved = state.ToSaved();
+                var earlier = await database.Imports.SingleOrDefaultAsync(row => row.LearnerId == learnerId, cancellation);
+                var isRefused = earlier is null ? learner.EventCount > 0 : earlier.ImportId != import.Id;
+                if (earlier is null && !isRefused)
+                {
+                    var original = JsonSerializer.Serialize(new { import.Progress, import.Settings }, JsonSerializerOptions.Web);
+                    database.Add(new StoredImport(learnerId, import.Id, original, now.ToUniversalTime()));
+                    saved = import.ArrivedAt(now.ToUniversalTime(), learner.Revision + 1);
+                    state.Update(saved, database);
+                }
+
+                await database.SaveChangesAsync(cancellation);
+                return new ImportResult(saved, isRefused);
+            },
+            cancellationToken);
+
+    /// <summary>Whoever changes the progress of a learner waits here for the one before.</summary>
+    private Task<Learner?> LockAsync(Guid learnerId, CancellationToken cancellationToken) =>
         database.Learners
-            .Where(learner => learner.GuestKeyHash == key.Hash)
-            .Select(learner => (Guid?)learner.Id)
+            .FromSql($"SELECT * FROM progress.learners WHERE id = {learnerId} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
+
+    // The older of two requests can be the last to get here.
+    private static void NoteVisit(Learner learner, DateTimeOffset at)
+    {
+        var visit = at.ToUniversalTime();
+        learner.LastSeenAt = visit > learner.LastSeenAt ? visit : learner.LastSeenAt;
+    }
 
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {
@@ -100,6 +138,9 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             .Concat(database.FinishedLessons
                 .Where(lesson => lesson.LearnerId == learnerId && ids.Contains(lesson.EventId))
                 .Select(lesson => lesson.EventId))
+            .Concat(database.SettingsChanges
+                .Where(change => change.LearnerId == learnerId && ids.Contains(change.EventId))
+                .Select(change => change.EventId))
             .ToListAsync(cancellationToken);
     }
 
@@ -139,6 +180,16 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                     xp,
                     lesson.At,
                     lesson.Day),
+                SettingsChanged { Settings: var settings } change => new StoredSettings(
+                    learner.Id,
+                    next.Id,
+                    position,
+                    settings.DailyGoal,
+                    settings.SoundEffects,
+                    settings.Haptics,
+                    settings.Start?.Reason,
+                    settings.Start?.Level,
+                    change.At),
                 _ => throw new NotSupportedException($"No table for {next.GetType().Name}"),
             });
         }
@@ -151,15 +202,20 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
         Dictionary<DateOnly, DailyXp> DailyXp,
         Dictionary<string, StoredMemory> Memories)
     {
-        public LearnerProgress ToProgress() => new(
-            LessonsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Times),
-            DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
-            new Hearts(Learner.Hearts, Learner.NextHeartAt),
-            Memories.ToImmutableDictionary(row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt)));
+        public SavedProgress ToSaved() => new(
+            new LearnerProgress(
+                LessonsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Times),
+                DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
+                new Hearts(Learner.Hearts, Learner.NextHeartAt),
+                Memories.ToImmutableDictionary(
+                    row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt))),
+            Learner.Settings,
+            Learner.Revision);
 
         /// <summary>Progress only grows, so there are no rows to remove. EF Core writes the ones that differ.</summary>
-        public void Update(LearnerProgress progress, GandriusDbContext database)
+        public void Update(SavedProgress saved, GandriusDbContext database)
         {
+            (var progress, Learner.Settings, Learner.Revision) = saved;
             (Learner.Hearts, Learner.NextHeartAt) = progress.Hearts;
             foreach (var (id, times) in progress.LessonsDone)
             {

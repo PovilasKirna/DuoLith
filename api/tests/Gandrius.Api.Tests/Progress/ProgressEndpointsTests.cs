@@ -1,0 +1,322 @@
+using System.Buffers.Text;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Gandrius.Api.Progress;
+using Gandrius.Api.Tests.Course;
+using Gandrius.Tests.Support;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Gandrius.Api.Tests.Progress;
+
+public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixture<ReleasedCourse>
+{
+    private const string Answer =
+        """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z" }""";
+
+    private const string Lesson =
+        """{ "kind": "lesson", "id": "ID", "lessonId": "raides-1", "isPractice": false, "mistakes": 0, "at": "2026-12-29T22:30:00Z", "day": "2026-12-30" }""";
+
+    private const string Settings =
+        """{ "kind": "settings", "id": "ID", "at": "2026-12-29T22:50:00Z", "settings": { "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 } } }""";
+
+    private const string Import =
+        """
+        {
+          "id": "ID",
+          "progress": {
+            "hearts": 5, "nextHeartAt": null, "lessonsDone": { "raides-1": 2 }, "xpByDay": { "2026-12-28": 15 },
+            "items": { "w-kate": { "strength": 2, "dueAt": "2026-12-30T10:00:00Z" } },
+            "settings": { "dailyGoal": 30, "soundEffects": true, "haptics": true, "start": null }
+          }
+        }
+        """;
+
+    // Every client is a browser with its own cookies.
+    private readonly HttpClient _browser = NewBrowser(released.Api);
+
+    [PostgresFact]
+    public async Task SomeoneNewHasNoProgressAndIsNotCreated()
+    {
+        var before = await CountGuestsAsync();
+
+        using var response = await _browser.GetAsync("/api/progress");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+        Assert.Equal(before, await CountGuestsAsync());
+    }
+
+    [PostgresFact]
+    public async Task TheFirstEventsMakeAGuestWhoIsKnownFromThenOn()
+    {
+        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(Settings));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.Matches("^guest=.+; expires=.+; path=/api/progress; secure; samesite=lax; httponly$", cookie);
+
+        var progress = await response.Content.ReadAsStringAsync();
+        AssertJson(
+            """
+            {
+              "revision": 1, "hearts": 4, "nextHeartAt": "2026-12-29T23:10:00+00:00",
+              "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-12-30": 15 },
+              "items": { "w-kate": { "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00" } },
+              "settings": {
+                "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 }
+              }
+            }
+            """,
+            progress);
+        using var later = await _browser.GetAsync("/api/progress");
+        Assert.True(later.Headers.CacheControl?.NoStore);
+        AssertJson(progress, await later.Content.ReadAsStringAsync());
+        using var next = await SendAsync(_browser, null, New(Lesson));
+        Assert.Equal(2, await ReadRevisionAsync(next));
+    }
+
+    [PostgresFact]
+    public async Task AFirstRequestThatIsRepeatedCountsOnce()
+    {
+        var (key, answer, guests) = (NewKey(), New(Answer), await CountGuestsAsync());
+
+        using var first = await SendAsync(_browser, key, answer);
+        using var again = await SendAsync(NewBrowser(released.Api), key, answer);
+
+        Assert.Equal(1, await ReadRevisionAsync(again));
+        Assert.Equal(guests + 1, await CountGuestsAsync());
+    }
+
+    [PostgresFact]
+    public async Task TheKindOfAnEventCanComeLast()
+    {
+        const string kind = "\"kind\": \"lesson\"";
+        var lesson = New(Lesson)
+            .Replace($"{kind}, ", "", StringComparison.Ordinal)
+            .Replace(" }", $", {kind} }}", StringComparison.Ordinal);
+
+        using var response = await SendAsync(_browser, NewKey(), lesson);
+
+        Assert.Equal(1, await ReadRevisionAsync(response));
+    }
+
+    [PostgresFact]
+    public async Task TheKeyBringsBackAGuestWhoseCookieIsGone()
+    {
+        var key = NewKey();
+        using var first = await SendAsync(_browser, key, New(Lesson));
+        var withoutCookie = NewBrowser(released.Api);
+
+        using var refused = await SendAsync(withoutCookie, null);
+        using var back = await SendAsync(withoutCookie, key);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Equal(1, await ReadRevisionAsync(back));
+        using var known = await SendAsync(withoutCookie, null);
+        Assert.Equal(HttpStatusCode.OK, known.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task TheCookieStillWorksAfterARestart()
+    {
+        using var first = await SendAsync(_browser, NewKey(), New(Lesson));
+        await using var restarted = released.StartAnother();
+
+        using var response = await GetWithCookieAsync(NewBrowser(restarted), CookieOf(first));
+
+        Assert.Equal(1, await ReadRevisionAsync(response));
+    }
+
+    [PostgresFact]
+    public async Task ACookieThatWasChangedIsNobodys()
+    {
+        using var first = await SendAsync(_browser, NewKey(), New(Lesson));
+        var cookie = CookieOf(first);
+
+        using var response = await GetWithCookieAsync(
+            NewBrowser(released.Api), cookie[..^5] + (cookie[^5] == 'A' ? 'B' : 'A') + cookie[^4..]);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task AGuestWhoWasDeletedStartsAgainWithTheirKey()
+    {
+        var key = NewKey();
+        using var first = await SendAsync(_browser, key, New(Lesson));
+        await released.Database.ExecuteAsync(
+            $"DELETE FROM progress.learners WHERE guest_key_hash = '\\x{HashOf(key)}'");
+
+        using var progress = await _browser.GetAsync("/api/progress");
+        using var refused = await SendAsync(_browser, null, New(Lesson));
+        using var again = await SendAsync(_browser, key, New(Lesson));
+
+        Assert.Equal(HttpStatusCode.NoContent, progress.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Equal(1, await ReadRevisionAsync(again));
+    }
+
+    public static TheoryData<string> BadRequests =>
+    [
+        "",
+        "{}",
+        """{ "events": null }""",
+        """{ "events": [null] }""",
+        """{ "events": [{ "kind": "unknown" }] }""",
+        """{ "guestKey": "KEY", "events": [{}] }""",
+        Body(Lesson),
+        Body(New(Answer).Replace("\"isRight\": false,", "", StringComparison.Ordinal)),
+        Body(New(Answer).Replace("\"w-kate\"", "null", StringComparison.Ordinal)),
+        Body(New(Lesson).Replace("raides-1", "Not an id", StringComparison.Ordinal)),
+        Body(New(Settings).Replace("\"haptics\": true,", "", StringComparison.Ordinal)),
+        Body(New(Lesson)).Replace("KEY", "short", StringComparison.Ordinal),
+    ];
+
+    [PostgresTheory]
+    [MemberData(nameof(BadRequests))]
+    public async Task ABadRequestIsRefusedAndCreatesNobody(string body)
+    {
+        var before = await CountGuestsAsync();
+
+        using var response = await PostAsync(_browser, body.Replace("KEY", NewKey(), StringComparison.Ordinal));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(before, await CountGuestsAsync());
+    }
+
+    [PostgresFact]
+    public async Task ProgressFromBeforeIsImportedOnce()
+    {
+        var import = New(Import);
+
+        using var tooEarly = await PostAsync(_browser, import, "import");
+        using var guest = await SendAsync(_browser, NewKey());
+        using var first = await PostAsync(_browser, import, "import");
+        using var events = await SendAsync(_browser, null, New(Lesson));
+        using var again = await PostAsync(_browser, import, "import");
+        using var another = await PostAsync(_browser, New(Import), "import");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, tooEarly.StatusCode);
+        Assert.Equal(1, await ReadRevisionAsync(first));
+        Assert.Equal(2, await ReadRevisionAsync(events));
+        AssertJson(await events.Content.ReadAsStringAsync(), await again.Content.ReadAsStringAsync());
+        Assert.Contains("\"raides-1\":3", await again.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Conflict, another.StatusCode);
+    }
+
+    public static TheoryData<string, string> BadImports => new()
+    {
+        { "\"raides-1\": 2", "\"raides-1\": 1.5" },
+        { "\"2026-12-28\": 15", "\"yesterday\": 15" },
+        { """{ "strength": 2, "dueAt": "2026-12-30T10:00:00Z" }""", "null" },
+        { "\"strength\": 2,", "" },
+        { "\"strength\": 2", "\"strength\": 9" },
+        { "\"progress\"", "\"other\"" },
+    };
+
+    [PostgresTheory]
+    [MemberData(nameof(BadImports))]
+    public async Task ABadImportIsRefused(string good, string bad)
+    {
+        Assert.Contains(good, Import, StringComparison.Ordinal);
+
+        using var response = await PostAsync(
+            _browser, New(Import).Replace(good, bad, StringComparison.Ordinal), "import");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task OneAddressCannotMakeGuestsWithoutEnd()
+    {
+        await using var api = released.StartAnother();
+        var key = NewKey();
+        using var known = await SendAsync(NewBrowser(api), key);
+        for (var i = 1; i < NewGuestLimit.PerHour; i++)
+        {
+            using var allowed = await SendAsync(NewBrowser(api), NewKey());
+            Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        }
+
+        using var refused = await SendAsync(NewBrowser(api), NewKey());
+        using var stillKnown = await SendAsync(NewBrowser(api), key);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, stillKnown.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task OpeningTheAppCountsAsAVisitOnceADay()
+    {
+        var key = NewKey();
+        using var first = await SendAsync(_browser, key);
+        var guest = $"guest_key_hash = '\\x{HashOf(key)}'";
+
+        Assert.False(await VisitAsync("23 hours"));
+        Assert.True(await VisitAsync("25 hours"));
+
+        async Task<bool> VisitAsync(string after)
+        {
+            await released.Database.ExecuteAsync(
+                $"UPDATE progress.learners SET last_seen_at = now() - interval '{after}' WHERE {guest}");
+            await _browser.GetStringAsync("/api/progress");
+            return await released.Database.QueryAsync<bool>(
+                $"SELECT last_seen_at > now() - interval '1 hour' FROM progress.learners WHERE {guest}");
+        }
+    }
+
+    private static HttpClient NewBrowser(CourseApi api) =>
+        api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+    private static string NewKey() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+
+    private static string HashOf(string key) =>
+        Convert.ToHexStringLower(SHA256.HashData(Base64Url.DecodeFromChars(key)));
+
+    private static string New(string sent) => sent.Replace("ID", Guid.NewGuid().ToString(), StringComparison.Ordinal);
+
+    private static string Body(params string[] events) =>
+        $$"""{ "guestKey": "KEY", "events": [{{string.Join(", ", events)}}] }""";
+
+    private static Task<HttpResponseMessage> SendAsync(HttpClient browser, string? key, params string[] events) =>
+        PostAsync(browser, key is null
+            ? Body(events).Replace("\"KEY\"", "null", StringComparison.Ordinal)
+            : Body(events).Replace("KEY", key, StringComparison.Ordinal));
+
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient browser, string body, string to = "events")
+    {
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+        return await browser.PostAsync($"/api/progress/{to}", content);
+    }
+
+    private static string CookieOf(HttpResponseMessage response) =>
+        response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+
+    private static async Task<HttpResponseMessage> GetWithCookieAsync(HttpClient browser, string cookie)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/progress");
+        request.Headers.Add("Cookie", cookie);
+        return await browser.SendAsync(request);
+    }
+
+    private static async Task<int> ReadRevisionAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("revision").GetInt32();
+    }
+
+    private static void AssertJson(string expected, string actual)
+    {
+        using var wanted = JsonDocument.Parse(expected);
+        using var got = JsonDocument.Parse(actual);
+        Assert.True(JsonElement.DeepEquals(wanted.RootElement, got.RootElement), actual);
+    }
+
+    private Task<long> CountGuestsAsync() =>
+        released.Database.QueryAsync<long>("SELECT count(*) FROM progress.learners");
+}

@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using Gandrius.Application.Progress;
+
 namespace Gandrius.Infrastructure.Progress;
 
 /// <summary>Who has the progress, their settings, and the parts of their progress that are a single value.</summary>
@@ -20,14 +23,26 @@ internal sealed class Learner
 
     public DateTimeOffset? NextHeartAt { get; set; }
 
-    public int DailyGoal { get; set; } = 20;
+    public int DailyGoal { get; private set; }
 
-    public bool SoundEffects { get; set; } = true;
+    public bool SoundEffects { get; private set; }
 
-    public bool Haptics { get; set; } = true;
+    public bool Haptics { get; private set; }
 
-    /// <summary>From the first visit, like the level to start from. Null until the learner has answered.</summary>
-    public string? LearningReason { get; set; }
+    /// <summary>Null, like the level, until the learner has answered the questions of the first visit.</summary>
+    public string? LearningReason { get; private set; }
 
-    public int? StartLevel { get; set; }
+    public int? StartLevel { get; private set; }
+
+    [NotMapped]
+    public required LearnerSettings Settings
+    {
+        get => new(
+            DailyGoal,
+            SoundEffects,
+            Haptics,
+            LearningReason is { } reason && StartLevel is { } level ? new StartingPoint(reason, level) : null);
+        set => (DailyGoal, SoundEffects, Haptics, LearningReason, StartLevel) =
+            (value.DailyGoal, value.SoundEffects, value.Haptics, value.Start?.Reason, value.Start?.Level);
+    }
 }
