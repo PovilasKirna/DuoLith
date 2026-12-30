@@ -88,7 +88,10 @@ public sealed class LearnerTests : ProgressTest
             var error = await Assert.ThrowsAsync<PostgresException>(() =>
                 Database.ExecuteAsync($"DELETE FROM progress.learners WHERE id = '{learner}'"));
 
-            Assert.Equal((PostgresErrorCodes.ForeignKeyViolation, table), (error.SqlState, error.TableName));
+            // Postgres 18 has a code of its own for this.
+            Assert.True(
+                error.SqlState is PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation, error.SqlState);
+            Assert.Equal(table, error.TableName);
         }
     }
 
