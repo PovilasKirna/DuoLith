@@ -149,6 +149,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         """{ "events": null }""",
         """{ "events": [null] }""",
         """{ "events": [{ "kind": "unknown" }] }""",
+        """{ "guestKey": "KEY", "events": [{}] }""",
         Body(Lesson),
         Body(New(Answer).Replace("\"isRight\": false,", "", StringComparison.Ordinal)),
         Body(New(Answer).Replace("\"w-kate\"", "null", StringComparison.Ordinal)),
