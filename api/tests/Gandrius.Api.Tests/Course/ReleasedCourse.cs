@@ -10,6 +10,8 @@ public sealed class ReleasedCourse : IAsyncLifetime
 
     public CourseApi Api => _api ?? throw new InvalidOperationException("There is no database");
 
+    public TestDatabase Database => _database;
+
     /// <summary>The API as it is just after it started, with nothing in memory.</summary>
     public CourseApi StartAnother() => new(_database.Url);
 

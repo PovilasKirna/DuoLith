@@ -39,7 +39,11 @@ public abstract class ProgressTest : DatabaseTest
     }
 
     protected Task<Guid> FindLearnerAsync(GuestKey? key = null) =>
-        RunAsync<FindLearner, Guid>(find => find.ExecuteAsync(key ?? NewKey(), default));
+        RunAsync<ILearnerStore, Guid>(async learners =>
+        {
+            key ??= NewKey();
+            return await learners.FindAsync(key, default) ?? await learners.CreateAsync(key, Now, default);
+        });
 
     protected Task<SavedProgress?> ReadAsync(Guid learner) =>
         RunAsync<ILearnerStore, SavedProgress?>(learners => learners.FindProgressAsync(learner, default));

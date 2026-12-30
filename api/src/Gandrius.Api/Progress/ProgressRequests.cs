@@ -1,0 +1,39 @@
+using System.Text.Json.Serialization;
+using Gandrius.Application.Progress;
+using Gandrius.Domain.Progress;
+
+namespace Gandrius.Api.Progress;
+
+/// <param name="Events">In the order in which they happened, at most 200. Can be empty, to get a new cookie.</param>
+/// <param name="GuestKey">32 random bytes in base64url. Only needed without a cookie, or after a 401.</param>
+internal sealed record SentEvents(IReadOnlyList<SentEvent> Events, string? GuestKey = null)
+{
+    // The JSON reader refuses null everywhere but inside a list.
+    public IReadOnlyList<ProgressEvent?> ToEvents() => [.. Events.Select(sent => sent?.ToEvent())];
+}
+
+/// <param name="Id">Made by the browser. An id that was sent before is skipped.</param>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(SentAnswer), "answer")]
+[JsonDerivedType(typeof(SentLesson), "lesson")]
+internal abstract record SentEvent(Guid Id, DateTimeOffset At)
+{
+    public abstract ProgressEvent ToEvent();
+}
+
+/// <param name="IsRepeat">The item was already answered in this lesson.</param>
+internal sealed record SentAnswer(
+    Guid Id, DateTimeOffset At, string ItemId, bool IsRight, bool IsPractice, bool IsRepeat) : SentEvent(Id, At)
+{
+    public override ProgressEvent ToEvent() =>
+        new ItemAnswered(Id, new Answer(ItemId, IsRight, IsPractice, IsRepeat, At));
+}
+
+/// <param name="LessonId">For practice, the kind of practice.</param>
+/// <param name="Day">The learner's calendar day when the lesson ended.</param>
+internal sealed record SentLesson(
+    Guid Id, DateTimeOffset At, string LessonId, bool IsPractice, int Mistakes, DateOnly Day) : SentEvent(Id, At)
+{
+    public override ProgressEvent ToEvent() =>
+        new LessonFinished(Id, new FinishedLesson(LessonId, IsPractice, Mistakes, At, Day));
+}

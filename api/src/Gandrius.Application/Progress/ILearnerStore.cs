@@ -4,8 +4,13 @@ namespace Gandrius.Application.Progress;
 
 public interface ILearnerStore
 {
+    Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken);
+
     /// <summary>Requests with the same key get the same learner, also when they come at once.</summary>
-    Task<Guid> FindOrCreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<Guid> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Notes that the learner was here, at most once a day. Who stays away for a year is deleted.</summary>
+    Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Returns null when there is no such learner.</summary>
     Task<SavedProgress?> FindProgressAsync(Guid learnerId, CancellationToken cancellationToken);
