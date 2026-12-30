@@ -1,4 +1,5 @@
 using System.Globalization;
+using Gandrius.Api.Accounts;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course.Import;
@@ -19,6 +20,8 @@ internal static class CourseCommands
           import <folder>     make the draft equal to the course in <folder>/course and <folder>/rules
           release             check the draft and make it the live version
           make-live <number>  go back to an earlier version, or forward again
+          find <address>      the learners whose account has this email address
+          erase <learner id>  remove a learner with everything about them, for good
         """;
 
     /// <summary>A first argument that isn't an option is a command. Without one, the API starts.</summary>
@@ -36,6 +39,9 @@ internal static class CourseCommands
             ["release"] => await ReleaseAsync(scope.ServiceProvider, output),
             ["make-live", var number] when int.TryParse(number, CultureInfo.InvariantCulture, out var parsed) =>
                 await MakeLiveAsync(scope.ServiceProvider, parsed, output),
+            ["find", var address] => await EraseCommands.FindAsync(scope.ServiceProvider, address, output),
+            ["erase", var id] when Guid.TryParse(id, out var learner) =>
+                await EraseCommands.EraseAsync(scope.ServiceProvider, learner, output),
             _ => await FailAsync(output, Usage),
         };
     }

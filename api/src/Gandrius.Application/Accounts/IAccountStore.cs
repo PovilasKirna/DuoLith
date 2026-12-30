@@ -22,7 +22,19 @@ public interface IAccountStore
     /// </summary>
     /// <returns>False when this cookie had ended already, so that a late request can't delete what is back by then.</returns>
     Task<bool> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>The deleted ones too.</summary>
+    Task<IReadOnlyList<LearnerWithAccount>> FindByAddressAsync(string address, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a learner, or a guest, with everything about them. Only the hash of a guest key stays, as ended, so that a
+    /// browser that still has the progress can't bring them back.
+    /// </summary>
+    /// <returns>False when there is no such learner.</returns>
+    Task<bool> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+public sealed record LearnerWithAccount(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsDeleted);
 
 /// <param name="Address">The email address that belongs to it, if there is one.</param>
 public sealed record WayToSignIn(string Way, string? Address);

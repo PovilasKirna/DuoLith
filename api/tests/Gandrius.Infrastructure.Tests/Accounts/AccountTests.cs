@@ -181,6 +181,54 @@ public sealed class AccountTests : ProgressTest
         Assert.Equal("ona.new@example.com", await ReadEmailAsync());
     }
 
+    [PostgresFact]
+    public async Task ErasingLeavesNothingButTheEndedKeyAndTouchesNobodyElse()
+    {
+        var (key, guestKey) = (NewKey(), NewKey());
+        var ona = await SignInAsync(Ona, await FindLearnerAsync(key));
+        var (guest, jonas) = (await FindLearnerAsync(guestKey), await SignInAsync(Jonas, guest: null));
+        await FillAsync(ona.Id);
+        await FillAsync(guest);
+        await FillAsync(jonas.Id);
+
+        Assert.True(await EraseAsync(ona.Id));
+        Assert.True(await EraseAsync(guest));
+        Assert.False(await EraseAsync(guest));
+
+        foreach (var table in await ReadTablesAsync())
+        {
+            Assert.Equal(jonas.Id, await Database.QueryAsync<Guid>($"SELECT learner_id FROM progress.{table}"));
+        }
+
+        Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM progress.learners"));
+        Assert.Equal("1002", await Database.QueryAsync<string>("SELECT string_agg(provider_key, ' ') FROM accounts.logins"));
+        Assert.Equal(2, await Database.QueryAsync<long>("SELECT count(*) FROM accounts.ended_guest_keys WHERE learner_id IS NULL"));
+        foreach (var ended in new[] { key, guestKey })
+        {
+            Assert.Null(await RunAsync<CreateGuest, RememberedLearner?>(create => create.ExecuteAsync(ended, default)));
+        }
+
+        // They can always start again.
+        Assert.NotEqual(ona.Id, (await SignInAsync(Ona, guest: null)).Id);
+    }
+
+    [PostgresFact]
+    public async Task AnAddressCanHaveHadSeveralPeople()
+    {
+        var before = await SignInAsync(Ona, guest: null);
+        await Database.ExecuteAsync("UPDATE progress.learners SET deleted_at = now()");
+        var after = await SignInAsync(Jonas with { VerifiedEmail = Ona.VerifiedEmail }, guest: null);
+
+        var found = await RunAsync<IAccountStore, IReadOnlyList<LearnerWithAccount>>(
+            accounts => accounts.FindByAddressAsync("Ona@Example.com", default));
+
+        Assert.Equal(
+            new[] { (before.Id, true), (after.Id, false) }.Order(), found.Select(each => (each.Id, each.IsDeleted)).Order());
+    }
+
+    private Task<bool> EraseAsync(Guid learner) =>
+        RunAsync<IAccountStore, bool>(accounts => accounts.EraseAsync(learner, Now, default));
+
     private Task<bool> DeleteAsync(RememberedLearner learner) =>
         RunAsync<IAccountStore, bool>(accounts => accounts.DeleteAsync(learner, Now, default));
 

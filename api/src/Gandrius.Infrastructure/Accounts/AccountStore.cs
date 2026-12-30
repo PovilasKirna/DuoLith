@@ -56,6 +56,54 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                 cancellationToken) > 0;
     }
 
+    public async Task<IReadOnlyList<LearnerWithAccount>> FindByAddressAsync(
+        string address, CancellationToken cancellationToken)
+    {
+        var normalized = accounts.NormalizeEmail(address);
+        return await (from account in database.Users
+                      where account.NormalizedEmail == normalized
+                      join learner in database.Learners on account.LearnerId equals learner.Id
+                      orderby learner.CreatedAt
+                      select new LearnerWithAccount(
+                          learner.Id, learner.CreatedAt, learner.LastSeenAt, learner.DeletedAt != null))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<bool> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        database.InTransactionAsync(
+            async cancellation =>
+            {
+                if (await database.LockLearnerAsync(learnerId, cancellation) is not { } learner)
+                {
+                    return false;
+                }
+
+                if (learner.GuestKeyHash is { } hash)
+                {
+                    database.Add(new EndedGuestKey(hash, LearnerId: null, now.ToUniversalTime()));
+                    await database.SaveChangesAsync(cancellation);
+                }
+
+                await database.EndedGuestKeys.Where(key => key.LearnerId == learnerId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(key => key.LearnerId, (Guid?)null), cancellation);
+
+                // Their logins and everything else that Identity has go with them.
+                await database.Users.Where(account => account.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+
+                // The database refuses to remove the learner if a table is missing here.
+                await database.Answers.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.PlacementAnswers.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.FinishedLessons.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.SettingsChanges.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.Imports.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.Memories.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.LessonsDone.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.DailyXp.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.Learners.Where(row => row.Id == learnerId).ExecuteDeleteAsync(cancellation);
+                return true;
+            },
+            cancellationToken);
+
     private async Task<Learner> FindLearnerForNewAccountAsync(
         Guid? guest, DateTimeOffset now, CancellationToken cancellationToken)
     {

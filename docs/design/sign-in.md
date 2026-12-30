@@ -89,7 +89,7 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 
 **Deleting the account** only marks the learner as deleted, after a confirmation. The learner gets a new stamp, so every device is signed out. Everything stays in the database, the ways to sign in too, and signing in again in one of those ways brings the account back. The app says so before the confirmation. Only guests are marked after 12 months without a visit.
 
-**Erasing for good** is only for people who ask us for it. The law in the EU gives them that right, and a mark isn't enough for it. We do it with a command, never the app by itself. It removes the learner, their history and totals, and their ways to sign in. Of a guest key only the hash stays, as ended, so that a browser that still has the progress can't bring the person back. The page about what we save says how to ask.
+**Erasing for good** is only for people who ask us for it. The law in the EU gives them that right, and a mark isn't enough for it. We do it with a command, never the app by itself. It takes the learner's id. Another command finds the ids that belong to an address, because an address can change hands. It removes the learner, their history and totals, and their ways to sign in. Of a guest key only the hash stays, as ended, so that a browser that still has the progress can't bring the person back. The page about what we save says how to ask.
 
 ## Several tabs
 
@@ -175,7 +175,7 @@ The API refuses changes that a page of another address asks for. That protects s
    - The command that erases someone for good. Test: it leaves nothing but the ended key.
    - Encrypting the keys that protect the cookies. It needs a certificate in Vercel's settings, and comes before the first account.
 4. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
-5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save, the address from Google too. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
+5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save, the address from Google too. A browser whose guest key has ended, and that isn't signed in, removes what it still has instead of trying to send it again: the person was erased, or has an account and can sign in. Tests: another tab that goes on as a guest during the sign-in, signing out without a connection, and an erased guest whose browser has unsent answers.
 6. The emailed code, and the emails about the account. Tests: every limit above, and that the deletion email only goes out once the account is marked. It needs a key from Resend that can only send.
 7. Passkeys, and the page after the first sign-in.
 8. The second step.
