@@ -85,7 +85,7 @@ Tests that need Postgres each make a database of their own on the server in `TES
 
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
 
-Signing in with Google needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`, and `https://<address>/api/account/google/callback` in the list of allowed addresses at Google. Without the two settings everything else works. The tests use a stand-in for Google.
+Signing in with Google needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`, and `https://<address>/api/account/google/callback` in the list of allowed addresses at Google. Online it also needs `Authentication__KeyCertificate`, which encrypts the keys that protect the cookies: `sh tools/make-key-certificate.sh` prints one. Without these settings everything else works. The tests use a stand-in for Google.
 
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
 
