@@ -13,8 +13,8 @@ internal sealed record AccountResponse(
     [property: Description("The ways that are set up here, for anyone.")] IReadOnlyList<string> Offered);
 
 internal sealed record WayToSignInResponse(
-    [property: Description("Only “google” until there are more.")] string Way,
-    [property: Description("What Google says the address is. Null when Google hasn’t verified it.")] string? Address);
+    [property: Description("“google”, or “email” for a code.")] string Way,
+    [property: Description("The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it.")] string? Address);
 
 internal sealed record SentGuest(
     string GuestKey,

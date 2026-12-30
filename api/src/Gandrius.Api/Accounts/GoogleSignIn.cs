@@ -19,14 +19,13 @@ internal static partial class GoogleSignIn
 
     /// <summary>
     /// Without a client id and secret, as on a developer's computer, the API works without Google. Online, it also needs the
-    /// certificate for the cookie keys, so that there's never an account whose cookies a copy of the database can make.
+    /// certificate for the cookie keys.
     /// </summary>
     public static IServiceCollection AddGoogleSignIn(
         this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var (id, secret) = (configuration["Authentication:Google:ClientId"], configuration["Authentication:Google:ClientSecret"]);
-        var isProtected = environment.IsDevelopment() || !string.IsNullOrEmpty(configuration[CookieKeySettings.Certificate]);
-        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(secret) || !isProtected)
+        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(secret) || !CookieKeySettings.AreKeysProtected(configuration, environment))
         {
             return services;
         }

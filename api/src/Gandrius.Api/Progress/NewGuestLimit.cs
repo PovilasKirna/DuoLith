@@ -1,6 +1,6 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Threading.RateLimiting;
+using Gandrius.Api.Hosting;
 
 namespace Gandrius.Api.Progress;
 
@@ -14,27 +14,14 @@ internal sealed class NewGuestLimit : IDisposable
 
     private readonly PartitionedRateLimiter<IPAddress> _limiter = PartitionedRateLimiter.Create<IPAddress, IPAddress>(
         address => RateLimitPartition.GetFixedWindowLimiter(
-            HomeOf(address),
+            address,
             _ => new FixedWindowRateLimiterOptions { PermitLimit = PerHour, Window = TimeSpan.FromHours(1) }));
 
     public bool Allows(IPAddress? address)
     {
-        using var lease = _limiter.AttemptAcquire(address ?? IPAddress.None);
+        using var lease = _limiter.AttemptAcquire(Visitor.HomeOf(address));
         return lease.IsAcquired;
     }
 
     public void Dispose() => _limiter.Dispose();
-
-    /// <summary>One connection gets 2^64 addresses of IPv6, which differ in the last 8 bytes.</summary>
-    private static IPAddress HomeOf(IPAddress address)
-    {
-        if (address.IsIPv4MappedToIPv6)
-        {
-            return address.MapToIPv4();
-        }
-
-        return address.AddressFamily == AddressFamily.InterNetworkV6
-            ? new IPAddress([.. address.GetAddressBytes()[..8], .. new byte[8]])
-            : address;
-    }
 }

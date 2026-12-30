@@ -198,6 +198,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Emails a code to sign in with. It only works in this browser, for 10 minutes.
+     * @description The answer is the same whether or not the address has an account. With a 429, Retry-After says how many seconds to wait.
+     */
+    post: operations['SendCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/code/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Signs in with the code from the email. */
+    post: operations['CheckCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -213,6 +250,19 @@ export interface components {
       /** @description The ways that are set up here, for anyone. */
       offered: string[];
     };
+    CodeResponse: {
+      result: components['schemas']['CodeResult'];
+      /**
+       * Format: int32
+       * @description After a wrong code: how many more tries there are.
+       */
+      triesLeft?: null | number;
+    };
+    /**
+     * @description With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser.
+     * @enum {unknown}
+     */
+    CodeResult: 'signed-in' | 'no-account' | 'wrong' | 'ended';
     CourseItems: {
       /** Format: int32 */
       version: number;
@@ -326,6 +376,18 @@ export interface components {
         [key: string]: components['schemas']['ItemStrength'];
       };
       settings: components['schemas']['Settings'];
+    };
+    SentAddress: {
+      email: string;
+    };
+    SentCode: {
+      email: string;
+      code: string;
+      /**
+       * @description Whether to make an account when there is none with this address. Ask after a “no-account”: someone may have used Google before.
+       * @default false
+       */
+      mayCreate: boolean;
     };
     SentEvent:
       | components['schemas']['SentEventSentAnswer']
@@ -452,9 +514,9 @@ export interface components {
       items: components['schemas']['Item'][];
     };
     WayToSignInResponse: {
-      /** @description Only “google” until there are more. */
+      /** @description “google”, or “email” for a code. */
       way: string;
-      /** @description What Google says the address is. Null when Google hasn’t verified it. */
+      /** @description The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it. */
       address: null | string;
     };
   };
@@ -948,6 +1010,115 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SendCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentAddress'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CheckCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentCode'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CodeResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown;
         };
