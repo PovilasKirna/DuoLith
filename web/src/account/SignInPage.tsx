@@ -3,16 +3,8 @@ import { useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
 import { Problem } from '@/ui/Problem';
-import {
-  AddressForm,
-  type Attempt,
-  CodeStep,
-  NO_CONNECTION,
-  StepPage,
-  Title,
-  useAttempt,
-  useEmailCode,
-} from './emailCode';
+import { CodePage, useEmailCode } from './emailCode';
+import { ADDRESS, type Attempt, FieldPage, NO_CONNECTION, StepPage, useAttempt } from './FormPage';
 import { GoogleButton } from './GoogleButton';
 import { PasskeyButton } from './PasskeyButton';
 import { OnTheWay } from './SignedInPage';
@@ -54,35 +46,39 @@ export function SignInPage({ returnTo, onBack }: Props) {
     setStep('address');
   }
   if (step === 'done') return <OnTheWay />;
+  if (step === 'code' && sent)
+    return (
+      <CodePage
+        key={sent.worksUntil}
+        {...{ attempt, sent }}
+        onBack={back}
+        action="Sign in"
+        first={code}
+        onCheck={signIn}
+        onSend={send}
+      />
+    );
+  if (step === 'new' && sent)
+    return (
+      <NewPage
+        {...{ attempt, account, google }}
+        onBack={back}
+        email={sent.email}
+        onCreate={() => signIn(code, true)}
+      />
+    );
   return (
-    // The answer to a code would come too late for the page before.
-    <StepPage canGoBack={!attempt.isBusy || step === 'address'} onBack={back}>
-      {step === 'code' && sent ? (
-        <CodeStep
-          key={sent.worksUntil}
-          {...attempt}
-          action="Sign in"
-          sent={sent}
-          first={code}
-          onCheck={signIn}
-          onSend={send}
-        />
-      ) : step === 'new' && sent ? (
-        <NewStep
-          {...attempt}
-          account={account}
-          email={sent.email}
-          google={google}
-          onCreate={() => signIn(code, true)}
-        />
-      ) : (
-        <AddressStep {...{ ...attempt, account, google, passkey, address, setAddress }} onSend={send} />
-      )}
-    </StepPage>
+    <AddressPage
+      {...{ attempt, account, google, passkey, address, setAddress }}
+      onBack={back}
+      onSend={send}
+    />
   );
 }
 
-type AddressProps = Attempt & {
+type AddressProps = {
+  attempt: Attempt;
+  onBack: () => void;
   account: ReturnType<typeof useAccount>;
   google: ComponentProps<typeof GoogleButton>;
   passkey: ComponentProps<typeof PasskeyButton>;
@@ -91,60 +87,76 @@ type AddressProps = Attempt & {
   onSend: (email: string) => Promise<string | null>;
 };
 
-function AddressStep({ account, google, passkey, address, ...form }: AddressProps) {
+function AddressPage({
+  attempt,
+  onBack,
+  account,
+  google,
+  passkey,
+  address,
+  setAddress,
+  onSend,
+}: AddressProps) {
   const service = useAccountService();
+  const page = { title: 'Sign in', onBack };
   if (!service || account === 'failed')
-    return <Title detail="There’s no connection right now, so you can’t sign in.">Sign in</Title>;
-  if (!account) return null;
+    return <StepPage {...page} detail="There’s no connection right now, so you can’t sign in." />;
+  if (!account) return <StepPage onBack={onBack} />;
 
   const ways = waysOffered(account);
   const canUsePasskeys = arePasskeysOffered(account, service);
   if (!ways.length && !canUsePasskeys)
-    return <Title detail="That isn’t possible right now. Please try later.">Sign in</Title>;
+    return <StepPage {...page} detail="That isn’t possible right now. Please try later." />;
+  const detail = 'Keep your progress, and go on from any device.';
+  const others = (
+    <>
+      {ways.includes('google') && <GoogleButton {...google} />}
+      {canUsePasskeys && <PasskeyButton {...passkey} />}
+    </>
+  );
+  if (!ways.includes('email')) return <StepPage {...page} detail={detail} footer={others} />;
   // Someone who has to show again who they are.
   const known = account.waysToSignIn.find(({ way }) => way === 'email')?.address;
   return (
-    <>
-      <Title detail="Keep your progress, and go on from any device.">Sign in</Title>
-      {ways.includes('google') && <GoogleButton {...google} />}
-      {canUsePasskeys && <PasskeyButton {...passkey} />}
-      {ways.includes('email') && (ways.length > 1 || canUsePasskeys) && (
-        <p className="flex items-center gap-4 text-muted before:h-0.5 before:flex-1 before:bg-line after:h-0.5 after:flex-1 after:bg-line">
-          or
-        </p>
-      )}
-      {ways.includes('email') && <AddressForm {...form} address={address ?? known ?? ''} />}
-    </>
+    <FieldPage
+      {...{ ...ADDRESS, ...page, attempt, detail, onSend }}
+      value={address ?? known ?? ''}
+      onType={setAddress}
+      more={others}
+    />
   );
 }
 
-type NewProps = Pick<AddressProps, 'account' | 'google'> &
-  Attempt & { email: string; onCreate: () => Promise<string | null> };
+type NewProps = Pick<AddressProps, 'attempt' | 'onBack' | 'account' | 'google'> & {
+  email: string;
+  onCreate: () => Promise<string | null>;
+};
 
 /** Otherwise someone who has used Google before would start again from nothing, and not know why. */
-function NewStep({ problem, isBusy, run, account, email, google, onCreate }: NewProps) {
+function NewPage({ attempt, onBack, account, email, google, onCreate }: NewProps) {
+  const { problem, isBusy, run } = attempt;
   const ways = waysOffered(account);
   const isGoogleLikely = account === 'failed' || ways.includes('google');
   return (
-    <>
-      <Title
-        detail={
-          <>
-            Nobody has signed in with <b className="text-ink">{email}</b> before.
-            {isGoogleLikely && ' If you used Google the last time, use it again to find your progress.'}
-          </>
-        }
-      >
-        Are you new here?
-      </Title>
-      <div className="flex flex-col gap-4">
-        <Button disabled={isBusy || !account} onClick={() => run(onCreate)}>
-          Make a new account
-        </Button>
-        {problem && <Problem>{problem}</Problem>}
-        {ways.includes('google') && <GoogleButton {...google} />}
-      </div>
-    </>
+    <StepPage
+      title="Are you new here?"
+      detail={
+        <>
+          Nobody has signed in with <b className="text-ink">{email}</b> before.
+          {isGoogleLikely && ' If you used Google the last time, use it again to find your progress.'}
+        </>
+      }
+      {...{ isBusy, onBack }}
+      footer={
+        <>
+          {problem && <Problem>{problem}</Problem>}
+          <Button disabled={isBusy || !account} onClick={() => run(onCreate)}>
+            Make a new account
+          </Button>
+          {ways.includes('google') && <GoogleButton {...google} />}
+        </>
+      }
+    />
   );
 }
 

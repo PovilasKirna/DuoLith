@@ -14,10 +14,13 @@ export function CopyButton({ text, copied, children }: { text: string; copied: s
   }
   return (
     <>
-      <Button variant="secondary" onClick={copy}>
+      <Button variant="secondary" size="sm" onClick={copy}>
         {children}
       </Button>
-      <p role="status" className="empty:hidden text-balance text-center text-muted leading-snug">
+      <p
+        role="status"
+        className="col-span-full empty:hidden text-balance text-center text-muted leading-snug"
+      >
         {result}
       </p>
     </>

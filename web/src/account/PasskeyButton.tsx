@@ -3,7 +3,7 @@ import { useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
-import { NO_CONNECTION, useAttempt } from './emailCode';
+import { NO_CONNECTION, useAttempt } from './FormPage';
 import { whyNot } from './GoogleButton';
 import { useBackAgain } from './useBackAgain';
 

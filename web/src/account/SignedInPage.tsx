@@ -5,9 +5,9 @@ import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
-import { MainButton, Screen, Spotlight } from '@/ui/Screen';
+import { MainButton, Message, Screen } from '@/ui/Screen';
 import { AccountDialogs } from './AccountDialogs';
-import { Title } from './emailCode';
+import { Title } from './FormPage';
 import { SecondStep } from './SecondStep';
 import { arePasskeysOffered, type ReturnTo } from './SignInButtons';
 import { useAddPasskey } from './useAddPasskey';
@@ -48,9 +48,9 @@ export function SignedInPage({ returnTo, onDone }: Props) {
 
 /** Until the next page has loaded. */
 export const OnTheWay = () => (
-  <main className="grid min-h-dvh place-content-center px-5">
+  <Screen>
     <Title detail="Your progress is on its way.">You’re signed in</Title>
-  </main>
+  </Screen>
 );
 
 type OfferProps = { learner: string; canUsePasskeys: boolean; onDone: () => void };
@@ -82,7 +82,7 @@ function Offer({ learner, canUsePasskeys, onDone }: OfferProps) {
   );
   if (isAdded)
     return (
-      <Message
+      <Offered
         title="Your passkey is ready"
         footer={
           <MainButton key="added" aria-describedby="offer-title offer-text" onClick={onDone}>
@@ -91,10 +91,10 @@ function Offer({ learner, canUsePasskeys, onDone }: OfferProps) {
         }
       >
         Choose “Use a passkey” the next time you sign in.
-      </Message>
+      </Offered>
     );
   return (
-    <Message
+    <Offered
       title={canUsePasskeys ? 'Sign in faster next time' : 'Keep your account safe'}
       footer={
         <>
@@ -105,7 +105,7 @@ function Offer({ learner, canUsePasskeys, onDone }: OfferProps) {
                 <Icon name="key" size={24} />
                 Add a passkey
               </MainButton>
-              <Button variant="secondary" disabled={isBusy} onClick={goToApp}>
+              <Button variant="secondary" className="px-3" disabled={isBusy} onClick={goToApp}>
                 {addApp}
               </Button>
             </>
@@ -121,24 +121,18 @@ function Offer({ learner, canUsePasskeys, onDone }: OfferProps) {
       }
     >
       {canUsePasskeys
-        ? 'With a passkey, your face, finger or PIN is enough. An authenticator app makes signing in safer: you also type its code.'
+        ? 'A passkey only needs your face, finger or PIN. An authenticator app asks for a code too.'
         : 'With an authenticator app, you also type its code after Google or your email.'}
-    </Message>
+    </Offered>
   );
 }
 
-function Message({ title, footer, children }: { title: string; footer: ReactNode; children: ReactNode }) {
+function Offered({ title, footer, children }: { title: string; footer: ReactNode; children: ReactNode }) {
   return (
     <Screen footer={footer}>
-      <div className="flex flex-col items-center gap-4.5 text-center">
-        <Spotlight mood="happy" label="A happy stork" />
-        <h1 id="offer-title" className="text-balance font-extrabold text-3xl leading-[1.15]">
-          {title}
-        </h1>
-        <p id="offer-text" className="text-balance text-lg text-muted leading-[1.45]">
-          {children}
-        </p>
-      </div>
+      <Message mood="happy" label="A happy stork" id="offer" title={title}>
+        {children}
+      </Message>
     </Screen>
   );
 }

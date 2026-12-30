@@ -1,14 +1,9 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
-import { Icon } from '@/ui/Icon';
-import { Input } from '@/ui/Input';
-import { Problem } from '@/ui/Problem';
-import { DigitsForm } from './DigitsForm';
+import { type Attempt, DigitsPage, NO_CONNECTION } from './FormPage';
 import { whyNot } from './GoogleButton';
 import { justSent, readSentCode, type SentCode, saveSentCode } from './sentCode';
-
-export const NO_CONNECTION = 'That didn’t work. Check your connection and try again.';
 
 type Answer<Result> = { result: Result | 'wrong' | 'ended'; triesLeft?: number | null };
 
@@ -96,93 +91,9 @@ export function useEmailCode<Step extends string = never>(addTo?: string) {
   };
 }
 
-/** A whole page with a way back. */
-export function StepPage({
-  canGoBack,
-  onBack,
-  children,
-}: {
-  canGoBack: boolean;
+type CodeProps = {
+  attempt: Attempt;
   onBack: () => void;
-  children?: ReactNode;
-}) {
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-5 pt-5 pb-10">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Back"
-        disabled={!canGoBack}
-        onClick={onBack}
-        className="-ml-2"
-      >
-        <Icon name="back" size={26} weight={3} />
-      </Button>
-      {children}
-    </main>
-  );
-}
-
-export function Title({ children, detail }: { children: ReactNode; detail: ReactNode }) {
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus({ preventScroll: true }), []);
-  return (
-    <header className="flex flex-col gap-3 text-center">
-      <h1
-        ref={title}
-        tabIndex={-1}
-        className="text-balance font-extrabold text-3xl leading-[1.15] outline-none"
-      >
-        {children}
-      </h1>
-      <p className="text-balance text-lg text-muted leading-snug wrap-anywhere">{detail}</p>
-    </header>
-  );
-}
-
-type AddressProps = Attempt & {
-  address: string;
-  setAddress: (typed: string) => void;
-  onSend: (email: string) => Promise<string | null>;
-};
-
-export function AddressForm({ problem, isBusy, run, address, setAddress, onSend }: AddressProps) {
-  const id = useId();
-  const email = address.trim();
-  return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (email) run(() => onSend(email));
-      }}
-    >
-      <label htmlFor={id} className="-mb-2 font-bold text-lg">
-        Your email address
-      </label>
-      <Input
-        size="lg"
-        id={id}
-        type="email"
-        autoComplete="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        enterKeyHint="send"
-        value={address}
-        aria-invalid={!!problem}
-        aria-describedby={problem ? `${id}-problem` : undefined}
-        onChange={(event) => setAddress(event.target.value)}
-      />
-      {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
-      <Button type="submit" disabled={isBusy || !email}>
-        Email me a code
-      </Button>
-    </form>
-  );
-}
-
-type CodeProps = Attempt & {
   /** What the code does. */
   action: string;
   sent: SentCode;
@@ -191,61 +102,33 @@ type CodeProps = Attempt & {
   onSend: (email: string) => Promise<string | null>;
 };
 
-export function CodeStep({ action, problem, isBusy, run, sent, first, onCheck, onSend }: CodeProps) {
+export function CodePage({ attempt, onBack, action, sent, first, onCheck, onSend }: CodeProps) {
   const wait = useSecondsUntil(sent.waitUntil);
-  const input = useRef<HTMLInputElement>(null);
-  const id = useId();
-  useEffect(() => input.current?.focus({ preventScroll: true }), []);
-
+  const isBlocked = wait > 0 || attempt.isBusy;
   return (
-    <>
-      <header className="flex flex-col gap-3 text-center">
-        <h1 className="font-extrabold text-3xl leading-[1.15]">Check your email</h1>
-        <p id={`${id}-where`} className="text-balance text-lg text-muted leading-snug wrap-anywhere">
+    <DigitsPage
+      {...{ attempt, onBack, action, first, onCheck }}
+      title="Check your email"
+      detail={
+        <>
           We sent you six digits. They work for 10 minutes, in this browser.
           <b className="block text-ink">{sent.email}</b>
-        </p>
-      </header>
-      <DigitsForm
-        {...{ problem, isBusy, run, first, action, onCheck }}
-        inputRef={input}
-        label="The six digits"
-        describedBy={`${id}-where`}
-      />
-      <Button
-        variant="link"
-        size="sm"
-        disabled={wait > 0 || isBusy}
-        className="self-center tabular-nums"
-        onClick={() => run(() => onSend(sent.email))}
-      >
-        {wait > 0 ? `Send a new code in ${inWords(wait)}` : 'Send a new code'}
-      </Button>
-      <p className="text-balance text-center text-muted leading-snug">
-        Nothing there? Look in the spam folder too.
-      </p>
-    </>
+        </>
+      }
+      help="Nothing there? Look in the spam folder too."
+      more={
+        <Button
+          variant="link"
+          size="sm"
+          disabled={isBlocked}
+          className="self-center tabular-nums"
+          onClick={() => attempt.run(() => onSend(sent.email))}
+        >
+          {wait > 0 ? `Send a new code in ${inWords(wait)}` : 'Send a new code'}
+        </Button>
+      }
+    />
   );
-}
-
-export type Attempt = {
-  problem: string | null;
-  isBusy: boolean;
-  /** The attempt gives back what went wrong, in words. */
-  run(attempt: () => Promise<string | null>): void;
-};
-
-/** One request at a time, and what went wrong with the last one. */
-export function useAttempt(): Attempt & { forget(): void } {
-  const [problem, setProblem] = useState<string | null>(null);
-  const [isBusy, setBusy] = useState(false);
-  async function run(attempt: () => Promise<string | null>) {
-    setBusy(true);
-    setProblem(null);
-    setProblem(await attempt());
-    setBusy(false);
-  }
-  return { problem, isBusy, run: (attempt) => void run(attempt), forget: () => setProblem(null) };
 }
 
 function useSecondsUntil(time: number) {

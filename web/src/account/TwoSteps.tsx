@@ -13,7 +13,7 @@ import {
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
-import { NO_CONNECTION, useAttempt } from './emailCode';
+import { NO_CONNECTION, useAttempt } from './FormPage';
 import { SignInAgain } from './SignInAgain';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
 

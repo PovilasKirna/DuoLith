@@ -44,6 +44,16 @@ test('every component is in the registry, except those with the stork or the cou
   for (const name of components) expect(listed).toContain(`web/src/ui/${name}`);
 });
 
+test('a full page is a Screen, which has its buttons where people expect them', () => {
+  // The tabs, the player of the lessons, and the first page with its picture have a layout of their own.
+  const others = ['layout/Shell.tsx', 'onboarding/Welcome.tsx', 'player/LessonPlayer.tsx', 'ui/Screen.tsx'];
+  const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll(sep, '/'))
+    .filter((path) => path.endsWith('.tsx') && !path.includes('.test.'))
+    .filter((path) => readFileSync(`web/src/${path}`, 'utf8').includes('<main'));
+  expect(own.sort()).toEqual(others);
+});
+
 test('pages use the components instead of making their own controls', () => {
   const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
     .map((path) => path.replaceAll(sep, '/'))
