@@ -47,6 +47,21 @@ internal sealed class EmailChoiceStore(GandriusDbContext database) : IEmailChoic
             },
             cancellationToken);
 
+    public Task MoveAsync(Guid learnerId, string timeZone, CancellationToken cancellationToken) =>
+        database.InTransactionAsync(
+            async cancellation =>
+            {
+                // Like saving, so that no time zone is left once everything is off.
+                await database.LockLearnerAsync(learnerId, cancellation);
+                await database.EmailChoices
+                    .Where(row => database.Users.Any(account => account.Id == row.UserId && account.LearnerId == learnerId))
+                    .Where(row => row.StreakReminderSince != null || row.WeeklySummarySince != null || row.BeenAwaySince != null)
+                    .Where(row => row.TimeZone != timeZone)
+                    .ExecuteUpdateAsync(set => set.SetProperty(row => row.TimeZone, timeZone), cancellation);
+                return true;
+            },
+            cancellationToken);
+
     public Task SwitchOffAsync(
         byte[] offKey, IReadOnlyCollection<EmailKind> kinds, CancellationToken cancellationToken) =>
         database.InTransactionAsync(

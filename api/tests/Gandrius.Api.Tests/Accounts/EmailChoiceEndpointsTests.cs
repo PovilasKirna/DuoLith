@@ -49,6 +49,36 @@ public sealed class EmailChoiceEndpointsTests(ReleasedCourse released) : IClassF
     }
 
     [PostgresFact]
+    public async Task TheTimeZoneMovesWithSomeoneWhoHasAnEmailOn()
+    {
+        using var api = FakeGoogle.AddTo(released.Api);
+        using var ona = NewBrowser(api);
+        using var stranger = NewBrowser(api);
+        var url = await SignInAsync(ona);
+        await SignInAsync(stranger);
+
+        await MoveAsync(ona, "Asia/Tokyo");
+        Assert.Equal(AllOff, await ona.GetStringAsync(url));
+
+        await SaveAsync(ona, url, streak: true, "Europe/Vilnius");
+        await MoveAsync(stranger, "Asia/Tokyo");
+        await MoveAsync(ona, "Not/AZone");
+        Assert.Equal("Europe/Vilnius", await ReadZoneAsync());
+        await MoveAsync(ona, "Asia/Tokyo");
+        Assert.Equal("Asia/Tokyo", await ReadZoneAsync());
+
+        async Task MoveAsync(HttpClient browser, string zone)
+        {
+            using var response = await browser.PutAsJsonAsync(
+                url.Replace("emails", "emails/time-zone", StringComparison.Ordinal), new { timeZone = zone });
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        async Task<string?> ReadZoneAsync() =>
+            (await ona.GetFromJsonAsync<JsonElement>(url)).GetProperty("timeZone").GetString();
+    }
+
+    [PostgresFact]
     public async Task ALinkFromAnEmailSwitchesOneOffWithoutSigningIn()
     {
         using var api = FakeGoogle.AddTo(released.Api);

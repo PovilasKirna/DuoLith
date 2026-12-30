@@ -21,6 +21,9 @@ internal static class EmailChoiceEndpoints
         emails.MapPut("/", SaveAsync)
             .WithName("SaveEmailChoices")
             .WithSummary("Switches emails on and off. Safe to repeat.");
+        account.MapPut("/emails/time-zone", MoveAsync)
+            .WithName("SaveTimeZone")
+            .WithSummary("Where the learner is now. Kept only when they have an email switched on. Safe to repeat.");
     }
 
     /// <param name="learner">Whose account is on the screen. Another tab can have signed in someone else.</param>
@@ -69,6 +72,23 @@ internal static class EmailChoiceEndpoints
             : RecentSignIn.NobodySignedIn();
     }
 
+    /// <summary>The app doesn't know who has an account, so it also calls this for guests. For them it does nothing.</summary>
+    /// <param name="learner">Whose progress was on the screen.</param>
+    private static async Task<NoContent> MoveAsync(
+        SentTimeZone sent,
+        HttpContext context,
+        IEmailChoiceStore emails,
+        Guid learner,
+        CancellationToken cancellationToken)
+    {
+        if (LocalTime.IsKnown(sent.TimeZone) && (await context.ReadLearnerAsync())?.Id == learner)
+        {
+            await emails.MoveAsync(learner, sent.TimeZone, cancellationToken);
+        }
+
+        return TypedResults.NoContent();
+    }
+
     /// <summary>These choices don't need a sign-in from just before.</summary>
     private static async Task<(RememberedLearner? Learner, ProblemHttpResult? Refusal)> ReadOwnerAsync(
         HttpContext context, Guid learner)
@@ -89,6 +109,9 @@ internal sealed record EmailChoicesResponse(
     [property: Description("On Monday, about the week before.")] bool WeeklySummary,
     [property: Description("After two weeks without a lesson.")] bool BeenAway,
     [property: Description("The emails go by the time there. Null when it’s unknown, or when all are off.")] string? TimeZone);
+
+internal sealed record SentTimeZone(
+    [property: Description("As the browser names it, such as “Europe/Vilnius”.")] string TimeZone);
 
 internal sealed record SentEmailChoices(
     bool StreakReminder,
