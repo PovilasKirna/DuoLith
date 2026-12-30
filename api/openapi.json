@@ -53,6 +53,41 @@
         }
       }
     },
+    "/api/course/{version}/items": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "Every line of the course, each once.",
+        "operationId": "GetItems",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseItems"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/course/{version}/lessons/{lessonId}": {
       "get": {
         "tags": [
@@ -142,6 +177,25 @@
   },
   "components": {
     "schemas": {
+      "CourseItems": {
+        "required": [
+          "version",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          }
+        }
+      },
       "CourseOverview": {
         "required": [
           "version",

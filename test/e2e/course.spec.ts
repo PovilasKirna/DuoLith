@@ -4,20 +4,28 @@ import type { Schema } from '../../web/src/api/client';
 import { createCourse } from '../../web/src/engine/course';
 import type { CourseData } from '../../web/src/types';
 
-/* Lessons come from the API, and the pages around them from a file. This proves that both have the same course. */
+/* The site gets its course from the API. The other tests know it from a file, and this proves that both are the same. */
 
 const course = createCourse(JSON.parse(readFileSync('web/src/content/course.json', 'utf8')) as CourseData);
 
-test('the API serves every lesson that the site has', async ({ request }) => {
+test('the API serves every lesson and topic in the file', async ({ request }) => {
   const overview: Schema<'CourseOverview'> = await (await request.get('/api/course')).json();
-  expect(overview.levels).toEqual(
-    course.levels.map((level) => ({
-      ...level,
-      topics: level.topics.map((topic) => ({ ...topic, lessons: course.lessonsOf(topic) })),
-    })),
-  );
+  expect(overview.levels).toEqual(course.levels);
 
-  const lessons = overview.levels.flatMap((level) => level.topics).flatMap((topic) => topic.lessons);
+  const everything = await request.get(`/api/course/${overview.version}/items`);
+  expect(((await everything.json()) as Schema<'CourseItems'>).items).toEqual(course.items);
+
+  const topics = overview.levels.flatMap((level) => level.topics);
+  await Promise.all(
+    topics.map(async (topic) => {
+      const response = await request.get(`/api/course/${overview.version}/topics/${topic.id}`);
+      const notes: Schema<'TopicNotes'> = await response.json();
+      expect(notes.topic, topic.id).toEqual(topic);
+      const ids = new Set(topic.lessons.flatMap((lesson) => lesson.itemIds));
+      expect(notes.items, topic.id).toEqual([...ids].map(course.item));
+    }),
+  );
+  const lessons = topics.flatMap((topic) => topic.lessons);
   await Promise.all(
     lessons.map(async (lesson) => {
       const response = await request.get(`/api/course/${overview.version}/lessons/${lesson.id}`);

@@ -1,10 +1,9 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { createLessonLoader } from './api/lessonLoader';
+import { loadCourse } from './api/course';
 import { createAppRouter } from './app/router';
 import { type Course, ServicesProvider, type Sound, type SoundEffect } from './app/services';
 import { createSound, loadClips } from './audio/sound';
-import { loadCourse } from './engine/course';
 import { judge } from './engine/judge';
 import { createProgressStore, type ProgressSource, useProgressStore } from './engine/progress-store';
 import { vibrate } from './lib/haptics';
@@ -18,8 +17,8 @@ type Loaded = {
   router: ReturnType<typeof createAppRouter>;
 };
 
-async function load(): Promise<Loaded> {
-  const [course, clips] = await Promise.all([loadCourse(), loadClips()]);
+async function start(): Promise<Loaded> {
+  const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
   const store = createProgressStore({ course });
   const settings = () => store.getSnapshot().progress;
   const sound = createSound({ course, clips, effectsOn: () => settings().soundEffects });
@@ -27,17 +26,17 @@ async function load(): Promise<Loaded> {
     sound.effect(name);
     if (settings().haptics) vibrate(name);
   };
-  const router = createAppRouter({ loadLesson: createLessonLoader(course) });
+  const router = createAppRouter({ load });
   return { course, store, router, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
-const loading = load();
+const loading = start().catch(() => 'failed' as const);
 
 export function App() {
   const [loaded, setLoaded] = useState<Loaded | 'failed' | null>(null);
   useEffect(() => {
-    loading.then(setLoaded, () => setLoaded('failed'));
+    void loading.then(setLoaded);
   }, []);
   if (!loaded) return <LoadingPage />;
   if (loaded === 'failed') return <ErrorPage onRetry={() => location.reload()} />;

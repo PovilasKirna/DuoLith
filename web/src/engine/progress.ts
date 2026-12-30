@@ -97,7 +97,7 @@ export function answer(progress: Progress, { itemId, ok, kind, repeat }: Answer,
 function completeLesson(progress: Progress, lessonId: string, course: Course): Progress {
   const lesson = course.lesson(lessonId);
   const topic = course.levels.flatMap((level) => level.topics).find(({ id }) => id === lesson?.topicId);
-  const ids = topic ? course.lessonsOf(topic).map(({ id }) => id) : [lessonId];
+  const ids = topic ? topic.lessons.map(({ id }) => id) : [lessonId];
   const lessonsDone = { ...progress.lessonsDone };
   for (const id of ids.slice(0, ids.indexOf(lessonId))) lessonsDone[id] ??= 1;
   lessonsDone[lessonId] = (lessonsDone[lessonId] ?? 0) + 1;
@@ -126,8 +126,7 @@ export function finishLesson(
 
 export const isDone = (progress: Progress, lessonId: string) => !!progress.lessonsDone[lessonId];
 
-export function isOpen(progress: Progress, lesson: Lesson, topic: Topic, course: Course): boolean {
-  const lessons = course.lessonsOf(topic);
+export function isOpen(progress: Progress, lesson: Lesson, { lessons }: Topic): boolean {
   const position = lessons.findIndex(({ id }) => id === lesson.id);
   const previous = lessons[position - 1];
   return position === 0 || isDone(progress, lesson.id) || (!!previous && isDone(progress, previous.id));

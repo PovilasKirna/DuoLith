@@ -28,11 +28,15 @@ sequenceDiagram
 
 **The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson ends, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
 
+**Settings go through the outbox too**: the daily goal, sound, vibration, and the first-visit answers (reason for learning and starting level). Each event holds all of them, so the last one counts. An answer from the API can't undo a change that hasn't been sent.
+
 **Order matters.** A wrong answer and then a right one leaves a word stronger than the other way round. So:
 
 - Event times only go up in a browser, even when its clock is set back. The app already does this for saved progress.
 - One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more.
 - The API applies events in the order they arrive. A guest has one browser, so that is the order in which they happened.
+
+**The streak is counted in the browser**, as it is now, from the XP of each day that the API returns. Only the browser knows which day it is for the learner, so the API never needs their time zone.
 
 **Taking over the server's progress:** each change on the server raises the learner's revision. The browser ignores a revision older than the one it has, and takes over a newer one only when the outbox is empty. So neither a slow answer nor an unsent event undoes anything on screen.
 
@@ -42,6 +46,7 @@ sequenceDiagram
 | --- | --- |
 | The connection drops during a lesson | The lesson goes on. The outbox is sent later |
 | The same events arrive twice | Every event has an id made by the browser. The second one is skipped |
+| The answer to an import gets lost | The browser sends it again with the same id, and gets the progress |
 | Two tabs want to send | The Web Lock lets one send, and it sends the events of both |
 | A request seemed lost, but arrives after its retry | Its events are already known, so they're skipped |
 | More than 200 events are waiting | They go in batches. Each batch leaves the outbox when the API has it |
@@ -66,24 +71,29 @@ The container stops when nobody uses it, so the keys that protect the cookie are
 | `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes |
 | `answers` | Event id, learner, item, kind of lesson, right or wrong, first try in that lesson or not, when. The kind matters because a mistake in practice costs no heart, and answers from unfinished lessons count too |
 | `finished_lessons` | Event id, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
+| `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
 | `item_memory` | Learner, item, strength 0 to 5, when it's due |
+| `lessons_done` | Learner, lesson, how many times |
+| `daily_xp` | Learner, calendar day, XP |
+| `imports` | Import id, learner, the progress from before this existed exactly as the browser had it, when |
 
-`answers` and `finished_lessons` are the history. `item_memory` and the hearts are worked out from it, and saved so that opening the app is one quick read. The streak is counted from `finished_lessons`.
+`answers`, `finished_lessons` and `settings_changes` are the history. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
+
+Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order.
 
 ## Endpoints
 
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new |
-| `POST /api/progress/events` | Up to 200 events. The first request also sends the guest key. Returns the new progress and its revision |
-| `PUT /api/progress/settings` | Daily goal, sound, vibration |
-| `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history |
+| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key. Returns the new progress and its revision |
+| `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress |
 
 Creating guests is rate limited, so nobody can fill the free database with them.
 
 ## The same rules in two languages
 
-XP, hearts, streaks and reviews are in `web/src/engine/progress.ts`. The API needs them in C#, and the browser keeps its copy to update the screen at once. To stop the two from drifting apart, one JSON file of cases (progress, event, expected progress) is run by the tests of both.
+XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them in C#, and the browser keeps its copy to update the screen at once. To stop the two from drifting apart, one JSON file of cases (progress, event, expected progress) is run by the tests of both.
 
 ## Considered instead
 
@@ -104,7 +114,7 @@ An account can have several devices, so events can arrive in another order than 
 
 1. The rules in C#, with the shared cases.
 2. Tables, guest cookie and `GET /api/progress`.
-3. Saving events and settings. Tests: the same batch twice, two first requests at once, and a mistake in practice.
-4. The outbox in the browser, and taking over the server's progress. Tests: two tabs, more than 200 events, and an answer that comes too late.
-5. The import, tested with progress saved by today's version.
+3. Saving events, settings included. Tests: the same batch twice, two first requests at once, and a mistake in practice.
+4. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
+5. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, and an answer that comes too late.
 6. Deleting guests who haven't come back for 12 months.

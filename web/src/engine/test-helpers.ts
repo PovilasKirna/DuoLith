@@ -1,21 +1,28 @@
-import type { LoadLesson } from '@/app/services';
+import type { CourseLoader } from '@/app/services';
 import data from '@/content/course.json';
+import { findTopic } from '@/layout/coursePath';
 import type { CourseData, Drill, Phrase, Word } from '@/types';
 import { createCourse } from './course';
 import type { Random } from './random';
 import type { StepContext } from './steps';
 
 export const course = createCourse(data as CourseData);
-export const allLessons = course.levels
-  .flatMap((level) => level.topics)
-  .flatMap((topic) => course.lessonsOf(topic));
+export const allLessons = course.levels.flatMap((level) => level.topics).flatMap((topic) => topic.lessons);
 
 /** What the API sends, made from the course in the file. */
-export const loadLesson: LoadLesson = async (id) => {
-  const lesson = course.lesson(id);
-  if (!lesson) return null;
-  const others = course.items.filter((item) => item.kind === 'word' && !lesson.itemIds.includes(item.id));
-  return { lesson, items: lesson.itemIds.map(course.item), wrongOptions: others.slice(0, 14) };
+export const load: CourseLoader = {
+  async lesson(id) {
+    const lesson = course.lesson(id);
+    if (!lesson) return null;
+    const others = course.items.filter((item) => item.kind === 'word' && !lesson.itemIds.includes(item.id));
+    return { lesson, items: lesson.itemIds.map(course.item), wrongOptions: others.slice(0, 14) };
+  },
+  async topic(id) {
+    const topic = findTopic(course, id)?.topic;
+    if (!topic) return null;
+    const ids = new Set(topic.lessons.flatMap((lesson) => lesson.itemIds));
+    return { topic, items: [...ids].map(course.item) };
+  },
 };
 
 /** The same numbers every time (mulberry32). */

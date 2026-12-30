@@ -10,7 +10,14 @@ export type Drill = ItemBase & { kind: 'drill'; options: DrillOption[]; tip: str
 export type DrillOption = { text: string; name: string | null };
 export type Item = Word | Phrase | Drill;
 
-export type Topic = { id: string; name: string; translation: string; grammar: string; lessons: ItemId[][] };
+export type Topic = {
+  id: string;
+  name: string;
+  translation: string;
+  grammar: string;
+  /** In order, ending with the review. */
+  lessons: Lesson[];
+};
 export type Level = { number: number; name: string; topics: Topic[] };
 export type CourseData = { items: Item[]; levels: Level[] };
 

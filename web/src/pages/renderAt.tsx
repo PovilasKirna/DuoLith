@@ -2,7 +2,7 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createAppRouter } from '@/app/router';
-import { type LoadLesson, ServicesProvider, type Sound } from '@/app/services';
+import { type CourseLoader, ServicesProvider, type Sound } from '@/app/services';
 import { judge } from '@/engine/judge';
 import { blankProgress } from '@/engine/progress';
 import {
@@ -11,7 +11,7 @@ import {
   type ProgressSource,
   useProgressStore,
 } from '@/engine/progress-store';
-import { course, loadLesson as loadFromFile } from '@/engine/test-helpers';
+import { course, load as loadFromFile } from '@/engine/test-helpers';
 import { fakeSound } from '@/test/fakes';
 import type { Progress } from '@/types';
 
@@ -20,7 +20,7 @@ type Options = {
   done?: string[];
   progress?: Partial<Progress>;
   sound?: Partial<Sound>;
-  loadLesson?: LoadLesson;
+  load?: Partial<CourseLoader>;
   wide?: boolean;
 };
 
@@ -37,7 +37,7 @@ function App({ router, store, sound }: AppProps) {
 /** The real pages, course and progress at an address. Only the sound and the screen are faked. */
 export async function renderAt(
   path: string,
-  { done = [], progress, sound, loadLesson = loadFromFile, wide = false }: Options = {},
+  { done = [], progress, sound, load, wide = false }: Options = {},
 ) {
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('scrollTo', vi.fn());
@@ -53,7 +53,10 @@ export async function renderAt(
   };
   localStorage.setItem(PROGRESS_KEY, JSON.stringify(saved));
   const store = createProgressStore({ course });
-  const router = createAppRouter({ loadLesson, history: createMemoryHistory({ initialEntries: [path] }) });
+  const router = createAppRouter({
+    load: { ...loadFromFile, ...load },
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
   const voice = { ...fakeSound(), ...sound };
 
   await router.load();

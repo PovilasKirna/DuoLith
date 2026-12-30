@@ -15,10 +15,6 @@ import type {
 export interface Course extends CourseData {
   item(id: ItemId): Item;
   lesson(id: string): Lesson | undefined;
-  /** The lessons of a topic in order, ending with its review. */
-  lessonsOf(topic: Topic): Lesson[];
-  /** Lines that came with a lesson. They replace the ones with the same ids. */
-  addItems(items: Item[]): void;
 }
 
 /** Everything a lesson needs, apart from its sound. */
@@ -28,8 +24,17 @@ export type LessonContent = {
   /** Words from outside the lesson, to offer as wrong answers. */
   wrongOptions: Item[];
 };
-/** Null when there is no such lesson. */
-export type LoadLesson = (lessonId: string) => Promise<LessonContent | null>;
+/** What the notes of a topic show. */
+export type TopicNotes = {
+  topic: Topic;
+  /** Every line of its lessons. */
+  items: Item[];
+};
+/** Gets parts of the course when a page needs them. Null when there is no such lesson or topic. */
+export type CourseLoader = {
+  lesson(id: string): Promise<LessonContent | null>;
+  topic(id: string): Promise<TopicNotes | null>;
+};
 
 export type SoundEffect = 'tap' | 'right' | 'wrong' | 'win';
 
