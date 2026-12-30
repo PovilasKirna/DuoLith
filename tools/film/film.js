@@ -307,7 +307,7 @@ function end(t) {
   const b = pop(t, 29.95, 0.45);
   return `<div style="position:absolute;inset:0;background:#FFB81C;color:#27242b">${svg(`<circle cx="960" cy="370" r="${310 * up}" fill="#ffc642"/><circle cx="960" cy="370" r="${220 * up}" fill="#ffd36b"/><g transform="translate(655 ${74 + (1 - up) * 640 + hop}) scale(2.45)">${stork({ happy: cheer, flap: cheer ? Math.sin(t * 20) * 24 : null, beak: cheer ? 0.9 : 0, blink: t > 30.9 && t < 31 })}</g>${conf}`)}
 ${text(80, 176, 128, '#27242b', rise(t, 28.6, ['Gandrius']), 'font-weight:800;letter-spacing:-.045em;')}${text(86, 322, 50, '#27242b', rise(t, 29, ['Learn', 'Lithuanian.'], 0.12), 'font-weight:600;letter-spacing:-.02em;')}
-<div style="position:absolute;left:84px;top:430px;transform-origin:0 50%;transform:scale(${b});background:#27242b;color:#fff;border-radius:24px;padding:22px 36px 24px;font-size:36px;font-weight:700;box-shadow:0 8px 0 #000">gandrius.vercel.app</div></div>`;
+<div style="position:absolute;left:84px;top:430px;transform-origin:0 50%;transform:scale(${b});background:#27242b;color:#fff;border-radius:24px;padding:22px 36px 24px;font-size:36px;font-weight:700;box-shadow:0 8px 0 #000">gandrius.povilaskirna.com</div></div>`;
 }
 /* Scenes follow each other through a growing circle: [start, draw, x, y]. */
 const SCENES = [
