@@ -24,7 +24,7 @@ internal sealed record ProgressSnapshot(
     Settings Settings);
 
 /// <summary>A struct, so that the JSON reader refuses null for it inside a dictionary too.</summary>
-/// <param name="Strength">0 to 5.</param>
+/// <param name="Strength">0 to 5. Up to 9 when a later version wrote it, which counts as 5.</param>
 [method: JsonConstructor]
 internal readonly record struct ItemStrength(int Strength, DateTimeOffset DueAt);
 

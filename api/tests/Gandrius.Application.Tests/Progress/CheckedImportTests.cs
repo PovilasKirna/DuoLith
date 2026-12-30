@@ -19,7 +19,7 @@ public sealed class CheckedImportTests
         Blank with { Hearts = new Hearts(-1, null) },
         Blank with { Hearts = new Hearts(6, null) },
         Blank with { Items = Blank.Items.Add("Not an id", new ItemMemory(1, Now)) },
-        Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(6, Now)) },
+        Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(10, Now)) },
         Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(-1, Now)) },
         Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(1, DateTimeOffset.MinValue)) },
         Blank with { PartsDone = Blank.PartsDone.Add("Not an id", 1) },
@@ -34,6 +34,16 @@ public sealed class CheckedImportTests
     [MemberData(nameof(Impossible))]
     public void RefusesWhatNoBrowserCanHave(LearnerProgress progress) =>
         Assert.False(CheckedImport.TryCheck(Guid.NewGuid(), progress, LearnerSettings.Default, out _, out _));
+
+    // Someone can have used a later version that knows more than five steps, before we went back to this one.
+    [Fact]
+    public void TakesAStrengthFromALaterVersion() =>
+        Assert.True(CheckedImport.TryCheck(
+            Guid.NewGuid(),
+            Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(9, Now)) },
+            LearnerSettings.Default,
+            out _,
+            out _));
 
     [Fact]
     public void ChecksTheSettingsToo() =>

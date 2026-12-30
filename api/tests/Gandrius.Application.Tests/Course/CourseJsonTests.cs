@@ -41,6 +41,36 @@ public sealed class CourseJsonTests
             [["p-1"]], CourseJson.Read<ReleasedTopic>(CourseJson.Write(topic with { Practice = [["p-1"]] })).Practice);
     }
 
+    // The version before this one still answers while a new course is released, and after going back to it.
+    [Fact]
+    public void LeavesOutKindsOfLinesThatOnlyALaterVersionKnows()
+    {
+        const string Json = """
+            {
+              "levels": [{ "number": 1, "name": "One", "topics": [
+                { "id": "maistas", "name": "Maistas", "translation": "Food", "grammar": "", "lessons": [["t-1"], ["w-1", "t-1"]], "practice": [[], ["t-1"]] }
+              ] }],
+              "lines": [
+                { "id": "w-1", "content": { "kind": "word", "text": "kava", "translation": "coffee" } },
+                { "id": "t-1", "content": { "kind": "table", "word": "kava", "forms": { "nom": "kava" }, "translation": "coffee" } }
+              ]
+            }
+            """;
+
+        var course = CourseJson.Read<ReleasedCourse>(Json);
+
+        Assert.Equal(["w-1"], course.Lines.Select(line => line.Id));
+        var steps = course.LessonsOf(course.FindTopic("maistas")!).ToList();
+        // The first step had nothing else, and the second is still the second.
+        Assert.Equal(["maistas-2", "maistas-p2", "maistas-r"], steps.Select(step => step.Id));
+        Assert.All(steps, step => Assert.Equal(["w-1"], step.LineIds));
+    }
+
+    [Fact]
+    public void NeverWritesAKindItDoesNotKnow() =>
+        Assert.Throws<NotSupportedException>(() => CourseJson.Write(
+            CourseJson.Read<LineContent>("""{"kind":"table","translation":"coffee"}""")));
+
     [Fact]
     public void RefusesALineWithAPartMissing() =>
         Assert.Throws<JsonException>(() => CourseJson.Read<LineContent>("""{"kind":"word","text":"katė"}"""));

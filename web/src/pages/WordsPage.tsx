@@ -27,7 +27,7 @@ export function WordsPage() {
         .filter((item): item is Word | Phrase => item.kind !== 'drill' && !!progress.items[item.id])
         .map((item) => ({
           item,
-          strength: progress.items[item.id]?.strength ?? 0,
+          strength: Math.min(5, progress.items[item.id]?.strength ?? 0),
           key: `${fold(item.lt)} ${fold(item.en)}`,
         }))
         .sort((a, b) => a.strength - b.strength),
