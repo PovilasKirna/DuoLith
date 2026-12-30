@@ -28,7 +28,8 @@ export function CodeInput({ ref, label, describedBy, isWrong, isBusy, value, onC
       maxLength={DIGITS}
       readOnly={isBusy}
       value={value}
-      onChange={(typed) => onChange(typed.replace(/\D/g, ''))}
+      // Pasting gets through, although the field can only be read.
+      onChange={(typed) => isBusy || onChange(typed.replace(/\D/g, ''))}
       pasteTransformer={(pasted) => pasted.replace(/\D/g, '')}
       noScriptCSSFallback={null}
       render={({ slots }) => {
