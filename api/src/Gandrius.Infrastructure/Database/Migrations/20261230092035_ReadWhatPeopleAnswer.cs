@@ -79,9 +79,13 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     SELECT date_trunc('week', answered_at AT TIME ZONE 'UTC')::date AS week, learner_id, is_right, is_repeat
                     FROM insights.answers
                 ),
+                finished AS (
+                    SELECT date_trunc('week', finished_at AT TIME ZONE 'UTC')::date AS week, learner_id, is_practice
+                    FROM progress.finished_lessons
+                ),
                 active AS (
                     SELECT week, learner_id, min(week) OVER learner AS first_week, lag(week) OVER learner AS week_before
-                    FROM (SELECT DISTINCT week, learner_id FROM answers) AS weeks
+                    FROM (SELECT week, learner_id FROM answers UNION SELECT week, learner_id FROM finished) AS weeks
                     WINDOW learner AS (PARTITION BY learner_id ORDER BY week)
                 ),
                 learners AS (
@@ -98,14 +102,14 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     GROUP BY week
                 ),
                 lessons AS (
-                    SELECT date_trunc('week', finished_at AT TIME ZONE 'UTC')::date AS week, count(*) AS lessons_finished
-                    FROM progress.finished_lessons
+                    SELECT week, count(*) AS lessons_finished
+                    FROM finished
                     WHERE NOT is_practice
-                    GROUP BY 1
+                    GROUP BY week
                 )
                 SELECT week, learners, new_learners, back_from_last_week, coalesce(lessons_finished, 0) AS lessons_finished,
-                    answers, percent_right
-                FROM learners JOIN marks USING (week) LEFT JOIN lessons USING (week)
+                    coalesce(answers, 0) AS answers, percent_right
+                FROM learners LEFT JOIN marks USING (week) LEFT JOIN lessons USING (week)
                 ORDER BY week DESC;
 
                 -- Shows whether a line got easier after someone changed it or its marking.

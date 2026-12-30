@@ -62,10 +62,11 @@ public sealed class InsightsTests : ProgressTest
     [PostgresFact]
     public async Task ShowsHowEachWeekWent()
     {
-        var (lastWeek, longAgo) = (Now.AddDays(-7), Now.AddDays(-21));
+        var (lastWeek, between, longAgo) = (Now.AddDays(-7), Now.AddDays(-14), Now.AddDays(-21));
         await SaveAsync(
             await FindLearnerAsync(),
             Tried("p-skanu", "typing", "gardu", isRight: false, at: longAgo),
+            Finished("maistas-2", between),
             Tried("p-skanu", "typing", "gardu", isRight: false, at: lastWeek),
             Finished("maistas-1", lastWeek),
             Tried("p-skanu", "typing", "skanu", isRight: true),
@@ -81,13 +82,14 @@ public sealed class InsightsTests : ProgressTest
         Assert.Equal(
             """
             2026-12-07: 2 learners, 2 new, 0 back, 0 lessons, 2 answers, 50%
-            2026-12-21: 2 learners, 1 new, 0 back, 1 lessons, 2 answers, 50%
+            2026-12-14: 1 learners, 0 new, 1 back, 1 lessons, 0 answers, -
+            2026-12-21: 2 learners, 1 new, 1 back, 1 lessons, 2 answers, 50%
             2026-12-28: 2 learners, 0 new, 1 back, 0 lessons, 3 answers, 50%
             """,
             await ReadLinesAsync(
                 """
                 week || ': ' || learners || ' learners, ' || new_learners || ' new, ' || back_from_last_week || ' back, '
-                    || lessons_finished || ' lessons, ' || answers || ' answers, ' || percent_right || '%'
+                    || lessons_finished || ' lessons, ' || answers || ' answers, ' || coalesce(percent_right || '%', '-')
                 """,
                 "weeks"),
             ignoreLineEndingDifferences: true);
