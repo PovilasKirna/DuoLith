@@ -824,6 +824,20 @@ describe('signing in', () => {
     expect(outbox.isEmpty()).toBe(true);
   });
 
+  test('an answer that can’t be saved is still asked for', async () => {
+    await comeBack();
+    const { sync, answer, progress } = open(online.server);
+    await sync();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    await expect(answer(true)).rejects.toThrow('Full');
+    full.mockRestore();
+    expect(isAsked(readGuest(localStorage))).toBe(true);
+    await answer(true);
+    expect(progress().lessonsDone).toEqual({ 'labas-1': 3, 'raides-1': 1 });
+  });
+
   test('a no is final, also when nobody heard of it', async () => {
     online.signIn('ona');
     online.loseCookie();
