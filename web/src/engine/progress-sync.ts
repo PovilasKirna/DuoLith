@@ -72,9 +72,15 @@ export type ProgressSync = {
 
 /**
  * Sends what is waiting, now and when the page is hidden. Call this before anything is recorded, because it decides what
- * an import has to contain.
+ * an import has to contain. When storage is full, it's null and progress lasts until the page is closed.
  */
-export function startSync({ store, outbox, aside, server, storage = localStorage }: Options): ProgressSync {
+export function startSync({
+  store,
+  outbox,
+  aside,
+  server,
+  storage = localStorage,
+}: Options): ProgressSync | null {
   const progress = () => store.getSnapshot().progress;
   const newImport = () => ({
     id: crypto.randomUUID(),
@@ -110,8 +116,14 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
    * can have events of both.
    */
   function sortOut(cookie: string | null) {
+    const place = placeFor(cookie);
+    aside.sort(place);
+    outbox.sort(place);
+  }
+
+  function placeFor(cookie: string | null) {
     const { key, account, isJoined, learners = [] } = guest();
-    const place = ({ kind }: ProgressEvent, by: string | null) => {
+    return ({ kind }: ProgressEvent, by: string | null) => {
       if (by === cookie) return outbox;
       // Someone who has signed out.
       if (by !== null && !learners.includes(by)) return null;
@@ -120,8 +132,6 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
       // The account keeps its own settings.
       return isJoined && kind !== 'settings' ? outbox : null;
     };
-    aside.sort(place);
-    outbox.sort(place);
   }
 
   /** As long as nobody else has signed in, every id is the guest's, or the one that they keep with a new account. */
@@ -147,9 +157,9 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
    * signed in to is still here afterwards.
    */
   function forget() {
-    const { key, import: old, learners } = guest();
+    const { key, add, import: old, learners } = guest();
     if (isGuestWaiting()) {
-      save({ key, import: old, learners, isBack: true });
+      save({ key, import: old, learners, isBack: true, isImportSent: add === true && old !== null });
       sortOut(null);
     } else {
       outbox.clear();
@@ -223,9 +233,15 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     const { key, import: old, learners } = guest();
     if (key === null || (!old && !learners && outbox.isEmpty() && progress().revision === 0)) return null;
     const found = await server.identify(key);
+    const { isBack, isImportSent, ...current } = guest();
     if (found === 'ended') {
       if (await server.read()) return find();
-      if (guest().isBack && hasUnsent()) {
+      if (isBack && old && isImportSent) {
+        // The yes got through, and the account has the import.
+        outbox.removeUpTo(old.upTo);
+        save({ ...current, import: null, isBack });
+      }
+      if (isBack && hasUnsent()) {
         // It joined the account without this.
         save({ ...guest(), key: newGuest().key, isBack: undefined });
         return find();
@@ -233,7 +249,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
       forget();
       return null;
     }
-    if (guest().isBack) save({ ...guest(), isBack: undefined });
+    if (isBack) save(current);
     store.look();
     return keepNewer(found);
   }
@@ -265,7 +281,10 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     let atOnce = MAX_EVENTS;
     for (;;) {
       sortOut(from);
-      const waiting = outbox.oldest(atOnce, MAX_BYTES);
+      // Another tab can have added something since then that isn't for this account. The next round sorts that out.
+      const place = placeFor(from);
+      const isTheirs = (event: ProgressEvent, by: string | null) => place(event, by) === outbox;
+      const waiting = outbox.oldest(atOnce, MAX_BYTES, isTheirs);
       if (!waiting.size) return;
       const snapshot = await server.send([...waiting.values()], from);
       if (snapshot !== 'refused') {
@@ -371,9 +390,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   try {
     guest();
   } catch {
-    // Storage is full, so progress lasts until the page is closed.
-    const nothing = () => Promise.resolve();
-    return { ...sync, send: nothing, answer: nothing, leave: () => Promise.resolve('failed') };
+    return null;
   }
   document.addEventListener('visibilitychange', () => {
     const isShown = document.visibilityState === 'visible';
