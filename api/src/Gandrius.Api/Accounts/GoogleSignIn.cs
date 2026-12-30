@@ -36,7 +36,11 @@ internal static partial class GoogleSignIn
             (options.ClientId, options.ClientSecret) = (id, secret);
             options.CallbackPath = "/api/account/google/callback";
 
-            // Google sends the browser back with a normal link, so the cookie doesn't have to work inside other sites.
+            // Shows that the browser that comes back is the one that left. With this prefix and path, no other site under the
+            // same domain can put one there, which would sign the learner in as someone else. Google sends the browser back
+            // with a normal link, so it doesn't have to work inside other sites.
+            options.CorrelationCookie.Name = "__Host-google-";
+            options.CorrelationCookie.Path = "/";
             options.CorrelationCookie.SameSite = SameSiteMode.Lax;
             options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
 
