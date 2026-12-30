@@ -89,15 +89,6 @@ export type ExerciseProps<T extends StepType> = {
   onFinish: (verdict: Verdict) => void;
 };
 
-export type VoiceClip = {
-  file: string;
-  start: number;
-  length: number;
-  speaker: string;
-  says?: string;
-  meaning?: string;
-};
-
 export type LearningReason = 'family' | 'living' | 'work' | 'travel' | 'curious';
 
 /** What we know about one learner. Dates are local days, "2026-12-29". Times are milliseconds. */

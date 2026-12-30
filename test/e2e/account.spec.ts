@@ -1,8 +1,11 @@
 import { createHmac } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { lastCodeFor } from './api-log';
+import { listen } from './learner';
 
 /* Signing in for real: with the API, the code from its log, and Chromium's own device for passkeys. */
+
+test.beforeEach(({ page }) => listen(page));
 
 const press = (page: Page, name: string) => page.getByRole('button', { name }).click();
 const passkeys = (page: Page) => page.getByRole('button', { name: /^Remove the passkey/ });

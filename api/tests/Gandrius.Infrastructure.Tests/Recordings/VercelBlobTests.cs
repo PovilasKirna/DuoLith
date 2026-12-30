@@ -87,6 +87,37 @@ public sealed class VercelBlobTests : IDisposable
         Assert.Single(_store.Requests);
     }
 
+    [Fact]
+    public async Task EveryPageOfTheListIsRead()
+    {
+        _store.Answers.Enqueue((HttpStatusCode.OK, """
+            { "blobs": [{ "pathname": "recordings/a1.mp3", "size": 3 }], "cursor": "a+b", "hasMore": true }
+            """));
+        _store.Answers.Enqueue(null);
+        _store.Answers.Enqueue((HttpStatusCode.OK, """
+            { "blobs": [{ "pathname": "recordings/b2.mp3", "size": 3 }], "hasMore": false }
+            """));
+
+        Assert.Equal(["a1", "b2"], (await Files(Key).ListAsync(default)).Order());
+
+        Assert.Equal(
+            ["?limit=1000&prefix=recordings/&cursor=", "?limit=1000&prefix=recordings/&cursor=a%2Bb"],
+            _store.Requests.Select(sent => sent.Request.RequestUri!.Query).Distinct());
+        Assert.All(_store.Requests, sent => Assert.Equal(HttpMethod.Get, sent.Request.Method));
+    }
+
+    [Theory]
+    [InlineData("<html>", "Not the expected answer")]
+    [InlineData("{}", "It sent something else")]
+    public async Task AListThatCannotBeReadIsNotAnEmptyStore(string answer, string reason)
+    {
+        _store.Answers.Enqueue((HttpStatusCode.OK, answer));
+
+        var error = await Assert.ThrowsAsync<RecordingsNotListedException>(() => Files(Key).ListAsync(default));
+
+        Assert.EndsWith(reason, error.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -122,7 +153,7 @@ public sealed class VercelBlobTests : IDisposable
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Requests.Add((request, await request.Content!.ReadAsByteArrayAsync(cancellationToken)));
+            Requests.Add((request, request.Content is { } sent ? await sent.ReadAsByteArrayAsync(cancellationToken) : []));
             var (status, body) = Answers.TryDequeue(out var answer)
                 ? answer ?? throw new HttpRequestException("No connection")
                 : (HttpStatusCode.OK, "{}");

@@ -26,7 +26,7 @@ async function firstVisit(page: Page, start: 'Start from zero' | 'I know some al
 }
 
 test('a new learner finishes the first lesson and keeps their progress', async ({ page }) => {
-  const clip = page.waitForResponse((response) => /\/voice\/.+\.mp3$/.test(response.url()));
+  const clip = page.waitForResponse((response) => /\/recordings\/.+\.mp3$/.test(response.url()));
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');
   const met = await playLesson(page);

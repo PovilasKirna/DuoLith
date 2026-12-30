@@ -1,6 +1,6 @@
+using Gandrius.Api.Hosting;
 using Gandrius.Application.Course;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Net.Http.Headers;
 
 namespace Gandrius.Api.Course;
 
@@ -8,16 +8,6 @@ internal static class CourseEndpoints
 {
     // s-maxage lets the host's CDN keep it as well as the browser.
     private const string Forever = "public, max-age=31536000, s-maxage=31536000, immutable";
-    private const string AskEveryTime = "public, no-cache";
-
-    // Only for Vercel's CDN. The container stops half a minute after the last request and needs about three seconds to
-    // answer again. So the CDN sends the copy it has, and asks for a new one afterwards when that is over a minute old.
-    // The first visitor after a release can still get the version before it, which the API keeps serving.
-    private const string CdnHeader = "Vercel-CDN-Cache-Control";
-    private const string NowAndRefreshLater = "max-age=60, stale-while-revalidate=31536000";
-
-    // A new build may put the same content in another shape, so it must not confirm what an older one sent.
-    private static readonly string Build = typeof(CourseEndpoints).Module.ModuleVersionId.ToString("N");
 
     /// <summary>The course for learners: anyone can read it, and nothing here can change it.</summary>
     public static void MapCourse(this IEndpointRouteBuilder routes)
@@ -46,18 +36,13 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        var tag = new EntityTagHeaderValue($"\"{live.Number}-{live.ContentHash[..16]}-{Build[..8]}\"");
-        var headers = context.Response.GetTypedHeaders();
-        headers.ETag = tag;
-        context.Response.Headers.CacheControl = AskEveryTime;
-        if (context.Request.GetTypedHeaders().IfNoneMatch.Any(known => known.Compare(tag, useStrongComparison: false)))
+        if (context.IsAlreadyThere($"{live.Number}-{live.ContentHash[..16]}"))
         {
             return TypedResults.StatusCode(StatusCodes.Status304NotModified);
         }
 
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
-        context.Response.Headers[CdnHeader] = NowAndRefreshLater;
         return TypedResults.Ok(release.ToOverview());
     }
 

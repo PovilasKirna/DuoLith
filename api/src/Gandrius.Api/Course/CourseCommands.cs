@@ -2,9 +2,11 @@ using System.Globalization;
 using Gandrius.Api.Accounts;
 using Gandrius.Api.Admin;
 using Gandrius.Application.Course;
+using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course.Import;
 using Gandrius.Infrastructure.Database;
+using Gandrius.Infrastructure.Recordings;
 
 namespace Gandrius.Api.Course;
 
@@ -16,9 +18,11 @@ internal static class CourseCommands
 {
     private const string Usage = """
         Commands:
-          deploy <folder>     migrate, import and release, while other deployments wait
+          deploy <folder>     migrate, import, import-recordings and release, while other deployments wait
           migrate             bring the database up to date
           import <folder>     make the draft equal to the course in <folder>/course and <folder>/rules
+          import-recordings <folder>
+                              give each text without a recording the one in <folder>/course/recordings.yaml
           release             check the draft and make it the live version
           make-live <number>  go back to an earlier version, or forward again
           find <address>      the learners whose account has this email address
@@ -39,6 +43,7 @@ internal static class CourseCommands
             ["deploy", var folder] => await DeployAsync(scope.ServiceProvider, folder, output),
             ["migrate"] => await MigrateAsync(scope.ServiceProvider, output),
             ["import", var folder] => await ImportAsync(scope.ServiceProvider, folder, output),
+            ["import-recordings", var folder] => await ImportRecordingsAsync(scope.ServiceProvider, folder, output),
             ["release"] => await ReleaseAsync(scope.ServiceProvider, output),
             ["make-live", var number] when int.TryParse(number, CultureInfo.InvariantCulture, out var parsed) =>
                 await MakeLiveAsync(scope.ServiceProvider, parsed, output),
@@ -57,6 +62,7 @@ internal static class CourseCommands
             {
                 var exitCode = await MigrateAsync(services, output);
                 exitCode = exitCode == 0 ? await ImportAsync(services, folder, output) : exitCode;
+                exitCode = exitCode == 0 ? await ImportRecordingsAsync(services, folder, output) : exitCode;
                 return exitCode == 0 ? await ReleaseAsync(services, output) : exitCode;
             },
             CancellationToken.None);
@@ -90,6 +96,24 @@ internal static class CourseCommands
             $"{course.Lines.Count} lines in {course.Topics.Count} topics. "
             + $"Added {changes.Added}, changed {changes.Changed}, removed {changes.Removed}.");
         return 0;
+    }
+
+    private static async Task<int> ImportRecordingsAsync(IServiceProvider services, string folder, TextWriter output)
+    {
+        try
+        {
+            var result = await services.GetRequiredService<ImportRecordings>().ExecuteAsync(
+                RecordingList.Read(folder),
+                recording => RecordingList.FindSound(folder, recording),
+                CancellationToken.None);
+            await output.WriteLineAsync($"Added {result.Added} recordings. The store needed {result.Saved} of them.");
+            return 0;
+        }
+        catch (Exception problem) when (problem is InvalidDataException or IOException
+            or RecordingNotSavedException or RecordingsNotListedException)
+        {
+            return await FailAsync(output, problem.Message, "No recording was added.");
+        }
     }
 
     private static async Task<int> ReleaseAsync(IServiceProvider services, TextWriter output)

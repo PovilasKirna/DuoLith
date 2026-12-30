@@ -8,14 +8,16 @@ using Microsoft.Extensions.Configuration;
 namespace Gandrius.Infrastructure.Recordings;
 
 /// <summary>
-/// Keeps the sounds in Vercel Blob. Vercel has a package for JavaScript but none for C#, so this sends what `put` in
-/// @vercel/blob 3.0.1 sends, apart from what's only for their log.
+/// Keeps the sounds in Vercel Blob. Vercel has a package for JavaScript but none for C#, so this sends what `put` and
+/// `list` in @vercel/blob 3.0.1 send, apart from what's only for their log.
 /// </summary>
 internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) : IRecordingFiles
 {
     /// <summary>Vercel adds it to the settings of a project that has a store.</summary>
     public const string Key = "BLOB_READ_WRITE_TOKEN";
 
+    private const string Folder = "recordings/";
+    private const string Extension = ".mp3";
     private const int MaxAttempts = 3;
     private const int YearInSeconds = 31_536_000;
 
@@ -31,58 +33,104 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
 
     public async Task SaveAsync(RecordingFile file, CancellationToken cancellationToken)
     {
+        var (_, problem) = await SendAsync(
+            () =>
+            {
+                var request = new HttpRequestMessage(HttpMethod.Put, $"?pathname={Folder}{file.Hash}{Extension}")
+                {
+                    Content = new ReadOnlyMemoryContent(file.Content),
+                };
+                request.Headers.Add("x-vercel-blob-access", "public");
+                request.Headers.Add("x-content-type", "audio/mpeg");
+                request.Headers.Add("x-add-random-suffix", "0");
+
+                // The same name is always the same sound. So it can stay in every cache, and saving it twice does no harm.
+                request.Headers.Add("x-allow-overwrite", "1");
+                request.Headers.Add("x-cache-control-max-age", $"{YearInSeconds}");
+                return request;
+            },
+            _ => Task.FromResult(true),
+            cancellationToken);
+        if (problem is not null)
+        {
+            throw new RecordingNotSavedException(file.Hash, problem);
+        }
+    }
+
+    public async Task<IReadOnlySet<string>> ListAsync(CancellationToken cancellationToken)
+    {
+        HashSet<string> hashes = [];
+        for (string? cursor = ""; cursor is not null;)
+        {
+            var address = $"?limit=1000&prefix={Folder}&cursor={Uri.EscapeDataString(cursor)}";
+            var (page, problem) = await SendAsync(
+                () => new HttpRequestMessage(HttpMethod.Get, address),
+                content => content.ReadFromJsonAsync<Page>(cancellationToken),
+                cancellationToken);
+            if (page?.Blobs is null)
+            {
+                throw new RecordingsNotListedException(problem ?? "It sent something else");
+            }
+
+            hashes.UnionWith(page.Blobs.Select(file => Path.GetFileNameWithoutExtension(file.Pathname)));
+            cursor = page.HasMore ? page.Cursor : null;
+        }
+
+        return hashes;
+    }
+
+    /// <returns>The answer, or what went wrong. A problem that can pass is tried again first.</returns>
+    private async Task<(T? Answer, string? Problem)> SendAsync<T>(
+        Func<HttpRequestMessage> write, Func<HttpContent, Task<T>> read, CancellationToken cancellationToken)
+    {
         var key = configuration[Key];
         if (string.IsNullOrEmpty(key))
         {
-            throw new RecordingNotSavedException(file.Hash, $"{Key} isn't set");
+            return (default, $"{Key} isn't set");
         }
 
         for (var attempt = 1; ; attempt++)
         {
-            var problem = await TryAsync(file, key, cancellationToken);
+            using var request = write();
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            request.Headers.Add("x-api-version", "13");
+            request.Headers.Add("x-vercel-blob-store-id", StoreOf(key));
+            var (answer, problem) = await TryAsync(request, read, cancellationToken);
             if (problem is null)
             {
-                return;
+                return (answer, null);
             }
 
             if (!problem.CanPass || attempt == MaxAttempts)
             {
-                throw new RecordingNotSavedException(file.Hash, problem.Reason);
+                return (default, problem.Reason);
             }
 
             await Task.Delay(Pause * attempt, cancellationToken);
         }
     }
 
-    /// <returns>Null when it's saved.</returns>
-    private async Task<Problem?> TryAsync(RecordingFile file, string key, CancellationToken cancellationToken)
+    private async Task<(T? Answer, Problem? Problem)> TryAsync<T>(
+        HttpRequestMessage request, Func<HttpContent, Task<T>> read, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"?pathname=recordings/{file.Hash}.mp3")
-        {
-            Content = new ReadOnlyMemoryContent(file.Content),
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-        request.Headers.Add("x-api-version", "13");
-        request.Headers.Add("x-vercel-blob-store-id", StoreOf(key));
-        request.Headers.Add("x-vercel-blob-access", "public");
-        request.Headers.Add("x-content-type", "audio/mpeg");
-        request.Headers.Add("x-add-random-suffix", "0");
-
-        // The same name is always the same sound. So it can stay in every cache, and saving it twice does no harm.
-        request.Headers.Add("x-allow-overwrite", "1");
-        request.Headers.Add("x-cache-control-max-age", $"{YearInSeconds}");
         try
         {
             using var response = await blob.SendAsync(request, cancellationToken);
-            return response.IsSuccessStatusCode ? null : await ReadProblemAsync(response, cancellationToken);
+            return response.IsSuccessStatusCode
+                ? (await read(response.Content), null)
+                : (default, await ReadProblemAsync(response, cancellationToken));
         }
         catch (HttpRequestException error)
         {
-            return new Problem(error.HttpRequestError.ToString(), CanPass: true);
+            return (default, new Problem(error.HttpRequestError.ToString(), CanPass: true));
+        }
+        catch (JsonException)
+        {
+            return (default, new Problem("Not the expected answer", CanPass: false));
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return new Problem("No answer in time", CanPass: true);
+            return (default, new Problem("No answer in time", CanPass: true));
         }
     }
 
@@ -110,6 +158,11 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
 
     /// <param name="CanPass">Whether trying again in a moment can help.</param>
     private sealed record Problem(string Reason, bool CanPass);
+
+    /// <param name="Cursor">Where the next page begins.</param>
+    private sealed record Page(IReadOnlyList<StoredFile>? Blobs, string? Cursor, bool HasMore);
+
+    private sealed record StoredFile(string Pathname);
 
     private sealed record ErrorAnswer(ErrorDetails? Error);
 
