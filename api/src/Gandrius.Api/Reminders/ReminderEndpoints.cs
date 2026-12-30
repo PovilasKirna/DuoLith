@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace Gandrius.Api.Reminders;
 
 /// <summary>For Vercel's schedule, and for people who switch an email off. See docs/design/reminders.md.</summary>
-internal static class ReminderEndpoints
+internal static partial class ReminderEndpoints
 {
     /// <summary>Vercel sends it with every scheduled request.</summary>
     public const string Secret = "CRON_SECRET";
@@ -33,10 +33,19 @@ internal static class ReminderEndpoints
         IConfiguration configuration,
         SendReminders send,
         TimeProvider clock,
-        CancellationToken cancellationToken) =>
-        IsFromSchedule(request, configuration[Secret])
-            ? TypedResults.Ok(new RunResponse(await send.ExecuteAsync(clock.GetUtcNow(), cancellationToken)))
-            : TypedResults.Unauthorized();
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        if (!IsFromSchedule(request, configuration[Secret]))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var now = clock.GetUtcNow();
+        var sent = await send.ExecuteAsync(now, cancellationToken);
+        LogRun(loggers.CreateLogger("Reminders"), sent, LocalTime.In("Europe/Vilnius", now));
+        return TypedResults.Ok(new RunResponse(sent));
+    }
 
     /// <param name="kind">"streak", "week", "away" or "all".</param>
     private static async Task<Results<Ok, NotFound>> SwitchOffAsync(
@@ -69,6 +78,10 @@ internal static class ReminderEndpoints
 
     /// <summary>Hashes have one length, so the time it takes doesn't give away the length of the secret.</summary>
     private static byte[] Hash(string text) => SHA256.HashData(Encoding.UTF8.GetBytes(text));
+
+    /// <summary>A container without time zones would send everything by UTC. The time in Vilnius shows it.</summary>
+    [LoggerMessage(LogLevel.Information, "Sent {Sent} reminders. In Vilnius it's {LocalTime:yyyy-MM-dd HH:mm}")]
+    private static partial void LogRun(ILogger logger, int sent, DateTimeOffset localTime);
 
     private sealed record RunResponse(int Sent);
 }
