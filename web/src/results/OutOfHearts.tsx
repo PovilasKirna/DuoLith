@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useProgress } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Heart } from '@/ui/Icon';
 import { MainButton, Screen, Spotlight } from '@/ui/Screen';
@@ -12,6 +13,11 @@ type Props = {
 
 export function OutOfHearts({ nextHeartAt, onPractise, onLeave }: Props) {
   const minutes = useMinutesUntil(nextHeartAt);
+  const { leaveEarly } = useProgress();
+  const leave = () => {
+    leaveEarly();
+    onLeave();
+  };
   return (
     <Screen
       footer={
@@ -19,7 +25,7 @@ export function OutOfHearts({ nextHeartAt, onPractise, onLeave }: Props) {
           <MainButton aria-describedby="hearts-title hearts-help" onClick={onPractise}>
             Practise for a heart
           </MainButton>
-          <Button tone="plain" onClick={onLeave}>
+          <Button tone="plain" onClick={leave}>
             Leave lesson
           </Button>
         </>

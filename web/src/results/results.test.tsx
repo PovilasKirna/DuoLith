@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps, StrictMode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
+import { renderWith } from '@/test/fakes';
 import type { Lesson } from '@/types';
 import { Complete } from './Complete';
 import { Missed } from './Missed';
@@ -105,7 +106,7 @@ test('without hearts, the wait counts down and both ways out work', async () => 
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const onPractise = vi.fn();
   const onLeave = vi.fn();
-  render(
+  const { services } = renderWith(
     <StrictMode>
       <OutOfHearts nextHeartAt={Date.now() + 90_000} onPractise={onPractise} onLeave={onLeave} />
     </StrictMode>,
@@ -117,4 +118,5 @@ test('without hearts, the wait counts down and both ways out work', async () => 
   await user.click(screen.getByRole('button', { name: 'Leave lesson' }));
   expect(onPractise).toHaveBeenCalledOnce();
   expect(onLeave).toHaveBeenCalledOnce();
+  expect(services.progress.leaveEarly).toHaveBeenCalledOnce();
 });
