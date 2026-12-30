@@ -94,14 +94,14 @@ function fakeServer() {
       }
       return guest.snapshot;
     },
-    async join(key, account, { add, hasUnsent }) {
+    async join(key, account, { add, hasUnsent, import: sent }) {
       reached(`join ${add}`);
       const to = current();
       if (!to.isAccount) return 'no-account';
       if (account !== to.snapshot.learner) throw new Error('409');
-      const guest = guests.get(key);
-      if (!guest && !ended.has(key) && hasUnsent && add === undefined) return 'ask';
-      if (!guest) return ended.get(key) === null ? 'left-out' : 'joined';
+      if (ended.has(key)) return ended.get(key) === to ? 'joined' : 'left-out';
+      const guest = guests.get(key) ?? { snapshot: blank(), ids: new Set(), isAccount: false };
+      if (add && sent && !guest.ids.size) guest.snapshot = { ...guest.snapshot, ...sent.progress };
       const { lessonsDone, xpByDay } = guest.snapshot;
       if (add === undefined && (hasUnsent || Object.keys(lessonsDone).length)) return 'ask';
       guests.delete(key);
@@ -131,9 +131,10 @@ function fakeServer() {
     signIn(name: string) {
       const guest = guests.get(cookie ?? '');
       if (!guests.has(name) && guest && !guest.isAccount) {
-        ended.set(cookie ?? '', guest);
+        const account = { ...guest, isAccount: true };
+        ended.set(cookie ?? '', account);
         guests.delete(cookie ?? '');
-        guests.set(name, { ...guest, isAccount: true });
+        guests.set(name, account);
       } else if (!guests.has(name)) guests.set(name, { snapshot: blank(), ids: new Set(), isAccount: true });
       cookie = name;
     },
@@ -546,6 +547,23 @@ describe('signing in', () => {
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1 });
   });
 
+  test('a guest that the server never knew can be left out', async () => {
+    online.isClosed = true;
+    const guest = open(online.server);
+    guest.now().finishLesson(lesson());
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
+
+    const { sync, answer, progress, outbox } = open(online.server);
+    await sync();
+    expect(isAsked(readGuest(localStorage))).toBe(true);
+    await answer(false);
+    expect(online.saved().lessonsDone).toEqual({});
+    expect(progress().lessonsDone).toEqual({});
+    expect(outbox.isEmpty()).toBe(true);
+  });
+
   test('a sign-in while the browser asks who it is loses nothing', async () => {
     const guest = open(online.server);
     guest.now().finishLesson(lesson());
@@ -744,6 +762,32 @@ describe('progress from before the server kept it', () => {
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 4 }); // No events before the import has worked.
     await open(online.server).sync();
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 5 });
+  });
+
+  test.each([true, false])('is added to an account only with a yes (%s)', async (add) => {
+    online.isClosed = true;
+    const guest = open(online.server);
+    await guest.sync();
+    guest.now().finishLesson(lesson('raides-2'));
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
+    online.change('ona', { lessonsDone: { 'labas-1': 3 } });
+
+    const { sync, answer, progress } = open(online.server);
+    await sync();
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3 });
+    vi.spyOn(online.server, 'join').mockImplementationOnce(async (...sent) => {
+      await online.server.join(...sent);
+      throw new Error('Connection lost');
+    });
+    await answer(add);
+    await sync();
+    const all = { 'labas-1': 3, 'raides-1': 4, 'raides-2': 1 };
+    expect(online.saved().lessonsDone).toEqual(add ? all : { 'labas-1': 3 });
+    expect(progress().lessonsDone).toEqual(online.saved().lessonsDone);
+    expect(online.log).not.toContain('import');
+    expect(readGuest(localStorage)).toMatchObject({ key: null, import: null });
   });
 
   test('leaves out what the server would refuse', async () => {

@@ -1209,6 +1209,17 @@
             "type": "boolean",
             "description": "Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.",
             "default": false
+          },
+          "import": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "With a yes: totals from before there were events, when the browser couldn’t send them as the guest.",
+                "$ref": "#/components/schemas/SentImport"
+              }
+            ]
           }
         }
       },

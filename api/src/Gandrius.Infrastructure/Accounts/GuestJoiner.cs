@@ -14,6 +14,7 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
         GuestKey guest,
         bool? add,
         bool hasUnsent,
+        CheckedImport? import,
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
         database.InTransactionAsync<GuestOutcome?>(
@@ -26,7 +27,7 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
                 }
 
                 return await database.Users.AnyAsync(user => user.LearnerId == learner.Id, cancellation)
-                    ? await JoinAsync(learner, guest, add, hasUnsent, now.ToUniversalTime(), cancellation)
+                    ? await JoinAsync(learner, guest, add, hasUnsent, import, now.ToUniversalTime(), cancellation)
                     : GuestOutcome.NoAccount;
             },
             cancellationToken);
@@ -36,6 +37,7 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
         GuestKey key,
         bool? add,
         bool hasUnsent,
+        CheckedImport? import,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
@@ -45,7 +47,7 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
             .SingleOrDefaultAsync(cancellationToken);
         if (guest is null)
         {
-            // Settled before, or the browser never sent anything with this key, so there is nothing to add.
+            // Settled before, or the browser never sent anything with this key.
             var ended = await database.EndedGuestKeys.AsNoTracking()
                 .SingleOrDefaultAsync(row => row.Hash == key.Hash, cancellationToken);
             if (ended is null)
@@ -55,11 +57,27 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
                     return GuestOutcome.Ask;
                 }
 
-                ended = database.Add(new EndedGuestKey(key.Hash, account.Id, now)).Entity;
+                if (add == true && import is not null)
+                {
+                    guest = database.Add(Learner.New(key, now)).Entity;
+                }
+                else
+                {
+                    ended = database.Add(new EndedGuestKey(key.Hash, add == false ? null : account.Id, now)).Entity;
+                }
+
                 await database.SaveChangesAsync(cancellationToken);
             }
 
-            return ended.LearnerId == account.Id ? GuestOutcome.Joined : GuestOutcome.LeftOut;
+            if (guest is null)
+            {
+                return ended!.LearnerId == account.Id ? GuestOutcome.Joined : GuestOutcome.LeftOut;
+            }
+        }
+
+        if (add == true && import is not null)
+        {
+            await ImportAsync(guest, import, now, cancellationToken);
         }
 
         var hasProgress = await HasProgressAsync(guest, cancellationToken);
@@ -88,6 +106,22 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
         guest.Stamp = Guid.NewGuid();
         await database.SaveChangesAsync(cancellationToken);
         return joins ? GuestOutcome.Joined : GuestOutcome.LeftOut;
+    }
+
+    /// <summary>As if the browser had sent it while it still was the guest's.</summary>
+    private async Task ImportAsync(
+        Learner guest, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (guest.EventCount > 0
+            || await database.Imports.AnyAsync(row => row.LearnerId == guest.Id, cancellationToken))
+        {
+            return;
+        }
+
+        database.Add(StoredImport.From(guest.Id, import, now));
+        (await LearnerState.LoadAsync(guest, database, cancellationToken))
+            .Update(import.ArrivedAt(now, guest.Revision + 1), database);
+        await database.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Everyone answers a few questions on their first visit. Those aren't progress.</summary>
