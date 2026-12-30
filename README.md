@@ -72,6 +72,8 @@ dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to 
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
 dotnet run --project src/Gandrius.Api -- deploy ..   # those three together, while other deployments wait
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
+dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
+dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
 dotnet test
 dotnet format --verify-no-changes                    # code style, also checked on every pull request
 docker build -t gandrius-api .                       # the image Vercel runs

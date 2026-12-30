@@ -52,6 +52,29 @@ public abstract class ProgressTest : DatabaseTest
     protected Task<SavedProgress?> ReadAsync(Guid learner) =>
         RunAsync<ILearnerStore, SavedProgress?>(learners => learners.FindProgressAsync(learner, default));
 
+    /// <summary>Puts a row in every table.</summary>
+    protected Task FillAsync(Guid learner) => Database.ExecuteAsync(
+        $"""
+        UPDATE progress.learners SET revision = 3, hearts = 2, next_heart_at = '2026-12-29 19:00Z' WHERE id = '{learner}';
+        INSERT INTO progress.answers VALUES ('{learner}', gen_random_uuid(), 0, 'w-kate', true, false, false, now());
+        INSERT INTO progress.placement_answers
+            VALUES ('{learner}', gen_random_uuid(), 3, 'w-kate', false, now(), 'typing', 'kate');
+        INSERT INTO progress.finished_lessons
+            VALUES ('{learner}', gen_random_uuid(), 1, 'raides-1', false, 1, 0, 15, now(), '2026-12-29');
+        INSERT INTO progress.settings_changes VALUES ('{learner}', gen_random_uuid(), 2, 30, true, true, null, null, now());
+        INSERT INTO progress.imports VALUES ('{learner}', gen_random_uuid(), '{"{}"}', now());
+        INSERT INTO progress.lessons_done VALUES ('{learner}', 'raides-1', 2);
+        INSERT INTO progress.daily_xp VALUES ('{learner}', '2026-12-29', 15);
+        INSERT INTO progress.item_memory VALUES ('{learner}', 'w-kate', 1, '2026-12-30 17:30Z');
+        """);
+
+    /// <summary>Every table there is, so that a new one that isn't tied to a learner is noticed.</summary>
+    protected Task<string[]> ReadTablesAsync() => Database.QueryAsync<string[]>(
+        """
+        SELECT array_agg(table_name::text) FROM information_schema.tables
+        WHERE table_schema = 'progress' AND table_name <> 'learners'
+        """);
+
     protected Task<SavedProgress?> SendAsync(Guid learner, params ProgressEvent[] events)
     {
         Assert.True(CheckedEvents.TryCheck(events, out var checkedEvents, out var problem), problem);

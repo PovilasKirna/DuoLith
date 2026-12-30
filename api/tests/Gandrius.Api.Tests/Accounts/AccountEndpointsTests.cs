@@ -246,6 +246,33 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal(await guests.Content.ReadAsStringAsync(), await mine.Content.ReadAsStringAsync());
     }
 
+    [PostgresFact]
+    public async Task ACommandErasesSomeoneAndTheirBrowserCannotBringThemBack()
+    {
+        var key = NewKey();
+        var guest = await StartAsync(_browser, key);
+
+        Assert.Equal((0, $"{guest} is erased for good." + Environment.NewLine), await _released.Api.RunAsync("erase", guest));
+
+        Assert.Null(await ReadLearnerAsync(_browser));
+        using var late = await SendKeyAsync(_browser, key);
+        Assert.Equal(HttpStatusCode.Unauthorized, late.StatusCode);
+        Assert.Equal((1, $"There is no learner {guest}." + Environment.NewLine), await _released.Api.RunAsync("erase", guest));
+    }
+
+    [PostgresFact]
+    public async Task ACommandFindsWhoHasAnAddress()
+    {
+        var address = $"{Guid.NewGuid():N}@example.com";
+        await SignInAsync(_browser, _ona.Replace("ona@example.com", address, StringComparison.Ordinal));
+
+        var (exitCode, output) = await _released.Api.RunAsync("find", address);
+
+        Assert.Equal(0, exitCode);
+        Assert.StartsWith($"{await ReadLearnerAsync(_browser)}  since 20", output, StringComparison.Ordinal);
+        Assert.Equal((1, "Nobody has this address." + Environment.NewLine), await _released.Api.RunAsync("find", "a@example.com"));
+    }
+
     private static string Person() =>
         $$"""{ "sub": "{{Guid.NewGuid():N}}", "email": "ona@example.com", "email_verified": true, "name": "Ona" }""";
 
