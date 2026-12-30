@@ -6,7 +6,7 @@ import { CodeInput, isWholeCode } from '@/ui/CodeInput';
 import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { Problem } from '@/ui/Problem';
-import { GoogleButton, whyNot } from './GoogleButton';
+import { GoogleChoice, useSignIn, whyNot } from './GoogleButton';
 import { type ReturnTo, waysOffered } from './SignInButtons';
 import { justSent, readSentCode, type SentCode, saveSentCode } from './sentCode';
 import { useAccount } from './useAccount';
@@ -21,7 +21,7 @@ export function SignInPage({ returnTo, onBack }: Props) {
   const [sent, setSent] = useState(readSentCode);
   const [step, setStep] = useState<'address' | 'code' | 'new' | 'done'>(sent ? 'code' : 'address');
   const [code, setCode] = useState('');
-  const attempt = useAttempt();
+  const { google, ...attempt } = useWays(returnTo);
   const account = useAccount();
   useTitle('Sign in');
 
@@ -111,11 +111,11 @@ export function SignInPage({ returnTo, onBack }: Props) {
           {...attempt}
           account={account}
           email={sent.email}
-          returnTo={returnTo}
+          google={google}
           onCreate={() => check(code, true)}
         />
       ) : (
-        <AddressStep {...attempt} account={account} returnTo={returnTo} last={sent?.email} onSend={send} />
+        <AddressStep {...attempt} account={account} google={google} last={sent?.email} onSend={send} />
       )}
     </main>
   );
@@ -136,12 +136,12 @@ function Title({ children, detail }: { children: ReactNode; detail: ReactNode })
 
 type AddressProps = Attempt & {
   account: ReturnType<typeof useAccount>;
-  returnTo: ReturnTo;
+  google: ReturnType<typeof useSignIn>;
   last: string | undefined;
   onSend: (email: string) => Promise<string | null>;
 };
 
-function AddressStep({ problem, isBusy, run, account, returnTo, last, onSend }: AddressProps) {
+function AddressStep({ problem, isBusy, run, account, google, last, onSend }: AddressProps) {
   const service = useAccountService();
   const [typed, setTyped] = useState<string | null>(null);
   const id = useId();
@@ -157,7 +157,7 @@ function AddressStep({ problem, isBusy, run, account, returnTo, last, onSend }: 
   return (
     <>
       <Title detail="Keep your progress, and go on from any device.">Sign in</Title>
-      {ways.includes('google') && <GoogleButton returnTo={returnTo} />}
+      {ways.includes('google') && <GoogleChoice {...google} />}
       {ways.length > 1 && (
         <p className="flex items-center gap-4 text-muted before:h-0.5 before:flex-1 before:bg-line after:h-0.5 after:flex-1 after:bg-line">
           or
@@ -267,11 +267,11 @@ function CodeStep({ problem, isBusy, run, sent, first, onCheck, onSend }: CodePr
   );
 }
 
-type NewProps = Pick<AddressProps, 'account' | 'returnTo'> &
+type NewProps = Pick<AddressProps, 'account' | 'google'> &
   Attempt & { email: string; onCreate: () => Promise<string | null> };
 
 /** Otherwise someone who has used Google before would start again from nothing, and not know why. */
-function NewStep({ problem, isBusy, run, account, email, returnTo, onCreate }: NewProps) {
+function NewStep({ problem, isBusy, run, account, email, google, onCreate }: NewProps) {
   const ways = waysOffered(account);
   const isGoogleLikely = account === 'failed' || ways.includes('google');
   return (
@@ -291,7 +291,7 @@ function NewStep({ problem, isBusy, run, account, email, returnTo, onCreate }: N
           Make a new account
         </Button>
         {problem && <Problem>{problem}</Problem>}
-        {ways.includes('google') && <GoogleButton returnTo={returnTo} />}
+        {ways.includes('google') && <GoogleChoice {...google} />}
       </div>
     </>
   );
@@ -303,6 +303,29 @@ type Attempt = {
   /** The attempt gives back what went wrong, in words. */
   run(attempt: () => Promise<string | null>): void;
 };
+
+/** Google and the email. While one of them is busy, the other has to wait, and only the last one says what went wrong. */
+function useWays(returnTo: ReturnTo) {
+  const google = useSignIn(returnTo);
+  const email = useAttempt();
+  const isBusy = google.isBusy || email.isBusy;
+  return {
+    ...email,
+    isBusy,
+    run(attempt: () => Promise<string | null>) {
+      google.forget();
+      email.run(attempt);
+    },
+    google: {
+      ...google,
+      isBusy,
+      signIn() {
+        email.forget();
+        google.signIn();
+      },
+    },
+  };
+}
 
 /** One request at a time, and what went wrong with the last one. */
 function useAttempt(): Attempt & { forget(): void } {
