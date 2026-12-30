@@ -92,6 +92,18 @@ test('the path of every level, each in its own colour', async ({ page, isMobile 
   }
 });
 
+test('what opens from the numbers at the top', async ({ page }) => {
+  await page.goto('/learn/1');
+  for (const number of [/^Streak: /, / XP today$/, / hearts$/]) {
+    await page.getByRole('button', { name: number }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // Like the level menu, it hides the page behind it.
+    await inspect(page, String(number), '[role=dialog]');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  }
+});
+
 /** Lessons choose between some exercises at random. This makes every run choose the same ones. */
 const alwaysTheSame = (page: Page) =>
   page.addInitScript(() => {
