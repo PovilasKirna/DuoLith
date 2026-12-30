@@ -19,6 +19,7 @@ public static class ApplicationServices
             .AddScoped<MakeReleaseLive>()
             .AddScoped<SaveEvents>()
             .AddScoped<CreateGuest>()
-            .AddScoped<SignInWithCode>();
+            .AddScoped<SignInWithCode>()
+            .AddScoped<DeleteAccount>();
     }
 }

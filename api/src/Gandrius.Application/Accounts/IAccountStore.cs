@@ -23,8 +23,11 @@ public interface IAccountStore
     /// Marks the account's learner as deleted and ends all cookies. Everything stays, so that signing in brings it back. For
     /// a guest, it does nothing.
     /// </summary>
-    /// <returns>False when this cookie had ended already, so that a late request can't delete what is back by then.</returns>
-    Task<bool> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <returns>
+    /// The addresses that belong to it, or null when this cookie had ended already, so that a late request can't delete what
+    /// is back by then.
+    /// </returns>
+    Task<IReadOnlyList<EmailAddress>?> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>By the address from Google, or the one that gets the codes. The deleted ones too.</summary>
     Task<IReadOnlyList<LearnerWithAccount>> FindByAddressAsync(string address, CancellationToken cancellationToken);

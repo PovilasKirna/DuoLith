@@ -134,7 +134,7 @@ internal static class AccountEndpoints
 
     /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAccountAsync(
-        HttpContext context, IAccountStore accounts, TimeProvider clock, Guid learner, CancellationToken cancellationToken)
+        HttpContext context, DeleteAccount delete, TimeProvider clock, Guid learner)
     {
         if (await context.ReadLearnerAsync() is not { } current
             || await context.ReadSignInTimeAsync() is not { } signedInAt)
@@ -147,13 +147,12 @@ internal static class AccountEndpoints
             return SomeoneElse();
         }
 
-        var now = clock.GetUtcNow();
-        if (now - signedInAt > RecentSignIn)
+        if (clock.GetUtcNow() - signedInAt > RecentSignIn)
         {
             return Problem(StatusCodes.Status403Forbidden, "Sign in again first.");
         }
 
-        if (!await accounts.DeleteAsync(current, now, cancellationToken))
+        if (!await delete.ExecuteAsync(current, BrowserName.Read(context.Request)))
         {
             return Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
         }
