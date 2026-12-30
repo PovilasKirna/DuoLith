@@ -13,15 +13,16 @@ export function NewSignInWay({ way, when, where }: Props) {
   return (
     <EmailLayout
       subject={subject()}
-      preview="Wasn’t you? Remove it in your settings."
+      preview="Wasn’t you? Switch on two-step sign-in."
       title="A new way to sign in was added"
       intro="It can now sign in to your account. If you added it, all is well."
       reason="You got this email because a way to sign in was added to your Gandrius account."
     >
       <Facts facts={{ Added: way, When: when, Where: where }} />
       <Paragraph>
-        <strong>Wasn’t you?</strong> Open Gandrius, go to your settings and remove it. That signs out every
-        other browser.
+        <strong>Wasn’t you?</strong> Open Gandrius, go to your settings and switch on two-step sign-in. If
+        it’s on already, switch it off and on again. That signs out every other browser, and the new way then
+        needs a code from your authenticator app.
       </Paragraph>
     </EmailLayout>
   );
