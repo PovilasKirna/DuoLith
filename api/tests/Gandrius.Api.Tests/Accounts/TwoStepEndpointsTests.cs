@@ -149,6 +149,20 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task WithoutACheckASignInIsNotStrong()
+    {
+        var (learner, app, _) = await SwitchOnAsync();
+        using var other = await StartToSignInAsync();
+        using var off = await _browser.DeleteAsync($"{Url}?learner={learner}");
+        Assert.Equal(HttpStatusCode.NoContent, off.StatusCode);
+
+        // Nobody asks for the code any more, so any will do.
+        Assert.Equal("signed-in", await FinishAsync(other, app.ShowWrong()));
+
+        Assert.False((await SignInReader.ReadAsync(other))!.IsStrong);
+    }
+
+    [PostgresFact]
     public async Task ACodeFromTheAppWorksOnce()
     {
         var (_, app, _) = await SwitchOnAsync();

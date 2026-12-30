@@ -57,7 +57,7 @@ internal static class TwoStepEndpoints
         var step = await finish.ExecuteAsync(person, sent.Code, BrowserName.Read(context.Request));
         if (step.Learner is { } learner)
         {
-            await context.RememberLearnerAsync(learner, new SignIn(clock.GetUtcNow(), IsStrong: true));
+            await context.RememberLearnerAsync(learner, new SignIn(clock.GetUtcNow(), step.WasChecked));
         }
 
         if (step.Outcome is SecondStepOutcome.SignedIn or SecondStepOutcome.Ended)

@@ -49,7 +49,8 @@ internal sealed class AccountStore(
 
                 // The owner can have switched it off meanwhile, on another device.
                 int? codesLeft = null;
-                if (account.TwoFactorEnabled)
+                var isOn = account.TwoFactorEnabled;
+                if (isOn)
                 {
                     (var outcome, codesLeft) = await secondStep.CheckAsync(account, code, now, cancellation);
                     if (outcome is not SecondStepOutcome.SignedIn)
@@ -62,6 +63,7 @@ internal sealed class AccountStore(
                 return new SecondStep(
                     SecondStepOutcome.SignedIn,
                     new RememberedLearner(learner.Id, learner.Stamp),
+                    isOn,
                     codesLeft is { } left
                         ? new UsedRecoveryCode(left, await FindAddressesAsync(learner.Id, cancellation))
                         : null,
