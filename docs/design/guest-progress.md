@@ -61,9 +61,11 @@ sequenceDiagram
 
 Opening the site creates nothing. Before the first send, the browser makes a random **guest key** and stores it, and every tab uses the same one. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner. The events are checked first, so a refused request creates nobody.
 
-The answer sets a cookie: `HttpOnly`, `Secure`, `SameSite=Lax`. It's an ASP.NET Core authentication cookie holding only the learner's id, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
+The answer sets a cookie, `__Host-guest`: `HttpOnly`, `Secure`, `SameSite=Lax`, with the path `/`. It's an ASP.NET Core authentication cookie holding only the learner's id, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
 
-The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. The cookie is only sent to `/api/progress`, because the course is the same for everyone and shared caches keep it.
+The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. Browsers send the cookie to every address of the app, but only the progress endpoints read or renew it. The course is the same for everyone, and shared caches keep it.
+
+Other sites run under `povilaskirna.com`, and browsers count them as the same site. The prefix `__Host-` keeps them from setting this cookie. `SameSite` doesn't stop their requests, so the API refuses every change that a page of another address asks for, and reading progress too.
 
 Without a cookie, or with one that has expired or whose learner is gone, the API answers 401. The browser then sends the same events with its guest key.
 
