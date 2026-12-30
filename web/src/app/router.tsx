@@ -17,6 +17,7 @@ import { AccountDialogs } from '@/account/AccountDialogs';
 import { AddEmailPage } from '@/account/AddEmailPage';
 import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
+import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { hasStarted } from '@/engine/progress';
@@ -316,6 +317,20 @@ const twoStepRoute = createRoute({
   },
 });
 
+/** Where the links in the emails lead. */
+const switchOffRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/emails/off/$key/$kind',
+  component: function SwitchOffPlace() {
+    const { key, kind } = switchOffRoute.useParams();
+    return canSwitchOff(kind) ? (
+      <SwitchOffPage key={`${key} ${kind}`} offKey={key} kind={kind} />
+    ) : (
+      <NotFoundPage />
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute, privacyRoute]),
@@ -327,6 +342,7 @@ const routeTree = rootRoute.addChildren([
   signedInRoute,
   addEmailRoute,
   twoStepRoute,
+  switchOffRoute,
 ]);
 
 type Options = { load: CourseLoader; history?: RouterHistory };

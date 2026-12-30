@@ -4,7 +4,13 @@ import { fakeSound } from '@test/helpers/fakes';
 import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createAppRouter } from '@/app/router';
-import { type AccountService, type CourseLoader, ServicesProvider, type Sound } from '@/app/services';
+import {
+  type AccountService,
+  type CourseLoader,
+  type Services,
+  ServicesProvider,
+  type Sound,
+} from '@/app/services';
 import { judge } from '@/engine/judge';
 import { blankProgress } from '@/engine/progress';
 import {
@@ -22,6 +28,7 @@ type Options = {
   sound?: Partial<Sound>;
   load?: Partial<CourseLoader>;
   account?: AccountService;
+  switchEmailOff?: Services['switchEmailOff'];
   wide?: boolean;
 };
 
@@ -30,11 +37,14 @@ type AppProps = {
   store: ProgressSource;
   sound: Sound;
   account: AccountService | null;
+  switchEmailOff: Services['switchEmailOff'];
 };
 
-function App({ router, store, sound, account }: AppProps) {
+function App({ router, store, sound, account, switchEmailOff }: AppProps) {
   return (
-    <ServicesProvider services={{ course, sound, judge, account, progress: useProgressStore(store) }}>
+    <ServicesProvider
+      services={{ course, sound, judge, account, switchEmailOff, progress: useProgressStore(store) }}
+    >
       <RouterProvider router={router} />
     </ServicesProvider>
   );
@@ -43,7 +53,7 @@ function App({ router, store, sound, account }: AppProps) {
 /** The real pages, course and progress at an address. Only the sound and the screen are faked. */
 export async function renderAt(
   path: string,
-  { done = [], progress, sound, load, account, wide = false }: Options = {},
+  { done = [], progress, sound, load, account, switchEmailOff = async () => {}, wide = false }: Options = {},
 ) {
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('scrollTo', vi.fn());
@@ -67,7 +77,15 @@ export async function renderAt(
   const voice = { ...fakeSound(), ...sound };
 
   await router.load();
-  render(<App router={router} store={store} sound={voice} account={account ?? null} />);
+  render(
+    <App
+      router={router}
+      store={store}
+      sound={voice}
+      account={account ?? null}
+      switchEmailOff={switchEmailOff}
+    />,
+  );
   return {
     store,
     sound: voice,

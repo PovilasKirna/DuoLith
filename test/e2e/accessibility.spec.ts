@@ -80,12 +80,17 @@ test('the pages around lessons', async ({ page }) => {
     ['/words', 'My words'],
     ['/settings', 'Settings'],
     ['/privacy', 'What we save'],
+    ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
     ['/nowhere', 'Page not found'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
     await inspect(page, path);
   }
+  await page.goto('/emails/off/AAAA/away');
+  await press(page, 'Switch them off');
+  await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();
+  await inspect(page, 'an email switched off');
 });
 
 test('without a connection', async ({ page }) => {
@@ -276,7 +281,16 @@ test('in a very low window, everything can be reached', async ({ page }) => {
       await expect(part).toBeInViewport({ ratio: 0.99 });
     }
     const { width } = size;
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+    expect(await pageWidth()).toBe(width);
+
+    await page.goto('/welcome');
+    for (const name of ['Sign in', 'What we save']) {
+      const link = page.getByRole('link', { name });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport({ ratio: 0.99 });
+    }
+    expect(await pageWidth()).toBe(width);
   }
   await browser.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
   await page.setViewportSize({ width: 320, height: 256 });

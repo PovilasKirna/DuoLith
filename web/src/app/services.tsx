@@ -227,6 +227,8 @@ export type Services = {
   judge: Judge;
   /** Null when this browser can't keep its progress on the server. */
   account: AccountService | null;
+  /** With the key and the kind from the link in an email. Throws without a connection. */
+  switchEmailOff(key: string, kind: string): Promise<void>;
 };
 
 const ServicesContext = createContext<Services | null>(null);
@@ -245,3 +247,4 @@ export const useSound = () => useServices().sound;
 export const useProgress = () => useServices().progress;
 export const useJudge = () => useServices().judge;
 export const useAccountService = () => useServices().account;
+export const useSwitchEmailOff = () => useServices().switchEmailOff;

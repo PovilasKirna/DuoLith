@@ -2,6 +2,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { createAccountService, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
+import { switchEmailOff } from './api/emails';
 import { progressServer } from './api/progress';
 import { createAppRouter } from './app/router';
 import {
@@ -74,7 +75,7 @@ function Pages({ course, sound, account, store, router }: Loaded) {
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider services={{ course, sound, progress, judge, account }}>
+    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff }}>
       <RouterProvider router={router} />
     </ServicesProvider>
   );
