@@ -81,10 +81,17 @@ describe('how a step looks', () => {
   });
 
   test('a section is before, at, right after or further than where someone is', () => {
-    const current = labas.lessons[2] ?? null;
-    const places = first.topics.map((topic) => placeOf(topic, first, current));
-    expect(places.slice(0, 4)).toEqual(['earlier', 'now', 'next', 'later']);
-    expect(placeOf(labas, first, null)).toBe('earlier');
+    const places = (progressOf: ProgressOf) => first.topics.map((topic) => placeOf(topic, first, progressOf));
+    expect(places(among('labas-1')).slice(0, 4)).toEqual(['earlier', 'now', 'next', 'later']);
+    expect(places(among()).slice(0, 3)).toEqual(['now', 'next', 'later']);
+    expect(new Set(places(among(...all)))).toEqual(new Set(['earlier']));
+  });
+
+  test('skipped sections stay open when the end of the level leads back to the first of them', () => {
+    const last = lessonsIn(first).at(-1)?.id ?? '';
+    const [now, ...others] = first.topics.map((topic) => placeOf(topic, first, among(last)));
+    expect(now).toBe('now');
+    expect(new Set(others)).toEqual(new Set(['earlier']));
   });
 
   test('the section before can be in the level before', () => {

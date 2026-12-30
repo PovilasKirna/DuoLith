@@ -39,7 +39,7 @@ export function LearnPage({ level }: { level: Level }) {
             key={topic.id}
             topic={topic}
             current={current}
-            place={placeOf(topic, level, current)}
+            place={placeOf(topic, level, stepProgress)}
           />
         ))}
         {!current && (

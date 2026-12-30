@@ -31,11 +31,17 @@ export function currentLesson(lessons: Lesson[], progressOf: ProgressOf): Lesson
   );
 }
 
-export function placeOf(topic: Topic, { topics }: Level, current: Lesson | null): Place {
-  const now = topics.findIndex(({ id }) => id === current?.topicId);
-  const ahead = topics.findIndex(({ id }) => id === topic.id) - now;
-  if (now < 0 || ahead < 0) return 'earlier';
-  return ahead === 0 ? 'now' : ahead === 1 ? 'next' : 'later';
+/** Everything up to the furthest started section stays open, also when the path goes back to one that was skipped. */
+export function placeOf(topic: Topic, level: Level, progressOf: ProgressOf): Place {
+  const current = currentLesson(lessonsIn(level), progressOf);
+  if (!current) return 'earlier';
+  if (topic.id === current.topicId) return 'now';
+  const reached = level.topics.findLastIndex(
+    ({ id, lessons }) => id === current.topicId || lessons.some((lesson) => isStarted(progressOf(lesson))),
+  );
+  const ahead = level.topics.findIndex(({ id }) => id === topic.id) - reached;
+  if (ahead <= 0) return 'earlier';
+  return ahead === 1 ? 'next' : 'later';
 }
 
 export function stepState(
