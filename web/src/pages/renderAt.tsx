@@ -51,6 +51,7 @@ export async function renderAt(
     updatedAt: done.length,
     ...progress,
   };
+  localStorage.clear(); // An earlier test can have left events that weren't sent.
   localStorage.setItem(PROGRESS_KEY, JSON.stringify(saved));
   const store = createProgressStore({ course });
   const router = createAppRouter({
@@ -61,5 +62,10 @@ export async function renderAt(
 
   await router.load();
   render(<App router={router} store={store} sound={voice} />);
-  return { sound: voice, progress: () => store.getSnapshot(), path: () => router.state.location.pathname };
+  return {
+    store,
+    sound: voice,
+    progress: () => store.getSnapshot(),
+    path: () => router.state.location.pathname,
+  };
 }

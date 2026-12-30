@@ -159,7 +159,6 @@ test('what could not be sent goes first the next time, in order', async () => {
   await open(online.server).sync();
   const sent = send.mock.calls.flatMap(([events]) => events);
   expect(sent.map(({ kind }) => kind)).toEqual(['settings', 'answer', 'answer', 'lesson']);
-  expect(sent.map(({ at }) => Date.parse(at) - NOW)).toEqual([0, 1, 2, 3]);
   expect(sent[1]).toMatchObject({ itemId: 'w-kate', isRight: false, isPractice: false, isRepeat: false });
   expect(sent[3]).toMatchObject({ lessonId: 'raides-1', mistakes: 0, day: TODAY });
   expect(outbox.isEmpty()).toBe(true);
@@ -210,6 +209,55 @@ test('a guest whom the server has deleted keeps what the browser has', async () 
   expect(outbox.isEmpty()).toBe(true);
   expect(online.saved().lessonsDone).toEqual({ 'raides-1': 3 });
   expect(progress()).toMatchObject({ lessonsDone: { 'raides-1': 3 }, revision: online.saved().revision });
+});
+
+test('making a guest again loses nothing that another tab has just done', async () => {
+  const first = open(online.server);
+  first.now().finishLesson(lesson());
+  await first.sync();
+  online.guests.clear();
+  online.loseCookie();
+
+  const { sync, progress, outbox } = open(online.server);
+  const other = createProgressStore({ course, outbox: createOutbox(localStorage) });
+  const identify = online.server.identify;
+  vi.spyOn(online.server, 'identify').mockImplementationOnce(async (key) => {
+    other.getSnapshot().finishLesson(lesson('raides-2')); // The first tab hasn't noticed this one.
+    return identify(key);
+  });
+  const importing = online.server.import;
+  vi.spyOn(online.server, 'import').mockImplementationOnce(async (sent) => {
+    other.getSnapshot().finishLesson(lesson('labas-1'));
+    return importing(sent);
+  });
+  await sync();
+  const all = { 'raides-1': 1, 'raides-2': 1, 'labas-1': 1 };
+  expect(online.saved().lessonsDone).toEqual(all);
+  expect(progress().lessonsDone).toEqual(all);
+  expect(outbox.isEmpty()).toBe(true);
+});
+
+test('an event that another tab is still saving is not in the import, and stays', async () => {
+  const first = open(online.server);
+  first.now().finishLesson(lesson());
+  await first.sync();
+  online.guests.clear();
+  online.loseCookie();
+
+  const { sync, outbox } = open(online.server);
+  // The event is there, and the progress that goes with it isn't yet.
+  const event: ProgressEvent = {
+    kind: 'lesson',
+    id: crypto.randomUUID(),
+    at: new Date(NOW).toISOString(),
+    lessonId: 'raides-2',
+    isPractice: false,
+    mistakes: 0,
+    day: TODAY,
+  };
+  outbox.add(event, NOW + 1000);
+  await sync();
+  expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
 });
 
 describe('progress from before the server kept it', () => {
@@ -299,6 +347,45 @@ test('a refused event is dropped, and the others arrive', async () => {
   expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1, 'labas-1': 1 });
   expect(outbox.isEmpty()).toBe(true);
   expect(complain).toHaveBeenCalledOnce();
+});
+
+test.each([1, 2])('when the last of %i events is refused, the server is right', async (count) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { sync, now, progress, outbox } = open(online.server);
+  now().finishLesson(lesson('raides-1'));
+  await sync();
+
+  online.isClosed = true;
+  for (const id of ['raides-2', 'labas-1'].slice(-count)) now().finishLesson(lesson(id));
+  await sync();
+  online.refusedId = [...outbox.oldest(9).values()].at(-1)?.id ?? '';
+  online.isClosed = false;
+  await sync();
+  expect(outbox.isEmpty()).toBe(true);
+  expect(progress()).toMatchObject({
+    lessonsDone: online.saved().lessonsDone,
+    xpByDay: online.saved().xpByDay,
+    revision: online.saved().revision,
+  });
+  expect(progress().lessonsDone).not.toHaveProperty('labas-1');
+});
+
+test('a clock that is put right counts a lesson for the same day everywhere', async () => {
+  const { sync, now, outbox } = open(online.server);
+  vi.setSystemTime(NOW + 86_400_000);
+  now().recordAnswer('w-kate', true, 'new');
+  vi.setSystemTime(NOW);
+  online.isClosed = true;
+  now().finishLesson(lesson());
+  await sync();
+  const events = [...outbox.oldest(2).values()];
+  expect(events.map(({ kind }) => kind)).toEqual(['answer', 'lesson']);
+  expect(events[1]).toMatchObject({ day: TODAY, at: new Date(NOW).toISOString() });
+  expect(now().progress.xpByDay).toEqual({ [TODAY]: 15 });
+
+  online.isClosed = false;
+  await sync();
+  expect(online.saved().xpByDay).toEqual({ [TODAY]: 15 });
 });
 
 test('an answer that comes too late undoes nothing', async () => {

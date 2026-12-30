@@ -32,7 +32,7 @@ sequenceDiagram
 
 **Order matters.** A wrong answer and then a right one leaves a word stronger than the other way round. So:
 
-- Event times only go up in a browser, even when its clock is set back. The app already does this for saved progress.
+- A browser numbers its events, so they stay in order when its clock is set back. The time and day of an event are what the clock says, the same as the app itself counts with.
 - One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more.
 - The API applies events in the order they arrive. A guest has one browser, so that is the order in which they happened.
 
@@ -51,7 +51,7 @@ sequenceDiagram
 | A request seemed lost, but arrives after its retry | Its events are already known, so they're skipped |
 | More than 200 events are waiting | They go in batches. Each batch leaves the outbox when the API has it |
 | Events arrive days later | XP counts for the day the lesson ended for the learner, so a streak isn't lost |
-| The API refuses a batch, because an event in it makes no sense | That's a bug in the browser's code. Nothing of the batch is saved. The browser sends its events one at a time and drops the ones that are refused, so one bad event can't hold up the rest |
+| The API refuses a batch, because an event in it makes no sense | That's a bug in the browser's code. Nothing of the batch is saved. The browser sends its events one at a time and drops the ones that are refused, so one bad event can't hold up the rest. Then it takes over the API's progress, which doesn't have the refused event |
 | The device clock is wrong | A time in the future counts as the moment it arrived. An import leaves out days that haven't come yet anywhere |
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |

@@ -4,22 +4,26 @@ import type { components } from '@/api/schema';
 export type ProgressEvent = components['schemas']['SentEvent'];
 
 export type Outbox = {
-  add(event: ProgressEvent): void;
-  /** The oldest events first, by the names that `remove` takes. */
+  /** @param order A number that goes up with each event, also when the clock is set back and their times don't. */
+  add(event: ProgressEvent, order: number): void;
+  /** The first events first, by the names that `remove` takes. */
   oldest(max: number): Map<string, ProgressEvent>;
   remove(names: Iterable<string>): void;
-  clear(): void;
+  /** Removes the events with this order and the ones before it. */
+  removeUpTo(order: number): void;
   isEmpty(): boolean;
 };
 
 const PREFIX = 'gandrius-event-';
+const ORDER_LENGTH = 15;
 
 /** Events that the server doesn't have yet. Each has its own place in storage, so tabs can't overwrite each other's. */
 export function createOutbox(storage: Storage | null): Outbox {
   /** What didn't fit in storage. It lasts until the page is closed, like the progress itself. */
   const unsaved = new Map<string, ProgressEvent>();
 
-  /** The time comes first in a name, so sorting by name puts them in order. */
+  /** The order comes first in a name, so sorting by name puts them in order. */
+  const nameOf = (order: number, id: string) => `${PREFIX}${String(order).padStart(ORDER_LENGTH, '0')}-${id}`;
   const names = () =>
     [...Object.keys(storage ?? {}).filter((name) => name.startsWith(PREFIX)), ...unsaved.keys()].sort();
 
@@ -41,8 +45,8 @@ export function createOutbox(storage: Storage | null): Outbox {
   }
 
   return {
-    add(event) {
-      const name = `${PREFIX}${String(Date.parse(event.at)).padStart(15, '0')}-${event.id}`;
+    add(event, order) {
+      const name = nameOf(order, event.id);
       try {
         if (!storage) throw new Error('No storage');
         storage.setItem(name, JSON.stringify(event));
@@ -61,7 +65,7 @@ export function createOutbox(storage: Storage | null): Outbox {
       return found;
     },
     remove,
-    clear: () => remove(names()),
+    removeUpTo: (order) => remove(names().filter((name) => name < nameOf(order + 1, ''))),
     isEmpty: () => names().length === 0,
   };
 }

@@ -27,8 +27,12 @@ const LOOK_EVERY = 30_000;
 export type ProgressSource = {
   getSnapshot(): ProgressStore;
   subscribe(listener: () => void): () => void;
+  /** Looks at what other tabs have saved, and at the clock. */
+  look(): void;
   /** Replaces the progress with a newer copy from the server, unless something hasn't been sent yet. */
   takeOver(snapshot: Snapshot): void;
+  /** Goes back to the server's copy after it refused something that is already in ours. */
+  undoRefused(snapshot: Snapshot): void;
   /** For when the server has lost its copy: whatever it has next is newer. */
   forgetRevision(): void;
 };
@@ -94,8 +98,7 @@ export function createProgressStore({
             rewards.set(result, finished.reward);
             return finished.progress;
           },
-          // The day of the event's own time, which isn't today's when the clock was set back.
-          ({ updatedAt }) => ({ kind: 'lesson', lessonId, isPractice, mistakes, day: dayOf(updatedAt) }),
+          (_, now) => ({ kind: 'lesson', lessonId, isPractice, mistakes, day: dayOf(now) }),
         );
         onLessonEnd?.();
       }
@@ -167,14 +170,17 @@ export function createProgressStore({
 
   function change(
     update: (current: Progress, now: number) => Progress,
-    describe?: (next: Progress) => EventDetails,
+    describe?: (next: Progress, now: number) => EventDetails,
   ) {
     const now = clock();
     readOtherTabs();
     // Later than the last save even when the clock was set back, so that other tabs accept it and events stay in order.
     const updatedAt = Math.max(now, progress.updatedAt + 1);
     progress = { ...update(catchUp(progress, now), now), updatedAt };
-    if (describe) outbox.add({ ...describe(progress), id: crypto.randomUUID(), at: isoTime(updatedAt) });
+    if (describe) {
+      const details = describe(progress, now);
+      outbox.add({ ...details, id: crypto.randomUUID(), at: isoTime(now) }, updatedAt);
+    }
     save();
     publish();
   }
@@ -197,12 +203,16 @@ export function createProgressStore({
   };
   let timer: ReturnType<typeof setInterval> | undefined;
 
+  function replace(theirs: Snapshot, isWanted: (revision: number) => boolean) {
+    readOtherTabs();
+    if (!isWanted(progress.revision) || !outbox.isEmpty()) return;
+    change((current, now) => catchUp(progressFrom(theirs, current), now));
+  }
+
   return {
-    takeOver(theirs) {
-      readOtherTabs();
-      if (theirs.revision <= progress.revision || !outbox.isEmpty()) return;
-      change((current, now) => catchUp(progressFrom(theirs, current), now));
-    },
+    look,
+    takeOver: (theirs) => replace(theirs, (ours) => theirs.revision > ours),
+    undoRefused: (theirs) => replace(theirs, (ours) => theirs.revision >= ours),
     forgetRevision: () => change((current) => ({ ...current, revision: 0 })),
     getSnapshot: () => snapshot,
     subscribe(listener) {
