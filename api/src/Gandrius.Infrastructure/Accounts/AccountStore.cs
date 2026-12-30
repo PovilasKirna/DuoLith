@@ -267,7 +267,7 @@ internal sealed class AccountStore(
         return EmailAddress.TryRead(text, out var address) ? address : null;
     }
 
-    /// <returns>Null when they have no account, or it was erased while this waited.</returns>
+    /// <returns>Null when they have no account, or it stopped being theirs while this waited.</returns>
     private async Task<(Account Account, Learner Learner)?> LockAccountAsync(
         ProvenIdentity person, CancellationToken cancellationToken)
     {
@@ -276,16 +276,20 @@ internal sealed class AccountStore(
             return null;
         }
 
-        if (await database.LockLearnerAsync(account.LearnerId, cancellationToken) is not { } learner)
+        // Another request can have changed or erased it while this one waited for the learner. It can also have another
+        // address now, or another Google account, and then this person no longer finds it.
+        if (await database.LockLearnerAsync(account.LearnerId, cancellationToken) is { } learner)
         {
-            // Otherwise the erased login would be in the way of a new one.
-            database.ChangeTracker.Clear();
-            return null;
+            await database.Entry(account).ReloadAsync(cancellationToken);
+            if ((await FindAccountAsync(person, cancellationToken))?.Id == account.Id)
+            {
+                return (account, learner);
+            }
         }
 
-        // Another request can have changed it while this one waited for the learner.
-        await database.Entry(account).ReloadAsync(cancellationToken);
-        return (account, learner);
+        // Otherwise an erased login would be in the way of a new one.
+        database.ChangeTracker.Clear();
+        return null;
     }
 
     /// <returns>Where to write to the owner, when their account now has Google too.</returns>
@@ -342,10 +346,14 @@ internal sealed class AccountStore(
     private async Task AddLoginAsync(Account account, ProvenIdentity person) => Check(
         await accounts.AddLoginAsync(account, new UserLoginInfo(person.Way, person.Id, providerDisplayName: null)));
 
-    /// <summary>The one from Google, which can change.</summary>
+    /// <summary>
+    /// The one from Google, which can change. If Google no longer names one, we still write to the last one, but it doesn't
+    /// find the account any more.
+    /// </summary>
     private async Task KeepAddressAsync(Account account, ProvenIdentity person)
     {
-        if (person.VerifiedEmail is { } email && (account.Email, account.EmailConfirmed) != (email, person.OwnsEmail))
+        var email = person.VerifiedEmail ?? account.Email;
+        if (person.Way != WayToSignIn.Email && (account.Email, account.EmailConfirmed) != (email, person.OwnsEmail))
         {
             (account.Email, account.EmailConfirmed) = (email, person.OwnsEmail);
             Check(await accounts.UpdateAsync(account));

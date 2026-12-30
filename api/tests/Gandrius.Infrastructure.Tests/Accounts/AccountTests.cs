@@ -291,6 +291,30 @@ public sealed class AccountTests : AccountTest
         Assert.Equal("ona@example.net", await ReadEmailAsync());
     }
 
+    [PostgresTheory]
+    [InlineData(true, "UPDATE accounts.users SET email_confirmed = false")]
+    [InlineData(true, "UPDATE accounts.users SET email = 'x@example.org', normalized_email = 'X@EXAMPLE.ORG'")]
+    [InlineData(false, "INSERT INTO accounts.logins (login_provider, provider_key, user_id) SELECT 'google', '9', id FROM accounts.users")]
+    public async Task AnAddressThatStopsFindingTheAccountDuringTheSignInOpensAnother(bool isGoogleFirst, string change)
+    {
+        var (first, second) = isGoogleFirst ? (SureOna, OnasEmail) : (OnasEmail, SureOna);
+        var ona = await SignInAsync(first, guest: null);
+        await using var source = NpgsqlDataSource.Create(Database.ConnectionString);
+        await using var changing = await source.OpenConnectionAsync();
+        await using var transaction = await changing.BeginTransactionAsync();
+        await using var command = new NpgsqlCommand($"SELECT 1 FROM progress.learners FOR UPDATE; {change};", changing);
+        await command.ExecuteNonQueryAsync();
+
+        // It has found the account already, and waits for the learner.
+        var signingIn = SignInAsync(second, guest: null);
+        await Task.Delay(500);
+        Assert.False(signingIn.IsCompleted);
+        await transaction.CommitAsync();
+
+        Assert.NotEqual(ona.Id, (await signingIn).Id);
+        Assert.Equal(ona.Id, (await SignInAsync(first, guest: null)).Id);
+    }
+
     [PostgresFact]
     public async Task AnAccountThatIsErasedDuringTheSignInIsGone()
     {
@@ -398,6 +422,20 @@ public sealed class AccountTests : AccountTest
 
         await SignInAsync(Ona with { VerifiedEmail = "ona.new@example.com" }, guest: null);
         Assert.Equal("ona.new@example.com", await ReadEmailAsync());
+    }
+
+    [PostgresFact]
+    public async Task AnAddressThatGoogleNoLongerNamesFindsNobodyButIsKept()
+    {
+        var ona = await SignInAsync(SureOna, guest: null);
+
+        // A code says nothing about what Google thinks.
+        Assert.Equal(ona, await SignInAsync(OnasEmail, guest: null));
+        Assert.True(await ExistsAsync(OnasEmail));
+
+        await SignInAsync(SureOna with { VerifiedEmail = null, OwnsEmail = false }, guest: null);
+        Assert.False(await ExistsAsync(OnasEmail));
+        Assert.Equal(SureOna.VerifiedEmail, await ReadEmailAsync());
     }
 
     [PostgresFact]
