@@ -13,7 +13,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `web/` | The website |
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
 | `tools/`, `test/` | Scripts that build and check everything |
-| `docs/` | The [plan](docs/plan.md) and the [decision records](docs/adr/README.md): what we chose, and why |
+| `docs/` | The [plan](docs/plan.md), the [decision records](docs/adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
 
 ## Develop
 
