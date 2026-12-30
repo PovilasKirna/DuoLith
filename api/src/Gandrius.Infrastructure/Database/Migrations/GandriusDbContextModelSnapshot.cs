@@ -374,6 +374,30 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("release_activations", "course");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Email.EmailCount", b =>
+                {
+                    b.Property<string>("Email")
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<string>("What")
+                        .HasColumnType("text")
+                        .HasColumnName("what");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<int>("Times")
+                        .HasColumnType("integer")
+                        .HasColumnName("times");
+
+                    b.HasKey("Email", "What", "Day")
+                        .HasName("pk_email_counts");
+
+                    b.ToTable("email_counts", "accounts");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.DailyXp", b =>
                 {
                     b.Property<Guid>("LearnerId")

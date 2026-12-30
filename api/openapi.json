@@ -1643,6 +1643,48 @@
           }
         }
       }
+    },
+    "/api/emails/opened/{email}/{link}": {
+      "post": {
+        "tags": [
+          "Emails"
+        ],
+        "summary": "Counts that someone came with a link in an email. It doesn't note who.",
+        "operationId": "CountEmailVisit",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
