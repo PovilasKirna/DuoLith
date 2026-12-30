@@ -8,7 +8,7 @@ export function WelcomeLinks() {
   const account = useAccount();
   const isGuest = account && account !== 'failed' && !account.waysToSignIn.length;
   return (
-    <div className="flex justify-center gap-x-4 *:w-auto">
+    <div className="flex flex-wrap justify-center gap-x-4 *:w-auto *:max-w-full">
       {isGuest && waysOffered(account).length > 0 && (
         <Button asChild variant="link">
           <Link to="/sign-in">Sign in</Link>

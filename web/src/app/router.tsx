@@ -323,7 +323,11 @@ const switchOffRoute = createRoute({
   path: '/emails/off/$key/$kind',
   component: function SwitchOffPlace() {
     const { key, kind } = switchOffRoute.useParams();
-    return canSwitchOff(kind) ? <SwitchOffPage key={kind} offKey={key} kind={kind} /> : <NotFoundPage />;
+    return canSwitchOff(kind) ? (
+      <SwitchOffPage key={`${key} ${kind}`} offKey={key} kind={kind} />
+    ) : (
+      <NotFoundPage />
+    );
   },
 });
 
