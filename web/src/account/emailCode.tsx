@@ -1,10 +1,10 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
-import { CodeInput, isWholeCode } from '@/ui/CodeInput';
 import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { Problem } from '@/ui/Problem';
+import { DigitsForm } from './DigitsForm';
 import { whyNot } from './GoogleButton';
 import { justSent, readSentCode, type SentCode, saveSentCode } from './sentCode';
 
@@ -128,7 +128,11 @@ export function Title({ children, detail }: { children: ReactNode; detail: React
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   return (
     <header className="flex flex-col gap-3 text-center">
-      <h1 ref={title} tabIndex={-1} className="font-extrabold text-3xl leading-[1.15] outline-none">
+      <h1
+        ref={title}
+        tabIndex={-1}
+        className="text-balance font-extrabold text-3xl leading-[1.15] outline-none"
+      >
         {children}
       </h1>
       <p className="text-balance text-lg text-muted leading-snug wrap-anywhere">{detail}</p>
@@ -188,18 +192,11 @@ type CodeProps = Attempt & {
 };
 
 export function CodeStep({ action, problem, isBusy, run, sent, first, onCheck, onSend }: CodeProps) {
-  const [digits, setDigits] = useState(first);
   const wait = useSecondsUntil(sent.waitUntil);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
-  const check = (code: string) =>
-    run(async () => {
-      const found = await onCheck(code);
-      if (found) input.current?.select();
-      return found;
-    });
   return (
     <>
       <header className="flex flex-col gap-3 text-center">
@@ -209,30 +206,12 @@ export function CodeStep({ action, problem, isBusy, run, sent, first, onCheck, o
           <b className="block text-ink">{sent.email}</b>
         </p>
       </header>
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (isWholeCode(digits) && !isBusy) check(digits);
-        }}
-      >
-        <CodeInput
-          ref={input}
-          label="The six digits"
-          describedBy={`${id}-where${problem ? ` ${id}-problem` : ''}`}
-          isWrong={!!problem}
-          isBusy={isBusy}
-          value={digits}
-          onChange={(typed) => {
-            setDigits(typed);
-            if (isWholeCode(typed) && typed !== digits) check(typed);
-          }}
-        />
-        {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
-        <Button type="submit" disabled={isBusy || !isWholeCode(digits)}>
-          {action}
-        </Button>
-      </form>
+      <DigitsForm
+        {...{ problem, isBusy, run, first, action, onCheck }}
+        inputRef={input}
+        label="The six digits"
+        describedBy={`${id}-where`}
+      />
       <Button
         variant="link"
         size="sm"

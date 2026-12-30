@@ -104,6 +104,10 @@ export type Account = {
   hasJustSignedIn: boolean;
   /** Whether to offer a passkey now. Once for each account, and not when it has one. */
   isOfferDue: boolean;
+  /** Whether Google or an emailed code isn't enough for this account. */
+  hasTwoSteps: boolean;
+  /** Whether someone has just done the first step here. Until the second, the browser belongs to whoever was here before. */
+  needsSecondStep: boolean;
   /** The ways that work here. */
   offered: string[];
 };
@@ -154,6 +158,15 @@ export type PasskeySignIn = 'signed-in' | 'cancelled' | 'refused' | 'ended';
 export type AddPasskeyAnswer =
   'added' | 'cancelled' | 'already-there' | 'refused' | 'too-many' | 'ended' | 'too-long-ago' | 'signed-out';
 
+/** With "wrong", they can try again. After "locked", only a passkey helps for an hour. */
+export type SecondStepAnswer = 'signed-in' | 'wrong' | 'locked' | 'ended';
+
+/** What an app needs, as text to type and for a QR code. */
+export type NewAuthenticator = { secret: string; uri: string } | 'too-long-ago' | 'signed-out';
+
+/** Nobody can see the recovery codes again. */
+export type SwitchedOn = { recoveryCodes: string[] } | 'wrong' | 'too-long-ago' | 'signed-out';
+
 /** The page can't close now, because the last answers are nowhere else. */
 export class UnsavedAnswers extends Error {}
 
@@ -188,6 +201,14 @@ export interface AccountService {
   answerOffer(learner: string): Promise<void>;
   /** Signs out every other browser too. Throws without a connection. */
   removePasskey(learner: string, id: string): Promise<'removed' | 'too-long-ago' | 'signed-out'>;
+  /** With six digits from the app, or a recovery code. Throws without a connection, or `UnsavedAnswers`. */
+  finishSignIn(code: string): Promise<SecondStepAnswer>;
+  /** Nothing changes until `switchOnTwoSteps`. Throws without a connection. */
+  startTwoSteps(learner: string): Promise<NewAuthenticator>;
+  /** Signs out every other browser too. Throws without a connection. */
+  switchOnTwoSteps(learner: string, code: string): Promise<SwitchedOn>;
+  /** Signs out every other browser too. Throws without a connection. */
+  switchOffTwoSteps(learner: string): Promise<'off' | 'too-long-ago' | 'signed-out'>;
   /** Loads the app again on this page, with whoever is signed in now. */
   open(page: string): void;
   leave(options: LeaveOptions): Promise<LeaveResult>;

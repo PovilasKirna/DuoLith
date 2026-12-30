@@ -83,6 +83,8 @@ test('signing in and out', async ({ page }) => {
   let waysToSignIn: object[] = [];
   let learner: string | null = null;
   let isNew = false;
+  let hasTwoSteps = false;
+  let needsSecondStep = false;
   await page.route('**/api/account', (route) =>
     route.fulfill({
       json: {
@@ -90,6 +92,8 @@ test('signing in and out', async ({ page }) => {
         waysToSignIn,
         hasJustSignedIn: isNew,
         isOfferDue: isNew,
+        hasTwoSteps,
+        needsSecondStep,
         offered: ['google', 'email', 'passkey'],
       },
     }),
@@ -135,6 +139,36 @@ test('signing in and out', async ({ page }) => {
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
   await inspect(page, 'offering a passkey');
+
+  await page.route('**/api/account/two-step/new?*', (route) =>
+    route.fulfill({
+      json: { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Gandrius?secret=JBSWY3DPEHPK3PXP' },
+    }),
+  );
+  await page.route('**/api/account/two-step?*', (route) =>
+    route.fulfill({
+      json: { result: 'on', recoveryCodes: Array.from({ length: 10 }, (_, each) => `2FBQC-9XKD${each}`) },
+    }),
+  );
+  await page.goto('/settings/two-step');
+  await expect(page.getByRole('button', { name: 'Set it up' })).toBeVisible();
+  await inspect(page, 'adding an authenticator app');
+  await press(page, 'Set it up');
+  await expect(page.getByRole('img', { name: /^QR code/ })).toBeVisible();
+  await inspect(page, 'the QR code');
+  await page.getByLabel('The six digits').fill('012345');
+  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+  await inspect(page, 'recovery codes');
+  hasTwoSteps = true;
+  await page.goto('/settings');
+  await press(page, 'Switch off two-step sign-in');
+  await inspect(page, 'switching off the second step');
+  needsSecondStep = true;
+  await page.goto('/signed-in');
+  await expect(page.getByRole('heading', { name: 'One more step' })).toBeVisible();
+  await inspect(page, 'the second step');
+  await press(page, 'Use a recovery code');
+  await inspect(page, 'a recovery code');
 });
 
 test('signing in with a code', async ({ page }) => {
@@ -160,6 +194,8 @@ test('the offer to sign in', async ({ page }) => {
     waysToSignIn: [],
     hasJustSignedIn: false,
     isOfferDue: false,
+    hasTwoSteps: false,
+    needsSecondStep: false,
     offered: ['google', 'email', 'passkey'],
   };
   await page.route('**/api/account', (route) => route.fulfill({ json: account }));

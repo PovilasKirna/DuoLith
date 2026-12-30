@@ -11,6 +11,8 @@ const NEW: Account = {
   waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
   hasJustSignedIn: true,
   isOfferDue: true,
+  hasTwoSteps: false,
+  needsSecondStep: false,
   offered: ['google', 'passkey'],
 };
 const OFFER = 'Sign in faster next time';
@@ -73,12 +75,26 @@ test.each([
 test.each<[string, Account | null, Partial<AccountService>]>([
   ['who has answered', { ...NEW, isOfferDue: false }, {}],
   ['who signed in long ago', { ...NEW, hasJustSignedIn: false }, {}],
-  ['whose browser can’t', NEW, { canUsePasskeys: () => false }],
   ['without a connection', null, {}],
 ])('nothing is offered to someone %s', async (_, account, options) => {
   const { path } = await open(account, options, '/signed-in?from=settings');
   await waitFor(() => expect(path()).toBe('/settings'));
   expect(screen.queryByRole('heading', { name: OFFER })).not.toBeInTheDocument();
+});
+
+test('an authenticator app can be added instead, and that’s an answer too', async () => {
+  const { service, path } = await open(NEW);
+  await screen.findByRole('heading', { name: OFFER });
+  await press('Add an authenticator app');
+  expect(service.answerOffer).toHaveBeenCalledExactlyOnceWith(ONA);
+  await waitFor(() => expect(path()).toBe('/settings/two-step'));
+});
+
+test('a browser without passkeys only gets the app', async () => {
+  await open(NEW, { canUsePasskeys: () => false });
+  expect(await screen.findByRole('heading', { name: 'Keep your account safe' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add an authenticator app' })).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Add a passkey' })).not.toBeInTheDocument();
 });
 
 test('the question about the guest’s progress comes before the offer', async () => {

@@ -1,8 +1,6 @@
 import type { AddPasskeyAnswer, PasskeySignIn } from '@/app/services';
 import { inTurn } from '@/engine/progress-sync';
-import { api } from './client';
-
-const timeout = () => AbortSignal.timeout(30_000);
+import { api, refusal, timeout } from './client';
 
 /** Browsers without these functions are from before 2025, and have the other ways to sign in. */
 export const canUsePasskeys = () =>
@@ -60,10 +58,6 @@ async function signIn(signal: AbortSignal): Promise<PasskeySignIn> {
   if (!data) throw new Error(`Signing in with a passkey: ${response.status}`);
   return data.result;
 }
-
-/** Why the API won't change the account. Null when it's something else. */
-const refusal = ({ status }: Response) =>
-  status === 403 ? 'too-long-ago' : status === 401 || status === 409 ? 'signed-out' : null;
 
 export const addPasskey = (learner: string) => takingOver((signal) => add(learner, signal));
 

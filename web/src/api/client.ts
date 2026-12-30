@@ -10,3 +10,9 @@ export const api = createClient<paths>({
   // Looked up at each call, so that tests can replace it.
   fetch: (request) => fetch(request),
 });
+
+export const timeout = () => AbortSignal.timeout(30_000);
+
+/** Why the API won't change the account. Null when it's something else. */
+export const refusal = ({ status }: Response) =>
+  status === 403 ? 'too-long-ago' : status === 401 || status === 409 ? 'signed-out' : null;

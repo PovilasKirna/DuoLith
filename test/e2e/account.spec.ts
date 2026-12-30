@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { lastCodeFor } from './api-log';
 
@@ -110,4 +111,45 @@ test('a second tab that asks for a passkey takes over from the first one', async
   await device.answers(true);
   await press(page, 'Add a passkey');
   await expect(passkeys(page)).toHaveCount(2);
+});
+
+/** What an authenticator app shows now for this key, as RFC 6238 says. */
+function showCode(key: string) {
+  const bits = [...key].map((letter) =>
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(letter).toString(2).padStart(5, '0'),
+  );
+  const bytes = bits.join('').match(/.{8}/g) ?? [];
+  const time = Buffer.alloc(8);
+  time.writeBigInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac('sha1', Buffer.from(bytes.map((byte) => Number.parseInt(byte, 2))))
+    .update(time)
+    .digest();
+  const number = hash.readUInt32BE((hash.at(-1) ?? 0) & 15) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, '0');
+}
+
+test('someone adds an authenticator app, and switches it off', async ({ page }) => {
+  await signInWithCode(page, `ona-${crypto.randomUUID()}@example.org`);
+  await press(page, 'Add an authenticator app');
+  await press(page, 'Set it up');
+  await expect(page.getByRole('img', { name: /^QR code/ })).toBeVisible();
+  const link = await page.getByRole('link', { name: 'Open the app' }).getAttribute('href');
+  const key = new URL(link ?? '').searchParams.get('secret') ?? '';
+  const digits = page.getByLabel('The six digits');
+  await digits.fill(showCode(key) === '012345' ? '012346' : '012345');
+  await expect(page.getByRole('alert')).toContainText('That’s not the code.');
+
+  await digits.fill(showCode(key));
+
+  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeFocused();
+  await expect(page.getByRole('listitem')).toHaveCount(10);
+  const saving = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Save as a file' }).click();
+  expect((await saving).suggestedFilename()).toBe('gandrius-recovery-codes.txt');
+  await press(page, 'I’ve saved them');
+  await press(page, 'Switch off two-step sign-in');
+  await press(page, 'Switch it off');
+  await expect(page.getByRole('button', { name: 'Add an authenticator app' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Add an authenticator app' })).toBeVisible();
 });

@@ -22,6 +22,8 @@ test('reading the account waits until signing out is done', async () => {
       waysToSignIn: [],
       hasJustSignedIn: false,
       isOfferDue: false,
+      hasTwoSteps: false,
+      needsSecondStep: false,
       offered: [],
     }),
   );
@@ -45,6 +47,8 @@ test.each([true, false])('nobody goes to Google when that loses answers: %s', as
       waysToSignIn: [],
       hasJustSignedIn: false,
       isOfferDue: false,
+      hasTwoSteps: false,
+      needsSecondStep: false,
       offered: [],
     }),
   );

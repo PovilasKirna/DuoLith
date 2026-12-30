@@ -88,6 +88,13 @@ export function fakeAccount(account: Account | null, options: Partial<AccountSer
     addPasskey: vi.fn(async () => 'added' as const),
     answerOffer: vi.fn(async () => {}),
     removePasskey: vi.fn(async () => 'removed' as const),
+    finishSignIn: vi.fn(async () => 'signed-in' as const),
+    startTwoSteps: vi.fn(async () => ({
+      secret: 'JBSWY3DPEHPK3PXP',
+      uri: 'otpauth://totp/Gandrius?secret=JBSWY3DPEHPK3PXP&issuer=Gandrius',
+    })),
+    switchOnTwoSteps: vi.fn(async () => ({ recoveryCodes: ['2FBQC-9XKDP', 'R7H2M-4WJTN'] })),
+    switchOffTwoSteps: vi.fn(async () => 'off' as const),
     open: vi.fn(),
     leave: vi.fn(async (): Promise<LeaveResult> => 'done'),
     isAsked: () => isAsked,

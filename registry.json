@@ -164,12 +164,26 @@
       "name": "code-input",
       "type": "registry:ui",
       "title": "Code input",
-      "description": "Six boxes for a code from an email. It's one field, so pasting works and phones can offer the code.",
+      "description": "Six boxes for a code from an email or an app. It's one field, so pasting works and phones can offer the code.",
       "dependencies": ["input-otp"],
       "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
       "files": [
         {
           "path": "web/src/ui/CodeInput.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "qr-code",
+      "type": "registry:ui",
+      "title": "QR code",
+      "description": "Made in the browser. Dark on white in both themes, because cameras need that.",
+      "dependencies": ["uqr"],
+      "registryDependencies": ["PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/QrCode.tsx",
           "type": "registry:ui"
         }
       ]

@@ -20,6 +20,8 @@ const GUEST: Account = {
   waysToSignIn: [],
   hasJustSignedIn: false,
   isOfferDue: false,
+  hasTwoSteps: false,
+  needsSecondStep: false,
   offered: ['google'],
 };
 
