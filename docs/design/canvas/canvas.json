@@ -526,6 +526,20 @@
    "w": 390,
    "h": 844,
    "title": "Coming back to a green step"
+  },
+  "StepsGold.dc.html": {
+   "x": 1880,
+   "y": 11593,
+   "w": 390,
+   "h": 844,
+   "title": "A section where every step is gold"
+  },
+  "StepsGoldAgain.dc.html": {
+   "x": 2350,
+   "y": 11593,
+   "w": 390,
+   "h": 844,
+   "title": "Practising a golden step again"
   }
  },
  "order": [
@@ -576,6 +590,8 @@
   "StepsLesson.dc.html",
   "StepsLast.dc.html",
   "StepsAgain.dc.html",
+  "StepsGold.dc.html",
+  "StepsGoldAgain.dc.html",
   "AdminStart.dc.html",
   "AdminCourse.dc.html",
   "AdminLine.dc.html",
@@ -688,7 +704,7 @@
    "y": 11293,
    "text": "Steps with several lessons, and gold (to agree on)",
    "kind": "title1",
-   "maxW": 1800
+   "maxW": 2740
   }
  },
  "designSystems": []
