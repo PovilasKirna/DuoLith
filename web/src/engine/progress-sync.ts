@@ -354,7 +354,7 @@ export function startSync({
     return running;
   }
 
-  function answer(add: boolean): Promise<void> {
+  async function answer(add: boolean): Promise<void> {
     if (isAsked(guest())) save({ ...guest(), add });
     isStale = true;
     return send();

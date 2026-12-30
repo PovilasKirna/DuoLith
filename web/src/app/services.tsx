@@ -130,6 +130,7 @@ export interface AccountService {
   isAsked(): boolean;
   /** Calls back when that can have changed, also in another tab. */
   subscribe(listener: () => void): () => void;
+  /** Throws when the browser has no space left to note it. */
   answer(add: boolean): Promise<void>;
 }
 
