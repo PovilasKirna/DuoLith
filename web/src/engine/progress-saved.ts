@@ -38,7 +38,7 @@ const REASONS: readonly unknown[] = [
   'curious',
 ] satisfies LearningReason[];
 
-function startFrom(value: unknown): Progress['start'] {
+export function startFrom(value: unknown): Progress['start'] {
   const { reason, level } = fields(value);
   const known = REASONS.includes(reason) && positive(level) && Number.isInteger(level);
   return known ? { reason: reason as LearningReason, level } : null;
@@ -72,6 +72,7 @@ export function readSaved(text: string): Progress | null {
     noListeningUntil: timeOrNull(saved.noListeningUntil),
     start: startFrom(saved.start),
     updatedAt: timeOrNull(saved.updatedAt) ?? 0,
+    revision: positive(saved.revision) ? saved.revision : 0,
   };
 }
 

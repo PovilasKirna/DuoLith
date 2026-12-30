@@ -30,6 +30,7 @@ export const blankProgress = (): Progress => ({
   noListeningUntil: null,
   start: null,
   updatedAt: 0,
+  revision: 0,
 });
 
 /** The learner's own calendar day, "2026-12-29". */

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Course, LessonResult, LessonReward, ProgressStore } from '@/app/services';
 import type { ItemId, LearningReason, LessonKind, Progress } from '@/types';
+import { createOutbox, type Outbox, type ProgressEvent } from './outbox';
 import {
   answer,
   blankProgress,
@@ -16,6 +17,7 @@ import {
   xpOn,
 } from './progress';
 import { readFirstVersion, readSaved } from './progress-saved';
+import { isoTime, progressFrom, type Snapshot, settingsOf } from './progress-sent';
 
 export const PROGRESS_KEY = 'gandrius-progress';
 export const FIRST_VERSION_KEY = 'lt-course-1';
@@ -25,12 +27,30 @@ const LOOK_EVERY = 30_000;
 export type ProgressSource = {
   getSnapshot(): ProgressStore;
   subscribe(listener: () => void): () => void;
+  /** Replaces the progress with a newer copy from the server, unless something hasn't been sent yet. */
+  takeOver(snapshot: Snapshot): void;
+  /** For when the server has lost its copy: whatever it has next is newer. */
+  forgetRevision(): void;
 };
 
-type Options = { course: Course; storage?: Storage | null; clock?: () => number };
+type Options = {
+  course: Course;
+  storage?: Storage | null;
+  /** Gets everything that the server has to know. */
+  outbox?: Outbox;
+  onLessonEnd?: () => void;
+  clock?: () => number;
+};
+
+/** An event without what all events have. */
+type EventDetails = ProgressEvent extends infer Event
+  ? Event extends ProgressEvent
+    ? Omit<Event, 'id' | 'at'>
+    : never
+  : never;
 
 /** Reading `localStorage` itself throws when the browser blocks site data. */
-function browserStorage(): Storage | null {
+export function browserStorage(): Storage | null {
   try {
     return window.localStorage;
   } catch {
@@ -49,6 +69,8 @@ function read(storage: Storage | null, key: string): string | null {
 export function createProgressStore({
   course,
   storage = browserStorage(),
+  outbox = createOutbox(storage),
+  onLessonEnd,
   clock = Date.now,
 }: Options): ProgressSource {
   const listeners = new Set<() => void>();
@@ -56,23 +78,34 @@ export function createProgressStore({
 
   const actions = {
     recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat = false) {
-      change((current, now) => answer(current, { itemId, ok, kind, repeat }, now));
+      change(
+        (current, now) => answer(current, { itemId, ok, kind, repeat }, now),
+        () => ({ kind: 'answer', itemId, isRight: ok, isPractice: kind === 'practice', isRepeat: repeat }),
+      );
     },
     /** The same result gives the same reward, so a page that renders twice can't count a lesson twice. */
     finishLesson(result: LessonResult): LessonReward {
-      if (!rewards.has(result))
-        change((current, now) => {
-          const finished = finishLesson(current, result, course, now);
-          rewards.set(result, finished.reward);
-          return finished.progress;
-        });
+      if (!rewards.has(result)) {
+        const { lessonId, mistakes } = result;
+        const isPractice = result.kind === 'practice';
+        change(
+          (current, now) => {
+            const finished = finishLesson(current, result, course, now);
+            rewards.set(result, finished.reward);
+            return finished.progress;
+          },
+          // The day of the event's own time, which isn't today's when the clock was set back.
+          ({ updatedAt }) => ({ kind: 'lesson', lessonId, isPractice, mistakes, day: dayOf(updatedAt) }),
+        );
+        onLessonEnd?.();
+      }
       return rewards.get(result) as LessonReward;
     },
     begin: ({ reason, level, dailyGoal }: { reason: LearningReason; level: number; dailyGoal: number }) =>
-      change((current) => ({ ...current, dailyGoal, start: { reason, level } })),
-    setDailyGoal: (dailyGoal: number) => change((current) => ({ ...current, dailyGoal })),
-    setSoundEffects: (soundEffects: boolean) => change((current) => ({ ...current, soundEffects })),
-    setHaptics: (haptics: boolean) => change((current) => ({ ...current, haptics })),
+      changeSettings({ dailyGoal, start: { reason, level } }),
+    setDailyGoal: (dailyGoal: number) => changeSettings({ dailyGoal }),
+    setSoundEffects: (soundEffects: boolean) => changeSettings({ soundEffects }),
+    setHaptics: (haptics: boolean) => changeSettings({ haptics }),
     pauseListening: () => change((current, now) => ({ ...current, noListeningUntil: now + LISTENING_PAUSE })),
   };
 
@@ -126,12 +159,22 @@ export function createProgressStore({
     for (const listener of listeners) listener();
   }
 
-  function change(update: (current: Progress, now: number) => Progress) {
+  const changeSettings = (settings: Partial<Progress>) =>
+    change(
+      (current) => ({ ...current, ...settings }),
+      (next) => ({ kind: 'settings', settings: settingsOf(next) }),
+    );
+
+  function change(
+    update: (current: Progress, now: number) => Progress,
+    describe?: (next: Progress) => EventDetails,
+  ) {
     const now = clock();
     readOtherTabs();
-    // Later than the last save even when the clock was set back, so that other tabs accept it.
+    // Later than the last save even when the clock was set back, so that other tabs accept it and events stay in order.
     const updatedAt = Math.max(now, progress.updatedAt + 1);
     progress = { ...update(catchUp(progress, now), now), updatedAt };
+    if (describe) outbox.add({ ...describe(progress), id: crypto.randomUUID(), at: isoTime(updatedAt) });
     save();
     publish();
   }
@@ -155,6 +198,12 @@ export function createProgressStore({
   let timer: ReturnType<typeof setInterval> | undefined;
 
   return {
+    takeOver(theirs) {
+      readOtherTabs();
+      if (theirs.revision <= progress.revision || !outbox.isEmpty()) return;
+      change((current, now) => catchUp(progressFrom(theirs, current), now));
+    },
+    forgetRevision: () => change((current) => ({ ...current, revision: 0 })),
     getSnapshot: () => snapshot,
     subscribe(listener) {
       if (!listeners.size) {

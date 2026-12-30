@@ -1,0 +1,156 @@
+import type { components } from '@/api/schema';
+import type { Outbox, ProgressEvent } from './outbox';
+import { progressToImport, type Snapshot } from './progress-sent';
+import type { ProgressSource } from './progress-store';
+
+/* Keeps the server's copy of the progress up to date. See docs/design/guest-progress.md. */
+
+type Import = components['schemas']['SentImport'];
+
+/** Everything here throws when it didn't work, and can then be tried again later. */
+export type ProgressServer = {
+  /** Null when the browser has no cookie that the server knows. */
+  read(): Promise<Snapshot | null>;
+  /** Finds the guest that has this key, or makes a new one, and sets the cookie that the other requests need. */
+  identify(guestKey: string): Promise<Snapshot>;
+  /** Refused when one of the events makes no sense. */
+  send(events: ProgressEvent[]): Promise<Snapshot | 'refused'>;
+  /** Refused when the guest already has progress. */
+  import(sent: Import): Promise<Snapshot | 'refused'>;
+};
+
+export const GUEST_KEY = 'gandrius-guest';
+const LOCK = 'gandrius-progress';
+const MAX_EVENTS = 200;
+
+/** `import` is progress from before the server kept it, until the server has it. */
+type Guest = { key: string; import: Import | null };
+
+function newKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+}
+
+function readGuest(storage: Storage | null): Guest | null {
+  try {
+    const guest: Guest | null = JSON.parse(storage?.getItem(GUEST_KEY) ?? 'null');
+    return typeof guest?.key === 'string' ? guest : null;
+  } catch {
+    return null;
+  }
+}
+
+type Options = { store: ProgressSource; outbox: Outbox; server: ProgressServer; storage: Storage | null };
+
+/**
+ * Sends what is waiting, now and each time the returned function is called, and when the page is hidden. Call this
+ * before anything is recorded, because it decides what an import has to contain.
+ */
+export function startSync({ store, outbox, server, storage }: Options): () => Promise<void> {
+  const progress = () => store.getSnapshot().progress;
+  const newImport = (): Import => ({ id: crypto.randomUUID(), progress: progressToImport(progress()) });
+
+  function saveGuest(guest: Guest) {
+    storage?.setItem(GUEST_KEY, JSON.stringify(guest));
+    return guest;
+  }
+
+  /** Another tab may have changed it since we last looked. */
+  function guest(): Guest {
+    const isOld = progress().updatedAt > 0 && progress().revision === 0 && outbox.isEmpty();
+    return readGuest(storage) ?? saveGuest({ key: newKey(), import: isOld ? newImport() : null });
+  }
+
+  let isKnown = false;
+
+  async function identify(): Promise<boolean> {
+    const known = await server.read();
+    if (known) {
+      store.takeOver(known);
+      return true;
+    }
+    const { key, import: old } = guest();
+    if (!old && outbox.isEmpty() && progress().revision === 0) return false; // Nothing worth saving yet.
+    const found = await server.identify(key);
+    // The server has deleted this guest, and made a new one. What is here becomes the new one's progress.
+    if (found.revision < progress().revision) {
+      saveGuest({ key, import: newImport() });
+      outbox.clear();
+      store.forgetRevision();
+    }
+    store.takeOver(found);
+    return true;
+  }
+
+  async function sendImport() {
+    const { key, import: old } = guest();
+    if (!old) return;
+    const snapshot = await server.import(old);
+    saveGuest({ key, import: null });
+    if (snapshot !== 'refused') store.takeOver(snapshot);
+  }
+
+  async function sendEvents() {
+    let atOnce = MAX_EVENTS;
+    for (let waiting = outbox.oldest(atOnce); waiting.size; waiting = outbox.oldest(atOnce)) {
+      const snapshot = await server.send([...waiting.values()]);
+      if (snapshot !== 'refused') {
+        outbox.remove(waiting.keys());
+        store.takeOver(snapshot);
+      } else if (atOnce > 1) {
+        // One of them is wrong. That's a mistake in this code, and must not hold up the others.
+        atOnce = 1;
+      } else {
+        console.error('The server refused an event', ...waiting.values());
+        outbox.remove(waiting.keys());
+      }
+    }
+  }
+
+  async function sendAll() {
+    isKnown ||= await identify();
+    if (!isKnown) return;
+    await sendImport();
+    await sendEvents();
+  }
+
+  let running: Promise<void> | null = null;
+  let isAskedAgain = false;
+
+  async function run() {
+    do {
+      isAskedAgain = false;
+      // One tab at a time, so that events arrive in order. Old browsers do without: the server skips what it has.
+      if (navigator.locks) await navigator.locks.request(LOCK, sendAll);
+      else await sendAll();
+    } while (isAskedAgain);
+  }
+
+  function sync(): Promise<void> {
+    if (navigator.onLine === false) return Promise.resolve();
+    isAskedAgain = true;
+    running ??= run()
+      .catch(() => {
+        // Everything stays in the outbox until the next time. Perhaps the cookie is gone, so start from there.
+        isKnown = false;
+      })
+      .finally(() => {
+        running = null;
+      });
+    return running;
+  }
+
+  try {
+    guest();
+  } catch {
+    return () => Promise.resolve(); // Without storage, progress lasts until the page is closed.
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void sync();
+  });
+  void sync();
+  return sync;
+}

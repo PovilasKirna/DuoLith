@@ -133,12 +133,18 @@ const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
   component: function Welcome() {
-    const { begin } = useProgress();
+    const { begin, progress } = useProgress();
     const course = useCourse();
     const navigate = useNavigate();
+    const [isNew] = useState(!progress.start);
+    const [isDone, setDone] = useState(false);
     useTitle('Learn Lithuanian');
 
+    // The server knew this learner, although the browser had forgotten them.
+    if (isNew && !isDone && progress.start) return <Navigate to="/" replace />;
+
     function done({ reason, dailyGoal, start }: OnboardingResult) {
+      setDone(true);
       begin({ reason, dailyGoal, level: 1 });
       const [first] = course.levels.flatMap((level) => lessonsIn(level));
       if (start === 'placement') void navigate({ to: '/placement', replace: true });

@@ -95,4 +95,6 @@ export type Progress = {
   /** The answers from the first visit, or null before it. `level` is where the path opens at first. */
   start: { reason: LearningReason; level: number } | null;
   updatedAt: number;
+  /** Which version of the server's copy this contains. Zero before the server has one. */
+  revision: number;
 };

@@ -1,0 +1,49 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { progressServer } from './progress';
+
+const snapshot = { revision: 4 };
+const event = { kind: 'answer', id: 'a', at: '2026-12-29T18:30:00.000Z', itemId: 'w-kate' } as never;
+
+/** Answers one request, and tells what was asked. */
+function serve(answer: Response) {
+  const fetch = vi.fn(async (request: Request) => {
+    asked.push(`${request.method} ${new URL(request.url).pathname}`, await request.clone().text());
+    return answer;
+  });
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', fetch);
+  return asked;
+}
+const problem = (status: number) => Response.json({ title: 'No' }, { status });
+
+afterEach(() => vi.unstubAllGlobals());
+
+test('someone new has no progress', async () => {
+  serve(new Response(null, { status: 204 }));
+  expect(await progressServer.read()).toBeNull();
+  serve(Response.json(snapshot));
+  expect(await progressServer.read()).toEqual(snapshot);
+});
+
+test('only identifying sends the guest key', async () => {
+  const first = serve(Response.json(snapshot));
+  await progressServer.identify('secret');
+  expect(first).toEqual(['POST /api/progress/events', '{"events":[],"guestKey":"secret"}']);
+  const next = serve(Response.json(snapshot));
+  expect(await progressServer.send([event])).toEqual(snapshot);
+  expect(next[1]).toBe(JSON.stringify({ events: [event] }));
+});
+
+test('tells what will never work from what can be tried again', async () => {
+  serve(problem(400));
+  expect(await progressServer.send([event])).toBe('refused');
+  serve(problem(409));
+  expect(await progressServer.import({} as never)).toBe('refused');
+  for (const status of [401, 429, 500]) {
+    serve(problem(status));
+    await expect(progressServer.send([event])).rejects.toThrow(String(status));
+  }
+  // The browser still has the progress, so an import that makes no sense is no reason to go on without it.
+  serve(problem(400));
+  await expect(progressServer.import({} as never)).rejects.toThrow('400');
+});

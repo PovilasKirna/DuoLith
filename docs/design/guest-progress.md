@@ -46,7 +46,7 @@ sequenceDiagram
 | --- | --- |
 | The connection drops during a lesson | The lesson goes on. The outbox is sent later |
 | The same events arrive twice | Every event has an id made by the browser. The second one is skipped |
-| The answer to an import gets lost | The browser sends it again with the same id, and gets the progress |
+| The answer to an import gets lost | The browser sends it again with the same id, and gets the progress. Until then it sends no events |
 | Two tabs want to send | The Web Lock lets one send, and it sends the events of both |
 | A request seemed lost, but arrives after its retry | Its events are already known, so they're skipped |
 | More than 200 events are waiting | They go in batches. Each batch leaves the outbox when the API has it |
@@ -55,17 +55,21 @@ sequenceDiagram
 | The device clock is wrong | A time in the future counts as the moment it arrived. An import leaves out days that haven't come yet anywhere |
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
+| The storage is gone, but not the cookie | The app gets the progress from the server when it opens |
+| The server has deleted the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it |
 | Storage and cookie are both gone | The learner starts again. Only an account can prevent that |
 
 ## Who the guest is
 
-Opening the site creates nothing. Before the first send, the browser makes a random **guest key** and stores it, and every tab uses the same one. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner. The events are checked first, so a refused request creates nobody.
+Opening the site creates nothing on the server. The browser makes a random **guest key** and stores it, and every tab uses the same one. When there's something to save and the browser has no cookie that the API knows, it first sends the key with an empty list of events. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner. The events are checked first, so a refused request creates nobody.
 
 The answer sets a cookie: `HttpOnly`, `Secure`, `SameSite=Lax`. It's an ASP.NET Core authentication cookie holding only the learner's id, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
 
 The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. The cookie is only sent to `/api/progress`, because the course is the same for everyone and shared caches keep it.
 
-Without a cookie, or with one that has expired or whose learner is gone, the API answers 401. The browser then sends the same events with its guest key.
+Without a cookie, or with one that has expired or whose learner is gone, the API answers 401. The browser keeps the events, and starts with its guest key the next time.
+
+The app asks for its progress each time it opens. That's how a browser whose storage was cleared, as Safari does after a week without a visit, gets everything back: the cookie is still there.
 
 ## Tables
 
@@ -89,7 +93,7 @@ Progress from before this existed has totals but no events. The import fills the
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new. Counts as a visit, noted at most once a day |
-| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key, and so does one after a 401. The list can be empty, to get a new cookie. Returns the new progress and its revision |
+| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. With the guest key it also sets the cookie, and the list can then be empty. Returns the new progress and its revision |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress. A learner who already has other progress gets a 409 |
 
 An address can create 100 guests an hour, so nobody can easily fill the free database with them. Each container counts for itself. A browser that gets a 429 keeps its events and tries again the next time.
@@ -121,5 +125,5 @@ An account can have several devices, so events can arrive in another order than 
 4. `GET /api/progress` and `POST /api/progress/events`, with the cookie and the limit on new guests. *Built.*
 5. Settings, as an event of their own. *Built.*
 6. The import endpoint, tested with later events on top of it. *Built.*
-7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late.
+7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
 8. Deleting guests who haven't come back for 12 months.
