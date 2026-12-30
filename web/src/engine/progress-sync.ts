@@ -11,9 +11,10 @@ export type ProgressServer = {
   read(): Promise<Snapshot | null>;
   /**
    * Finds the guest that has this key, or makes a new one, and sets the cookie that the other requests need. A key has
-   * ended when the guest has an account now, or was erased.
+   * ended when the guest has an account now. They are gone when they were left out of one, or erased. Changes nothing
+   * while someone is signed in.
    */
-  identify(guestKey: string): Promise<Snapshot | 'ended'>;
+  identify(guestKey: string): Promise<Snapshot | 'ended' | 'gone' | 'someone-else'>;
   /** Refused when one of the events makes no sense. Throws when the cookie isn't this learner's. */
   send(events: ProgressEvent[], learner: string): Promise<Snapshot | 'refused'>;
   /** Refused when the learner already has progress. */
@@ -163,7 +164,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   function forget() {
     const { key, add, import: old, learners } = guest();
     if (isGuestWaiting()) {
-      save({ key, import: old, learners, isBack: true, isImportSent: add === true && old !== null });
+      save({ key, import: old, learners, isBack: true, said: add });
       sortOut(null);
     } else {
       outbox.clear();
@@ -237,15 +238,18 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     const { key, import: old, learners } = guest();
     if (key === null || (!old && !learners && outbox.isEmpty() && progress().revision === 0)) return null;
     const found = await server.identify(key);
-    const { isBack, isImportSent, ...current } = guest();
-    if (found === 'ended') {
+    if (found === 'someone-else') return find(); // Another tab has just signed them in.
+    const { isBack, said, ...current } = guest();
+    if (found === 'ended' || found === 'gone') {
       if (await server.read()) return find();
-      if (isBack && old && isImportSent) {
+      if (isBack && old && said) {
         // The yes got through, and the account has the import.
         outbox.removeUpTo(old.upTo);
         save({ ...current, import: null, isBack });
       }
-      if (isBack && hasUnsent()) {
+      // After a no, they are gone as well. But then it's this browser that goes on, and not someone who was erased.
+      const isErased = found === 'gone' && said !== false;
+      if (isBack && !isErased && hasUnsent()) {
         // It joined the account without this.
         save({ ...guest(), key: newGuest().key, isBack: undefined });
         return find();

@@ -73,6 +73,19 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task AGuestKeyDoesNotTakeThePlaceOfSomeoneWhoIsSignedIn()
+    {
+        await SignInAsync(_browser, _ona);
+        var ona = await ReadLearnerAsync(_browser);
+
+        // As a tab sends it that asked who is here just before.
+        using var late = await SendKeyAsync(_browser, NewKey());
+
+        Assert.Equal(HttpStatusCode.Conflict, late.StatusCode);
+        Assert.Equal(ona, await ReadLearnerAsync(_browser));
+    }
+
+    [PostgresFact]
     public async Task AnotherDeviceGetsTheSameLearner()
     {
         var guest = await StartAsync(_browser, NewKey());
@@ -285,7 +298,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
 
         Assert.Null(await ReadLearnerAsync(_browser));
         using var late = await SendKeyAsync(_browser, key);
-        Assert.Equal(HttpStatusCode.Unauthorized, late.StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, late.StatusCode);
         Assert.Equal((1, $"There is no learner {guest}." + Environment.NewLine), await _released.Api.RunAsync("erase", guest));
     }
 
