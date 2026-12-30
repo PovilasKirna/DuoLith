@@ -74,9 +74,8 @@ test('starts again when what was saved can’t be used', () => {
 
 test('starts again when a line has changed, unless only the results are left', () => {
   const changed = (changes: Partial<Word>) => {
-    const own = createCourse({ levels: [], items: course.items });
-    own.addItems([{ ...(course.item('w-suo') as Word), ...changes }]);
-    return own;
+    const dog = { ...(course.item('w-suo') as Word), ...changes };
+    return createCourse({ levels: [], items: course.items.map((item) => (item.id === dog.id ? dog : item)) });
   };
   saveLesson('a', course, { session: started, reward: null });
   expect(savedLesson('a', changed({}))?.session).toEqual(started);

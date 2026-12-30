@@ -66,7 +66,7 @@ test('without hearts the card offers practice instead', async () => {
 test('level 7 shows every topic, and a finished level says so', async () => {
   const level = course.levels[6];
   if (!level) throw new Error('No level 7');
-  const lessons = lessonsIn(course, level);
+  const lessons = lessonsIn(level);
   await renderAt('/learn/7', { done: lessons.map(({ id }) => id) });
   expect(await screen.findAllByRole('region')).toHaveLength(level.topics.length);
   expect(screen.getAllByRole('button', { name: /, done$/ })).toHaveLength(lessons.length);

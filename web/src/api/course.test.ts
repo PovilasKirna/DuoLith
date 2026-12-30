@@ -1,7 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createCourse } from '@/engine/course';
 import type { Item } from '@/types';
-import { createCourseLoader } from './courseLoader';
+import { loadCourse } from './course';
 
 const cat: Item = { kind: 'word', id: 'w-kate', lt: 'katė', en: 'cat' };
 const dog: Item = { kind: 'word', id: 'w-suo', lt: 'šuo', en: 'dog' };
@@ -27,34 +26,41 @@ function serve(answers: Record<string, object | number>) {
   vi.stubGlobal('fetch', fetch);
   return { answers, asked: () => fetch.mock.calls.map(([{ url }]) => new URL(url).pathname) };
 }
-const emptyCourse = () => createCourse({ items: [], levels: [] });
+const live = { version: 3, levels: [{ number: 1, name: 'First words', topics: [topic] }] };
+const start = { '/api/course': live, '/api/course/3/items': { version: 3, items: [cat, dog, fish] } };
 
 afterEach(() => vi.unstubAllGlobals());
 
-test('lessons and topics come from one version, and their lines join the course', async () => {
-  const { asked } = serve({
-    '/api/course': { version: 3, levels: [] },
+test('the path, the lines, the lessons and the notes all come from one version', async () => {
+  const { answers, asked } = serve({
+    ...start,
     '/api/course/3/lessons/raides-1': content,
     '/api/course/3/topics/raides': notes,
   });
-  const course = emptyCourse();
-  const load = createCourseLoader(course);
+  const { course, load } = await loadCourse();
+  expect(course.levels).toEqual(live.levels);
+  expect(course.lesson('raides-1')).toEqual(lesson);
+  expect(course.items).toEqual([cat, dog, fish]);
+
+  answers['/api/course'] = { ...live, version: 4 };
   expect(await load.lesson('raides-1')).toEqual(content);
   expect(await load.lesson('nothing')).toBeNull();
-  expect(course.item('w-kate')).toEqual(cat);
-  expect(course.item('w-suo')).toEqual(dog);
   expect(await load.topic('raides')).toEqual(notes);
   expect(await load.topic('nothing')).toBeNull();
-  expect(course.item('w-zuvis')).toEqual(fish);
   expect(asked().filter((path) => path === '/api/course')).toHaveLength(1);
 });
 
-test('after a failure, the next try asks again', async () => {
-  const { answers } = serve({ '/api/course': 503 });
-  const load = createCourseLoader(emptyCourse());
-  await expect(load.lesson('raides-1')).rejects.toThrow('The course: 503');
-  answers['/api/course'] = { version: 3, levels: [] };
-  answers['/api/course/3/lessons/raides-1'] = 500;
+test.each([
+  ['/api/course', 'The course: 503'],
+  ['/api/course/3/items', 'The lines: 503'],
+])('the site can’t start without %s', async (path, message) => {
+  serve({ ...start, [path]: 503 });
+  await expect(loadCourse()).rejects.toThrow(message);
+});
+
+test('after a failed lesson, the next try asks again', async () => {
+  const { answers } = serve({ ...start, '/api/course/3/lessons/raides-1': 500 });
+  const { load } = await loadCourse();
   await expect(load.lesson('raides-1')).rejects.toThrow('Lesson raides-1: 500');
   answers['/api/course/3/lessons/raides-1'] = content;
   expect(await load.lesson('raides-1')).toEqual(content);

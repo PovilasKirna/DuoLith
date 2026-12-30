@@ -1,6 +1,7 @@
 import type { Course } from '@/app/services';
 import { type Random, shuffle } from '@/engine/random';
 import { englishTiles, lithuanianTiles, lithuanianWords } from '@/engine/tiles';
+import { lessonsIn } from '@/layout/coursePath';
 import type { Drill, Item, ItemId, Phrase, StepOf } from '@/types';
 
 /*
@@ -79,7 +80,10 @@ export function nextQuestion(
 function newItems(course: Course, level: number): Item[] {
   const taughtAt = (wanted: (number: number) => boolean) =>
     new Set(
-      course.levels.filter((l) => wanted(l.number)).flatMap((l) => l.topics.flatMap((t) => t.lessons.flat())),
+      course.levels
+        .filter(({ number }) => wanted(number))
+        .flatMap(lessonsIn)
+        .flatMap(({ itemIds }) => itemIds),
     );
   const before = taughtAt((number) => number < level);
   return [...taughtAt((number) => number === level)]

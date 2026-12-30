@@ -4,42 +4,11 @@ import { vi } from 'vitest';
 import type { Course, Judge, ProgressStore, Services, Sound } from '@/app/services';
 import { ServicesProvider } from '@/app/services';
 import data from '@/content/course.json';
-import type { CourseData, Item, Lesson, Progress } from '@/types';
+import { createCourse } from '@/engine/course';
+import type { CourseData, Item, Progress } from '@/types';
 
 /* Stand-ins for component tests. The real course content, with sound, progress and marking faked. */
-const content = data as CourseData;
-
-export function fakeCourse(): Course {
-  const items = new Map(content.items.map((item) => [item.id, item]));
-  const lessons = new Map<string, Lesson>();
-  for (const level of content.levels)
-    for (const topic of level.topics) {
-      const shared = { topicId: topic.id, level: level.number };
-      topic.lessons.forEach((itemIds, i) => {
-        const id = `${topic.id}-${i + 1}`;
-        lessons.set(id, { id, name: `Lesson ${i + 1}`, kind: 'new', itemIds, ...shared });
-      });
-      const id = `${topic.id}-r`;
-      lessons.set(id, {
-        id,
-        name: 'Review',
-        kind: 'review',
-        itemIds: [...new Set(topic.lessons.flat())],
-        ...shared,
-      });
-    }
-  return {
-    ...content,
-    item: (id) => {
-      const item = items.get(id);
-      if (!item) throw new Error(`No item ${id}`);
-      return item;
-    },
-    lesson: (id) => lessons.get(id),
-    addItems: vi.fn(),
-    lessonsOf: (topic) => [...lessons.values()].filter((lesson) => lesson.topicId === topic.id),
-  };
-}
+export const fakeCourse = (): Course => createCourse(data as CourseData);
 
 export const fakeSound = (): Sound => ({
   canHear: () => true,

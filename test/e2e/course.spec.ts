@@ -4,18 +4,13 @@ import type { Schema } from '../../web/src/api/client';
 import { createCourse } from '../../web/src/engine/course';
 import type { CourseData } from '../../web/src/types';
 
-/* Lessons and topic notes come from the API, and the pages around them from a file. This proves that both have the same course. */
+/* The site gets its course from the API. The other tests know it from a file, and this proves that both are the same. */
 
 const course = createCourse(JSON.parse(readFileSync('web/src/content/course.json', 'utf8')) as CourseData);
 
-test('the API serves every lesson and topic that the site has', async ({ request }) => {
+test('the API serves every lesson and topic in the file', async ({ request }) => {
   const overview: Schema<'CourseOverview'> = await (await request.get('/api/course')).json();
-  expect(overview.levels).toEqual(
-    course.levels.map((level) => ({
-      ...level,
-      topics: level.topics.map((topic) => ({ ...topic, lessons: course.lessonsOf(topic) })),
-    })),
-  );
+  expect(overview.levels).toEqual(course.levels);
 
   const everything = await request.get(`/api/course/${overview.version}/items`);
   expect(((await everything.json()) as Schema<'CourseItems'>).items).toEqual(course.items);
