@@ -142,7 +142,14 @@ Recording the lines is in [voices.md](voices.md).
 
 ## The film and images
 
-The images in `docs/media/` were designed in Claude Design. The film is drawn by code in `tools/film/`: `film.js` draws the picture for any moment, and `mix.py` mixes the sound. To make it again (needs ffmpeg, and Python with numpy):
+The pictures in `docs/media/` and the site's icons are drawn from the boards on the "Marketing" page of the [design canvas](design/canvas/README.md). To make them again after a board has changed (needs ffmpeg):
+
+```bash
+node tools/pictures.js           # all of them
+node tools/pictures.js banner    # only the ones with that in their name
+```
+
+The film is drawn by code in `tools/film/`: `film.js` draws the picture for any moment, and `mix.py` mixes the sound. To make it again (needs ffmpeg, and Python with numpy):
 
 ```
 npm run content

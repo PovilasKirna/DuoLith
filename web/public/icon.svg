@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<title>Gandrius</title>
+<rect width="100" height="100" rx="26" fill="#FFB81C"/>
+<g transform="scale(.6579) translate(-96 -8)">
+<path d="M138 200c10-50-2-100 10-138" fill="none" stroke="#F5EFE6" stroke-width="64" stroke-linecap="round"/>
+<circle cx="150" cy="62" r="44" fill="#F5EFE6"/>
+<path d="M106 124q32 16 66 2" fill="none" stroke="#FFC933" stroke-width="13"/>
+<path d="M105 137q32 16 67 2" fill="none" stroke="#2E9B54" stroke-width="13"/>
+<path d="M104 150q32 16 68 2" fill="none" stroke="#D93A3A" stroke-width="13"/>
+<path d="M184 44l54 22c7 3 6 11-1 11l-53 2z" fill="#F0532D"/>
+<path d="M184 66l53 9c4 2 3 3-1 3l-52 5z" fill="#C23A18"/>
+<circle cx="154" cy="58" r="13" fill="#25242B"/>
+<circle cx="158" cy="54" r="4.5" fill="#fff"/>
+</g>
+</svg>
