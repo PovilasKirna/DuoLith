@@ -16,16 +16,38 @@ public sealed class CheckedEvents
 
     /// <param name="problem">For a developer: learners can't do anything about it.</param>
     public static bool TryCheck(
-        IReadOnlyList<ProgressEvent> events,
+        IReadOnlyList<ProgressEvent?> events,
         [NotNullWhen(true)] out CheckedEvents? checkedEvents,
         [NotNullWhen(false)] out string? problem)
     {
-        problem = events.Count > Max
-            ? $"more than {Max} events"
-            : events.Select(next => next.FindProblem() is { } found ? $"event {next.Id} has {found}" : null)
-                .FirstOrDefault(found => found is not null);
-        checkedEvents = problem is null ? new CheckedEvents(events) : null;
-        return problem is null;
+        checkedEvents = null;
+        problem = null;
+        if (events.Count > Max)
+        {
+            problem = $"more than {Max} events";
+            return false;
+        }
+
+        var good = new List<ProgressEvent>(events.Count);
+        foreach (var next in events)
+        {
+            if (next is null)
+            {
+                problem = $"event {good.Count + 1} is missing";
+                return false;
+            }
+
+            if (next.FindProblem() is { } found)
+            {
+                problem = $"event {next.Id} has {found}";
+                return false;
+            }
+
+            good.Add(next);
+        }
+
+        checkedEvents = new CheckedEvents(good);
+        return true;
     }
 
     internal IReadOnlyList<ProgressEvent> ArrivedAt(DateTimeOffset arrival) =>

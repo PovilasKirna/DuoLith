@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gandrius.Application.Progress;
 using Gandrius.Domain.Progress;
 
@@ -28,6 +29,26 @@ public sealed class CheckedEventsTests
     {
         Assert.False(CheckedEvents.TryCheck([Answered("w-kava"), bad], out _, out var problem));
         Assert.Contains(bad.Id.ToString(), problem);
+    }
+
+    // From 12 hours behind UTC to 14 ahead.
+    [Theory]
+    [InlineData("2026-12-29T11:59:59Z", -1, true)]
+    [InlineData("2026-12-29T12:00:00Z", -1, false)]
+    [InlineData("2026-12-29T09:59:59Z", 1, false)]
+    [InlineData("2026-12-29T10:00:00Z", 1, true)]
+    [InlineData("9999-12-31T23:59:59Z", 0, false)]
+    public void TheDayHasToBeThatDaySomewhere(string at, int daysFromToday, bool isAllowed) =>
+        Assert.Equal(
+            isAllowed,
+            CheckedEvents.TryCheck(
+                [Finished(DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Today.AddDays(daysFromToday))], out _, out _));
+
+    [Fact]
+    public void AMissingEventIsNamedByItsPlace()
+    {
+        Assert.False(CheckedEvents.TryCheck([Answered("w-kava"), null], out _, out var problem));
+        Assert.Equal("event 2 is missing", problem);
     }
 
     [Theory]

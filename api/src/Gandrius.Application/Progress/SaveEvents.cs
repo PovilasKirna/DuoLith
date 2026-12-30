@@ -9,11 +9,11 @@ public sealed class SaveEvents(ILearnerStore learners, IReleaseStore releases, T
     public async Task<SavedProgress?> ExecuteAsync(
         Guid learnerId, CheckedEvents events, CancellationToken cancellationToken)
     {
+        var now = clock.GetUtcNow();
         var live = await releases.FindLiveAsync(cancellationToken)
             ?? throw new InvalidOperationException("No course is live, so there is nothing to have progress in");
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
-        var now = clock.GetUtcNow();
         return await learners.SaveAsync(learnerId, new EventBatch(events.ArrivedAt(now), release, now), cancellationToken);
     }
 }
