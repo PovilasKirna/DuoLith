@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useProgress } from '@/app/services';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import { Choice } from '@/ui/Choice';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@/ui/Dialog';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -33,9 +33,11 @@ export function GoalDialog({ trigger }: { trigger: ReactElement }) {
             </Choice>
           ))}
         </div>
-        <DialogClose asChild>
-          <Button>Done</Button>
-        </DialogClose>
+        <Buttons>
+          <DialogClose asChild>
+            <Button>Done</Button>
+          </DialogClose>
+        </Buttons>
       </DialogContent>
     </Dialog>
   );

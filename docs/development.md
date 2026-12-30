@@ -9,8 +9,11 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
 | `api/` | The C# API |
 | `web/` | The website |
+| `emails/` | The emails that the API sends, made with React Email |
 | `app/` | The first version of the app, kept for its Studio. `course.js`, `voice.js` and `voice/` are generated and not in git |
-| `tools/`, `test/` | Scripts that build and check everything |
+| `tools/` | Scripts that build everything |
+| `test/` | The tests of the website and the grammar rules. The API has its own in `api/tests/` |
+| `docs/` | The [plan](plan.md), [how Gandrius teaches](learning.md), the [decision records](adr/README.md) (what we chose, and why), and designs in `design/`, written before the code of anything that takes several pull requests |
 
 ## Develop
 
@@ -20,15 +23,21 @@ Needs Node 22 or later.
 npm ci
 npm run dev          # builds the content, then starts the app with live reload
 npm run content      # checks every line against the rules and dictionary, and packs the voices
+npm run api          # the API with this folder's course; needs the .NET 10 SDK and DATABASE_URL
 npm run build        # content, then the website in dist/
 npm test             # compares the grammar rules with UniMorph, then builds the content
 npm run typecheck
-npm run lint
+npm run lint         # Biome: formatting and lint rules
+npm run format       # fixes what Biome can
 npm run test:unit
 npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-After changing `course/` or `voice/`, run `npm run content`; the open page reloads. Add `-- --project phone` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. GitHub Actions runs all of this on every pull request.
+The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.povilaskirna.com npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. The course comes from the API. Tests know it from `web/src/content/course.json`, which `npm run content` writes and the site leaves out; one of them checks that both are the same.
+
+`npm ci` also sets up two git hooks. A commit formats and lints the files in it: Biome for TypeScript, CSS and JSON, `dotnet format` for C#. A push runs the type check and the unit tests. Lint rules are in `biome.json`, editor settings in `.editorconfig`, C# style in `api/.editorconfig`. `--no-verify` skips a hook; a pull request checks the same things.
+
+After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course --project account` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. `--project account` reads an emailed code from the log of the API, so stop your own `npm run api` first. `--project accessibility-phone --project accessibility-desktop` checks every page with axe. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
@@ -37,25 +46,34 @@ After changing `course/` or `voice/`, run `npm run content`; the open page reloa
 | Folder in `web/src/` | What it holds |
 | --- | --- |
 | `app/` | The routes, and the services that pages share |
-| `api/` | The typed client for the API. `schema.ts` is generated |
+| `api/` | The typed client for the API, and loading the course with it. `schema.ts` is generated |
+| `account/` | Signing in, and the account |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
 | `ui/`, `theme.css` | Our own component set: buttons, fields, dialogs, icons, the stork, colours and sizes |
 
-A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is kept in the browser until there are accounts. `vercel.json` holds the hosting settings and security headers.
+The tests are apart from the code, in `test/`:
+
+| Folder in `test/` | What it holds |
+| --- | --- |
+| `web/` | Unit tests, in the same folders as in `web/src/`: `test/web/account/TwoSteps.test.tsx` is for `web/src/account/`. Import the code from `@/`, and what tests share from `@test/helpers/` |
+| `e2e/` | Tests in a browser |
+| `app/` | The first version of the app |
+
+A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is saved in the browser first, and sent to the API from there. `vercel.json` holds the hosting settings and security headers.
 
 ### Components
 
 `ui/` works like shadcn/ui, with our own look. The files are ours to change, and every page uses them instead of styling its own button:
 
 ```tsx
-<Button variant="secondary" size="sm">Leave</Button>
+<Button variant="secondary">Leave</Button>
 <Button asChild><Link to="/words">My words</Link></Button>
 ```
 
 - **Variants and sizes** are lists in the component, made with `cva`. A look that is needed twice becomes a variant.
-- **`cn`** joins class names. When two set the same thing the last one wins, so `className` can always change a component.
+- **`cn`** joins class names. When two set the same thing the last one wins, so `className` can place a component. A button's size, padding and letters are its own (see the [guidelines](design/guidelines.md)).
 - **`theme.css`** has the colours in light and dark, the text sizes and `--radius`, which every corner follows. Use its names, such as `text-lg` and `rounded-xl`, rather than a size of your own.
 
 `registry.json` makes the set a shadcn registry, so another project can install from this repository:
@@ -82,16 +100,28 @@ dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to 
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
 dotnet run --project src/Gandrius.Api -- deploy ..   # those three together, while other deployments wait
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
+dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
+dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
 dotnet test
 dotnet format --verify-no-changes                    # code style, also checked on every pull request
 docker build -t gandrius-api .                       # the image Vercel runs
 ```
 
+The rules for hearts, XP, streaks and reviews are in two languages: `web/src/engine/progress.ts` and `api/src/Gandrius.Domain/Progress/`. The tests of both run the cases in `test/progress-cases.json`, so a change to a rule starts there.
+
 Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
 
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
 
+Signing in with Google needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`, and `https://<address>/api/account/google/callback` in the list of allowed addresses at Google. Online it also needs `Authentication__KeyCertificate`, which encrypts the keys that protect the cookies: `sh tools/make-key-certificate.sh` prints one. Emails go out with Resend and need `RESEND_API_KEY`, a key that can only send. Without it, an API in development writes them to its log. Online, Vercel calls `POST /api/emails/send` every hour and proves that it's Vercel with `CRON_SECRET`, a random text of at least 16 characters. Without these settings everything else works. The tests use a stand-in for Google.
+
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
+
+The emails are generated too. After changing one in `emails/`, `npm run emails` writes its subject, HTML and text to `api/src/Gandrius.Infrastructure/Email/Templates/`. Commit both. The API puts the values in the place of names such as `{{code}}`; in HTML they have to be escaped first. The comments in `emails/templates/` say what each value looks like. Open `body.html` in a browser to see one.
+
+Mail apps load the pictures and the font from `web/public/email/`. The storks are `web/src/ui/Stork.tsx` as PNGs, because many mail apps don't show SVG. All pictures are three times their size. Emails that were sent long ago still use these files, so don't move or remove them.
+
+Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge commit is a release. Vercel deploys only these two branches, each with a database of its own: `main` is the live site and `dev` the test site.
 
 Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
 
@@ -112,7 +142,14 @@ Recording the lines is in [voices.md](voices.md).
 
 ## The film and images
 
-The images in `docs/media/` were designed in Claude Design. The film is drawn by code in `tools/film/`: `film.js` draws the picture for any moment, and `mix.py` mixes the sound. To make it again (needs ffmpeg, and Python with numpy):
+The pictures in `docs/media/` are drawn from the boards on the "Marketing" page of the [design canvas](design/canvas/README.md). The icons come from two drawings that are changed by hand: `web/public/icon.svg` for the browser tab, with only the head, and `docs/media/icon.svg` for a phone's home screen. If the logo changes, change these too. To make the pictures and PNGs again (needs ffmpeg):
+
+```bash
+node tools/pictures.js           # all of them
+node tools/pictures.js banner    # only the ones with that in their name
+```
+
+The film is drawn by code in `tools/film/`: `film.js` draws the picture for any moment, and `mix.py` mixes the sound. To make it again (needs ffmpeg, and Python with numpy):
 
 ```
 npm run content

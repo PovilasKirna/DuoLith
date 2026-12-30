@@ -34,7 +34,7 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
   const pick = (ending: string) => {
     sound.effect('tap');
     setPicked(ending);
-    onReady(() => markDrill(drill, ending));
+    onReady({ given: ending, mark: () => markDrill(drill, ending) });
   };
   useNumberKeys(step.options, pick, !verdict);
 
@@ -63,6 +63,7 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
             disabled={!!verdict}
             onPick={() => pick(ending)}
             badge="top-1/2 right-3 -translate-y-1/2"
+            mark="top-0.5 right-0.5 md:pointer-fine:top-1/2 md:pointer-fine:right-3 md:pointer-fine:-translate-y-1/2"
             className={cn(
               'px-1 leading-tight wrap-break-word',
               short

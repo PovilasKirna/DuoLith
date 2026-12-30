@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { Card } from '@/ui/Card';
 import { MainButton, Screen } from '@/ui/Screen';
 
 export type StreakDay = { date: string; practised: boolean };
@@ -28,18 +29,17 @@ export function Streak({ streak, days, onContinue }: Props) {
     >
       <div className="flex flex-col items-center gap-4.5 text-center">
         <BigFlame count={count} />
-        <h1 id="streak-title" className="font-extrabold text-4xl leading-[1.1]">
+        <h1 id="streak-title" tabIndex={-1} className="outline-none font-extrabold text-4xl leading-[1.1]">
           <span className="sr-only">{count} </span>day streak
         </h1>
         <p className="text-lg text-muted leading-[1.45]">One lesson a day keeps it going.</p>
-        <ol
-          aria-label="The last seven days"
-          className="mt-2 grid w-full grid-cols-7 gap-1 rounded-3xl border-2 border-line bg-panel px-2.5 py-4.5"
-        >
-          {days.map((day) => (
-            <Day key={day.date} {...day} />
-          ))}
-        </ol>
+        <Card asChild className="mt-2 grid w-full grid-cols-7 gap-1 bg-panel px-2.5 py-4.5">
+          <ol aria-label="The last seven days">
+            {days.map((day) => (
+              <Day key={day.date} {...day} />
+            ))}
+          </ol>
+        </Card>
       </div>
     </Screen>
   );

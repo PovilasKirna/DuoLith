@@ -1,4 +1,7 @@
+using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
+using Gandrius.Application.Progress;
+using Gandrius.Application.Reminders;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -14,6 +17,22 @@ public static class ApplicationServices
             .AddScoped<EditCourse>()
             .AddScoped<ImportCourse>()
             .AddScoped<ReleaseCourse>()
-            .AddScoped<MakeReleaseLive>();
+            .AddScoped<MakeReleaseLive>()
+            .AddScoped<SaveEvents>()
+            .AddScoped<CreateGuest>()
+            .AddScoped<WelcomeNewcomer>()
+            .AddScoped<SignInWithGoogle>()
+            .AddScoped<SignInWithCode>()
+            .AddScoped<AddWayToSignIn>()
+            .AddScoped<AddPasskey>()
+            .AddScoped<FinishSignIn>()
+            .AddScoped<SwitchOffTwoSteps>()
+            .AddScoped<DeleteAccount>()
+            .AddScoped<LiveCourse>()
+            // In this order, because a run can end early. A streak can't wait until tomorrow.
+            .AddScoped<IReminder, StreakReminder>()
+            .AddScoped<IReminder, WeeklySummary>()
+            .AddScoped<IReminder, BeenAway>()
+            .AddScoped<SendReminders>();
     }
 }

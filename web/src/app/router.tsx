@@ -1,7 +1,8 @@
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
+  Link,
   Navigate,
   Outlet,
   type RouterHistory,
@@ -9,8 +10,20 @@ import {
   useLocation,
   useNavigate,
   useParams,
+  useRouter,
 } from '@tanstack/react-router';
-import { useState } from 'react';
+import { createContext, type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import { AccountDialogs } from '@/account/AccountDialogs';
+import { AddEmailPage } from '@/account/AddEmailPage';
+import { NotificationsPage } from '@/account/NotificationsPage';
+import { pageFor, type ReturnTo, readSearch } from '@/account/returnTo';
+import { SignedInPage } from '@/account/SignedInPage';
+import { SignInPage } from '@/account/SignInPage';
+import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
+import { TwoStepPage } from '@/account/TwoStepPage';
+import { useTimeZone } from '@/account/useTimeZone';
+import { WelcomeLinks } from '@/account/WelcomeLinks';
+import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
 import { useTitle } from '@/layout/useTitle';
@@ -21,14 +34,30 @@ import { LearnPage } from '@/pages/LearnPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PractisePage } from '@/pages/PractisePage';
+import { PrivacyPage } from '@/pages/PrivacyPage';
 import { isPracticeKind, type PracticeKind, practiceLesson } from '@/pages/practiceKinds';
+import { SettingsPage } from '@/pages/SettingsPage';
 import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
-import { useCourse, useProgress, useSound } from './services';
+import { Button } from '@/ui/Button';
+import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
-const rootRoute = createRootRoute({ component: Outlet });
+/** The level that was open last. Pages without tabs replace the shell, so it can't remember that itself. */
+const LastLevel = createContext<RefObject<number | null>>({ current: null });
+
+const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({
+  component: function Root() {
+    useTimeZone();
+    const lastLevel = useRef<number | null>(null);
+    return (
+      <LastLevel value={lastLevel}>
+        <Outlet />
+      </LastLevel>
+    );
+  },
+});
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -41,11 +70,24 @@ const homeRoute = createRoute({
   component: function Home() {
     const course = useCourse();
     const store = useProgress();
-    const { start, lessonsDone } = store.progress;
-    if (!start && !Object.keys(lessonsDone).length) return <Navigate to="/welcome" replace />;
+    if (!hasStarted(store.progress)) return <Navigate to="/welcome" replace />;
     return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
   },
 });
+
+/* What a route loads belongs to one version of the course, which never changes. So it never gets stale. */
+
+/** A page that couldn't be loaded. Pages with the tabs already have a `main` around them, and pass "div". */
+function Failed({ as }: { as?: 'div' }) {
+  const router = useRouter();
+  return (
+    <ErrorPage as={as} onRetry={() => router.invalidate()}>
+      <Button asChild variant="secondary">
+        <Link to="/">Go to Learn</Link>
+      </Button>
+    </ErrorPage>
+  );
+}
 
 /* Pages with the tabs, and the side panel on wide screens. */
 
@@ -60,14 +102,19 @@ const shellRoute = createRoute({
     const open = params.topicId
       ? findTopic(course, params.topicId)?.level.number
       : course.levels.find((each) => each.number === params.level)?.number;
-    // Practise and Words belong to no level, so Learn goes back to the one that was open.
-    const [level, setLevel] = useState(() => open ?? homeLevel(course, store));
+    // Practise, Words and Settings belong to no level, so Learn goes back to the one that was open.
+    const lastLevel = useContext(LastLevel);
+    const [level, setLevel] = useState(() => open ?? lastLevel.current ?? homeLevel(course, store));
     if (open && open !== level) setLevel(open);
+    useEffect(() => {
+      if (open) lastLevel.current = open;
+    }, [open, lastLevel]);
 
     if (asked !== undefined && !open) return <NotFoundPage />;
     return (
       <Shell level={level} tabsOnPhone={!params.topicId}>
         <Outlet />
+        <AccountDialogs />
       </Shell>
     );
   },
@@ -90,9 +137,13 @@ const learnRoute = createRoute({
 const topicRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/topic/$topicId',
+  loader: ({ context, params }) => context.load.topic(params.topicId),
+  staleTime: Number.POSITIVE_INFINITY,
+  pendingComponent: () => <LoadingPage as="div" />,
+  errorComponent: () => <Failed as="div" />,
   component: function TopicNotes() {
-    const found = findTopic(useCourse(), topicRoute.useParams().topicId);
-    return found && <TopicPage topic={found.topic} level={found.level.number} />;
+    const notes = topicRoute.useLoaderData();
+    return notes ? <TopicPage {...notes} /> : <NotFoundPage as="div" />;
   },
 });
 
@@ -108,22 +159,40 @@ const wordsRoute = createRoute({
   component: WordsPage,
 });
 
+const settingsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/settings',
+  component: SettingsPage,
+});
+
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
   component: function Welcome() {
-    const { begin } = useProgress();
+    const { begin, progress } = useProgress();
     const course = useCourse();
     const navigate = useNavigate();
+    const [isNew] = useState(!hasStarted(progress));
+    const [isDone, setDone] = useState(false);
     useTitle('Learn Lithuanian');
 
+    // The server knew this learner, although the browser had forgotten them.
+    if (isNew && !isDone && hasStarted(progress)) return <Navigate to="/" replace />;
+
     function done({ reason, dailyGoal, start }: OnboardingResult) {
+      setDone(true);
       begin({ reason, dailyGoal, level: 1 });
-      const [first] = course.levels.flatMap((level) => lessonsIn(course, level));
-      if (start === 'placement') navigate({ to: '/placement', replace: true });
-      else if (first) navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
+      const [first] = course.levels.flatMap((level) => lessonsIn(level));
+      if (start === 'placement') void navigate({ to: '/placement', replace: true });
+      else if (first)
+        void navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
     }
-    return <Onboarding onDone={done} />;
+    return (
+      <>
+        <Onboarding onDone={done} links={<WelcomeLinks />} />
+        <AccountDialogs />
+      </>
+    );
   },
 });
 
@@ -135,8 +204,11 @@ const useVisit = () => useLocation({ select: (location) => location.state.__TSR_
 const lessonRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lesson/$lessonId',
+  loader: ({ context, params }) => context.load.lesson(params.lessonId),
+  staleTime: Number.POSITIVE_INFINITY,
   component: function LessonPlace() {
-    const lesson = useCourse().lesson(lessonRoute.useParams().lessonId);
+    const content = lessonRoute.useLoaderData();
+    const lesson = content?.lesson;
     const topic = findTopic(useCourse(), lesson?.topicId ?? undefined);
     const navigate = useNavigate();
     const visit = useVisit();
@@ -144,7 +216,16 @@ const lessonRoute = createRoute({
     if (!lesson) return <NotFoundPage />;
     const toPath = () =>
       navigate({ to: '/learn/$level', params: { level: lesson.level ?? 1 }, replace: true });
-    return <LessonFlow key={lesson.id} lesson={lesson} visit={visit} onLeave={toPath} onDone={toPath} />;
+    return (
+      <LessonFlow
+        key={lesson.id}
+        lesson={lesson}
+        wrongOptions={content.wrongOptions}
+        visit={visit}
+        onLeave={toPath}
+        onDone={toPath}
+      />
+    );
   },
 });
 
@@ -189,8 +270,8 @@ const placementRoute = createRoute({
     const toPath = (level: number) => navigate({ to: '/learn/$level', params: { level }, replace: true });
     const toFirstLesson = (number: number) => {
       const level = course.levels.find((each) => each.number === number);
-      const [first] = level ? lessonsIn(course, level) : [];
-      if (first) navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
+      const [first] = level ? lessonsIn(level) : [];
+      if (first) void navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
     };
     return (
       <PlacementTest
@@ -203,22 +284,116 @@ const placementRoute = createRoute({
   },
 });
 
+/** Back to where the link was. Someone who opened the page directly goes to this one. */
+function useBack(page: ReturnTo = '/') {
+  const navigate = useNavigate();
+  const router = useRouter();
+  return () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: page }));
+}
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: function PrivacyPlace() {
+    return <PrivacyPage onBack={useBack()} />;
+  },
+});
+
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in',
+  validateSearch: readSearch,
+  component: function SignInPlace() {
+    const page = pageFor(signInRoute.useSearch());
+    return <SignInPage returnTo={page} onBack={useBack(page)} />;
+  },
+});
+
+const signedInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/signed-in',
+  validateSearch: readSearch,
+  component: function SignedInPlace() {
+    const page = pageFor(signedInRoute.useSearch());
+    const navigate = useNavigate();
+    return <SignedInPage returnTo={page} onDone={() => void navigate({ to: page, replace: true })} />;
+  },
+});
+
+const addEmailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/email',
+  component: function AddEmailPlace() {
+    const navigate = useNavigate();
+    return <AddEmailPage onDone={() => void navigate({ to: '/settings', replace: true })} />;
+  },
+});
+
+const notificationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/notifications',
+  component: function NotificationsPlace() {
+    const navigate = useNavigate();
+    return (
+      <>
+        <NotificationsPage onBack={() => void navigate({ to: '/settings', replace: true })} />
+        <AccountDialogs />
+      </>
+    );
+  },
+});
+
+const twoStepRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/two-step',
+  component: function TwoStepPlace() {
+    const navigate = useNavigate();
+    return <TwoStepPage onDone={() => void navigate({ to: '/settings', replace: true })} />;
+  },
+});
+
+/** Where the links in the emails lead. */
+const switchOffRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/emails/off/$key/$kind',
+  component: function SwitchOffPlace() {
+    const { key, kind } = switchOffRoute.useParams();
+    return canSwitchOff(kind) ? (
+      <SwitchOffPage key={`${key} ${kind}`} offKey={key} kind={kind} />
+    ) : (
+      <NotFoundPage />
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute]),
+  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
+  privacyRoute,
   lessonRoute,
   practiceRoute,
   placementRoute,
   welcomeRoute,
+  signInRoute,
+  signedInRoute,
+  addEmailRoute,
+  notificationsRoute,
+  twoStepRoute,
+  switchOffRoute,
 ]);
 
-export const createAppRouter = (history?: RouterHistory) =>
+type Options = { load: CourseLoader; history?: RouterHistory };
+
+export const createAppRouter = ({ load, history }: Options) =>
   createRouter({
     routeTree,
     history,
+    context: { load },
     defaultPendingComponent: LoadingPage,
-    defaultNotFoundComponent: NotFoundPage,
-    defaultErrorComponent: ({ reset }) => <ErrorPage onRetry={reset} />,
+    defaultPendingMs: 300,
+    defaultPendingMinMs: 0,
+    defaultNotFoundComponent: () => <NotFoundPage />,
+    defaultErrorComponent: () => <Failed />,
     // The path scrolls to the current lesson by itself.
     scrollRestoration: ({ location }) => !location.pathname.startsWith('/learn/'),
   });

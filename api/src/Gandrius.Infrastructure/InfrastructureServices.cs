@@ -1,7 +1,17 @@
+using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
+using Gandrius.Application.Emails;
+using Gandrius.Application.Progress;
+using Gandrius.Application.Reminders;
+using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
+using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Grammar;
+using Gandrius.Infrastructure.Progress;
+using Gandrius.Infrastructure.Reminders;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +24,45 @@ public static class InfrastructureServices
     /// through a connection pooler. DATABASE_URL_UNPOOLED, when set, leads straight to the database.
     /// </summary>
     /// <param name="direct">Go round the pooler, for commands that change the whole database.</param>
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, bool direct = false) => services
+    /// <param name="keyCertificate">Encrypts the keys that protect the cookies. Empty on a developer's computer.</param>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, bool direct = false, string? keyCertificate = null)
+    {
+        // The container keeps no files, so these keys would be lost with it, and every guest's cookie with them.
+        var keys = services.AddDataProtection().SetApplicationName("Gandrius").PersistKeysToDbContext<GandriusDbContext>();
+        if (!string.IsNullOrEmpty(keyCertificate))
+        {
+            keys.EncryptWith(keyCertificate);
+        }
+
+        services.AddIdentityCore<Account>(options =>
+            {
+                AccountTables.Configure(options.Stores);
+                SecondStepCheck.Configure(options.Lockout);
+            })
+            .AddUserStore<AccountUserStore>()
+            .AddTokenProvider<AuthenticatorTokenProvider<Account>>(TokenOptions.DefaultAuthenticatorProvider);
+        services.Configure<IdentityPasskeyOptions>(PasskeyStore.Configure);
+        return services.AddStores(direct);
+    }
+
+    /// <param name="orToLog">Without a key, write emails to the log. Only for a developer's computer.</param>
+    public static IServiceCollection AddEmails(this IServiceCollection services, bool orToLog)
+    {
+        services.AddHttpClient<ResendEmails>(ResendEmails.Configure);
+        return services
+            .AddScoped<IAccountEmails, AccountEmails>()
+            .AddScoped<IReminderEmails, ReminderEmails>()
+            .AddScoped<IEmailSender>(provider =>
+            {
+                var resend = provider.GetRequiredService<ResendEmails>();
+                IEmailSender sender =
+                    resend.CanSend || !orToLog ? resend : ActivatorUtilities.CreateInstance<LoggedEmails>(provider);
+                return new CountedEmails(sender, provider.GetRequiredService<IEmailCounter>());
+            });
+    }
+
+    private static IServiceCollection AddStores(this IServiceCollection services, bool direct) => services
         .AddDbContext<GandriusDbContext>((provider, options) =>
             GandriusDbContext.Configure(options, ConnectionFrom(provider.GetRequiredService<IConfiguration>(), direct)))
         .AddScoped(provider => new DatabaseMigrator(provider.GetRequiredService<GandriusDbContext>()))
@@ -22,6 +70,19 @@ public static class InfrastructureServices
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()
+        .AddScoped<ILearnerStore, LearnerStore>()
+        .AddScoped<IAccountStore, AccountStore>()
+        .AddScoped<SecondStepCheck>()
+        .AddScoped<UsedAnswers>()
+        .AddScoped<ITwoStepStore, TwoStepStore>()
+        .AddScoped<IPasskeyStore, PasskeyStore>()
+        .AddScoped<IPasskeyHandler<Account>, PasskeyHandler<Account>>()
+        .AddScoped<IGuestJoiner, GuestJoiner>()
+        .AddScoped<IEmailCodeStore, EmailCodeStore>()
+        .AddScoped<IReminderStore, ReminderStore>()
+        .AddScoped<IEmailChoiceStore, EmailChoiceStore>()
+        .AddSingleton<IEmailCounter, EmailCounter>()
+        .AddHostedService<ForgetEmailCodes>()
         .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
 

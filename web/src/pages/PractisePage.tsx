@@ -4,12 +4,10 @@ import { useCourse, useProgress, useSound } from '@/app/services';
 import { MAX_HEARTS } from '@/engine/progress';
 import { count } from '@/layout/count';
 import { useTitle } from '@/layout/useTitle';
-import { cn } from '@/lib/cn';
-import { hasHaptics } from '@/lib/haptics';
 import { Button } from '@/ui/Button';
-import { Heart, Icon, type IconName } from '@/ui/Icon';
+import { Heart, Icon } from '@/ui/Icon';
+import { Row, RowIcon, RowText } from '@/ui/Row';
 import { Stork } from '@/ui/Stork';
-import { Switch } from '@/ui/Switch';
 import { type PracticeKind, practiceItems } from './practiceKinds';
 
 export function PractisePage() {
@@ -20,7 +18,7 @@ export function PractisePage() {
   useTitle('Practise');
 
   return (
-    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-[18px] px-[20px] pt-[26px] pb-8 lg:px-0">
+    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-4 px-[20px] pt-[26px] pb-8 lg:px-0">
       <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">Practise</h1>
       <Review />
       <Kind
@@ -57,24 +55,6 @@ export function PractisePage() {
           ? 'Practice is free and wins one back'
           : 'Practice never costs hearts'}
       </p>
-      <Setting
-        title="Sound effects"
-        detail="Taps, right and wrong"
-        icon="vol"
-        colour="bg-level-2"
-        on={store.progress.soundEffects}
-        onChange={store.setSoundEffects}
-      />
-      {hasHaptics() && (
-        <Setting
-          title="Vibration"
-          detail="Feel your taps"
-          icon="phone"
-          colour="bg-level-3"
-          on={store.progress.haptics}
-          onChange={store.setHaptics}
-        />
-      )}
     </div>
   );
 }
@@ -112,9 +92,6 @@ function Review() {
   );
 }
 
-const row =
-  'flex min-h-[84px] items-center gap-[14px] rounded-3xl border-2 border-line py-3 pr-[16px] pl-[12px] text-left leading-snug wrap-anywhere';
-
 type KindProps = {
   kind: PracticeKind;
   title: string;
@@ -128,62 +105,18 @@ function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
   const inside = (
     <>
       <RowIcon colour={colour}>{icon}</RowIcon>
-      <span className="min-w-0 flex-1">
-        <b className="block text-lg">{title}</b>
-        <span className="text-muted">{detail}</span>
-      </span>
+      <RowText title={title} detail={detail} />
       <b className="text-xl">
         {lines} <span className="sr-only">{lines === 1 ? 'line' : 'lines'}</span>
       </b>
     </>
   );
-  if (!lines) return <div className={cn(row, 'bg-soft')}>{inside}</div>;
+  if (!lines) return <Row variant="muted">{inside}</Row>;
   return (
-    <Link
-      to="/practice/$kind"
-      params={{ kind }}
-      className={cn(row, 'key bg-panel [--key-edge:var(--color-edge)]')}
-    >
-      {inside}
-    </Link>
-  );
-}
-
-function RowIcon({ colour, children }: { colour: string; children: ReactNode }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'grid size-[56px] flex-none place-items-center rounded-2xl text-white shadow-[inset_0_-5px_0_rgb(0_0_0/.28)]',
-        colour,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-type SettingProps = {
-  title: string;
-  detail: string;
-  icon: IconName;
-  colour: string;
-  on: boolean;
-  onChange: (on: boolean) => void;
-};
-
-function Setting({ title, detail, icon, colour, on, onChange }: SettingProps) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is a button, which a label can name
-    <label className={cn(row, 'cursor-pointer bg-panel')}>
-      <RowIcon colour={colour}>
-        <Icon name={icon} size={30} />
-      </RowIcon>
-      <span className="min-w-0 flex-1">
-        <b className="block text-lg">{title}</b>
-        <span className="text-muted">{detail}</span>
-      </span>
-      <Switch checked={on} onCheckedChange={onChange} />
-    </label>
+    <Row asChild variant="button">
+      <Link to="/practice/$kind" params={{ kind }}>
+        {inside}
+      </Link>
+    </Row>
   );
 }

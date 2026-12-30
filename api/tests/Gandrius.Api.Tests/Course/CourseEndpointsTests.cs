@@ -43,8 +43,10 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
         using var other = await GetCourseUnlessAsync(new EntityTagHeaderValue("\"other\""));
 
         Assert.Equal("public, no-cache", first.Headers.CacheControl?.ToString());
+        Assert.Contains("stale-while-revalidate=", first.Headers.GetValues("Vercel-CDN-Cache-Control").Single());
         Assert.Equal(HttpStatusCode.NotModified, again.StatusCode);
         Assert.Equal(tag, again.Headers.ETag);
+        Assert.False(again.Headers.Contains("Vercel-CDN-Cache-Control")); // It must keep the course, not an empty answer.
         Assert.Empty(await again.Content.ReadAsByteArrayAsync());
         Assert.Equal(HttpStatusCode.NotModified, throughCdn.StatusCode);
         Assert.Equal(HttpStatusCode.OK, other.StatusCode);
@@ -86,6 +88,25 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
     }
 
     [PostgresFact]
+    public async Task EveryLineComesOnceAndCanBeKeptForever()
+    {
+        var taught = TopicsOf(await ReadAsync("/api/course"))
+            .SelectMany(topic => topic.GetProperty("lessons").EnumerateArray())
+            .SelectMany(lesson => Texts(lesson.GetProperty("itemIds")))
+            .ToHashSet();
+
+        var content = await ReadForeverAsync("/api/course/1/items");
+
+        var items = content.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(1, content.GetProperty("version").GetInt32());
+        Assert.Equal(taught.Count, items.Count);
+        Assert.True(taught.SetEquals(items.Select(item => item.GetProperty("id").GetString())));
+        AssertJson(
+            """{ "kind": "word", "id": "1w-lova", "lt": "lova", "en": "bed" }""",
+            items.Single(item => item.GetProperty("id").GetString() == "1w-lova"));
+    }
+
+    [PostgresFact]
     public async Task EveryLessonAndTopicCanBeReadAndKeptForever()
     {
         foreach (var topic in TopicsOf(await ReadAsync("/api/course")))
@@ -116,6 +137,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
         Assert.Equal(1, await CountAsync("/api/course/1/lessons/raides-1"));
         Assert.Equal(0, await CountAsync("/api/course/1/lessons/raides-2"));
         Assert.Equal(0, await CountAsync("/api/course/1/topics/raides"));
+        Assert.Equal(0, await CountAsync("/api/course/1/items"));
         Assert.Equal(1, await CountAsync("/api/course"));
     }
 
@@ -123,7 +145,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
     public async Task WhatDoesNotExistIsNotFoundAndNotKept()
     {
         foreach (var path in (string[])
-            ["2/lessons/raides-1", "1/lessons/raides-9", "1/topics/nothing", "0/topics/raides", "x/topics/raides"])
+            ["2/items", "2/lessons/raides-1", "1/lessons/raides-9", "1/topics/nothing", "0/topics/raides", "x/topics/raides"])
         {
             using var response = await _client.GetAsync($"/api/course/{path}");
 

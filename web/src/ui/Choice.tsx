@@ -7,11 +7,15 @@ export const choiceVariants = cva(
   'key relative select-none rounded-3xl border-3 font-semibold [--key-depth:6px]',
   {
     variants: {
+      /** Once it has a colour, the outline of the focus makes its border thicker. Around it, that would be a second one. */
       state: {
         open: 'border-line bg-panel text-ink [--key-edge:var(--color-edge)]',
-        picked: 'border-pick-line bg-pick text-pick-ink [--key-edge:var(--color-baltic)]',
-        right: 'border-meadow bg-right text-right-ink [--key-edge:var(--color-meadow)]',
-        wrong: 'border-brick bg-wrong text-wrong-ink [--key-edge:var(--color-brick)]',
+        picked:
+          'border-pick-line outline-pick-line -outline-offset-1 bg-pick text-pick-ink [--key-edge:var(--color-baltic)]',
+        right:
+          'border-meadow outline-meadow -outline-offset-1 bg-right text-right-ink [--key-edge:var(--color-meadow)]',
+        wrong:
+          'border-brick outline-brick -outline-offset-1 bg-wrong text-wrong-ink [--key-edge:var(--color-brick)]',
       },
       size: {
         /** No size of its own, for tiles in a grid. */

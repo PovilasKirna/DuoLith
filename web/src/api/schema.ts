@@ -38,6 +38,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/course/{version}/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every line of the course, each once. */
+    get: operations['GetItems'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/course/{version}/lessons/{lessonId}': {
     parameters: {
       query?: never;
@@ -72,10 +89,485 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/progress': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The progress of the guest that the cookie belongs to, or nothing for someone new. */
+    get: operations['GetProgress'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/progress/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Saves what a guest did, and returns their progress. Sending the same events again changes nothing. */
+    post: operations['SaveEvents'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/progress/import': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Takes over progress that a browser saved by itself. Works once, for a guest without any. */
+    post: operations['ImportProgress'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How the learner that the cookie belongs to can sign in, and which ways there are. */
+    get: operations['GetAccount'];
+    put?: never;
+    post?: never;
+    /**
+     * Marks the account as deleted and signs out every device. Signing in again brings it back.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     */
+    delete: operations['DeleteAccount'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/sign-out': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Removes the cookie. Other devices stay signed in. */
+    post: operations['SignOut'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/guest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Settles what happens to a guest whose browser has signed in to an account that already existed.
+     * @description Safe to repeat: once it's settled, the answer stays the same.
+     */
+    post: operations['JoinGuest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/offer': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Notes that the owner has answered the offer of a passkey, so that nobody asks again. */
+    post: operations['AnswerOffer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Emails a code to sign in with. It only works in this browser, for 10 minutes.
+     * @description The answer is the same whether or not the address has an account. With a 429, Retry-After says how many seconds to wait.
+     */
+    post: operations['SendCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/code/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Signs in with the code from the email. */
+    post: operations['CheckCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/code/add': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * With the code from the email, the address can sign in to this account too.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     */
+    post: operations['AddEmail'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/second-step': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Finishes signing in with a code from the authenticator app, or a recovery code. */
+    post: operations['FinishSignIn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/emails/time-zone': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Where the learner is now. Kept only when they have an email switched on. Safe to repeat. */
+    put: operations['SaveTimeZone'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/passkeys': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The passkeys of whoever is signed in, the newest first. */
+    get: operations['GetPasskeys'];
+    put?: never;
+    /**
+     * Adds the passkey that the browser made. The owner gets an email.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     */
+    post: operations['AddPasskey'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/passkeys/question': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Starts signing in with a passkey. The answer has to come from the same browser, within 10 minutes. */
+    post: operations['AskForPasskey'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/passkeys/sign-in': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Signs in with the answer to the question. */
+    post: operations['SignInWithPasskey'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/passkeys/new': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Starts adding a passkey to the account.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     */
+    post: operations['AskForNewPasskey'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/passkeys/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Removes a passkey and signs out every other browser. Safe to repeat.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     */
+    delete: operations['RemovePasskey'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/two-step/new': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Makes a secret for an authenticator app. Nothing changes until the app has shown a code.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 409 can also mean that it’s on already.
+     */
+    post: operations['StartTwoStep'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/two-step': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Asks for the second step from now on, and signs out every other browser.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 409 can also mean that it’s on already.
+     */
+    post: operations['SwitchOnTwoStep'];
+    /**
+     * Stops asking for the second step, and signs out every other browser. Safe to repeat.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     */
+    delete: operations['SwitchOffTwoStep'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/account/emails': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which emails the owner of the account wants, and where they go. */
+    get: operations['GetEmailChoices'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Switches emails on and off, and says which are on then. The ones that aren't sent stay as they are. */
+    patch: operations['SaveEmailChoices'];
+    trace?: never;
+  };
+  '/api/emails/off/{key}/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Switches one kind of email off, or all, with the key from an email. Safe to repeat.
+     * @description An unknown key gets the same answer as a real one.
+     */
+    post: operations['SwitchEmailOff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/emails/opened/{email}/{link}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Counts that someone came with a link in an email. It doesn't note who. */
+    post: operations['CountEmailVisit'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AccountResponse: {
+      /**
+       * Format: uuid
+       * @description Who the cookie belongs to, also when it’s a guest. Null without a cookie that counts.
+       */
+      learner: null | string;
+      /** @description How this learner can sign in. Empty for a guest. */
+      waysToSignIn: components['schemas']['WayToSignInResponse'][];
+      /** @description Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that. */
+      hasJustSignedIn: boolean;
+      /** @description Whether to offer them a passkey now. That’s once for each account, and not when it has one. */
+      isOfferDue: boolean;
+      /** @description Whether Google or an emailed code isn’t enough for this account. */
+      hasTwoSteps: boolean;
+      /** @description Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before. */
+      needsSecondStep: boolean;
+      /** @description The ways that are set up here, for anyone. */
+      offered: string[];
+    };
+    AddPasskeyResponse: {
+      result: components['schemas']['AddPasskeyResult'];
+    };
+    /**
+     * @description With “ended”, it took more than 10 minutes, or the question was asked in another browser.
+     * @enum {unknown}
+     */
+    AddPasskeyResult: 'added' | 'refused' | 'too-many' | 'ended';
+    AddResponse: {
+      result: components['schemas']['AddResult'];
+      /**
+       * Format: int32
+       * @description After a wrong code: how many more tries there are.
+       */
+      triesLeft?: null | number;
+    };
+    /**
+     * @description With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps.
+     * @enum {unknown}
+     */
+    AddResult: 'added' | 'taken' | 'has-another' | 'wrong' | 'ended';
+    AuthenticatorResponse: {
+      /** @description For an app that can’t scan the picture, in base32. */
+      secret: string;
+      /** @description What the QR code says. */
+      uri: string;
+    };
+    CodeResponse: {
+      result: components['schemas']['CodeResult'];
+      /**
+       * Format: int32
+       * @description After a wrong code: how many more tries there are.
+       */
+      triesLeft?: null | number;
+    };
+    /**
+     * @description With “second-step”, the account also wants a code from an authenticator app. With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser.
+     * @enum {unknown}
+     */
+    CodeResult: 'signed-in' | 'second-step' | 'no-account' | 'wrong' | 'ended';
+    CourseItems: {
+      /** Format: int32 */
+      version: number;
+      items: components['schemas']['Item'][];
+    };
     CourseOverview: {
       /** Format: int32 */
       version: number;
@@ -84,6 +576,18 @@ export interface components {
     DrillOption: {
       text: string;
       name: null | string;
+    };
+    EmailChoicesResponse: {
+      /** @description The one that gets the codes, or else the one from Google. Null when Google hasn’t verified it. */
+      address: null | string;
+      /** @description In the evening, when a streak is about to end. */
+      streakReminder: boolean;
+      /** @description On Monday, about the week before. */
+      weeklySummary: boolean;
+      /** @description After two weeks without a lesson. */
+      beenAway: boolean;
+      /** @description The emails go by the time there. Null when it’s unknown, or when all are off. */
+      timeZone: null | string;
     };
     HealthResponse: {
       status: string;
@@ -112,6 +616,12 @@ export interface components {
       lt: string;
       en: string;
     };
+    ItemStrength: {
+      /** Format: int32 */
+      strength: number;
+      /** Format: date-time */
+      dueAt: string;
+    };
     ItemWord: {
       /** @enum {string} */
       kind: 'word';
@@ -119,6 +629,15 @@ export interface components {
       lt: string;
       en: string;
     };
+    /**
+     * @description With “ask”, the learner has to say whether to add the progress. With “no-account”, nobody has signed in, and nothing has changed. Otherwise the guest key has ended.
+     * @enum {unknown}
+     */
+    JoinOutcome: 'ask' | 'joined' | 'left-out' | 'no-account';
+    JoinResponse: {
+      outcome: components['schemas']['JoinOutcome'];
+    };
+    JsonElement: unknown;
     Lesson: {
       id: string;
       name: string;
@@ -143,6 +662,215 @@ export interface components {
       name: string;
       topics: components['schemas']['Topic'][];
     };
+    PasskeyOptions: {
+      /** @description For PublicKeyCredential.parseCreationOptionsFromJSON or parseRequestOptionsFromJSON. */
+      options: components['schemas']['JsonElement'];
+    };
+    PasskeyResponse: {
+      /** @description In base64url. */
+      id: string;
+      /** @description The browser that made it, such as “Chrome on Windows”. */
+      name: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    PasskeySignInResponse: {
+      result: components['schemas']['PasskeySignInResult'];
+    };
+    /**
+     * @description With “refused”, the passkey doesn’t work here, for example because it was removed. With “ended”, it took more than 10 minutes, or the question was asked in another browser.
+     * @enum {unknown}
+     */
+    PasskeySignInResult: 'signed-in' | 'refused' | 'ended';
+    ProblemDetails: {
+      type?: null | string;
+      title?: null | string;
+      /** Format: int32 */
+      status?: null | number;
+      detail?: null | string;
+      instance?: null | string;
+    };
+    ProgressSnapshot: {
+      /** Format: uuid */
+      learner: string;
+      /** Format: int32 */
+      revision: number;
+      /** Format: int32 */
+      hearts: number;
+      /** Format: date-time */
+      nextHeartAt: null | string;
+      lessonsDone: {
+        [key: string]: number;
+      };
+      xpByDay: {
+        [key: string]: number;
+      };
+      items: {
+        [key: string]: components['schemas']['ItemStrength'];
+      };
+      settings: components['schemas']['Settings'];
+    };
+    SecondStepResponse: {
+      result: components['schemas']['SecondStepResult'];
+    };
+    /**
+     * @description With “locked”, there were too many wrong codes, and for an hour only a passkey helps. With “ended”, they have to start again.
+     * @enum {unknown}
+     */
+    SecondStepResult: 'signed-in' | 'wrong' | 'locked' | 'ended';
+    SentAddress: {
+      email: string;
+    };
+    SentAppCode: {
+      /** @description Six digits from the authenticator app. */
+      code: string;
+      /** @description The secret that this page shows. Another tab can have made a new one since. */
+      secret: string;
+    };
+    SentCode: {
+      email: string;
+      code: string;
+      /**
+       * @description Whether to make an account when there is none with this address. Ask after a “no-account”: someone may have used Google before.
+       * @default false
+       */
+      mayCreate: boolean;
+    };
+    SentCodeToAdd: {
+      email: string;
+      code: string;
+    };
+    SentEmailChange: {
+      /** @description Null, or left out, when it stays as it is. Like the other two. */
+      streakReminder?: null | boolean;
+      weeklySummary?: null | boolean;
+      beenAway?: null | boolean;
+      /** @description As the browser names it, such as “Europe/Vilnius”. Null when the browser doesn’t know. */
+      timeZone?: null | string;
+    };
+    SentEvent:
+      | components['schemas']['SentEventSentAnswer']
+      | components['schemas']['SentEventSentPlacementAnswer']
+      | components['schemas']['SentEventSentLesson']
+      | components['schemas']['SentEventSentSettings'];
+    SentEvents: {
+      events: components['schemas']['SentEvent'][];
+      guestKey?: null | string;
+      /** Format: uuid */
+      learner?: null | string;
+    };
+    SentEventSentAnswer: {
+      /** @enum {string} */
+      kind: 'answer';
+      itemId: string;
+      isRight: boolean;
+      isPractice: boolean;
+      isRepeat: boolean;
+      exercise?: null | string;
+      given?: null | string;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentEventSentLesson: {
+      /** @enum {string} */
+      kind: 'lesson';
+      lessonId: string;
+      isPractice: boolean;
+      /** Format: int32 */
+      mistakes: number;
+      /** Format: date */
+      day: string;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentEventSentPlacementAnswer: {
+      /** @enum {string} */
+      kind: 'placement';
+      itemId: string;
+      isRight: boolean;
+      exercise: string;
+      given?: null | string;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentEventSentSettings: {
+      /** @enum {string} */
+      kind: 'settings';
+      settings: components['schemas']['Settings'];
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentGuest: {
+      guestKey: string;
+      /**
+       * Format: uuid
+       * @description Who is signed in, as the browser knows it. A 409 when it’s someone else by now.
+       */
+      learner: string;
+      /** @description Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked. */
+      add?: null | boolean;
+      /**
+       * @description Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.
+       * @default false
+       */
+      hasUnsent: boolean;
+      import?: null | components['schemas']['SentImport'];
+    };
+    SentImport: {
+      /** Format: uuid */
+      id: string;
+      progress: components['schemas']['SentProgress'];
+      /** Format: uuid */
+      learner?: null | string;
+    };
+    SentPasskey: {
+      /** @description The credential that navigator.credentials gave back, from its toJSON. */
+      credential: components['schemas']['JsonElement'];
+    };
+    SentProgress: {
+      /** Format: int32 */
+      hearts: number;
+      /** Format: date-time */
+      nextHeartAt: null | string;
+      lessonsDone: {
+        [key: string]: number;
+      };
+      xpByDay: {
+        [key: string]: number;
+      };
+      items: {
+        [key: string]: components['schemas']['ItemStrength'];
+      };
+      settings: components['schemas']['Settings'];
+    };
+    SentSecondStep: {
+      /** @description Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter. */
+      code: string;
+    };
+    SentTimeZone: {
+      /** @description As the browser names it, such as “Europe/Vilnius”. */
+      timeZone: string;
+    };
+    Settings: {
+      /** Format: int32 */
+      dailyGoal: number;
+      soundEffects: boolean;
+      haptics: boolean;
+      start: null | components['schemas']['Start'];
+    };
+    Start: {
+      reason: string;
+      /** Format: int32 */
+      level: number;
+    };
     Topic: {
       id: string;
       name: string;
@@ -155,6 +883,22 @@ export interface components {
       version: number;
       topic: components['schemas']['Topic'];
       items: components['schemas']['Item'][];
+    };
+    TwoStepResponse: {
+      result: components['schemas']['TwoStepResult'];
+      /** @description Once it’s on. Each works once instead of the app, and nobody can see them again. */
+      recoveryCodes?: null | string[];
+    };
+    /**
+     * @description With “replaced”, another tab or device made a new secret, and they have to start again.
+     * @enum {unknown}
+     */
+    TwoStepResult: 'on' | 'wrong' | 'replaced';
+    WayToSignInResponse: {
+      /** @description “google”, or “email” for a code. */
+      way: string;
+      /** @description The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it. */
+      address: null | string;
     };
   };
   responses: never;
@@ -209,6 +953,35 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetItems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CourseItems'];
+        };
       };
       /** @description Not Found */
       404: {
@@ -276,6 +1049,1245 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  GetProgress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgressSnapshot'];
+        };
+      };
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentEvents'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgressSnapshot'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Gone */
+      410: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ImportProgress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentImport'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgressSnapshot'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  DeleteAccount: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SignOut: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  JoinGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentGuest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['JoinResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AnswerOffer: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SendCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentAddress'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CheckCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentCode'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CodeResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AddEmail: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentCodeToAdd'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AddResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  FinishSignIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentSecondStep'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SecondStepResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveTimeZone: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentTimeZone'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPasskeys: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PasskeyResponse'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AddPasskey: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentPasskey'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AddPasskeyResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AskForPasskey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PasskeyOptions'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SignInWithPasskey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentPasskey'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PasskeySignInResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AskForNewPasskey: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PasskeyOptions'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RemovePasskey: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StartTwoStep: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticatorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SwitchOnTwoStep: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentAppCode'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TwoStepResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SwitchOffTwoStep: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetEmailChoices: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EmailChoicesResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveEmailChoices: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentEmailChange'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EmailChoicesResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SwitchEmailOff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+        kind: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CountEmailVisit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        email: string;
+        link: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
     };
   };

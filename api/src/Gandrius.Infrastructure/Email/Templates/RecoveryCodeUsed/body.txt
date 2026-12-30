@@ -1,0 +1,19 @@
+Gandrius
+
+
+A recovery code was used
+
+Someone signed in to your account with it. If that was you, all is well.
+
+When
+{{when}}
+
+Where
+{{where}}
+
+Left
+{{left}}
+
+Wasn’t you? Open Gandrius, go to your settings, and switch two-step sign-in off and on again. That signs out every other browser and gives you new codes.
+
+You got this email because a recovery code was used for your Gandrius account.

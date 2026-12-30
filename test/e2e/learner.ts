@@ -59,19 +59,26 @@ async function hear(page: Page): Promise<string> {
 }
 
 const main = (page: Page) => page.getByRole('main');
-const titleOf = (page: Page) => main(page).getByRole('heading', { level: 1 }).innerText();
+/** The title of the exercise. A lesson takes a moment to load, and the page before it has a title too. */
+async function titleOf(page: Page) {
+  await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+  return main(page).getByRole('heading', { level: 1 }).innerText();
+}
 const prompt = async (page: Page, lang: 'lt' | 'en') =>
   (await main(page).locator(`p[lang=${lang}]`).first().innerText()).trim();
 const options = (page: Page) => main(page).locator('button[aria-pressed]');
 const option = (page: Page, text: string) =>
   options(page).filter({ has: page.getByText(text, { exact: true }) });
 /** An option without its number key. */
-const optionTexts = (page: Page) => options(page).locator('span:not([aria-hidden]):not(:has(span))').allInnerTexts();
+const optionTexts = (page: Page) =>
+  options(page).locator('span:not([aria-hidden]):not(:has(span))').allInnerTexts();
 const tiles = (page: Page) => main(page).getByRole('group', { name: 'Words to use' }).getByRole('button');
 
 async function build(page: Page, words: string[]) {
   for (const word of words) {
-    const texts = await tiles(page).evaluateAll((all) => all.map((tile) => tile.firstChild?.textContent ?? ''));
+    const texts = await tiles(page).evaluateAll((all) =>
+      all.map((tile) => tile.firstChild?.textContent ?? ''),
+    );
     const index = texts.findIndex((text) => text.toLowerCase() === word.toLowerCase());
     if (index < 0) throw new Error(`No tile “${word}” in ${texts.join(', ')}`);
     await tiles(page).nth(index).click();
@@ -113,7 +120,10 @@ export async function answer(page: Page): Promise<string> {
     const meanings = await side('Meanings');
     for (const lt of await side('Lithuanian words')) {
       await option(page, lt).click();
-      await option(page, find(lt, (i) => i.kind === 'word' && i.lt === lt && meanings.includes(i.en)).en).click();
+      await option(
+        page,
+        find(lt, (i) => i.kind === 'word' && i.lt === lt && meanings.includes(i.en)).en,
+      ).click();
     }
     return title; // It checks itself.
   }
@@ -122,7 +132,8 @@ export async function answer(page: Page): Promise<string> {
   else if (title === 'Type it in Lithuanian')
     await page.getByLabel('Your answer').fill(phraseMeaning(await prompt(page, 'en')));
   else if (title === 'Tap what you hear') await build(page, wordsOf(await hear(page)));
-  else if (title === 'Say it in Lithuanian') await build(page, wordsOf(phraseMeaning(await prompt(page, 'en'))));
+  else if (title === 'Say it in Lithuanian')
+    await build(page, wordsOf(phraseMeaning(await prompt(page, 'en'))));
   else if (await options(page).count()) await option(page, await rightOption(page, title)).click();
   else {
     const lt = await prompt(page, 'lt');
@@ -146,7 +157,8 @@ export async function answerWrongly(page: Page): Promise<string> {
   return title;
 }
 
-export const inLesson = async (page: Page) => (await page.getByRole('button', { name: 'Quit lesson' }).count()) > 0;
+export const inLesson = async (page: Page) =>
+  (await page.getByRole('button', { name: 'Quit lesson' }).count()) > 0;
 
 /** Plays the open lesson to its results with only right answers, and returns the exercises it met. */
 export async function playLesson(page: Page): Promise<string[]> {

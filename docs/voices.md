@@ -1,6 +1,6 @@
 # Voices
 
-Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt`). Books 1 to 3 are done.
+Alice, George, Jessica and Will from ElevenLabs (model `eleven_v4`, language `lt`). All seven levels are done. The clips of levels 1 to 3 are from ElevenLabs's free plan: for non-commercial use, with credit. Levels 4 to 7 are from the paid Starter plan.
 
 ```
 node tools/voice.js 4 0        # shows how many lines and credits level 4 needs, makes nothing

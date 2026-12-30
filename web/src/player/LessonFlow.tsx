@@ -1,4 +1,5 @@
 import { Activity, useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { KeepProgress, useSignInOffer } from '@/account/KeepProgress';
 import { type LessonResult, type LessonReward, useCourse, useProgress, useSound } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { progressShare, type Session, stepsToRepeat } from '@/engine/session';
@@ -8,13 +9,15 @@ import { Complete } from '@/results/Complete';
 import { Missed } from '@/results/Missed';
 import { OutOfHearts } from '@/results/OutOfHearts';
 import { lastSevenDays, Streak } from '@/results/Streak';
-import type { Lesson } from '@/types';
+import type { Item, Lesson } from '@/types';
 import { LessonRun } from './LessonRun';
 import { forgetLesson, HEART_KEY, savedLesson, saveLesson } from './savedLesson';
 import { TopBar } from './TopBar';
 
 type Props = {
   lesson: Lesson;
+  /** What came with the lesson as wrong answers. */
+  wrongOptions?: Item[];
   /** Which visit of the page this is. The lesson goes on after a refresh, which is the same visit. */
   visit?: string;
   /** Where it's kept for that. A practice for a heart has its own place, so that the lesson keeps its own too. */
@@ -27,7 +30,7 @@ type Props = {
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
-export function LessonFlow({ lesson, visit, saveAs, byEar, onLeave, onDone }: Props) {
+export function LessonFlow({ lesson, wrongOptions, visit, saveAs, byEar, onLeave, onDone }: Props) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
@@ -42,9 +45,10 @@ export function LessonFlow({ lesson, visit, saveAs, byEar, onLeave, onDone }: Pr
   const save = useCallback(
     (session: Session, reward: LessonReward | null = null) => {
       // The results are saved together with their reward, by the page that shows them.
-      if (visit && (reward || session.phase !== 'finished')) saveLesson(visit, { session, reward }, saveAs);
+      if (visit && (reward || session.phase !== 'finished'))
+        saveLesson(visit, course, { session, reward }, saveAs);
     },
-    [visit, saveAs],
+    [visit, course, saveAs],
   );
 
   const renderPhase = (session: Session, goOn: () => void) => {
@@ -90,6 +94,7 @@ export function LessonFlow({ lesson, visit, saveAs, byEar, onLeave, onDone }: Pr
       <Activity mode={forHeart ? 'hidden' : 'visible'}>
         <LessonRun
           lesson={lesson}
+          wrongOptions={wrongOptions}
           byEar={byEar}
           saved={saved?.session}
           onChange={save}
@@ -124,7 +129,9 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   const sound = useSound();
   const { progress, xpToday, finishLesson } = useProgress();
   const [reward, setReward] = useState(counted);
-  const [showStreak, setShowStreak] = useState(false);
+  const [page, setPage] = useState<'complete' | 'streak' | 'sign in'>('complete');
+  const [lessonsBefore] = useState(() => Object.keys(progress.lessonsDone).length);
+  const waysToSignIn = useSignInOffer(lessonsBefore);
   const keep = useEffectEvent(onCounted);
 
   useEffect(() => {
@@ -136,12 +143,14 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   }, [counted, finishLesson, sound, result]);
 
   if (!reward) return null;
-  if (showStreak)
+  const finish = waysToSignIn.length ? () => setPage('sign in') : onDone;
+  if (page === 'sign in') return <KeepProgress ways={waysToSignIn} onContinue={onDone} />;
+  if (page === 'streak')
     return (
       <Streak
         streak={reward.streak}
         days={lastSevenDays(progress.xpByDay, dayOf(Date.now()))}
-        onContinue={onDone}
+        onContinue={finish}
       />
     );
   return (
@@ -154,7 +163,7 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
       xpToday={xpToday}
       dailyGoal={progress.dailyGoal}
       hearts={lesson.kind === 'practice' ? progress.hearts : undefined}
-      onContinue={reward.firstToday ? () => setShowStreak(true) : onDone}
+      onContinue={reward.firstToday ? () => setPage('streak') : finish}
     />
   );
 }

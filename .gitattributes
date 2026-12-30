@@ -1,0 +1,3 @@
+# Scripts with the line endings of Windows do not run.
+*.sh text eol=lf
+.husky/* text eol=lf

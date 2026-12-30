@@ -46,6 +46,25 @@ const paths = {
       <path d="M12 6.5C9.5 4.8 6.5 4.5 4 5v13c2.5-.5 5.5-.2 8 1.5 2.5-1.7 5.5-2 8-1.5V5c-2.5-.5-5.5-.2-8 1.5zM12 6.5v13" />
     </>
   ),
+  key: (
+    <>
+      <circle cx="8" cy="12" r="4" />
+      <path d="M12 12h9v3.5M17 12v3" />
+    </>
+  ),
+  person: (
+    <>
+      <circle cx="12" cy="8" r="4" fill="currentColor" />
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0z" fill="currentColor" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M3.5 7.5H12M18 7.5h2.5M3.5 16.5H6M12 16.5h8.5" />
+      <circle cx="15" cy="7.5" r="2.7" />
+      <circle cx="9" cy="16.5" r="2.7" />
+    </>
+  ),
   slow: (
     <>
       <path d="M3.5 15.5a6.8 6.8 0 0 1 13.6 0z" fill="currentColor" />
@@ -55,6 +74,12 @@ const paths = {
   forward: (
     <>
       <path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M4 7.5l8 6 8-6" />
     </>
   ),
   back: (

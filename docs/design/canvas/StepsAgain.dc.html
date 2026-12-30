@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reminder: coming back to a green step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+:focus-visible{outline:3px solid #1272C2;outline-offset:3px}
+.p{box-sizing:border-box;width:390px;height:1024px;padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:18px;overflow:hidden;background:#1B1922;color:#F4F1F8;font:400 17px/1.35 Lexend,'Trebuchet MS',sans-serif}
+.p p,.p h2{margin:0}
+.head{box-sizing:border-box;width:100%;border-radius:20px;padding:14px 18px;display:flex;flex-direction:column;color:#fff;background:#7440B0;box-shadow:0 6px 0 #542E7F}.head b{font-size:23px}
+.n{display:flex;flex-direction:column;align-items:center;gap:8px}.w{position:relative;display:block}.w.r{padding:14px 14px 21px}.ring{position:absolute;left:0;top:0}
+.b{display:grid;place-items:center;width:80px;height:72px;border:0;border-radius:50%;position:relative;cursor:pointer}
+.b.done,.b.now{background:#1D7F3D;color:#fff;box-shadow:0 8px 0 #135A2A}.b.gold{background:#FFB81C;color:#27242B;box-shadow:0 8px 0 #D98E00}.b.locked{background:#3B3746;color:#B4AEC0;box-shadow:0 8px 0 #2F2B39}.b.jump{background:#7440B0;color:#fff;box-shadow:0 8px 0 #542E7F}
+.tag{background:#26232F;border:2px solid #3B3746;border-radius:14px;padding:7px 16px;font-weight:700}.tag.jump{color:#C9A9EC}
+.card{box-sizing:border-box;width:100%;background:#26232F;border:2px solid #3B3746;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px}.card h2{font-size:21px;line-height:1.3}.card .m{color:#B4AEC0;margin-top:-8px}
+.btn{box-sizing:border-box;width:100%;min-height:54px;border:0;border-radius:16px;font:700 18px/1.2 Lexend,sans-serif;cursor:pointer;margin-bottom:6px;background:#FFB81C;color:#27242B;box-shadow:0 5px 0 #D98E00}.btn.plain{background:#1B1922;color:#F4F1F8;border:2px solid #3B3746;box-shadow:0 5px 0 #2F2B39}
+</style>
+</helmet>
+<div class="p"><div class="head"><b lang="lt">Mano kambarys</b><span>My room</span></div><div class="n" style="transform: translateX(34px)"><span class="w"><button type="button" class="b done" aria-label="Practice, done"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg></button></span></div><div class="n" style="transform: translateX(58px)"><span class="w"><button type="button" class="b done" aria-label="Reminder, done"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 6"/></svg></button></span></div><div class="card"><h2 lang="lt">Mano kambarys</h2><p class="m">Reminder · done</p><p>What you learnt in Mano šeima, so that it stays. Finish the hard lesson without a mistake to turn it gold.</p><button type="button" class="btn plain">Practise again +5 XP</button><button type="button" class="btn ">Go for gold +20 XP</button></div><div class="n" style="transform: translateX(34px)"><span class="tag now">Start</span><span class="w r"><svg aria-hidden="true" class="ring" width="108" height="108" viewBox="0 0 108 108" fill="none" stroke-width="8" stroke-linecap="round"><circle cx="54" cy="54" r="49" stroke="#46B76B" stroke-dasharray="85.6 222.3" transform="rotate(-80.1 54 54)"/><circle cx="54" cy="54" r="49" stroke="#46B76B44" stroke-dasharray="85.6 222.3" transform="rotate(39.9 54 54)"/><circle cx="54" cy="54" r="49" stroke="#46B76B44" stroke-dasharray="85.6 222.3" transform="rotate(159.9 54 54)"/></svg><button type="button" class="b now" aria-label="New, next or started"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z" fill="currentColor"/></svg></button></span></div><div class="n" style="transform: translateX(-6px)"><span class="w"><button type="button" class="b locked" aria-label="Practice, locked"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="M8 10.500h8"/></svg></button></span></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1024}}'>
+class Component extends DCLogic {
+
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

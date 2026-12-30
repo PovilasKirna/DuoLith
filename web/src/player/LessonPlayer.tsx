@@ -1,11 +1,12 @@
 import { MotionConfig, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
+import { attemptOf } from '@/engine/attempt';
 import { Exercise } from '@/exercises/Exercise';
 import { useLessonKeys } from '@/exercises/keys';
 import { isListening, lineAfterAnswer, useSayOnce, useSpeech } from '@/exercises/speech';
 import { cn } from '@/lib/cn';
-import type { Step, Verdict } from '@/types';
+import type { Attempt, Reply, Step, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
 import { AnswerFeedback, PausedFeedback } from './Feedback';
 import { KeyHint } from './KeyHint';
@@ -19,6 +20,8 @@ export type LessonPlayerProps = {
   position: number;
   /** The step was missed earlier in this lesson. */
   repeat: boolean;
+  /** Missed steps are asked again at the end, and the learner is told so. */
+  repeatsMisses: boolean;
   /** Share of the lesson that is done, 0 to 1. */
   progress: number;
   /** Null hides the hearts, as in practice. */
@@ -27,7 +30,7 @@ export type LessonPlayerProps = {
   run: number;
   /** Null until the current answer has been checked. The player plays the right and wrong sounds itself. */
   verdict: Verdict | null;
-  onCheck: (verdict: Verdict) => void;
+  onCheck: (verdict: Verdict, attempt: Attempt) => void;
   onContinue: () => void;
   /** Called once the learner has confirmed. */
   onQuit: () => void;
@@ -69,6 +72,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
           step={step}
           praise={position}
           repeat={props.repeat}
+          repeatsMisses={props.repeatsMisses}
           verdict={props.verdict}
           paused={!!here?.paused}
           onCheck={props.onCheck}
@@ -81,7 +85,10 @@ export function LessonPlayer(props: LessonPlayerProps) {
   );
 }
 
-type StepScreenProps = Pick<LessonPlayerProps, 'step' | 'repeat' | 'verdict' | 'onCheck' | 'onContinue'> & {
+type StepScreenProps = Pick<
+  LessonPlayerProps,
+  'step' | 'repeat' | 'repeatsMisses' | 'verdict' | 'onCheck' | 'onContinue'
+> & {
   praise: number;
   /** Shows that listening is off instead of taking an answer. */
   paused: boolean;
@@ -93,6 +100,7 @@ function StepScreen({
   step,
   praise,
   repeat,
+  repeatsMisses,
   verdict,
   paused,
   onCheck,
@@ -103,7 +111,7 @@ function StepScreen({
   const sound = useSound();
   const course = useCourse();
   const known = useProgress().progress.items;
-  const [mark, setMark] = useState<(() => Verdict) | null>(null);
+  const [reply, setReply] = useState<Reply | null>(null);
   // Decided when the step opens, because checking the answer records the word.
   const [isNew] = useState(
     () =>
@@ -127,9 +135,9 @@ function StepScreen({
   useSayOnce(speech, verdict && lineAfterAnswer(step, verdict), verdict?.ok ? 330 : 480);
 
   const check = () => {
-    if (!mark || over) return;
-    setMark(null);
-    onCheck(mark());
+    if (!reply || over) return;
+    setReply(null);
+    onCheck(reply.mark(), attemptOf(step, reply.given));
   };
   useLessonKeys((event) => {
     if (event.key !== 'Enter') return;
@@ -139,7 +147,7 @@ function StepScreen({
     }
     if (hasOwnUseForEnter(document.activeElement)) return;
     if (over) onContinue();
-    else if (mark) check();
+    else if (reply) check();
     else return;
     event.preventDefault();
   });
@@ -154,8 +162,8 @@ function StepScreen({
             <Exercise
               step={step}
               verdict={verdict}
-              onReady={(next) => setMark(() => next)}
-              onFinish={onCheck}
+              onReady={setReply}
+              onFinish={(verdict) => onCheck(verdict, attemptOf(step, null))}
             />
           </div>
         </div>
@@ -174,7 +182,13 @@ function StepScreen({
           <div role="status" className="min-h-0 overflow-y-auto md:max-h-full">
             {paused && <PausedFeedback />}
             {verdict && !paused && (
-              <AnswerFeedback step={step} verdict={verdict} praise={praise} speech={speech} />
+              <AnswerFeedback
+                step={step}
+                verdict={verdict}
+                comesBack={repeatsMisses && !verdict.ok}
+                praise={praise}
+                speech={speech}
+              />
             )}
           </div>
           {over ? (
@@ -200,7 +214,7 @@ function StepScreen({
               ) : (
                 <>
                   <KeyHint step={step} />
-                  <Button size="fit" disabled={!mark} onClick={check}>
+                  <Button size="fit" disabled={!reply} onClick={check}>
                     Check
                   </Button>
                 </>

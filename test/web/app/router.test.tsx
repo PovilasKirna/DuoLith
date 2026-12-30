@@ -1,0 +1,137 @@
+import { load } from '@test/helpers/engine';
+import { renderAt } from '@test/helpers/renderAt';
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test, vi } from 'vitest';
+
+test.each(['/#level-3', '/#klase-3'])('the old link %s opens level 3', async (link) => {
+  const { path } = await renderAt(link);
+  await waitFor(() => expect(path()).toBe('/learn/3'));
+  expect(await screen.findByRole('heading', { level: 1, name: /^Level 3: / })).toBeInTheDocument();
+});
+
+test('a new learner answers the first questions and starts the first lesson', async () => {
+  const { path, progress } = await renderAt('/');
+  await userEvent.click(await screen.findByRole('button', { name: 'Start from zero' }));
+  expect(path()).toBe('/welcome');
+  await userEvent.click(screen.getByRole('button', { name: /work/i }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await userEvent.click(screen.getByRole('button', { name: /Serious/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await waitFor(() => expect(path()).toBe('/lesson/raides-1'));
+  expect(progress().progress).toMatchObject({ dailyGoal: 30, start: { reason: 'work', level: 1 } });
+});
+
+test('someone who knows some Lithuanian can take the placement test', async () => {
+  const { path } = await renderAt('/welcome');
+  await userEvent.click(await screen.findByRole('button', { name: 'I know some already' }));
+  await userEvent.click(screen.getByRole('button', { name: /work/i }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Start the test' }));
+  await waitFor(() => expect(path()).toBe('/placement'));
+});
+
+test('a learner whose lessons come back from the server leaves the first questions', async () => {
+  const { path, store } = await renderAt('/welcome');
+  const saved = {
+    learner: crypto.randomUUID(),
+    revision: 1,
+    hearts: 5,
+    nextHeartAt: null,
+    lessonsDone: { 'raides-1': 1 },
+    xpByDay: {},
+    items: {},
+    settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },
+  };
+  act(() => store.takeOver(saved));
+  await waitFor(() => expect(path()).toBe('/learn/1'));
+});
+
+test('before the first lesson, the path opens at the level from the first visit', async () => {
+  const { path } = await renderAt('/', { progress: { start: { reason: 'work', level: 4 } } });
+  await waitFor(() => expect(path()).toBe('/learn/4'));
+});
+
+test('a learner comes back to the furthest level they have started', async () => {
+  const { path } = await renderAt('/', { done: ['raides-1', 'parduotuve-1'] });
+  await waitFor(() => expect(path()).toBe('/learn/2'));
+});
+
+test.each(['/nowhere', '/learn/8', '/learn/one', '/topic/nothing', '/lesson/nothing', '/practice/nothing'])(
+  '%s says that the page is not there',
+  async (link) => {
+    await renderAt(link);
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  },
+);
+
+test('a lesson that could not be loaded can be tried again', async () => {
+  const lesson = vi.fn(load.lesson).mockRejectedValueOnce(new Error('no connection'));
+  await renderAt('/lesson/raides-1', { load: { lesson } });
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('progressbar', { name: 'Lesson progress' })).toBeInTheDocument();
+  expect(lesson).toHaveBeenCalledTimes(2);
+});
+
+test('topic notes that could not be loaded can be tried again, next to the tabs', async () => {
+  const topic = vi.fn(load.topic).mockRejectedValueOnce(new Error('no connection'));
+  await renderAt('/topic/raides', { load: { topic }, wide: true });
+  const retry = await screen.findByRole('button', { name: 'Try again' });
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(screen.getByRole('link', { name: 'Learn' })).toBeInTheDocument();
+  await userEvent.click(retry);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Raidės' })).toBeInTheDocument();
+  expect(topic).toHaveBeenCalledTimes(2);
+});
+
+test.each(['/topic/raides', '/lesson/raides-1'])(
+  'on a phone, %s has a way back when it fails',
+  async (address) => {
+    const fail = () => Promise.reject(new Error('no connection'));
+    const { path } = await renderAt(address, {
+      load: { topic: fail, lesson: fail },
+      wide: false,
+      done: ['raides-1'],
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Go to Learn' }));
+    await waitFor(() => expect(path()).toMatch(/^\/learn\//));
+  },
+);
+
+test('Learn goes back to the level that was open, and the focus follows to the new page', async () => {
+  const { path } = await renderAt('/learn/5', { done: ['raides-1'] });
+  await userEvent.click(await screen.findByRole('link', { name: 'Words' }));
+  expect(await screen.findByRole('heading', { name: 'My words' })).toBeInTheDocument();
+  expect(screen.getByRole('main')).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'Words' })).toHaveAttribute('aria-current', 'page');
+  await userEvent.click(screen.getByRole('link', { name: 'Learn' }));
+  await waitFor(() => expect(path()).toBe('/learn/5'));
+});
+
+test('a page without tabs changes neither the level that was open nor loses the focus', async () => {
+  const { path, go } = await renderAt('/learn/5', { done: ['raides-1'], wide: true });
+  expect(document.body).toHaveFocus();
+  await go('/settings');
+  await userEvent.click(await screen.findByRole('link', { name: 'What we save' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+  await waitFor(() => expect(path()).toBe('/settings'));
+  expect(await screen.findByRole('main')).toHaveFocus();
+  await userEvent.click(screen.getByRole('link', { name: 'Learn' }));
+  await waitFor(() => expect(path()).toBe('/learn/5'));
+});
+
+test('opening the app takes the focus nowhere', async () => {
+  const { path } = await renderAt('/', { done: ['raides-1'], wide: true });
+  await waitFor(() => expect(path()).toBe('/learn/1'));
+  await screen.findByRole('main');
+  expect(document.body).toHaveFocus();
+});
+
+test('a topic that the API no longer has leads back to Learn', async () => {
+  await renderAt('/topic/raides', { load: { topic: async () => null } });
+  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Go to Learn' })).toBeInTheDocument();
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+});

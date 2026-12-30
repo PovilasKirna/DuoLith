@@ -16,7 +16,7 @@ export function LearnPage({ level }: { level: Level }) {
   const course = useCourse();
   const { isDone } = useProgress();
   const wide = useIsWide();
-  const lessons = lessonsIn(course, level);
+  const lessons = lessonsIn(level);
   const current = currentLesson(lessons, isDone);
   const currentTopic = level.topics.findIndex((topic) => topic.id === current?.topicId);
   const next = course.levels.find(({ number }) => number === level.number + 1);

@@ -12,6 +12,9 @@ internal static class CourseMapping
                 level.Number, level.Name, [.. level.Topics.Select(topic => ToTopic(topic, release.Course))])),
         ]);
 
+    public static CourseItems ToItems(this Release release) => new(
+        release.Number, [.. release.Course.Lines.Select(ToItem)]);
+
     public static LessonContent ToLessonContent(this Release release, Domain.Course.Lesson lesson) => new(
         release.Number,
         ToLesson(lesson),

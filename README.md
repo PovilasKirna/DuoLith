@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gandrius.vercel.app">
+  <a href="https://gandrius.povilaskirna.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.webp">
       <img src="docs/media/banner.webp" width="100%" alt="Gandrius the stork on his nest above Lithuanian fields. Learn Lithuanian: short lessons, real sentences, every ending explained.">
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://gandrius.vercel.app"><b>Start learning</b></a>
+  <a href="https://gandrius.povilaskirna.com"><b>Start learning</b></a>
   &nbsp;·&nbsp;
   <a href="docs/media/promo.mp4"><b>Watch the film</b></a>
   &nbsp;·&nbsp;
@@ -50,7 +50,7 @@ Four voices speak the lessons. Listen, slow it down, then tap or type what you h
 
 ## From first letter to full sentences
 
-<img src="docs/media/levels.webp" width="100%" alt="A path climbs through seven numbered levels to the stork’s nest. Seven levels, 85 topics, 265 short lessons.">
+<img src="docs/media/levels.webp" width="100%" alt="A path climbs through seven numbered levels to the stork’s nest. Seven levels, 85 topics, over 1,000 short lessons.">
 
 - **Start where you are.** Begin from zero, or take a short test and skip ahead.
 - **Remember it.** Words come back for review just before you'd forget them.
@@ -58,7 +58,7 @@ Four voices speak the lessons. Listen, slow it down, then tap or type what you h
 - **Day or night.** It follows your device's light or dark mode.
 
 <p align="center">
-  <a href="https://gandrius.vercel.app"><b>Start your first lesson</b></a>
+  <a href="https://gandrius.povilaskirna.com"><b>Start your first lesson</b></a>
 </p>
 
 ---
@@ -107,10 +107,12 @@ Needs Node 22 or later.
 
 ```bash
 npm ci
-npm run dev
+API_URL=https://gandrius.povilaskirna.com npm run dev
 ```
 
-[Working on Gandrius](docs/development.md) covers the API, the tests and adding lessons. [Technical decisions](docs/decisions.md) says what was chosen and why, and [Voices](docs/voices.md) how the lines are recorded.
+This uses the live API, so you need no .NET or Postgres. In PowerShell, set the address first: `$env:API_URL = "https://gandrius.povilaskirna.com"`.
+
+[Working on Gandrius](docs/development.md) covers the API, the tests and adding lessons. [How Gandrius teaches](docs/learning.md) says what a lesson is for and what comes back when. [Decision records](docs/adr/README.md) say what was chosen and why, and [Voices](docs/voices.md) how the lines are recorded.
 
 ## Licences and credits
 

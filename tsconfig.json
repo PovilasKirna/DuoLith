@@ -1,17 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": [
-      "ES2023",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": [
-      "node",
-      "vite/client"
-    ],
+    "types": ["node", "vite/client"],
     "resolveJsonModule": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -22,15 +15,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
-      "@/*": [
-        "./web/src/*"
-      ]
+      "@/*": ["./web/src/*"],
+      "@test/*": ["./test/web/*"]
     }
   },
-  "include": [
-    "*.config.ts",
-    "*.config.mts",
-    "web/src",
-    "test/e2e"
-  ]
+  "include": ["*.config.ts", "*.config.mts", "web/src", "test/e2e", "test/web"]
 }

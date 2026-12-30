@@ -1,4 +1,4 @@
-import { devices, expect, type Page, test } from "@playwright/test";
+import { devices, expect, type Page, test } from '@playwright/test';
 import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
 
 let problems: string[];
@@ -47,7 +47,8 @@ test('a new learner finishes the first lesson and keeps their progress', async (
 test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');
-  const share = () => page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
+  const share = () =>
+    page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
   await answer(page);
   await press(page, 'Continue');
   const done = await share();
@@ -76,6 +77,64 @@ test('a refresh goes on with the lesson, and counts it once', async ({ page }) =
   await expect.poll(share).toBe('0');
 });
 
+test('a browser that lost its storage gets the progress back', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  const waiting = () =>
+    page.evaluate(
+      () => Object.keys(localStorage).filter((name) => name.startsWith('gandrius-event-')).length,
+    );
+  await expect.poll(waiting).toBe(0);
+
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.goto('/');
+  await expect(page).toHaveURL('/learn/1');
+  await expect(page.getByRole('button', { name: 'Start: Letters, lesson 2' })).toBeVisible();
+  await expect.poll(waiting).toBe(0);
+});
+
+test('a code from an email only works when it is right', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The API sends one visitor only 30 codes a day.');
+  await page.goto('/sign-in');
+  await page.getByLabel('Your email address').fill(`${crypto.randomUUID()}@example.com`);
+  await press(page, 'Email me a code');
+  const problem = page.getByRole('alert');
+  for (const digits of ['000000', '111111']) {
+    await page.getByLabel('The six digits').fill(digits);
+    await expect(problem.or(page.getByText('Are you new here?'))).toBeVisible();
+    if (await problem.isVisible()) break;
+    // By chance, it was the code. Then the other one isn't, and the page asks for it again.
+    await page.reload();
+  }
+  await expect(problem).toContainText('That’s not the code');
+});
+
+test('a lesson that has started can be finished without a connection', async ({ page, context }) => {
+  await firstVisit(page, 'Start from zero');
+  await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  expect(problems).toEqual([]);
+
+  // The next one can't start, until the connection is back.
+  await press(page, 'Start: Letters, lesson 2');
+  await page.getByRole('link', { name: 'Start +10 XP' }).click();
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await context.setOffline(false);
+  await press(page, 'Try again');
+  await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+  // Only the request that failed is reported.
+  problems = problems.filter((problem) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(problem));
+});
+
 test('out of hearts, a practice wins one back and the lesson goes on', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });
@@ -91,7 +150,8 @@ test('out of hearts, a practice wins one back and the lesson goes on', async ({ 
   await answer(page);
   await press(page, 'Continue');
   // A refresh goes on with the practice, and later with the lesson that waits for it.
-  const share = () => page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
+  const share = () =>
+    page.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow');
   const done = await share();
   expect(Number(done)).toBeGreaterThan(0);
   await page.reload();
@@ -104,7 +164,19 @@ test('out of hearts, a practice wins one back and the lesson goes on', async ({ 
   expect(await inLesson(page)).toBe(true);
 });
 
-test('the placement test finds a level to start at', async ({ page }) => {
+/** Counts the answers of the placement test that the server has taken. */
+function watchPlacementAnswers(page: Page) {
+  let count = 0;
+  page.on('response', (response) => {
+    if (!response.ok() || !response.url().endsWith('/api/progress/events')) return;
+    const { events }: { events: { kind: string; given?: string }[] } = response.request().postDataJSON();
+    count += events.filter(({ kind, given }) => kind === 'placement' && given).length;
+  });
+  return () => count;
+}
+
+test('the placement test finds a level to start at, and its answers are saved', async ({ page }) => {
+  const saved = watchPlacementAnswers(page);
   await firstVisit(page, 'I know some already');
   await press(page, 'Start the test');
   for (let n = 0; n < 5; n++) {
@@ -117,13 +189,32 @@ test('the placement test finds a level to start at', async ({ page }) => {
   await answerWrongly(page);
   await press(page, 'Continue');
   await expect(page.getByRole('heading', { name: 'You start at level 3' })).toBeVisible();
+  // Saved as soon as the test is over, not only when the page closes.
+  await expect.poll(saved).toBe(6);
   await press(page, 'Look around first');
   await expect(page).toHaveURL('/learn/3');
   await page.goto('/');
   await expect(page).toHaveURL('/learn/3');
 });
 
-test('practice after a lesson asks for what was learnt, and listening is typed as heard', async ({ page }) => {
+test('leaving the placement test early saves what was answered', async ({ page }) => {
+  const saved = watchPlacementAnswers(page);
+  await firstVisit(page, 'I know some already');
+  await press(page, 'Start the test');
+  // Otherwise the answer could still go along with those of the first visit.
+  const waiting = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('gandrius-event-')).length);
+  await expect.poll(waiting).toBe(0);
+  await answer(page);
+  await press(page, 'Quit lesson');
+  await press(page, 'Leave');
+  await expect(page).toHaveURL('/learn/1');
+  await expect.poll(saved).toBe(1);
+});
+
+test('practice after a lesson asks for what was learnt, and listening is typed as heard', async ({
+  page,
+}) => {
   await firstVisit(page, 'Start from zero');
   await page.goto('/lesson/labas-1');
   await playLesson(page);
@@ -141,6 +232,8 @@ test('every address works when opened directly', async ({ page }) => {
     ['/learn/3', /^Level 3: /],
     ['/topic/raides', 'Raidės'],
     ['/practise', 'Practise'],
+    ['/settings', 'Settings'],
+    ['/privacy', 'What we save'],
     ['/words', 'My words'],
     ['/nowhere', 'Page not found'],
   ] as const) {
@@ -149,7 +242,10 @@ test('every address works when opened directly', async ({ page }) => {
   }
 });
 
-test('the page behind the level menu stays still, and scrolls again on the chosen level', async ({ page, isMobile }) => {
+test('the page behind the level menu stays still, and scrolls again on the chosen level', async ({
+  page,
+  isMobile,
+}) => {
   test.skip(!isMobile, 'Wide screens list the levels at the side');
   await firstVisit(page, 'Start from zero');
   await page.goto('/learn/1');
@@ -189,11 +285,33 @@ test('phones answer taps with a vibration, unless it is turned off', async ({ pa
   await answer(page);
   await expect.poll(felt).toBe(2); // The option, and then right.
 
-  await page.goto('/practise');
+  await page.goto('/settings');
   await page.getByRole('switch', { name: 'Vibration' }).click();
   await page.goto('/lesson/raides-1');
   await answer(page);
   expect(await felt()).toBe(0);
+});
+
+test('the last level can be reached in a low window, with a mouse and with the keyboard', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'A finger scrolls the same area');
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  await press(page, 'See names');
+  const [first, last] = [page.getByRole('menuitem').first(), page.getByRole('menuitem').last()];
+  await expect(last).not.toBeInViewport();
+
+  await first.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(last).toBeInViewport({ ratio: 1 });
+
+  await page.keyboard.press('Home');
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('End');
+  await expect(last).toBeInViewport({ ratio: 1 });
 });
 
 test('every exercise fits an iPhone without scrolling', async ({ page, isMobile }) => {
@@ -218,16 +336,73 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   expect(met.size).toBeGreaterThan(7);
 });
 
-test('on an iPhone, a lesson works with the switches that make buttons tick', async ({ browser, isMobile }) => {
+test('the mark on a letter never covers it', async ({ page }) => {
+  /** How far the closest mark is from the ink of its letter, or below 0 when they touch. */
+  const room = () =>
+    page
+      .getByRole('main')
+      .locator('button[aria-pressed]:has(svg)')
+      .evaluateAll((tiles) =>
+        Math.min(
+          ...tiles.map((tile) => {
+            const letter = tile.querySelector('[lang=lt]') as Element;
+            const text = document.createRange();
+            text.selectNodeContents(letter);
+            const line = text.getBoundingClientRect();
+            const pen = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+            const { fontWeight, fontSize, fontFamily } = getComputedStyle(letter);
+            pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+            const ink = pen.measureText(letter.textContent ?? '');
+            const baseline = line.top + ink.fontBoundingBoxAscent;
+            const mark = (tile.querySelector('svg') as Element).getBoundingClientRect();
+            return Math.max(
+              mark.left - line.right,
+              mark.top - (baseline + ink.actualBoundingBoxDescent),
+              baseline - ink.actualBoundingBoxAscent - mark.bottom,
+            );
+          }),
+        ),
+      );
+
+  await page.goto('/lesson/raides-1');
+  const title = page.getByRole('main').getByRole('heading', { level: 1 });
+  await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+  while ((await title.innerText()) !== 'Which letter do you hear?') {
+    await answer(page);
+    await press(page, 'Continue');
+  }
+  await answerWrongly(page);
+  await expect(page.getByRole('main').locator('button[aria-pressed]:has(svg)')).toHaveCount(2);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 664],
+    [430, 932],
+    [640, 360],
+    [768, 1024],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await room(), `${width} by ${height}`).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('on an iPhone, a lesson works with the switches that make buttons tick', async ({
+  browser,
+  isMobile,
+}) => {
   test.skip(!isMobile, 'Only for phones');
   const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];
   const page = await (await browser.newContext(iPhone)).newPage();
   await page.addInitScript(() => {
     Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: true });
     Object.assign(window, { ticks: 0 });
-    document.addEventListener('change', (event) => {
-      if (event.isTrusted) (window as unknown as { ticks: number }).ticks++;
-    }, true);
+    document.addEventListener(
+      'change',
+      (event) => {
+        if (event.isTrusted) (window as unknown as { ticks: number }).ticks++;
+      },
+      true,
+    );
   });
   await page.goto('/lesson/raides-1');
   await playLesson(page);

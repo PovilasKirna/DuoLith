@@ -1,10 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useCourse, useJudge } from '@/app/services';
-import { cn } from '@/lib/cn';
 import type { ExerciseProps } from '@/types';
-import { buttonVariants } from '@/ui/Button';
 import { Input } from '@/ui/Input';
-import { TapTick } from '@/ui/TapTick';
+import { Tile } from '@/ui/Tile';
 import { Frame, LessonStork, Prompt } from './Frame';
 import { Reaction } from './Reaction';
 import { Speakers } from './Speaker';
@@ -29,7 +27,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
 
   const change = (value: string) => {
     setText(value);
-    onReady(value.trim() ? () => judge.lithuanian(value, item, { heard }) : null);
+    onReady(value.trim() ? { given: value, mark: () => judge.lithuanian(value, item, { heard }) } : null);
   };
   const insert = (letter: string) => {
     const input = field.current;
@@ -79,23 +77,18 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
           className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 tiny:gap-y-2.5 sm:grid-cols-9"
         >
           {letters.map((letter) => (
-            <button
+            <Tile
               key={letter}
-              type="button"
               lang="lt"
               disabled={!!verdict}
               // Keeps the field focused, so that a phone's keyboard doesn't close and open again.
               onPointerDown={(event) => event.preventDefault()}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => insert(letter)}
-              className={cn(
-                buttonVariants({ variant: 'secondary', size: 'sm' }),
-                'h-12 px-0 text-xl leading-none short:h-11',
-              )}
+              className="h-12 min-h-0 justify-center px-0 font-semibold leading-none short:h-11 short:text-xl"
             >
               {letter}
-              {!verdict && <TapTick />}
-            </button>
+            </Tile>
           ))}
         </fieldset>
       </div>

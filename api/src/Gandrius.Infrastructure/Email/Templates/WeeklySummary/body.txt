@@ -1,0 +1,28 @@
+Gandrius
+
+
+Your week in Lithuanian
+
+{{dates}}. Well done!
+
+{{days}}
+
+Days
+
+
+
+{{xp}}
+
+XP
+
+
+
+{{newLines}}
+
+New lines
+
+Ready to review: {{ready}}. Lines stick best when you practise them just before you’d forget them.
+
+Practise now https://gandrius.povilaskirna.com/practise?email=WeeklySummary&link=button
+
+You switched on the weekly summary. Switch it off https://gandrius.povilaskirna.com/emails/off/{{offKey}}/week?email=WeeklySummary&link=footer

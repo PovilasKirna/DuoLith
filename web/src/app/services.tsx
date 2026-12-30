@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type {
+  Attempt,
   CourseData,
   Item,
   ItemId,
@@ -11,13 +12,30 @@ import type {
   Verdict,
 } from '@/types';
 
-/** The course, with lookups. Loading it is async, because it will come from the API. */
+/** The course, with lookups. */
 export interface Course extends CourseData {
   item(id: ItemId): Item;
   lesson(id: string): Lesson | undefined;
-  /** The lessons of a topic in order, ending with its review. */
-  lessonsOf(topic: Topic): Lesson[];
 }
+
+/** Everything a lesson needs, apart from its sound. */
+export type LessonContent = {
+  lesson: Lesson;
+  items: Item[];
+  /** Words from outside the lesson, to offer as wrong answers. */
+  wrongOptions: Item[];
+};
+/** What the notes of a topic show. */
+export type TopicNotes = {
+  topic: Topic;
+  /** Every line of its lessons. */
+  items: Item[];
+};
+/** Gets parts of the course when a page needs them. Null when there is no such lesson or topic. */
+export type CourseLoader = {
+  lesson(id: string): Promise<LessonContent | null>;
+  topic(id: string): Promise<TopicNotes | null>;
+};
 
 export type SoundEffect = 'tap' | 'right' | 'wrong' | 'win';
 
@@ -43,6 +61,8 @@ export type LessonResult = {
 };
 export type LessonReward = { xp: number; firstToday: boolean; perfect: boolean; streak: number };
 
+export type GivenAnswer = { itemId: ItemId; ok: boolean; attempt: Attempt };
+
 export interface ProgressStore {
   progress: Progress;
   streak: number;
@@ -53,8 +73,12 @@ export interface ProgressStore {
   dueItems: ItemId[];
   weakItems: ItemId[];
   /** A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. */
-  recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat?: boolean): void;
+  recordAnswer(answer: GivenAnswer & { repeat?: boolean }, kind: LessonKind): void;
+  /** For seeing what people try. It costs no heart and isn’t practice. */
+  recordPlacementAnswer(answer: GivenAnswer): void;
   finishLesson(result: LessonResult): LessonReward;
+  /** Left before the end of a lesson or of the placement test. What was answered so far counts. */
+  leaveEarly(): void;
   /** Keeps the answers from the first visit. */
   begin(answers: { reason: LearningReason; level: number; dailyGoal: number }): void;
   setDailyGoal(xp: number): void;
@@ -71,7 +95,156 @@ export interface Judge {
   english(text: string, item: Item): Verdict;
 }
 
-export type Services = { course: Course; sound: Sound; progress: ProgressStore; judge: Judge };
+export type Account = {
+  /** Null when the server doesn't know this browser. */
+  learner: string | null;
+  /** Empty for a guest. */
+  waysToSignIn: { way: string; address: string | null }[];
+  /** Changing the account needs a sign-in from the last ten minutes. */
+  hasJustSignedIn: boolean;
+  /** Whether to offer a passkey now. Once for each account, and not when it has one. */
+  isOfferDue: boolean;
+  /** Whether Google or an emailed code isn't enough for this account. */
+  hasTwoSteps: boolean;
+  /** Whether someone has just done the first step here. Until the second, the browser belongs to whoever was here before. */
+  needsSecondStep: boolean;
+  /** The ways that work here. */
+  offered: string[];
+};
+
+export type LeaveOptions = {
+  /** Whose account was on the screen. */
+  learner: string;
+  /** Also deletes the account. */
+  isDeleting?: boolean;
+  /** Signs out even if that loses something that couldn't be sent. */
+  isForced?: boolean;
+};
+
+/** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
+export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
+
+/** The ones after "failed" are for someone who is signed in and wanted to add Google. */
+export type SignInProblem = 'cancelled' | 'failed' | 'not-added' | 'taken' | 'has-another' | 'too-long-ago';
+
+export type CodeAnswer = {
+  /**
+   * With "second-step", the account wants a code from an app too. With "no-account", the code still works. With "ended",
+   * only a new one helps.
+   */
+  result: 'signed-in' | 'second-step' | 'no-account' | 'wrong' | 'ended';
+  /** After a wrong code. */
+  triesLeft?: number | null;
+};
+
+export type AddAnswer = {
+  /** With "wrong", the code still works, and with "too-long-ago" too. */
+  result: 'added' | 'taken' | 'has-another' | 'wrong' | 'ended' | 'too-long-ago' | 'signed-out';
+  /** After a wrong code. */
+  triesLeft?: number | null;
+};
+
+export type Passkey = {
+  id: string;
+  /** The browser that made it. */
+  name: string;
+  createdAt: string;
+};
+
+/** With "cancelled", someone closed the window, or has no passkey here: browsers don't say which. */
+export type PasskeySignIn = 'signed-in' | 'cancelled' | 'refused' | 'ended';
+
+/** With "already-there", this device has one for this account. */
+export type AddPasskeyAnswer =
+  'added' | 'cancelled' | 'already-there' | 'refused' | 'too-many' | 'ended' | 'too-long-ago' | 'signed-out';
+
+/** With "wrong", they can try again. After "locked", only a passkey helps for an hour. */
+export type SecondStepAnswer = 'signed-in' | 'wrong' | 'locked' | 'ended';
+
+/** What an app needs, as text to type and for a QR code. */
+export type NewAuthenticator = { secret: string; uri: string } | 'too-long-ago' | 'signed-out';
+
+/** Nobody can see the recovery codes again. */
+export type SwitchedOn = { recoveryCodes: string[] } | 'wrong' | 'replaced' | 'too-long-ago' | 'signed-out';
+
+/** The page can't close now, because the last answers are nowhere else. */
+export class UnsavedAnswers extends Error {}
+
+/** Which reminders someone wants. */
+export type EmailChoices = { streakReminder: boolean; weeklySummary: boolean; beenAway: boolean };
+
+/** Without an address, nothing can be sent. */
+export type ReminderEmails = { address: string | null; choices: EmailChoices };
+
+export interface AccountService {
+  /** Why the learner came back from Google without having signed in. */
+  problem: SignInProblem | null;
+  /** Throws without a connection. */
+  read(): Promise<Account>;
+  /**
+   * Leaves the app, and comes back to this page. With `addTo`, that learner's account gets Google as another way to sign
+   * in. Throws without a connection, or `UnsavedAnswers`.
+   */
+  signIn(returnTo: string, addTo?: string): Promise<void>;
+  /** Emails six digits. `wait` is in seconds, when it's too soon. Throws without a connection. */
+  sendCode(email: string): Promise<'sent' | 'no-address' | 'not-sent' | { wait: number }>;
+  /**
+   * Signs in with the digits. Someone whose address has no account yet has to say that they want one. Throws without a
+   * connection, or `UnsavedAnswers`.
+   */
+  checkCode(sent: { email: string; code: string; mayCreate: boolean }): Promise<CodeAnswer>;
+  /** Lets the address that got the code sign in to this learner's account too. Throws without a connection. */
+  addEmail(sent: { email: string; code: string; learner: string }): Promise<AddAnswer>;
+  /** Whether this browser has what passkeys need. */
+  canUsePasskeys(): boolean;
+  /** The newest first. Throws without a connection. */
+  passkeys(): Promise<Passkey[]>;
+  /** Opens the browser's own window. Throws without a connection, or `UnsavedAnswers`. */
+  signInWithPasskey(): Promise<PasskeySignIn>;
+  /** Opens the browser's own window, to make a passkey for this learner's account. Throws without a connection. */
+  addPasskey(learner: string): Promise<AddPasskeyAnswer>;
+  /** Nobody asks this learner again. Throws without a connection. */
+  answerOffer(learner: string): Promise<void>;
+  /** Signs out every other browser too. Throws without a connection. */
+  removePasskey(learner: string, id: string): Promise<'removed' | 'too-long-ago' | 'signed-out'>;
+  /** With six digits from the app, or a recovery code. Throws without a connection, or `UnsavedAnswers`. */
+  finishSignIn(code: string): Promise<SecondStepAnswer>;
+  /** Nothing changes until `switchOnTwoSteps`. Throws without a connection. */
+  startTwoSteps(learner: string): Promise<NewAuthenticator>;
+  /** Signs out every other browser too. Throws without a connection. */
+  switchOnTwoSteps(learner: string, secret: string, code: string): Promise<SwitchedOn>;
+  /** Signs out every other browser too. Throws without a connection. */
+  switchOffTwoSteps(learner: string): Promise<'off' | 'too-long-ago' | 'signed-out'>;
+  /** Throws without a connection. */
+  readEmails(learner: string): Promise<ReminderEmails | 'signed-out'>;
+  /**
+   * Only what changed, so that an old page can't bring back what was switched off somewhere else. Returns how things are
+   * then. The emails go by the time where this browser is. Throws without a connection.
+   */
+  saveEmails(learner: string, changed: Partial<EmailChoices>): Promise<ReminderEmails | 'signed-out'>;
+  /** Says where this browser is now, every few minutes at most. Nobody has to wait for it or know that it failed. */
+  tellTimeZone(learner: string): Promise<void>;
+  /** Loads the app again on this page, with whoever is signed in now. */
+  open(page: string): void;
+  leave(options: LeaveOptions): Promise<LeaveResult>;
+  /** Whether someone has to say if a guest's progress goes to the account that they signed in to. */
+  isAsked(): boolean;
+  /** Calls back when that can have changed, also in another tab. */
+  subscribe(listener: () => void): () => void;
+  /** Throws when the browser has no space left to note it. */
+  answer(add: boolean): Promise<void>;
+}
+
+export type Services = {
+  course: Course;
+  sound: Sound;
+  progress: ProgressStore;
+  judge: Judge;
+  /** Null when this browser can't keep its progress on the server. */
+  account: AccountService | null;
+  /** With the key and the kind from the link in an email. Throws without a connection. */
+  switchEmailOff(key: string, kind: string): Promise<void>;
+};
 
 const ServicesContext = createContext<Services | null>(null);
 
@@ -88,3 +261,5 @@ export const useCourse = () => useServices().course;
 export const useSound = () => useServices().sound;
 export const useProgress = () => useServices().progress;
 export const useJudge = () => useServices().judge;
+export const useAccountService = () => useServices().account;
+export const useSwitchEmailOff = () => useServices().switchEmailOff;

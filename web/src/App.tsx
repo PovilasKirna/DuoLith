@@ -1,44 +1,74 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { createAccountService, takeSignInProblem } from './api/account';
+import { loadCourse } from './api/course';
+import { countEmailVisit, switchEmailOff } from './api/emails';
+import { progressServer } from './api/progress';
 import { createAppRouter } from './app/router';
-import { type Course, ServicesProvider, type Sound, type SoundEffect } from './app/services';
+import {
+  type AccountService,
+  type Course,
+  ServicesProvider,
+  type Sound,
+  type SoundEffect,
+} from './app/services';
 import { createSound, loadClips } from './audio/sound';
-import { loadCourse } from './engine/course';
 import { judge } from './engine/judge';
-import { createProgressStore, type ProgressSource, useProgressStore } from './engine/progress-store';
+import { ASIDE, createOutbox } from './engine/outbox';
+import {
+  browserStorage,
+  createProgressStore,
+  type ProgressSource,
+  useProgressStore,
+} from './engine/progress-store';
+import { canSync, startSync } from './engine/progress-sync';
 import { vibrate } from './lib/haptics';
 import { ErrorPage } from './pages/ErrorPage';
 import { LoadingPage } from './pages/LoadingPage';
 
-type Loaded = { course: Course; sound: Sound; store: ProgressSource };
+type Loaded = {
+  course: Course;
+  sound: Sound;
+  account: AccountService | null;
+  store: ProgressSource;
+  router: ReturnType<typeof createAppRouter>;
+};
 
-async function load(): Promise<Loaded> {
-  const [course, clips] = await Promise.all([loadCourse(), loadClips()]);
-  const store = createProgressStore({ course });
+async function start(): Promise<Loaded> {
+  const problem = takeSignInProblem();
+  countEmailVisit();
+  const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
+  const storage = browserStorage();
+  const outbox = canSync(storage) ? createOutbox(storage) : undefined;
+  const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.send() });
+  const sync =
+    outbox &&
+    startSync({ store, outbox, aside: createOutbox(storage as Storage, ASIDE), server: progressServer });
   const settings = () => store.getSnapshot().progress;
   const sound = createSound({ course, clips, effectsOn: () => settings().soundEffects });
   const effect = (name: SoundEffect) => {
     sound.effect(name);
     if (settings().haptics) vibrate(name);
   };
-  return { course, store, sound: { ...sound, effect } };
+  const router = createAppRouter({ load });
+  const account = sync ? createAccountService(sync, problem) : null;
+  return { course, store, router, account, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
-const loading = load();
-const router = createAppRouter();
+const loading = start().catch(() => 'failed' as const);
 
 export function App() {
   const [loaded, setLoaded] = useState<Loaded | 'failed' | null>(null);
   useEffect(() => {
-    loading.then(setLoaded, () => setLoaded('failed'));
+    void loading.then(setLoaded);
   }, []);
   if (!loaded) return <LoadingPage />;
   if (loaded === 'failed') return <ErrorPage onRetry={() => location.reload()} />;
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, store }: Loaded) {
+function Pages({ course, sound, account, store, router }: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.
@@ -46,7 +76,7 @@ function Pages({ course, sound, store }: Loaded) {
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider services={{ course, sound, progress, judge }}>
+    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff }}>
       <RouterProvider router={router} />
     </ServicesProvider>
   );

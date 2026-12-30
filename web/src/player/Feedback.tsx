@@ -12,13 +12,15 @@ const praises = ['Puiku!', 'Teisingai!', 'Šaunu!'];
 type Props = {
   step: Step;
   verdict: Verdict;
+  /** The step will be asked again at the end. */
+  comesBack: boolean;
   /** Any number that changes from step to step, to vary the praise. */
   praise: number;
   speech: Speech;
 };
 
 /** What the learner reads after checking: right or wrong, the answer, and one sentence of help. */
-export function AnswerFeedback({ step, verdict, praise, speech }: Props) {
+export function AnswerFeedback({ step, verdict, comesBack, praise, speech }: Props) {
   const course = useCourse();
   const sound = useSound();
   const item = step.type === 'match' ? null : course.item(step.itemId);
@@ -29,6 +31,7 @@ export function AnswerFeedback({ step, verdict, praise, speech }: Props) {
     <Bar
       icon={verdict.ok ? 'check' : 'x'}
       className={verdict.ok ? 'text-right-ink' : 'text-wrong-ink'}
+      mark={verdict.ok ? 'bg-meadow text-white' : 'bg-brick text-white'}
       title={verdict.ok ? <span lang="lt">{praises[praise % praises.length]}</span> : 'Not quite'}
       aside={
         canHear &&
@@ -43,7 +46,7 @@ export function AnswerFeedback({ step, verdict, praise, speech }: Props) {
           You hear “<span lang="lt">{more.says}</span>” ({more.meaning}).
         </>
       )}
-      {!verdict.ok && <> You’ll see it again at the end.</>}
+      {comesBack && <> You’ll see it again at the end.</>}
       {refused && <p>Tap the speaker to listen.</p>}
     </Bar>
   );
@@ -60,12 +63,15 @@ export function PausedFeedback() {
 function Bar({
   icon,
   className,
+  mark = 'bg-panel',
   title,
   aside,
   children,
 }: {
   icon: IconName;
   className: string;
+  /** The colours of the icon and the circle around it. */
+  mark?: string;
   title: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
@@ -77,7 +83,7 @@ function Bar({
         className,
       )}
     >
-      <span className="hidden size-[76px] shrink-0 place-items-center rounded-full bg-panel md:grid">
+      <span className={cn('hidden size-[76px] shrink-0 place-items-center rounded-full md:grid', mark)}>
         <Icon name={icon} size={40} weight={3.4} />
       </span>
       <div className="min-w-0 grow basis-40 text-base leading-snug wrap-break-word md:text-lg">

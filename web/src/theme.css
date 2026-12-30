@@ -4,10 +4,15 @@
 @custom-variant short (@media (width < 48rem) and (height < 47rem));
 /* The smallest phones, such as the iPhone SE. */
 @custom-variant tiny (@media (width < 48rem) and (height < 38rem));
+/* A phone on its side, a page that is zoomed in, or very large letters: rem grows with the letters that people choose.
+ * Buttons that stay in view would leave no room for the rest. */
+@custom-variant low (@media (height <= 30rem));
 
 /* The palette from the design canvas. Components use the names, so dark mode only changes this block. */
 :root {
   color-scheme: light dark;
+  /* Where a whole page scrolls. A part of a page has ui/ScrollArea. */
+  scrollbar-color: var(--muted) transparent;
   --radius: 1rem;
   --ground: #ffffff;
   --panel: #ffffff;
@@ -82,6 +87,12 @@
   --color-level-5: #4550b8;
   --color-level-6: #80492a;
   --color-level-7: #4b4a5c;
+  --animate-caret: caret 1.1s steps(1) infinite;
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
 }
 @theme inline {
   /* Every corner follows from --radius: badges, small controls, buttons, cards, sheets. */
@@ -111,6 +122,9 @@
 }
 
 @layer base {
+  * {
+    scrollbar-width: thin;
+  }
   body {
     background: var(--ground);
     color: var(--ink);

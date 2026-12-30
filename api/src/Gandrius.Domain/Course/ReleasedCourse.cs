@@ -13,7 +13,7 @@ public sealed record ReleasedTopic(
 /// <param name="Content">Never a frame: a release holds the finished drills.</param>
 public sealed record ReleasedLine(string Id, LineContent Content);
 
-/// <summary>A finished course, ready to serve. Lines are in the order they're taught.</summary>
+/// <summary>A finished course, ready to serve. Lines are in the order of the course files.</summary>
 public sealed class ReleasedCourse
 {
     /// <summary>Enough for four pictures or three meanings that all differ, for every lesson in the course.</summary>

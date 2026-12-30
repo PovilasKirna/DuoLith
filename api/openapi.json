@@ -53,6 +53,41 @@
         }
       }
     },
+    "/api/course/{version}/items": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "Every line of the course, each once.",
+        "operationId": "GetItems",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseItems"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/course/{version}/lessons/{lessonId}": {
       "get": {
         "tags": [
@@ -138,10 +173,1695 @@
           }
         }
       }
+    },
+    "/api/progress": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "The progress of the guest that the cookie belongs to, or nothing for someone new.",
+        "operationId": "GetProgress",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSnapshot"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/progress/events": {
+      "post": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Saves what a guest did, and returns their progress. Sending the same events again changes nothing.",
+        "operationId": "SaveEvents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentEvents"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress/import": {
+      "post": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Takes over progress that a browser saved by itself. Works once, for a guest without any.",
+        "operationId": "ImportProgress",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "How the learner that the cookie belongs to can sign in, and which ways there are.",
+        "operationId": "GetAccount",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Marks the account as deleted and signs out every device. Signing in again brings it back.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "DeleteAccount",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/sign-out": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Removes the cookie. Other devices stay signed in.",
+        "operationId": "SignOut",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/guest": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Settles what happens to a guest whose browser has signed in to an account that already existed.",
+        "description": "Safe to repeat: once it's settled, the answer stays the same.",
+        "operationId": "JoinGuest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentGuest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/offer": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Notes that the owner has answered the offer of a passkey, so that nobody asks again.",
+        "operationId": "AnswerOffer",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/code": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Emails a code to sign in with. It only works in this browser, for 10 minutes.",
+        "description": "The answer is the same whether or not the address has an account. With a 429, Retry-After says how many seconds to wait.",
+        "operationId": "SendCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentAddress"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/code/check": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Signs in with the code from the email.",
+        "operationId": "CheckCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/code/add": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "With the code from the email, the address can sign in to this account too.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "AddEmail",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentCodeToAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/second-step": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Finishes signing in with a code from the authenticator app, or a recovery code.",
+        "operationId": "FinishSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentSecondStep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondStepResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/emails/time-zone": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Where the learner is now. Kept only when they have an email switched on. Safe to repeat.",
+        "operationId": "SaveTimeZone",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentTimeZone"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/account/passkeys": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "The passkeys of whoever is signed in, the newest first.",
+        "operationId": "GetPasskeys",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Adds the passkey that the browser made. The owner gets an email.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "AddPasskey",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddPasskeyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/question": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Starts signing in with a passkey. The answer has to come from the same browser, within 10 minutes.",
+        "operationId": "AskForPasskey",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/sign-in": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Signs in with the answer to the question.",
+        "operationId": "SignInWithPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeySignInResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/new": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Starts adding a passkey to the account.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "AskForNewPasskey",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/{id}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Removes a passkey and signs out every other browser. Safe to repeat.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "RemovePasskey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/two-step/new": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Makes a secret for an authenticator app. Nothing changes until the app has shown a code.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 409 can also mean that it’s on already.",
+        "operationId": "StartTwoStep",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/two-step": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Asks for the second step from now on, and signs out every other browser.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 409 can also mean that it’s on already.",
+        "operationId": "SwitchOnTwoStep",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentAppCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoStepResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Stops asking for the second step, and signs out every other browser. Safe to repeat.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "SwitchOffTwoStep",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/emails": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Which emails the owner of the account wants, and where they go.",
+        "operationId": "GetEmailChoices",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailChoicesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Switches emails on and off, and says which are on then. The ones that aren't sent stay as they are.",
+        "operationId": "SaveEmailChoices",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentEmailChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailChoicesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/emails/off/{key}/{kind}": {
+      "post": {
+        "tags": [
+          "Emails"
+        ],
+        "summary": "Switches one kind of email off, or all, with the key from an email. Safe to repeat.",
+        "description": "An unknown key gets the same answer as a real one.",
+        "operationId": "SwitchEmailOff",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/emails/opened/{email}/{link}": {
+      "post": {
+        "tags": [
+          "Emails"
+        ],
+        "summary": "Counts that someone came with a link in an email. It doesn't note who.",
+        "operationId": "CountEmailVisit",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountResponse": {
+        "required": [
+          "learner",
+          "waysToSignIn",
+          "hasJustSignedIn",
+          "isOfferDue",
+          "hasTwoSteps",
+          "needsSecondStep",
+          "offered"
+        ],
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who the cookie belongs to, also when it’s a guest. Null without a cookie that counts.",
+            "format": "uuid"
+          },
+          "waysToSignIn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WayToSignInResponse"
+            },
+            "description": "How this learner can sign in. Empty for a guest."
+          },
+          "hasJustSignedIn": {
+            "type": "boolean",
+            "description": "Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that."
+          },
+          "isOfferDue": {
+            "type": "boolean",
+            "description": "Whether to offer them a passkey now. That’s once for each account, and not when it has one."
+          },
+          "hasTwoSteps": {
+            "type": "boolean",
+            "description": "Whether Google or an emailed code isn’t enough for this account."
+          },
+          "needsSecondStep": {
+            "type": "boolean",
+            "description": "Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before."
+          },
+          "offered": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ways that are set up here, for anyone."
+          }
+        }
+      },
+      "AddPasskeyResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/AddPasskeyResult"
+          }
+        }
+      },
+      "AddPasskeyResult": {
+        "enum": [
+          "added",
+          "refused",
+          "too-many",
+          "ended"
+        ],
+        "description": "With “ended”, it took more than 10 minutes, or the question was asked in another browser."
+      },
+      "AddResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/AddResult"
+          },
+          "triesLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "After a wrong code: how many more tries there are.",
+            "format": "int32"
+          }
+        }
+      },
+      "AddResult": {
+        "enum": [
+          "added",
+          "taken",
+          "has-another",
+          "wrong",
+          "ended"
+        ],
+        "description": "With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps."
+      },
+      "AuthenticatorResponse": {
+        "required": [
+          "secret",
+          "uri"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "For an app that can’t scan the picture, in base32."
+          },
+          "uri": {
+            "type": "string",
+            "description": "What the QR code says."
+          }
+        }
+      },
+      "CodeResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/CodeResult"
+          },
+          "triesLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "After a wrong code: how many more tries there are.",
+            "format": "int32"
+          }
+        }
+      },
+      "CodeResult": {
+        "enum": [
+          "signed-in",
+          "second-step",
+          "no-account",
+          "wrong",
+          "ended"
+        ],
+        "description": "With “second-step”, the account also wants a code from an authenticator app. With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser."
+      },
+      "CourseItems": {
+        "required": [
+          "version",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          }
+        }
+      },
       "CourseOverview": {
         "required": [
           "version",
@@ -176,6 +1896,44 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "EmailChoicesResponse": {
+        "required": [
+          "address",
+          "streakReminder",
+          "weeklySummary",
+          "beenAway",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The one that gets the codes, or else the one from Google. Null when Google hasn’t verified it."
+          },
+          "streakReminder": {
+            "type": "boolean",
+            "description": "In the evening, when a streak is about to end."
+          },
+          "weeklySummary": {
+            "type": "boolean",
+            "description": "On Monday, about the week before."
+          },
+          "beenAway": {
+            "type": "boolean",
+            "description": "After two weeks without a lesson."
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The emails go by the time there. Null when it’s unknown, or when all are off."
           }
         }
       },
@@ -301,6 +2059,23 @@
           }
         }
       },
+      "ItemStrength": {
+        "required": [
+          "strength",
+          "dueAt"
+        ],
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ItemWord": {
         "required": [
           "id",
@@ -326,6 +2101,27 @@
           }
         }
       },
+      "JoinOutcome": {
+        "enum": [
+          "ask",
+          "joined",
+          "left-out",
+          "no-account"
+        ],
+        "description": "With “ask”, the learner has to say whether to add the progress. With “no-account”, nobody has signed in, and nothing has changed. Otherwise the guest key has ended."
+      },
+      "JoinResponse": {
+        "required": [
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/JoinOutcome"
+          }
+        }
+      },
+      "JsonElement": { },
       "Lesson": {
         "required": [
           "id",
@@ -420,6 +2216,675 @@
           }
         }
       },
+      "PasskeyOptions": {
+        "required": [
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "options": {
+            "description": "For PublicKeyCredential.parseCreationOptionsFromJSON or parseRequestOptionsFromJSON.",
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "PasskeyResponse": {
+        "required": [
+          "id",
+          "name",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "In base64url."
+          },
+          "name": {
+            "type": "string",
+            "description": "The browser that made it, such as “Chrome on Windows”."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PasskeySignInResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/PasskeySignInResult"
+          }
+        }
+      },
+      "PasskeySignInResult": {
+        "enum": [
+          "signed-in",
+          "refused",
+          "ended"
+        ],
+        "description": "With “refused”, the passkey doesn’t work here, for example because it was removed. With “ended”, it took more than 10 minutes, or the question was asked in another browser."
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProgressSnapshot": {
+        "required": [
+          "learner",
+          "revision",
+          "hearts",
+          "nextHeartAt",
+          "lessonsDone",
+          "xpByDay",
+          "items",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hearts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextHeartAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lessonsDone": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "xpByDay": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ItemStrength"
+            }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          }
+        }
+      },
+      "SecondStepResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/SecondStepResult"
+          }
+        }
+      },
+      "SecondStepResult": {
+        "enum": [
+          "signed-in",
+          "wrong",
+          "locked",
+          "ended"
+        ],
+        "description": "With “locked”, there were too many wrong codes, and for an hour only a passkey helps. With “ended”, they have to start again."
+      },
+      "SentAddress": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "SentAppCode": {
+        "required": [
+          "code",
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Six digits from the authenticator app."
+          },
+          "secret": {
+            "type": "string",
+            "description": "The secret that this page shows. Another tab can have made a new one since."
+          }
+        }
+      },
+      "SentCode": {
+        "required": [
+          "email",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "mayCreate": {
+            "type": "boolean",
+            "description": "Whether to make an account when there is none with this address. Ask after a “no-account”: someone may have used Google before.",
+            "default": false
+          }
+        }
+      },
+      "SentCodeToAdd": {
+        "required": [
+          "email",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "SentEmailChange": {
+        "type": "object",
+        "properties": {
+          "streakReminder": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Null, or left out, when it stays as it is. Like the other two."
+          },
+          "weeklySummary": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "beenAway": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "As the browser names it, such as “Europe/Vilnius”. Null when the browser doesn’t know."
+          }
+        }
+      },
+      "SentEvent": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SentEventSentAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/SentEventSentPlacementAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/SentEventSentLesson"
+          },
+          {
+            "$ref": "#/components/schemas/SentEventSentSettings"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "answer": "#/components/schemas/SentEventSentAnswer",
+            "placement": "#/components/schemas/SentEventSentPlacementAnswer",
+            "lesson": "#/components/schemas/SentEventSentLesson",
+            "settings": "#/components/schemas/SentEventSentSettings"
+          }
+        }
+      },
+      "SentEvents": {
+        "required": [
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentEvent"
+            }
+          },
+          "guestKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "learner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SentEventSentAnswer": {
+        "required": [
+          "itemId",
+          "isRight",
+          "isPractice",
+          "isRepeat",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "answer"
+            ],
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "isRepeat": {
+            "type": "boolean"
+          },
+          "exercise": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "given": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentLesson": {
+        "required": [
+          "lessonId",
+          "isPractice",
+          "mistakes",
+          "day",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "lesson"
+            ],
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "mistakes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentPlacementAnswer": {
+        "required": [
+          "itemId",
+          "isRight",
+          "exercise",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "placement"
+            ],
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "given": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentSettings": {
+        "required": [
+          "settings",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "settings"
+            ],
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentGuest": {
+        "required": [
+          "guestKey",
+          "learner"
+        ],
+        "type": "object",
+        "properties": {
+          "guestKey": {
+            "type": "string"
+          },
+          "learner": {
+            "type": "string",
+            "description": "Who is signed in, as the browser knows it. A 409 when it’s someone else by now.",
+            "format": "uuid"
+          },
+          "add": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked."
+          },
+          "hasUnsent": {
+            "type": "boolean",
+            "description": "Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.",
+            "default": false
+          },
+          "import": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "With a yes: totals from before there were events, when the browser couldn’t send them as the guest.",
+                "$ref": "#/components/schemas/SentImport"
+              }
+            ]
+          }
+        }
+      },
+      "SentImport": {
+        "required": [
+          "id",
+          "progress"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/SentProgress"
+          },
+          "learner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SentPasskey": {
+        "required": [
+          "credential"
+        ],
+        "type": "object",
+        "properties": {
+          "credential": {
+            "description": "The credential that navigator.credentials gave back, from its toJSON.",
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "SentProgress": {
+        "required": [
+          "hearts",
+          "nextHeartAt",
+          "lessonsDone",
+          "xpByDay",
+          "items",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "hearts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextHeartAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lessonsDone": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "xpByDay": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ItemStrength"
+            }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          }
+        }
+      },
+      "SentSecondStep": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter."
+          }
+        }
+      },
+      "SentTimeZone": {
+        "required": [
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "description": "As the browser names it, such as “Europe/Vilnius”."
+          }
+        }
+      },
+      "Settings": {
+        "required": [
+          "dailyGoal",
+          "soundEffects",
+          "haptics",
+          "start"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyGoal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soundEffects": {
+            "type": "boolean"
+          },
+          "haptics": {
+            "type": "boolean"
+          },
+          "start": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Start"
+              }
+            ]
+          }
+        }
+      },
+      "Start": {
+        "required": [
+          "reason",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Topic": {
         "required": [
           "id",
@@ -472,6 +2937,55 @@
             }
           }
         }
+      },
+      "TwoStepResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/TwoStepResult"
+          },
+          "recoveryCodes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Once it’s on. Each works once instead of the app, and nobody can see them again."
+          }
+        }
+      },
+      "TwoStepResult": {
+        "enum": [
+          "on",
+          "wrong",
+          "replaced"
+        ],
+        "description": "With “replaced”, another tab or device made a new secret, and they have to start again."
+      },
+      "WayToSignInResponse": {
+        "required": [
+          "way",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "way": {
+            "type": "string",
+            "description": "“google”, or “email” for a code."
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it."
+          }
+        }
       }
     }
   },
@@ -481,6 +2995,15 @@
     },
     {
       "name": "Course"
+    },
+    {
+      "name": "Progress"
+    },
+    {
+      "name": "Account"
+    },
+    {
+      "name": "Emails"
     }
   ]
 }

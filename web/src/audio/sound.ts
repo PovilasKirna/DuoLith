@@ -34,7 +34,7 @@ function playLikeMedia() {
 /** Keeps the result of a load, but forgets a failed one so that the next tap tries again. */
 function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
   const known = cache.get(key);
-  if (known) return known;
+  if (known !== undefined) return known;
   const loading = load().catch((error: unknown) => {
     cache.delete(key);
     throw error;

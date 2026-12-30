@@ -14,7 +14,7 @@ export function LevelMenu({ level: shown, trigger }: { level: number; trigger: R
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent>
         {course.levels.map((level) => {
-          const lessons = lessonsIn(course, level);
+          const lessons = lessonsIn(level);
           const done = lessons.filter((lesson) => isDone(lesson.id)).length;
           return (
             <DropdownMenuItem key={level.number} asChild>

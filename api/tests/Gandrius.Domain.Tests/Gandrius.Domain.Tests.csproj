@@ -20,6 +20,7 @@
     <None Include="..\..\..\course\**\*.yaml" LinkBase="Data\course" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\data\unimorph-lit.tsv" LinkBase="Data" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\rules\lexicon.yaml" LinkBase="Data" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\test\progress-cases.json" LinkBase="Data" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Grammar\Golden\*.json;Grammar\Golden\*.tsv" Link="Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

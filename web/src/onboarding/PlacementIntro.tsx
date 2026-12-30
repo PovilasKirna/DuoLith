@@ -14,10 +14,10 @@ export function PlacementIntro({ onBack, onTest, onBeginning }: Props) {
       header={<StepHeader progress={90} onBack={onBack} />}
       footer={
         <>
-          <Button onClick={onTest}>Start the test</Button>
           <Button variant="secondary" onClick={onBeginning}>
             Begin at level 1
           </Button>
+          <Button onClick={onTest}>Start the test</Button>
         </>
       }
     >
@@ -27,7 +27,8 @@ export function PlacementIntro({ onBack, onTest, onBeginning }: Props) {
           Let’s find your level
         </h1>
         <p className="text-lg text-muted leading-[1.45]">
-          A short test that gets harder as you go. You start where it gets tricky.
+          A short test that gets harder as you go. After two mistakes at a level it stops, and you start
+          there.
         </p>
         <div role="img" aria-label="Seven levels" className="flex w-full justify-center gap-1.5 pt-1">
           {levels.map((level) => (

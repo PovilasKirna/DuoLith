@@ -20,7 +20,7 @@ export function PickMeaning({ step, verdict, onReady }: ExerciseProps<'word'>) {
   const pick = (id: ItemId) => {
     sound.effect('tap');
     setPicked(id);
-    onReady(() => markMeaning(word, course.item(id) as Word));
+    onReady({ given: id, mark: () => markMeaning(word, course.item(id) as Word) });
   };
   useNumberKeys(step.options, pick, !verdict);
 
@@ -43,7 +43,8 @@ export function PickMeaning({ step, verdict, onReady }: ExerciseProps<'word'>) {
             disabled={!!verdict}
             onPick={() => pick(id)}
             badge="top-1/2 right-4 -translate-y-1/2"
-            className="min-h-18 short:min-h-15 tiny:min-h-12 px-[18px] py-2.5 tiny:py-1.5 pr-[32px] text-left text-lg font-medium leading-snug md:pointer-fine:pr-16"
+            mark="top-1/2 right-2.5 -translate-y-1/2 md:right-4"
+            className="min-h-18 short:min-h-15 tiny:min-h-12 px-[18px] py-2.5 tiny:py-1.5 pr-[44px] text-left text-lg font-medium leading-snug md:pointer-fine:pr-16"
           >
             {course.item(id).en}
           </Option>

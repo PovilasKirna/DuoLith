@@ -1,0 +1,501 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+import { checkButtons } from './buttons';
+import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
+
+/*
+ * Runs axe on every page and exercise, in light and dark, and measures the buttons, also on the smallest phone. Axe
+ * finds missing names, weak contrast and wrong roles. It can't tell whether the order of things makes sense, or whether
+ * a name says the right thing.
+ */
+
+// Colours are measured, so nothing may be halfway through fading in.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+let problems: string[];
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  await listen(page);
+});
+test.afterEach(() => expect([...new Set(problems)]).toEqual([]));
+
+const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click();
+
+async function inspect(page: Page, what: string, part = 'html') {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.evaluate(() => {
+      const ending = document
+        .getAnimations()
+        .filter((one) => one.effect?.getTiming().iterations !== Infinity);
+      return Promise.allSettled(ending.map((one) => one.finished));
+    });
+    const { violations } = await new AxeBuilder({ page }).include(part).analyze();
+    for (const { id, nodes } of violations)
+      for (const { target, any } of nodes)
+        problems.push(`${what}, ${colorScheme}: ${id} at ${target.join(' ')} ${any[0]?.message ?? ''}`);
+  }
+  const usual = page.viewportSize();
+  const isPhone = usual && usual.width < 500;
+  for (const size of isPhone ? [usual, { width: 320, height: 568 }] : [usual]) {
+    if (isPhone && size) await page.setViewportSize(size);
+    for (const problem of await checkButtons(page)) problems.push(`${what}, ${size?.width} wide: ${problem}`);
+  }
+  if (isPhone) await page.setViewportSize(usual);
+}
+
+test('the first visit and the placement test', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Start from zero' })).toBeVisible();
+  await inspect(page, 'welcome');
+  await press(page, 'I know some already');
+  await inspect(page, 'reason');
+  await press(page, 'Just curious');
+  await press(page, 'Continue');
+  await inspect(page, 'daily goal');
+  await press(page, /^Regular/);
+  await press(page, 'Continue');
+  await inspect(page, 'before the test');
+  await press(page, 'Start the test');
+  for (let n = 0; n < 2; n++) {
+    await answerWrongly(page);
+    await press(page, 'Continue');
+  }
+  await expect(page.getByRole('heading', { name: 'You start at level' })).toBeVisible();
+  await inspect(page, 'level found');
+});
+
+test('the pages around lessons', async ({ page }) => {
+  await page.goto('/lesson/raides-1');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await inspect(page, 'results');
+  await press(page, 'Continue');
+  await inspect(page, 'streak');
+
+  for (const [path, heading] of [
+    ['/topic/raides', 'Raidės'],
+    ['/topic/kambarys', 'Kambarys'],
+    ['/practise', 'Practise'],
+    ['/words', 'My words'],
+    ['/settings', 'Settings'],
+    ['/privacy', 'What we save'],
+    ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
+    ['/nowhere', 'Page not found'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
+    await inspect(page, path);
+  }
+  await page.goto('/emails/off/AAAA/away');
+  await press(page, 'Switch them off');
+  await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();
+  await inspect(page, 'an email switched off');
+});
+
+test('without a connection', async ({ page }) => {
+  let hasCourse = true;
+  await page.route(/\/api\/course/, (route) => {
+    const isPart = /\/(lessons|topics)\//.test(route.request().url());
+    return isPart || !hasCourse ? route.abort() : route.fallback();
+  });
+  for (const path of ['/lesson/raides-1', '/topic/raides']) {
+    await page.goto(path);
+    await expect(page.getByRole('link', { name: 'Go to Learn' })).toBeVisible();
+    await inspect(page, `${path} can’t load`);
+  }
+  hasCourse = false;
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await inspect(page, 'nothing can load');
+});
+
+const LEARNER = '01a2c310-fc40-7a0b-a501-315501960732';
+
+/** Answers what a test sets, also when it changes later. */
+async function answerAccount(page: Page) {
+  const state = {
+    isOffline: false,
+    account: {
+      learner: null as string | null,
+      waysToSignIn: [] as object[],
+      hasJustSignedIn: false,
+      isOfferDue: false,
+      hasTwoSteps: false,
+      needsSecondStep: false,
+      offered: ['google', 'email', 'passkey'],
+    },
+  };
+  await page.route('**/api/account', (route) =>
+    state.isOffline ? route.abort() : route.fulfill({ json: state.account }),
+  );
+  return state;
+}
+
+/** Someone with an account, on the settings page. */
+async function openAccount(page: Page) {
+  const state = await answerAccount(page);
+  Object.assign(state.account, {
+    learner: LEARNER,
+    waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
+  });
+  await page.route(/api\/progress/, (route) => route.abort());
+  await page.route('**/api/account/passkeys', (route) =>
+    route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
+  );
+  await page.goto('/privacy');
+  await page.evaluate((id) => {
+    const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
+    localStorage.setItem('gandrius-progress', JSON.stringify({ ...saved, learner: id }));
+  }, LEARNER);
+  await page.goto('/settings');
+  await expect(page.getByText('ona@example.com')).toBeVisible();
+  await expect(page.getByText('Safari on an iPhone')).toBeVisible();
+  return state;
+}
+
+test('before signing in', async ({ page }) => {
+  await answerAccount(page);
+  await page.goto('/welcome');
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await inspect(page, 'welcome with an account');
+  await page.goto('/settings?sign-in=failed');
+  await expect(page.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeVisible();
+  await inspect(page, 'sign-in problem');
+  await press(page, 'OK');
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await inspect(page, 'settings of a guest');
+  await page.goto('/settings/notifications');
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await inspect(page, 'notifications of a guest');
+});
+
+test('the settings of an account', async ({ page }) => {
+  await openAccount(page);
+  await inspect(page, 'settings of an account');
+  await press(page, 'Add your email');
+  await inspect(page, 'signing in again');
+  await press(page, 'Close');
+  await expect(page.getByRole('button', { name: 'Add your email' })).toBeFocused();
+  await page.route('**/api/account/emails?*', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: {
+            address: 'ona@example.com',
+            streakReminder: true,
+            weeklySummary: false,
+            beenAway: false,
+            timeZone: 'Europe/Vilnius',
+          },
+        })
+      : route.abort(),
+  );
+  await page.goto('/settings/notifications');
+  await page.getByRole('switch', { name: /^Weekly summary/ }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await inspect(page, 'notifications');
+  await page.goto('/settings/email');
+  await expect(page.getByLabel('Your email address')).toBeVisible();
+  await inspect(page, 'adding an address');
+  await page.goto('/settings');
+  await press(page, 'Delete account');
+  await inspect(page, 'deleting an account');
+  await press(page, 'Close');
+  await press(page, /^Remove the passkey/);
+  await inspect(page, 'removing a passkey');
+});
+
+test('what a signed-in person is asked', async ({ page }) => {
+  const { account } = await openAccount(page);
+  // Settings are saved like answers, and nothing can be sent.
+  await page.getByRole('switch', { name: /^Sound effects/ }).click();
+  await press(page, 'Sign out');
+  await expect(page.getByRole('dialog', { name: /^Your last answers/ })).toBeVisible();
+  await inspect(page, 'signing out with unsaved answers');
+  await press(page, 'Stay signed in');
+  const guest = await page.evaluate((id) => {
+    const saved = localStorage.getItem('gandrius-guest') ?? '{}';
+    localStorage.setItem(
+      'gandrius-guest',
+      JSON.stringify({ import: null, ...JSON.parse(saved), key: 'a', account: id }),
+    );
+    return saved;
+  }, LEARNER);
+  await page.goto('/settings');
+  await expect(page.getByRole('dialog', { name: /^Add the progress/ })).toBeVisible();
+  await inspect(page, 'adding the progress of a guest');
+  await page.evaluate((saved) => localStorage.setItem('gandrius-guest', saved), guest);
+  Object.assign(account, { hasJustSignedIn: true, isOfferDue: true });
+  await page.goto('/signed-in');
+  await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
+  await inspect(page, 'offering a passkey');
+});
+
+test('signing in with two steps', async ({ page }) => {
+  const state = await openAccount(page);
+  await page.route('**/api/account/two-step/new?*', (route) =>
+    route.fulfill({
+      json: { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Gandrius?secret=JBSWY3DPEHPK3PXP' },
+    }),
+  );
+  await page.route('**/api/account/two-step?*', (route) =>
+    route.fulfill({
+      json: { result: 'on', recoveryCodes: Array.from({ length: 10 }, (_, each) => `2FBQC-9XKD${each}`) },
+    }),
+  );
+  await page.goto('/settings/two-step');
+  await expect(page.getByRole('button', { name: 'Set it up' })).toBeVisible();
+  await inspect(page, 'adding an authenticator app');
+  await press(page, 'Set it up');
+  await expect(page.getByRole('img', { name: /^QR code/ })).toBeVisible();
+  await inspect(page, 'the QR code');
+  await page.getByLabel('The six digits').fill('012345');
+  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+  await inspect(page, 'recovery codes');
+  const usual = page.viewportSize();
+  // Nobody can see them again, so no letter may be cut off when the text is twice as large.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  for (const code of await page.getByRole('listitem').all()) {
+    const isWhole = await code.evaluate((one) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      const { left, right } = range.getBoundingClientRect();
+      return one.scrollWidth <= one.clientWidth && left >= 0 && right <= innerWidth;
+    });
+    expect(isWhole).toBe(true);
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  await page.setViewportSize({ width: 480, height: 320 });
+  // Nobody can see them again, so the way out is after all of them.
+  await expect(page.getByRole('button', { name: 'I’ve saved them' })).not.toBeInViewport();
+  if (usual) await page.setViewportSize(usual);
+  state.account.hasTwoSteps = true;
+  await page.goto('/settings');
+  await press(page, 'Switch off two-step sign-in');
+  await inspect(page, 'switching off the second step');
+  state.isOffline = true;
+  await page.goto('/signed-in');
+  await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible();
+  await inspect(page, 'signed in without a connection');
+  state.isOffline = false;
+  state.account.needsSecondStep = true;
+  await page.goto('/signed-in');
+  await expect(page.getByRole('heading', { name: 'One more step' })).toBeVisible();
+  await inspect(page, 'the second step');
+  await press(page, 'Use a recovery code');
+  await inspect(page, 'a recovery code');
+});
+
+test('in a very low window, everything can be reached', async ({ page }) => {
+  await page.route('**/api/account', (route) =>
+    route.fulfill({
+      json: {
+        learner: null,
+        waysToSignIn: [],
+        hasJustSignedIn: false,
+        isOfferDue: false,
+        hasTwoSteps: false,
+        needsSecondStep: false,
+        offered: ['google', 'email', 'passkey'],
+      },
+    }),
+  );
+  const browser = await page.context().newCDPSession(page);
+  // A phone on its side, a computer zoomed in to 400%, and the smallest phone with letters of twice the size.
+  for (const { letters, ...size } of [
+    { width: 640, height: 360, letters: 16 },
+    { width: 320, height: 256, letters: 16 },
+    { width: 320, height: 568, letters: 32 },
+  ]) {
+    await page.setViewportSize(size);
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: letters } });
+    await page.goto('/sign-in');
+    await expect(page.getByRole('button', { name: 'Use a passkey' })).toBeVisible();
+    const parts = [page.getByLabel('Your email address')];
+    for (const name of ['Email me a code', 'Continue with Google', 'Use a passkey'])
+      parts.push(page.getByRole('button', { name }));
+    for (const part of parts) {
+      await part.scrollIntoViewIfNeeded();
+      await expect(part).toBeInViewport({ ratio: 0.99 });
+    }
+    const { width } = size;
+    const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+    expect(await pageWidth()).toBe(width);
+
+    await page.goto('/welcome');
+    for (const name of ['Sign in', 'What we save']) {
+      const link = page.getByRole('link', { name });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport({ ratio: 0.99 });
+    }
+    expect(await pageWidth()).toBe(width);
+  }
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto('/nowhere');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeFocused();
+});
+
+test('signing in with a code', async ({ page }) => {
+  await page.route('**/api/account/code', (route) => route.fulfill({ status: 204 }));
+  let answer: object = { result: 'wrong', triesLeft: 4 };
+  await page.route('**/api/account/code/check', (route) => route.fulfill({ json: answer }));
+  await page.goto('/sign-in');
+  await page.getByLabel('Your email address').fill('ona@example.com');
+  await inspect(page, 'sign in');
+  await press(page, 'Email me a code');
+  await page.getByLabel('The six digits').fill('111111');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await inspect(page, 'a wrong code');
+  answer = { result: 'no-account', triesLeft: null };
+  await page.getByLabel('The six digits').fill('222222');
+  await expect(page.getByRole('heading', { name: 'Are you new here?' })).toBeVisible();
+  await inspect(page, 'someone new');
+});
+
+test('the offer to sign in', async ({ page }) => {
+  const account = {
+    learner: null,
+    waysToSignIn: [],
+    hasJustSignedIn: false,
+    isOfferDue: false,
+    hasTwoSteps: false,
+    needsSecondStep: false,
+    offered: ['google', 'email', 'passkey'],
+  };
+  await page.route('**/api/account', (route) => route.fulfill({ json: account }));
+  // With an id from the server, this guest's account would be read again.
+  await page.route('**/api/progress/**', (route) => route.abort());
+  // The results don't wait for the account. Someone who is quicker than it goes on without the offer.
+  const loaded = page.waitForResponse('**/api/account');
+  await page.goto('/lesson/raides-r'); // It also counts the lessons before it.
+  await playLesson(page);
+  await loaded;
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await expect(page.getByRole('heading', { name: 'Keep your progress' })).toBeVisible();
+  await inspect(page, 'offer to sign in');
+});
+
+test('the path of every level, each in its own colour', async ({ page, isMobile }) => {
+  for (const level of [1, 2, 3, 4, 5, 6, 7]) {
+    await page.goto(`/learn/${level}`);
+    await expect(page.getByRole('heading', { level: 1, name: `Level ${level}: ` })).toBeAttached();
+    await inspect(page, `level ${level}`);
+  }
+  if (isMobile) {
+    await page.goto('/learn/1');
+    await press(page, 'Level 1');
+    await expect(page.getByRole('menu')).toBeVisible();
+    // While it's open, the page behind it is hidden from screen readers on purpose, and axe would call that empty.
+    await inspect(page, 'level menu', '[role=menu]');
+  }
+});
+
+test('what opens from the numbers at the top', async ({ page }) => {
+  await page.goto('/learn/1');
+  for (const number of [/^Streak: /, / XP today$/, / hearts$/]) {
+    await page.getByRole('button', { name: number }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // Like the level menu, it hides the page behind it.
+    await inspect(page, String(number), '[role=dialog]');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  }
+});
+
+/** Lessons choose between some exercises at random. This makes every run choose the same ones. */
+const alwaysTheSame = (page: Page) =>
+  page.addInitScript(() => {
+    let state = 1;
+    Math.random = () => {
+      state = (state * 48271) % 2147483647;
+      return state / 2147483647;
+    };
+  });
+
+/** Words to build a sentence from look different from options, but can have the same title. */
+async function kindOf(page: Page) {
+  const main = page.getByRole('main');
+  const title = await main.getByRole('heading', { level: 1 }).innerText();
+  const hasTiles = (await main.getByRole('group', { name: 'Words to use' }).count()) > 0;
+  return title.replace(/“.+”/, '…') + (hasTiles ? ' (tiles)' : '');
+}
+
+/** What each lesson asks. If this changes, another lesson may be needed to see every kind. */
+const exercises = {
+  'raides-1': ['Match the pairs', 'What does it mean?', 'Which letter do you hear?', 'Which one is …?'],
+  'labas-1': [
+    'Choose the word',
+    'Say it in Lithuanian (tiles)',
+    'Type it in Lithuanian',
+    'Type what you hear',
+    'What does it mean? (tiles)',
+  ],
+  'valgykla-2': [
+    'Choose the ending',
+    'Say it in Lithuanian (tiles)',
+    'Tap what you hear (tiles)',
+    'What does it mean? (tiles)',
+    'Which one is …?',
+  ],
+};
+for (const [lesson, kinds] of Object.entries(exercises))
+  test(`the exercises of ${lesson}`, async ({ page, isMobile }) => {
+    await alwaysTheSame(page);
+    const met = new Set<string>();
+    await page.goto(`/lesson/${lesson}`);
+    await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+    while (await inLesson(page)) {
+      const kind = await kindOf(page);
+      const isNew = !met.has(kind);
+      met.add(kind);
+      if (isNew) await inspect(page, kind);
+      await answer(page);
+      // Computers show which keys to use before the answer. After it, both look the same.
+      if (isNew && isMobile) await inspect(page, `${kind}, answered`);
+      await press(page, 'Continue');
+    }
+    expect([...met].sort()).toEqual(kinds);
+  });
+
+test('a wrong answer, leaving a lesson, and going over what was missed', async ({ page }) => {
+  await page.goto('/lesson/raides-1');
+  await answerWrongly(page);
+  await inspect(page, 'wrong answer');
+  await press(page, 'Quit lesson');
+  await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible();
+  await inspect(page, 'quit?');
+  await page.keyboard.press('Escape');
+  await press(page, 'Continue');
+  const goingOver = page.getByText('Let’s go over');
+  while (!(await goingOver.isVisible())) {
+    await answer(page);
+    await press(page, 'Continue');
+  }
+  await inspect(page, 'going over mistakes');
+});
+
+/** @returns The title of the page that comes then. */
+async function loseAllHearts(page: Page) {
+  await page.goto('/lesson/raides-1');
+  const title = page.getByRole('heading', { name: 'Out of hearts' });
+  while (!(await title.isVisible())) {
+    await answerWrongly(page);
+    await press(page, 'Continue');
+  }
+  return title;
+}
+
+test('out of hearts', async ({ page }) => {
+  await loseAllHearts(page);
+  await inspect(page, 'out of hearts');
+});
+
+test('out of hearts in a very low window, the title has the focus and is in view', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 200 });
+  const title = await loseAllHearts(page);
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport({ ratio: 0.99 });
+});

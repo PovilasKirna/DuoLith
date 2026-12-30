@@ -10,7 +10,14 @@ export type Drill = ItemBase & { kind: 'drill'; options: DrillOption[]; tip: str
 export type DrillOption = { text: string; name: string | null };
 export type Item = Word | Phrase | Drill;
 
-export type Topic = { id: string; name: string; translation: string; grammar: string; lessons: ItemId[][] };
+export type Topic = {
+  id: string;
+  name: string;
+  translation: string;
+  grammar: string;
+  /** In order, ending with the review. */
+  lessons: Lesson[];
+};
 export type Level = { number: number; name: string; topics: Topic[] };
 export type CourseData = { items: Item[]; levels: Level[] };
 
@@ -47,8 +54,14 @@ export type Verdict = {
   showAnswer?: boolean;
 };
 
+/** @property given The words they typed or built, the ending or letter they picked, or the id of the word they picked. */
+export type Reply = { given: string; mark: () => Verdict };
+
+/** How a line was asked and what the learner answered. Null for matching pairs. */
+export type Attempt = { exercise: string; given: string | null };
+
 /**
- * Every exercise component takes these props. It calls `onReady` with a function that marks the current answer, or
+ * Every exercise component takes these props. It calls `onReady` with the current answer and how to mark it, or
  * null while there is no answer; the lesson player owns the Check button and the feedback bar. `verdict` is set once
  * the answer has been checked, and the exercise must then stop accepting input and show right and wrong.
  * An exercise that checks itself (match) calls `onFinish` instead.
@@ -56,7 +69,7 @@ export type Verdict = {
 export type ExerciseProps<T extends StepType> = {
   step: StepOf<T>;
   verdict: Verdict | null;
-  onReady: (mark: (() => Verdict) | null) => void;
+  onReady: (reply: Reply | null) => void;
   onFinish: (verdict: Verdict) => void;
 };
 
@@ -88,4 +101,8 @@ export type Progress = {
   /** The answers from the first visit, or null before it. `level` is where the path opens at first. */
   start: { reason: LearningReason; level: number } | null;
   updatedAt: number;
+  /** Which version of the server's copy this contains. Zero before the server has one. */
+  revision: number;
+  /** Whose progress this is, once the server has said so. */
+  learner: string | null;
 };

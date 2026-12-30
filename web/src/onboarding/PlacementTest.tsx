@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useCourse } from '@/app/services';
+import { useCourse, useProgress } from '@/app/services';
 import { SpeechMemory } from '@/exercises/speech';
 import { LessonPlayer } from '@/player/LessonPlayer';
-import type { Verdict } from '@/types';
+import type { Attempt, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
 import { MainButton, Screen, Spotlight } from '@/ui/Screen';
 import { MAX_QUESTIONS, nextQuestion, type PlacementAnswer, placementAfter } from './placement';
@@ -18,6 +18,7 @@ type Props = {
 /** The placement test, then the level it found. Its answers cost no hearts and don't count as practice. */
 export function PlacementTest({ onPlaced, onStart, onSeePath, onQuit }: Props) {
   const course = useCourse();
+  const { recordPlacementAnswer } = useProgress();
   const [answers, setAnswers] = useState<PlacementAnswer[]>([]);
   const [question, setQuestion] = useState(() => nextQuestion(course, []));
   const [verdict, setVerdict] = useState<Verdict | null>(null);
@@ -27,6 +28,10 @@ export function PlacementTest({ onPlaced, onStart, onSeePath, onQuit }: Props) {
     return <Placed level={level} onStart={() => onStart(level)} onSeePath={() => onSeePath(level)} />;
   }
 
+  const check = (marked: Verdict, attempt: Attempt) => {
+    recordPlacementAnswer({ itemId: question.step.itemId, ok: marked.ok, attempt });
+    setVerdict(marked);
+  };
   const goOn = () => {
     if (!verdict) return;
     const all = [...answers, { itemId: question.step.itemId, ok: verdict.ok }];
@@ -43,11 +48,12 @@ export function PlacementTest({ onPlaced, onStart, onSeePath, onQuit }: Props) {
         step={question.step}
         position={answers.length}
         repeat={false}
+        repeatsMisses={false}
         progress={answers.length / MAX_QUESTIONS}
         hearts={null}
         run={results.length - 1 - results.lastIndexOf(false)}
         verdict={verdict}
-        onCheck={setVerdict}
+        onCheck={check}
         onContinue={goOn}
         onQuit={onQuit}
         onPauseListening={() => {}}
@@ -69,18 +75,18 @@ function Placed({
     <Screen
       footer={
         <>
-          <MainButton aria-describedby="placed-title placed-help" onClick={onStart}>
-            Start the first lesson
-          </MainButton>
           <Button variant="secondary" onClick={onSeePath}>
             Look around first
           </Button>
+          <MainButton aria-describedby="placed-title placed-help" onClick={onStart}>
+            Start the first lesson
+          </MainButton>
         </>
       }
     >
       <div className="flex flex-col items-center gap-5.5 px-2 text-center">
         <Spotlight mood="happy" label="A happy stork" />
-        <h1 id="placed-title" className="font-extrabold text-3xl leading-[1.15]">
+        <h1 id="placed-title" tabIndex={-1} className="outline-none font-extrabold text-3xl leading-[1.15]">
           You start at level {level}
         </h1>
         <p id="placed-help" className="text-lg text-muted leading-[1.45]">

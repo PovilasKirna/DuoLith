@@ -1,0 +1,14 @@
+Gandrius
+
+{{days}}
+
+days in a row
+
+
+Your streak ends tonight
+
+One short lesson keeps it going.
+
+Do a lesson https://gandrius.povilaskirna.com/?email=StreakEnds&link=button
+
+You switched on streak reminders. Switch them off https://gandrius.povilaskirna.com/emails/off/{{offKey}}/streak?email=StreakEnds&link=footer

@@ -1,0 +1,45 @@
+using System.Text.Json.Serialization;
+using Gandrius.Application.Progress;
+
+namespace Gandrius.Api.Progress;
+
+/// <param name="Learner">Whose progress this is. Another learner's has its own revisions.</param>
+/// <param name="Revision">Goes up with every change. Ignore a snapshot that is older than the one you have.</param>
+/// <param name="Hearts">As they were after the last event. More may have grown back since.</param>
+/// <param name="LessonsDone">How many times, by lesson.</param>
+/// <param name="XpByDay">By the learner's calendar day, "2026-12-29".</param>
+/// <param name="Items">Every item the learner has met, by its id.</param>
+internal sealed record ProgressSnapshot(
+    Guid Learner,
+    int Revision,
+    int Hearts,
+    DateTimeOffset? NextHeartAt,
+    IReadOnlyDictionary<string, int> LessonsDone,
+    IReadOnlyDictionary<DateOnly, int> XpByDay,
+    IReadOnlyDictionary<string, ItemStrength> Items,
+    Settings Settings);
+
+/// <summary>A struct, so that the JSON reader refuses null for it inside a dictionary too.</summary>
+/// <param name="Strength">0 to 5.</param>
+[method: JsonConstructor]
+internal readonly record struct ItemStrength(int Strength, DateTimeOffset DueAt);
+
+internal static class ProgressMapping
+{
+    public static ProgressSnapshot ToSnapshot(this SavedProgress saved, Guid learner) => new(
+        learner,
+        saved.Revision,
+        saved.Progress.Hearts.Count,
+        saved.Progress.Hearts.NextAt,
+        saved.Progress.LessonsDone,
+        saved.Progress.XpByDay,
+        saved.Progress.Items.ToDictionary(
+            item => item.Key, item => new ItemStrength(item.Value.Strength, item.Value.DueAt)),
+        saved.Settings.ToResponse());
+
+    private static Settings ToResponse(this LearnerSettings settings) => new(
+        settings.DailyGoal,
+        settings.SoundEffects,
+        settings.Haptics,
+        settings.Start is { } start ? new Start(start.Reason, start.Level) : null);
+}

@@ -12,8 +12,7 @@ export type NodeState =
   | 'jump'
   | 'locked';
 
-export const lessonsIn = (course: Course, level: Level): Lesson[] =>
-  level.topics.flatMap((topic) => course.lessonsOf(topic));
+export const lessonsIn = (level: Level): Lesson[] => level.topics.flatMap((topic) => topic.lessons);
 
 /** The lesson after the last finished one, so that a learner who jumped ahead carries on from there. */
 export function currentLesson(lessons: Lesson[], isDone: IsDone): Lesson | null {
@@ -39,11 +38,9 @@ export function homeLevel(
   course: Course,
   { isDone, progress }: Pick<ProgressStore, 'isDone' | 'progress'>,
 ): number {
-  const reached = course.levels.findLast((level) =>
-    lessonsIn(course, level).some((lesson) => isDone(lesson.id)),
-  );
+  const reached = course.levels.findLast((level) => lessonsIn(level).some((lesson) => isDone(lesson.id)));
   if (!reached) return progress.start?.level ?? 1;
-  const complete = lessonsIn(course, reached).every((lesson) => isDone(lesson.id));
+  const complete = lessonsIn(reached).every((lesson) => isDone(lesson.id));
   const next = course.levels.find((level) => level.number === reached.number + 1);
   return complete && next ? next.number : reached.number;
 }

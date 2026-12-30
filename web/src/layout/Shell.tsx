@@ -1,4 +1,4 @@
-import { useLocation } from '@tanstack/react-router';
+import { useLocation, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { SidePanel } from './SidePanel';
 import { Tabs } from './Tabs';
@@ -38,7 +38,10 @@ export function Shell({ level, tabsOnPhone, children }: Props) {
 function useFocusOnNavigation() {
   const main = useRef<HTMLElement>(null);
   const path = useLocation({ select: (location) => location.pathname });
-  const shown = useRef(path);
+  // Coming from a page without tabs, this is new, and the page before it is the one that was shown. The address "/" shows
+  // nothing, it only leads here.
+  const before = useRouter().state.resolvedLocation?.pathname;
+  const shown = useRef(before && before !== '/' ? before : path);
   useEffect(() => {
     if (shown.current === path) return;
     shown.current = path;

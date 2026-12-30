@@ -10,6 +10,12 @@ internal static class CourseEndpoints
     private const string Forever = "public, max-age=31536000, s-maxage=31536000, immutable";
     private const string AskEveryTime = "public, no-cache";
 
+    // Only for Vercel's CDN. The container stops half a minute after the last request and needs about three seconds to
+    // answer again. So the CDN sends the copy it has, and asks for a new one afterwards when that is over a minute old.
+    // The first visitor after a release can still get the version before it, which the API keeps serving.
+    private const string CdnHeader = "Vercel-CDN-Cache-Control";
+    private const string NowAndRefreshLater = "max-age=60, stale-while-revalidate=31536000";
+
     // A new build may put the same content in another shape, so it must not confirm what an older one sent.
     private static readonly string Build = typeof(CourseEndpoints).Module.ModuleVersionId.ToString("N");
 
@@ -21,6 +27,9 @@ internal static class CourseEndpoints
             .WithName("GetCourse")
             .WithSummary("The live version of the course: levels, topics and lessons, without the lines.")
             .Produces(StatusCodes.Status304NotModified);
+        course.MapGet("/{version:int}/items", GetItemsAsync)
+            .WithName("GetItems")
+            .WithSummary("Every line of the course, each once.");
         course.MapGet("/{version:int}/lessons/{lessonId}", GetLessonAsync)
             .WithName("GetLesson")
             .WithSummary("One lesson with all its lines, ready to play without a connection.");
@@ -48,7 +57,20 @@ internal static class CourseEndpoints
 
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
+        context.Response.Headers[CdnHeader] = NowAndRefreshLater;
         return TypedResults.Ok(release.ToOverview());
+    }
+
+    private static async Task<Results<Ok<CourseItems>, NotFound>> GetItemsAsync(
+        int version, HttpResponse response, IReleaseStore releases, CancellationToken cancellationToken)
+    {
+        if (await releases.FindAsync(version, cancellationToken) is not { } release)
+        {
+            return TypedResults.NotFound();
+        }
+
+        response.Headers.CacheControl = Forever;
+        return TypedResults.Ok(release.ToItems());
     }
 
     private static async Task<Results<Ok<LessonContent>, NotFound>> GetLessonAsync(
