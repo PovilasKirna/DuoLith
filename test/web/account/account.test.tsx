@@ -129,6 +129,15 @@ describe('in the settings', () => {
     expect(await screen.findByLabelText('Your email address')).toHaveValue('ona@example.com');
   });
 
+  test('only someone with a role sees the way to the admin panel', async () => {
+    await settings(fakeAccount({ ...ACCOUNT, hasRole: true }).service);
+    expect(await screen.findByRole('link', { name: /^Admin/ })).toHaveAttribute('href', '/admin');
+    cleanup();
+    await settings(fakeAccount(ACCOUNT).service);
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
+  });
+
   test('the only admin is told why they can’t delete their account', async () => {
     const leave = vi.fn(async (): Promise<LeaveResult> => 'last-admin');
     await settings(fakeAccount({ ...ACCOUNT, hasRole: true }, { leave }).service);

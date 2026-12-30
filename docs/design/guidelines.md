@@ -140,8 +140,9 @@ A moment fills the screen for a second or two, to mark something that matters. T
 
 Editors work here for an hour, mostly on a computer, with many lines at once. So it's denser than the pages for learners, and a few things differ. What isn't here stays the same.
 
-- **On a computer** the menu is on the left, and the page's own buttons are at the top right, next to its title. They're 46 pixels high and stand side by side, with the main one last. In a list, each row has its buttons at its end.
+- **On a computer** the menu is on the left, and the page's own buttons are at the top right, next to its title. They're 46 pixels high (`size="side"`) and stand side by side, with the main one last. In a list, each row has its buttons at its end.
 - **On a phone** it follows the rules above: large buttons at the bottom, the main one last.
+- **Something that's done a thousand times,** such as checking lines, works with one hand on a phone and with keys on a computer. Its buttons stay in view, also under a long line, and two of them can share a row (`size="half"`). The page shows the keys.
 - **One amber button on a page** here too. If every row has the same button, it's white.
 - Lines and people are real tables, with a heading for each column.
 - A chart has one colour and starts at 0. Its first and last values are written out, and it says so if there's too little data.

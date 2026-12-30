@@ -58,6 +58,16 @@ export function AccountSettings() {
   const missing = ways.find((way) => !isOwn(way));
   return (
     <Section>
+      {account.hasRole && (
+        <Row asChild variant="button">
+          <Link to="/admin">
+            <RowIcon colour="bg-level-5">
+              <Icon name="key" size={30} />
+            </RowIcon>
+            <RowText title="Admin" detail="Check the lines and their sound" />
+          </Link>
+        </Row>
+      )}
       <Row asChild variant="button">
         <Link to="/settings/notifications">
           <RowIcon colour="bg-level-4">

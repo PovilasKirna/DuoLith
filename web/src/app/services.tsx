@@ -49,6 +49,9 @@ export interface Sound {
   /** A short sound. Phones that can also vibrate. */
   effect(name: SoundEffect): void;
   preload(ids: ItemId[]): void;
+  /** Plays a recording by its hash, also one that no line uses. Resolves like `say`. */
+  playFile(hash: string): Promise<boolean>;
+  preloadFiles(hashes: string[]): void;
   stop(): void;
 }
 

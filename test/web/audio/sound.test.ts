@@ -283,3 +283,21 @@ test('works without Web Audio', async () => {
   sound.effect('tap');
   expect(await sound.say('cat')).toBe(true);
 });
+
+test('a file plays by its name, and only what was heard last stays decoded', async () => {
+  const sound = make();
+  expect(await sound.playFile('a1')).toBe(true);
+  expect(log.at(-1)).toBe('web KATE');
+  expect(await sound.playFile('not-there')).toBe(false);
+
+  for (let i = 0; i < 100; i++) {
+    files[`/recordings/many-${i}.mp3`] = `${i}`;
+    await sound.playFile(`many-${i}`);
+  }
+  // The stand-in for decoding makes a clone each time.
+  const decoded = vi.spyOn(globalThis, 'structuredClone');
+  await sound.playFile('many-99');
+  expect(decoded).not.toHaveBeenCalled();
+  await sound.playFile('a1');
+  expect(decoded).toHaveBeenCalledOnce();
+});

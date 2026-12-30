@@ -48,6 +48,7 @@ After changing `course/` or `voice/`, run `npm run content`, and restart `npm ru
 | `app/` | The routes, and the services that pages share |
 | `api/` | The typed client for the API, and loading the course with it. `schema.ts` is generated |
 | `account/` | Signing in, and the account |
+| `admin/` | The admin panel. It's only loaded for people who may use it |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
 | `moments/` | What fills the screen for a second or two, such as a step that turns to gold |

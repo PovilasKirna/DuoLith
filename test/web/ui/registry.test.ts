@@ -43,8 +43,14 @@ test('every component is in the registry, except those with the stork or the cou
 });
 
 test('a full page is a Screen, which has its buttons where people expect them', () => {
-  // The tabs, the player of the lessons, and the first page with its picture have a layout of their own.
-  const others = ['layout/Shell.tsx', 'onboarding/Welcome.tsx', 'player/LessonPlayer.tsx', 'ui/Screen.tsx'];
+  // The tabs, the admin panel, the player of the lessons, and the first page with its picture have a layout of their own.
+  const others = [
+    'admin/AdminFrame.tsx',
+    'layout/Shell.tsx',
+    'onboarding/Welcome.tsx',
+    'player/LessonPlayer.tsx',
+    'ui/Screen.tsx',
+  ];
   const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
     .map((path) => path.replaceAll(sep, '/'))
     .filter((path) => path.endsWith('.tsx'))

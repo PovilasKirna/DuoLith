@@ -1,0 +1,41 @@
+import type { AdminLine, AdminTopic, SavedCheck } from '@/api/admin';
+
+/* A few lines as the server gives them, for the tests of the admin panel. */
+
+export const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
+
+export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis', sound = id): AdminLine => ({
+  id,
+  topicId,
+  kind: 'phrase',
+  lt,
+  en,
+  textHash: `text-${id}`,
+  recording: { text: lt, hash: `sound-${sound}`, voice: 'alice', way: 'alone', says: null, meaning: null },
+});
+
+export const silent = (one: AdminLine): AdminLine => ({ ...one, recording: null });
+
+export const topics: AdminTopic[] = [
+  { id: 'raides', name: 'Raidės', translation: 'Letters', level: 1 },
+  { id: 'gimtadienis', name: 'Mano gimtadienis', translation: 'My birthday', level: 1 },
+  { id: 'orai', name: 'Orai', translation: 'The weather', level: 2 },
+];
+
+export const saved = (
+  id: string,
+  lineId: string,
+  subject: 'text' | 'sound',
+  change: Partial<SavedCheck> = {},
+) => ({
+  id,
+  lineId,
+  subject,
+  hash: `${subject}-${lineId}`,
+  isRight: true,
+  note: null,
+  by: 'Jonas',
+  isMine: false,
+  at: '2026-12-30T10:00:00Z',
+  ...change,
+});
