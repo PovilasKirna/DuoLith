@@ -114,7 +114,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   function forget() {
     const { key, account, import: old, learners } = guest();
     if (key !== null && account !== undefined) {
-      save({ key, import: old, learners });
+      save({ key, import: old, learners, isBack: true });
       sortOut(null);
     } else {
       outbox.clear();
@@ -190,9 +190,15 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     const found = await server.identify(key);
     if (found === 'ended') {
       if (await server.read()) return find();
+      if (guest().isBack && hasUnsent()) {
+        // It joined the account without this.
+        save({ ...guest(), key: newGuest().key, isBack: undefined });
+        return find();
+      }
       forget();
       return null;
     }
+    if (guest().isBack) save({ ...guest(), isBack: undefined });
     store.look();
     return keepNewer(found);
   }
@@ -234,7 +240,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
         // Without what the learner typed.
         for (const { id, kind } of waiting.values()) console.error('The server refused an event', kind, id);
         const saved = await server.read();
-        if (!saved) throw new Error('The cookie is gone');
+        if (saved?.learner !== from) throw new Error('The cookie is gone, or belongs to someone else');
         outbox.remove(waiting.keys());
         store.undoRefused(saved);
       }
