@@ -503,43 +503,50 @@
    "x": 0,
    "y": 11593,
    "w": 390,
-   "h": 844,
-   "title": "Steps: gold, done, started, locked"
+   "h": 934,
+   "title": "A section with its four kinds of steps"
   },
   "StepsLesson.dc.html": {
    "x": 470,
    "y": 11593,
    "w": 390,
-   "h": 844,
-   "title": "A lesson before the last"
+   "h": 934,
+   "title": "New: a lesson before the last"
   },
   "StepsLast.dc.html": {
    "x": 940,
    "y": 11593,
    "w": 390,
-   "h": 844,
-   "title": "The last lesson, with gold to win"
+   "h": 934,
+   "title": "Practice: the last lesson, with gold to win"
   },
   "StepsAgain.dc.html": {
    "x": 1410,
    "y": 11593,
    "w": 390,
-   "h": 844,
-   "title": "Coming back to a green step"
+   "h": 934,
+   "title": "Reminder: coming back to a green step"
   },
   "StepsGold.dc.html": {
-   "x": 1880,
-   "y": 11593,
-   "w": 390,
-   "h": 844,
-   "title": "A section where every step is gold"
-  },
-  "StepsGoldAgain.dc.html": {
    "x": 2350,
    "y": 11593,
    "w": 390,
-   "h": 844,
+   "h": 934,
+   "title": "A section where every step is gold"
+  },
+  "StepsGoldAgain.dc.html": {
+   "x": 2820,
+   "y": 11593,
+   "w": 390,
+   "h": 934,
    "title": "Practising a golden step again"
+  },
+  "StepsTest.dc.html": {
+   "x": 1880,
+   "y": 11593,
+   "w": 390,
+   "h": 934,
+   "title": "Test: always the hard one"
   }
  },
  "order": [
@@ -592,6 +599,7 @@
   "StepsAgain.dc.html",
   "StepsGold.dc.html",
   "StepsGoldAgain.dc.html",
+  "StepsTest.dc.html",
   "AdminStart.dc.html",
   "AdminCourse.dc.html",
   "AdminLine.dc.html",
@@ -702,9 +710,9 @@
   "t9": {
    "x": 0,
    "y": 11293,
-   "text": "Steps with several lessons, and gold (to agree on)",
+   "text": "Four kinds of steps, and gold",
    "kind": "title1",
-   "maxW": 2740
+   "maxW": 3210
   }
  },
  "designSystems": []
