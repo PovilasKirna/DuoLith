@@ -46,6 +46,7 @@ if (isCommand)
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseOnlyThisSite();
 
 var api = app.MapGroup("/api");
 api.MapOpenApi("/openapi/{documentName}.json");

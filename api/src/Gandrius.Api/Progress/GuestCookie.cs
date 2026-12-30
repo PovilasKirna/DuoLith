@@ -10,9 +10,6 @@ namespace Gandrius.Api.Progress;
 /// </summary>
 internal static class GuestCookie
 {
-    /// <summary>The cookie is sent here only. The course is the same for everyone, and shared caches keep it.</summary>
-    public const string Path = "/progress";
-
     private const string Scheme = "guest";
 
     // The longest that Chrome keeps a cookie. It starts again when more than half of it is over.
@@ -20,10 +17,14 @@ internal static class GuestCookie
 
     public static IServiceCollection AddGuestCookie(this IServiceCollection services)
     {
-        services.AddAuthentication(Scheme).AddCookie(Scheme, options =>
+        // Only endpoints that ask who the guest is may read the cookie. By default, every request does, and then renews an
+        // old cookie. The course is the same for everyone, and shared caches don't keep an answer with a cookie in it.
+        AppContext.SetSwitch("Microsoft.AspNetCore.Authentication.SuppressAutoDefaultScheme", true);
+        services.AddAuthentication().AddCookie(Scheme, options =>
         {
-            options.Cookie.Name = Scheme;
-            options.Cookie.Path = $"/api{Path}";
+            // With this prefix and path, a browser refuses the cookie from every other site under the same domain.
+            options.Cookie.Name = $"__Host-{Scheme}";
+            options.Cookie.Path = "/";
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.ExpireTimeSpan = Lifetime;
