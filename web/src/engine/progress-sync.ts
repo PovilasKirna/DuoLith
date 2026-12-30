@@ -127,7 +127,8 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
         // One of them is wrong. That's a mistake in this code, and must not hold up the others.
         atOnce = 1;
       } else {
-        console.error('The server refused an event', ...waiting.values());
+        // Without what the learner typed.
+        for (const { id, kind } of waiting.values()) console.error('The server refused an event', kind, id);
         const saved = await server.read();
         if (!saved) throw new Error('The cookie is gone');
         outbox.remove(waiting.keys());
