@@ -118,6 +118,13 @@ export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed
 
 export type SignInProblem = 'cancelled' | 'failed';
 
+export type CodeAnswer = {
+  /** With "no-account", the code still works. With "ended", only a new one helps. */
+  result: 'signed-in' | 'no-account' | 'wrong' | 'ended';
+  /** After a wrong code. */
+  triesLeft?: number | null;
+};
+
 export interface AccountService {
   /** Why the learner came back from Google without having signed in. */
   problem: SignInProblem | null;
@@ -125,6 +132,15 @@ export interface AccountService {
   read(): Promise<Account>;
   /** Leaves the app, and comes back to this page. Throws without a connection. */
   signIn(returnTo: string): Promise<void>;
+  /** Emails six digits. `wait` is in seconds, when it's too soon. Throws without a connection. */
+  sendCode(email: string): Promise<'sent' | 'no-address' | 'not-sent' | { wait: number }>;
+  /**
+   * Signs in with the digits. Someone whose address has no account yet has to say that they want one. Throws without a
+   * connection.
+   */
+  checkCode(sent: { email: string; code: string; mayCreate: boolean }): Promise<CodeAnswer>;
+  /** Loads the app again on this page, with whoever is signed in now. */
+  open(page: string): void;
   leave(options: LeaveOptions): Promise<LeaveResult>;
   /** Whether someone has to say if a guest's progress goes to the account that they signed in to. */
   isAsked(): boolean;

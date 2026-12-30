@@ -131,7 +131,7 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   const [reward, setReward] = useState(counted);
   const [page, setPage] = useState<'complete' | 'streak' | 'sign in'>('complete');
   const [lessonsBefore] = useState(() => Object.keys(progress.lessonsDone).length);
-  const isSignInOffered = useSignInOffer(lessonsBefore);
+  const waysToSignIn = useSignInOffer(lessonsBefore);
   const keep = useEffectEvent(onCounted);
 
   useEffect(() => {
@@ -143,8 +143,8 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   }, [counted, finishLesson, sound, result]);
 
   if (!reward) return null;
-  const finish = isSignInOffered ? () => setPage('sign in') : onDone;
-  if (page === 'sign in') return <KeepProgress onContinue={onDone} />;
+  const finish = waysToSignIn.length ? () => setPage('sign in') : onDone;
+  if (page === 'sign in') return <KeepProgress ways={waysToSignIn} onContinue={onDone} />;
   if (page === 'streak')
     return (
       <Streak

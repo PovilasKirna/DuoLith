@@ -5,8 +5,8 @@ import { Dialog, DialogClose, DialogTitle } from '@/layout/Dialog';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { RowIcon, RowText, rowClass } from '@/ui/Row';
-import { GoogleButton } from './GoogleButton';
 import { Problem } from './Problem';
+import { SignInButtons, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
 /** Signing in for a guest. For others, their address, signing out and deleting. */
@@ -16,8 +16,9 @@ export function AccountSettings() {
   if (!service || !account) return null;
   if (account === 'failed')
     return <p className="text-center text-muted">Your account can’t be shown without a connection.</p>;
+  const ways = waysOffered(account);
   if (!account.waysToSignIn.length)
-    return account.offered.includes('google') ? (
+    return ways.length ? (
       <Section>
         <div className={rowClass}>
           <RowIcon colour="bg-baltic">
@@ -25,7 +26,7 @@ export function AccountSettings() {
           </RowIcon>
           <RowText title="Keep your progress" detail="Sign in, and go on from any device" />
         </div>
-        <GoogleButton returnTo="/settings" />
+        <SignInButtons ways={ways} returnTo="/settings" />
       </Section>
     ) : null;
   return (
@@ -35,11 +36,14 @@ export function AccountSettings() {
           <RowIcon colour="bg-baltic">
             <Icon name="person" size={30} />
           </RowIcon>
-          <RowText title="Signed in with Google" detail={address ?? 'Google didn’t confirm an address'} />
+          <RowText
+            title={way === 'google' ? 'Signed in with Google' : 'Signed in with email'}
+            detail={address ?? 'Google didn’t confirm an address'}
+          />
         </div>
       ))}
       <SignOut />
-      <DeleteAccount canSignIn={account.offered.includes('google')} />
+      <DeleteAccount ways={ways.filter((way) => account.waysToSignIn.some((own) => own.way === way))} />
     </Section>
   );
 }
@@ -92,7 +96,8 @@ function SignOut() {
   );
 }
 
-function DeleteAccount({ canSignIn }: { canSignIn: boolean }) {
+/** @param ways Those of this account that work here. */
+function DeleteAccount({ ways }: { ways: string[] }) {
   const { state, leave, stay } = useLeave();
   return (
     <Dialog
@@ -107,11 +112,11 @@ function DeleteAccount({ canSignIn }: { canSignIn: boolean }) {
       {state === 'sign-in-again' ? (
         <>
           <p className="text-lg leading-snug text-muted">
-            {canSignIn
+            {ways.length
               ? 'Sign in again first. After that, you have ten minutes to delete your account.'
               : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
           </p>
-          {canSignIn && <GoogleButton returnTo="/settings" />}
+          <SignInButtons ways={ways} returnTo="/settings" />
         </>
       ) : (
         <>

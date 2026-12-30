@@ -82,10 +82,10 @@ test('the pages around lessons', async ({ page }) => {
 test('signing in and out', async ({ page }) => {
   let waysToSignIn: object[] = [];
   await page.route('**/api/account', (route) =>
-    route.fulfill({ json: { learner: null, waysToSignIn, offered: ['google'] } }),
+    route.fulfill({ json: { learner: null, waysToSignIn, offered: ['google', 'email'] } }),
   );
   await page.goto('/welcome');
-  await expect(page.getByRole('button', { name: 'I have an account' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'I have an account' })).toBeVisible();
   await inspect(page, 'welcome with an account');
   await page.goto('/settings?sign-in=failed');
   await expect(page.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeVisible();
@@ -102,8 +102,25 @@ test('signing in and out', async ({ page }) => {
   await inspect(page, 'deleting an account');
 });
 
+test('signing in with a code', async ({ page }) => {
+  await page.route('**/api/account/code', (route) => route.fulfill({ status: 204 }));
+  let answer: object = { result: 'wrong', triesLeft: 4 };
+  await page.route('**/api/account/code/check', (route) => route.fulfill({ json: answer }));
+  await page.goto('/sign-in');
+  await page.getByLabel('Your email address').fill('ona@example.com');
+  await inspect(page, 'sign in');
+  await press(page, 'Email me a code');
+  await page.getByLabel('The six digits').fill('111111');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await inspect(page, 'a wrong code');
+  answer = { result: 'no-account', triesLeft: null };
+  await page.getByLabel('The six digits').fill('222222');
+  await expect(page.getByRole('heading', { name: 'Are you new here?' })).toBeVisible();
+  await inspect(page, 'someone new');
+});
+
 test('the offer to sign in', async ({ page }) => {
-  const account = { learner: null, waysToSignIn: [], offered: ['google'] };
+  const account = { learner: null, waysToSignIn: [], offered: ['google', 'email'] };
   await page.route('**/api/account', (route) => route.fulfill({ json: account }));
   await page.goto('/lesson/raides-r'); // It also counts the lessons before it.
   await playLesson(page);

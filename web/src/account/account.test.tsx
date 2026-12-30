@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import type { Account, AccountService, LeaveResult } from '@/app/services';
 import { renderAt } from '@/pages/renderAt';
+import { fakeAccount } from '@/test/fakes';
 
 const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
 const GUEST: Account = { learner: null, waysToSignIn: [], offered: ['google'] };
@@ -11,32 +12,6 @@ const ACCOUNT: Account = {
   waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
   offered: ['google'],
 };
-
-function fakeAccount(account: Account | null, options: Partial<AccountService> = {}) {
-  let isAsked = false;
-  const listeners = new Set<() => void>();
-  const ask = (is: boolean) => {
-    isAsked = is;
-    for (const listener of listeners) listener();
-  };
-  const service = {
-    problem: null,
-    read: vi.fn(async () => {
-      if (!account) throw new Error('No connection');
-      return account;
-    }),
-    signIn: vi.fn(async () => {}),
-    leave: vi.fn(async (): Promise<LeaveResult> => 'done'),
-    isAsked: () => isAsked,
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    answer: vi.fn(async () => ask(false)),
-    ...options,
-  };
-  return { service, ask };
-}
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const settings = (service: AccountService) =>
@@ -49,6 +24,16 @@ describe('in the settings', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
     expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings');
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+  });
+
+  test('a guest can choose email, and comes back to the same page', async () => {
+    const { path } = await settings(fakeAccount({ ...GUEST, offered: ['google', 'email'] }).service);
+    const link = await screen.findByRole('link', { name: 'Continue with email' });
+    expect(link).toHaveAttribute('href', '/sign-in?from=settings');
+    await userEvent.click(link);
+    expect(path()).toBe('/sign-in');
+    await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(path()).toBe('/settings');
   });
 
   test('without a connection, the button says so and works again', async () => {
@@ -110,6 +95,23 @@ describe('in the settings', () => {
     const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     await userEvent.click(again.getByRole('button', { name: 'Continue with Google' }));
     expect(service.signIn).toHaveBeenCalledWith('/settings');
+  });
+
+  test('signing in again is offered in the way that this account has', async () => {
+    const leave = vi.fn(async (): Promise<LeaveResult> => 'sign-in-again');
+    const byEmail = {
+      ...ACCOUNT,
+      waysToSignIn: [{ way: 'email', address: 'ona@example.com' }],
+      offered: ['google', 'email'],
+    };
+    await settings(fakeAccount(byEmail, { leave }).service);
+    expect(await screen.findByText('Signed in with email')).toBeInTheDocument();
+    await press('Delete account');
+    await press('Delete account');
+    const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
+    expect(again.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+    await userEvent.click(again.getByRole('link', { name: 'Continue with email' }));
+    expect(await screen.findByLabelText('Your email address')).toHaveValue('ona@example.com');
   });
 
   test('without a way to sign in again, deleting has to wait', async () => {
@@ -226,11 +228,4 @@ describe('coming back from Google', () => {
     expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
-});
-
-test('someone with an account can sign in on the first page', async () => {
-  const { service } = fakeAccount(GUEST);
-  await renderAt('/welcome', { account: service });
-  await userEvent.click(await screen.findByRole('button', { name: 'I have an account' }));
-  expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/');
 });

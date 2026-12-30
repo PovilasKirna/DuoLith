@@ -1,32 +1,27 @@
 import { useProgress } from '@/app/services';
 import { MainButton, Screen, Spotlight } from '@/ui/Screen';
-import { GoogleButton } from './GoogleButton';
+import { SignInButtons, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
 /** How many finished lessons it takes to offer it, and to offer it again. */
 const OFFERS = [3, 10, 30];
 
-/** Whether to offer signing in, now that there were `before` finished lessons and maybe one more since. */
-export function useSignInOffer(before: number): boolean {
+/** The ways to offer, now that there were `before` finished lessons and maybe one more since. Mostly none. */
+export function useSignInOffer(before: number): string[] {
   const now = Object.keys(useProgress().progress.lessonsDone).length;
   const isTime = OFFERS.some((count) => before < count && count <= now);
   const account = useAccount(isTime);
-  return (
-    isTime &&
-    account !== null &&
-    account !== 'failed' &&
-    !account.waysToSignIn.length &&
-    account.offered.includes('google')
-  );
+  const isGuest = account !== 'failed' && !account?.waysToSignIn.length;
+  return isTime && isGuest ? waysOffered(account) : [];
 }
 
-export function KeepProgress({ onContinue }: { onContinue: () => void }) {
+export function KeepProgress({ ways, onContinue }: { ways: string[]; onContinue: () => void }) {
   const count = Object.keys(useProgress().progress.lessonsDone).length;
   return (
     <Screen
       footer={
         <>
-          <GoogleButton returnTo="/" />
+          <SignInButtons ways={ways} returnTo="/" />
           {/* It has the focus, so that pressing Enter through the results doesn't end at Google. */}
           <MainButton tone="plain" aria-describedby="keep-title keep-text" onClick={onContinue}>
             Not now

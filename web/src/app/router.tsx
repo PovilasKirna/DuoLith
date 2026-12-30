@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-router';
 import { useState } from 'react';
 import { AccountDialogs } from '@/account/AccountDialogs';
+import { SignInPage } from '@/account/SignInPage';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
@@ -265,6 +266,20 @@ const placementRoute = createRoute({
   },
 });
 
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in',
+  // Where to go afterwards. Only pages from here, so that no link can lead somewhere else.
+  validateSearch: ({ from }): { from?: 'settings' } => (from === 'settings' ? { from } : {}),
+  component: function SignInPlace() {
+    const page = signInRoute.useSearch().from === 'settings' ? '/settings' : '/';
+    const navigate = useNavigate();
+    const router = useRouter();
+    const back = () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: page }));
+    return <SignInPage returnTo={page} onBack={back} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute, privacyRoute]),
@@ -272,6 +287,7 @@ const routeTree = rootRoute.addChildren([
   practiceRoute,
   placementRoute,
   welcomeRoute,
+  signInRoute,
 ]);
 
 type Options = { load: CourseLoader; history?: RouterHistory };

@@ -14,11 +14,11 @@ export function takeSignInProblem(): SignInProblem | null {
   return problem === 'cancelled' ? 'cancelled' : 'failed';
 }
 
+const timeout = () => AbortSignal.timeout(30_000);
+
 export function createAccountService(sync: ProgressSync, problem: SignInProblem | null): AccountService {
   async function read() {
-    const { data, response } = await inTurn(() =>
-      api.GET('/api/account', { signal: AbortSignal.timeout(30_000) }),
-    );
+    const { data, response } = await inTurn(() => api.GET('/api/account', { signal: timeout() }));
     if (!data) throw new Error(`Reading the account: ${response.status}`);
     return data;
   }
@@ -32,6 +32,24 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
       await read();
       location.assign(`/api/account/google?returnTo=${encodeURIComponent(returnTo)}`);
     },
+    async sendCode(email) {
+      const { response } = await api.POST('/api/account/code', { body: { email }, signal: timeout() });
+      if (response.ok) return 'sent';
+      if (response.status === 400) return 'no-address';
+      return response.status === 429
+        ? { wait: Number(response.headers.get('Retry-After')) || 60 }
+        : 'not-sent';
+    },
+    async checkCode(sent) {
+      // What the guest did last goes with them, as with Google.
+      await sync.send();
+      const { data, response } = await inTurn(() =>
+        api.POST('/api/account/code/check', { body: sent, signal: timeout() }),
+      );
+      if (!data) throw new Error(`Checking the code: ${response.status}`);
+      return data;
+    },
+    open: (page) => location.assign(page),
     leave: sync.leave,
     isAsked: sync.isAsked,
     subscribe: sync.subscribe,

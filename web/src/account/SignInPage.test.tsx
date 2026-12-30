@@ -1,0 +1,181 @@
+import { act, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Account, AccountService } from '@/app/services';
+import { renderAt } from '@/pages/renderAt';
+import { fakeAccount } from '@/test/fakes';
+
+const GUEST: Account = { learner: null, waysToSignIn: [], offered: ['google', 'email'] };
+
+beforeEach(() => sessionStorage.clear());
+afterEach(() => vi.useRealTimers());
+
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const code = () => screen.getByLabelText('The six digits');
+
+async function open(
+  options: Partial<AccountService> = {},
+  account: Account | null = GUEST,
+  path = '/sign-in',
+) {
+  const { service } = fakeAccount(account, options);
+  const page = await renderAt(path, { account: service });
+  return { service, ...page };
+}
+
+async function askForCode(email = 'ona@example.com') {
+  const field = await screen.findByLabelText('Your email address');
+  await userEvent.clear(field);
+  await userEvent.type(field, `${email}{Enter}`);
+}
+
+test('the last digit signs in, and the app opens again where they were', async () => {
+  const { service } = await open({}, GUEST, '/sign-in?from=settings');
+  await askForCode();
+  expect(service.sendCode).toHaveBeenCalledExactlyOnceWith('ona@example.com');
+  expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+  expect(code()).toHaveFocus();
+
+  await userEvent.paste('012 345');
+  expect(service.checkCode).toHaveBeenCalledExactlyOnceWith({
+    email: 'ona@example.com',
+    code: '012345',
+    mayCreate: false,
+  });
+  expect(await screen.findByRole('heading', { name: 'You’re signed in' })).toBeInTheDocument();
+  expect(service.open).toHaveBeenCalledExactlyOnceWith('/settings');
+  expect(sessionStorage).toHaveLength(0);
+});
+
+test('someone new says so before there is an account', async () => {
+  const checkCode = vi.fn<AccountService['checkCode']>(async ({ mayCreate }) => ({
+    result: mayCreate ? 'signed-in' : 'no-account',
+  }));
+  const { service } = await open({ checkCode });
+  await askForCode();
+  await userEvent.type(code(), '012345');
+  expect(await screen.findByRole('heading', { name: 'Are you new here?' })).toHaveFocus();
+  expect(screen.getByText(/If you used Google the last time/)).toBeInTheDocument();
+  expect(service.open).not.toHaveBeenCalled();
+
+  await press('Make a new account');
+  expect(checkCode).toHaveBeenLastCalledWith({ email: 'ona@example.com', code: '012345', mayCreate: true });
+  expect(service.open).toHaveBeenCalledExactlyOnceWith('/');
+});
+
+test('a wrong code can be typed again, until it has ended', async () => {
+  const checkCode = vi
+    .fn<AccountService['checkCode']>()
+    .mockResolvedValueOnce({ result: 'wrong', triesLeft: 1 })
+    .mockResolvedValueOnce({ result: 'ended' });
+  await open({ checkCode });
+  await askForCode();
+  await userEvent.type(code(), '111111');
+  expect(await screen.findByRole('alert')).toHaveTextContent('That’s not the code. 1 try left.');
+  expect(code()).toHaveAccessibleDescription(/That’s not the code/);
+
+  await userEvent.clear(code());
+  await userEvent.type(code(), '222222');
+  expect(await screen.findByRole('alert')).toHaveTextContent('doesn’t work any more');
+});
+
+test('a code that has ended while they were asked if they are new brings them back', async () => {
+  const checkCode = vi
+    .fn<AccountService['checkCode']>()
+    .mockResolvedValueOnce({ result: 'no-account' })
+    .mockResolvedValueOnce({ result: 'ended' });
+  await open({ checkCode });
+  await askForCode();
+  await userEvent.type(code(), '111111');
+  await userEvent.click(await screen.findByRole('button', { name: 'Make a new account' }));
+  expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('doesn’t work any more');
+});
+
+test('a phone that closed the page meanwhile still asks for the code', async () => {
+  await open();
+  await askForCode();
+  document.body.innerHTML = '';
+  await open();
+  expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+  expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+});
+
+test('the next code has to wait a minute', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { service } = await open();
+  const field = await screen.findByLabelText('Your email address');
+  fireEvent.change(field, { target: { value: 'ona@example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
+  expect(await screen.findByRole('button', { name: /^Send a new code in/ })).toBeDisabled();
+  act(() => vi.advanceTimersByTime(60_000));
+  fireEvent.click(await screen.findByRole('button', { name: 'Send a new code' }));
+  expect(await screen.findByRole('button', { name: /^Send a new code in/ })).toBeDisabled();
+  expect(service.sendCode).toHaveBeenCalledTimes(2);
+});
+
+test('going back and asking again too soon goes on with the code from before', async () => {
+  const sendCode = vi
+    .fn<AccountService['sendCode']>()
+    .mockResolvedValueOnce('sent')
+    .mockResolvedValueOnce({ wait: 40 })
+    .mockResolvedValueOnce({ wait: 7200 });
+  await open({ sendCode });
+  await askForCode();
+  await press('Back');
+  await press('Email me a code');
+  expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+  await press('Back');
+  await askForCode('jonas@example.com');
+  expect(await screen.findByRole('alert')).toHaveTextContent('You can get another one in 2 hours.');
+});
+
+test.each([
+  ['no-address' as const, 'This isn’t an email address'],
+  ['not-sent' as const, 'We couldn’t send the email'],
+])('when the answer is "%s" it says so', async (answer, text) => {
+  await open({ sendCode: vi.fn(async () => answer) });
+  await askForCode();
+  expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  expect(screen.getByLabelText('Your email address')).toHaveAccessibleDescription(new RegExp(text));
+});
+
+test('without a connection nothing is lost', async () => {
+  const sendCode = vi
+    .fn<AccountService['sendCode']>()
+    .mockRejectedValueOnce(new Error())
+    .mockResolvedValue('sent');
+  const checkCode = vi
+    .fn<AccountService['checkCode']>()
+    .mockRejectedValueOnce(new Error())
+    .mockResolvedValue({ result: 'signed-in' });
+  const { service } = await open({ sendCode, checkCode });
+  await askForCode();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
+  await press('Email me a code');
+  await userEvent.type(code(), '012345');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
+  await press('Sign in');
+  expect(service.open).toHaveBeenCalledOnce();
+});
+
+test.each([
+  ['only Google is set up', { ...GUEST, offered: ['google'] }, ['Back', 'Continue with Google']],
+  ['only email is set up', { ...GUEST, offered: ['email'] }, ['Back', 'Email me a code']],
+  ['nothing is set up', { ...GUEST, offered: [] }, ['Back']],
+  ['there is no connection', null, ['Back']],
+])('when %s it shows what works', async (_, account, buttons) => {
+  await open({}, account);
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  expect(
+    screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent),
+  ).toEqual(buttons);
+});
+
+test('is found on the first page', async () => {
+  const { path } = await open({}, GUEST, '/welcome');
+  await userEvent.click(await screen.findByRole('link', { name: 'I have an account' }));
+  expect(path()).toBe('/sign-in');
+});

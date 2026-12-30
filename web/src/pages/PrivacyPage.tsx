@@ -38,6 +38,11 @@ export function PrivacyPage() {
           your password, and we don’t ask for your name or picture. We only use the address to write to you
           about your account.
         </p>
+        <p>
+          If you sign in with a code, we keep the address that gets it, because it’s how we know you. We also
+          keep a scrambled form of the address and of your IP address for a day, so that nobody can have codes
+          sent without end.
+        </p>
       </Part>
 
       <Part title="Why">
@@ -52,17 +57,18 @@ export function PrivacyPage() {
 
       <Part title="In your browser">
         <p>
-          One cookie says which progress is yours. While you sign in with Google there’s a second one, for a
-          few minutes. Your browser also keeps a copy of your progress, and a key that finds it again. The app
-          can’t work without these, so we don’t ask about them.
+          One cookie says which progress is yours. While you sign in there’s a second one, for a few minutes,
+          and the browser remembers the address that you typed. Your browser also keeps a copy of your
+          progress, and a key that finds it again. The app can’t work without these, so we don’t ask about
+          them.
         </p>
       </Part>
 
       <Part title="Where it is">
         <p>
-          On servers in Frankfurt, Germany. Vercel runs the app there and Neon the database. Both are American
-          companies that work for us. Like every website, ours sees your IP address when you visit. We don’t
-          save it with your progress.
+          On servers in Frankfurt, Germany. Vercel runs the app there and Neon the database. Our emails go out
+          through Resend. All three are American companies that work for us. Like every website, ours sees
+          your IP address when you visit. We don’t save it with your progress.
         </p>
       </Part>
 
