@@ -16,6 +16,7 @@ public static class ApplicationServices
             .AddScoped<ImportCourse>()
             .AddScoped<ReleaseCourse>()
             .AddScoped<MakeReleaseLive>()
-            .AddScoped<FindLearner>();
+            .AddScoped<FindLearner>()
+            .AddScoped<SaveEvents>();
     }
 }

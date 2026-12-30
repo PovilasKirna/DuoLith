@@ -16,7 +16,9 @@ public abstract class DatabaseTest : IAsyncLifetime
     public virtual async Task InitializeAsync()
     {
         await Database.InitializeAsync();
-        _services = new ServiceCollection()
+        var services = new ServiceCollection();
+        ConfigureServices(services);
+        _services = services
             .AddSingleton<IConfiguration>(new ConfigurationBuilder()
                 .AddInMemoryCollection([new("DATABASE_URL", Database.Url)])
                 .Build())
@@ -34,6 +36,11 @@ public abstract class DatabaseTest : IAsyncLifetime
         }
 
         await Database.DisposeAsync();
+    }
+
+    /// <summary>For tests that need a clock of their own, or want to see what goes to the database.</summary>
+    protected virtual void ConfigureServices(IServiceCollection services)
+    {
     }
 
     /// <summary>Works as one request would: with a database context that nothing else uses.</summary>

@@ -54,11 +54,52 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             // Everything as it was at one moment, even when a batch is saved between two queries.
             IsolationLevel.RepeatableRead);
 
+    public Task<SavedProgress?> SaveAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken) =>
+        database.InTransactionAsync(
+            async cancellation =>
+            {
+                var learner = await database.Learners
+                    .FromSql($"SELECT * FROM progress.learners WHERE id = {learnerId} FOR UPDATE")
+                    .SingleOrDefaultAsync(cancellation);
+                if (learner is null)
+                {
+                    return null;
+                }
+
+                var known = await FindKnownAsync(learnerId, batch, cancellation);
+                var state = await LoadAsync(learner, cancellation);
+                var (progress, applied) = batch.ApplyTo(state.ToProgress(), known);
+
+                learner.LastSeenAt = batch.ArrivedAt.ToUniversalTime();
+                if (applied.Count > 0)
+                {
+                    learner.Revision++;
+                    AddHistory(learner, applied, batch.Release.Number);
+                    state.Update(progress, database);
+                }
+
+                await database.SaveChangesAsync(cancellation);
+                return new SavedProgress(progress, learner.Revision);
+            },
+            cancellationToken);
+
     private Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
         database.Learners
             .Where(learner => learner.GuestKeyHash == key.Hash)
             .Select(learner => (Guid?)learner.Id)
             .SingleOrDefaultAsync(cancellationToken);
+
+    private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
+    {
+        var ids = batch.Events.Select(one => one.Id).ToArray();
+        return database.Answers
+            .Where(answer => answer.LearnerId == learnerId && ids.Contains(answer.EventId))
+            .Select(answer => answer.EventId)
+            .Concat(database.FinishedLessons
+                .Where(lesson => lesson.LearnerId == learnerId && ids.Contains(lesson.EventId))
+                .Select(lesson => lesson.EventId))
+            .ToListAsync(cancellationToken);
+    }
 
     private async Task<LearnerState> LoadAsync(Learner learner, CancellationToken cancellationToken) => new(
         learner,
@@ -68,6 +109,38 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             .ToDictionaryAsync(row => row.Day, cancellationToken),
         await database.Memories.Where(row => row.LearnerId == learner.Id)
             .ToDictionaryAsync(row => row.ItemId, cancellationToken));
+
+    private void AddHistory(Learner learner, IReadOnlyList<AppliedEvent> applied, int courseVersion)
+    {
+        foreach (var (next, xp) in applied)
+        {
+            var position = learner.EventCount++;
+            database.Add<object>(next switch
+            {
+                ItemAnswered { Answer: var answer } => new StoredAnswer(
+                    learner.Id,
+                    next.Id,
+                    position,
+                    answer.ItemId,
+                    answer.IsRight,
+                    answer.IsPractice,
+                    answer.IsRepeat,
+                    answer.At),
+                LessonFinished { Lesson: var lesson } => new StoredLesson(
+                    learner.Id,
+                    next.Id,
+                    position,
+                    lesson.LessonId,
+                    lesson.IsPractice,
+                    courseVersion,
+                    lesson.Mistakes,
+                    xp,
+                    lesson.At,
+                    lesson.Day),
+                _ => throw new NotSupportedException($"No table for {next.GetType().Name}"),
+            });
+        }
+    }
 
     /// <summary>The rows that make up a learner's progress.</summary>
     private sealed record LearnerState(
@@ -81,5 +154,31 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
             new Hearts(Learner.Hearts, Learner.NextHeartAt),
             Memories.ToImmutableDictionary(row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt)));
+
+        /// <summary>Progress only grows, so there are no rows to remove. EF Core writes the ones that differ.</summary>
+        public void Update(LearnerProgress progress, GandriusDbContext database)
+        {
+            (Learner.Hearts, Learner.NextHeartAt) = progress.Hearts;
+            foreach (var (id, times) in progress.LessonsDone)
+            {
+                RowFor(LessonsDone, id, () => new LessonDone(Learner.Id, id)).Times = times;
+            }
+
+            foreach (var (day, xp) in progress.XpByDay)
+            {
+                RowFor(DailyXp, day, () => new DailyXp(Learner.Id, day)).Xp = xp;
+            }
+
+            foreach (var (id, memory) in progress.Items)
+            {
+                var row = RowFor(Memories, id, () => new StoredMemory(Learner.Id, id));
+                (row.Strength, row.DueAt) = memory;
+            }
+
+            TRow RowFor<TKey, TRow>(Dictionary<TKey, TRow> rows, TKey key, Func<TRow> create)
+                where TKey : notnull
+                where TRow : class =>
+                rows.TryGetValue(key, out var row) ? row : database.Add(create()).Entity;
+        }
     }
 }

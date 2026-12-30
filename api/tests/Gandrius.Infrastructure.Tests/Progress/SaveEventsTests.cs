@@ -1,0 +1,192 @@
+using Gandrius.Application.Course;
+using Gandrius.Application.Progress;
+using Gandrius.Domain.Course;
+using Gandrius.Domain.Progress;
+using Gandrius.Tests.Support;
+using Npgsql;
+
+namespace Gandrius.Infrastructure.Tests.Progress;
+
+public sealed class SaveEventsTests : ProgressTest
+{
+    [PostgresFact]
+    public async Task TheSameBatchTwiceCountsOnce()
+    {
+        var learner = await FindLearnerAsync();
+        ProgressEvent[] events = [Answered("w-kava", isRight: false), Finished("maistas-1")];
+
+        var first = await SaveAsync(learner, events);
+        var second = await SaveAsync(learner, events);
+
+        Assert.Equal((1, 1), (first.Revision, second.Revision));
+        Assert.Equal(4, second.Progress.Hearts.Count);
+        Assert.Equal(10, second.Progress.XpOn(Today));
+        AssertSame(first.Progress, second.Progress);
+    }
+
+    [PostgresFact]
+    public async Task TheSameBatchAtTheSameTimeCountsOnce()
+    {
+        var learner = await FindLearnerAsync();
+        ProgressEvent[] events = [Answered("w-kava", isRight: false), Finished("maistas-1")];
+        await using var source = NpgsqlDataSource.Create(Database.ConnectionString);
+        await using var other = await source.OpenConnectionAsync();
+        await using var busy = await other.BeginTransactionAsync();
+        await using var takeLock = new NpgsqlCommand("SELECT id FROM progress.learners FOR UPDATE", other);
+        await takeLock.ExecuteNonQueryAsync();
+
+        var both = Task.WhenAll(SaveAsync(learner, events), SaveAsync(learner, events));
+        await Task.Delay(500);
+        Assert.False(both.IsCompleted);
+        await busy.CommitAsync();
+
+        Assert.All(await both, saved => Assert.Equal((1, 10), (saved.Revision, saved.Progress.XpOn(Today))));
+    }
+
+    [PostgresFact]
+    public async Task ALostAnswerToTheCommitDoesNotCountTwice()
+    {
+        var learner = await FindLearnerAsync();
+        Watch.LoseNextCommit = true;
+
+        var saved = await SaveAsync(learner, Finished("maistas-1"));
+
+        Assert.False(Watch.LoseNextCommit);
+        Assert.Equal((1, 10), (saved.Revision, saved.Progress.XpOn(Today)));
+    }
+
+    [PostgresFact]
+    public async Task AnIdCountsOnceInABatchAndBelongsToOneLearner()
+    {
+        var (one, other) = (await FindLearnerAsync(), await FindLearnerAsync());
+        var lesson = Finished("maistas-1");
+        var sameId = Answered("w-kava") with { Id = lesson.Id };
+
+        Assert.Equal(10, (await SaveAsync(one, lesson, lesson, sameId)).Progress.XpOn(Today));
+        Assert.Empty((await SaveAsync(one, sameId)).Progress.Items);
+        Assert.Equal(10, (await SaveAsync(other, lesson)).Progress.XpOn(Today));
+    }
+
+    [PostgresFact]
+    public async Task EventsAreAppliedInTheOrderGiven()
+    {
+        var (one, other) = (await FindLearnerAsync(), await FindLearnerAsync());
+        var (right, wrong) = (Answered("w-kava"), Answered("w-kava", isRight: false));
+
+        Assert.Equal(1, (await SaveAsync(one, wrong, right)).Progress.Items["w-kava"].Strength);
+        Assert.Equal(0, (await SaveAsync(other, right, wrong)).Progress.Items["w-kava"].Strength);
+
+        await SaveAsync(other, Finished("maistas-1"), Answered("w-kava"));
+        Assert.Equal("0 answer, 1 answer, 2 lesson, 3 answer", await Database.QueryAsync<string>(
+            $"""
+            SELECT string_agg(position || ' ' || what, ', ' ORDER BY position) FROM (
+                SELECT learner_id, position, 'answer' AS what FROM progress.answers
+                UNION ALL SELECT learner_id, position, 'lesson' FROM progress.finished_lessons) AS history
+            WHERE learner_id = '{other}'
+            """));
+    }
+
+    [PostgresFact]
+    public async Task NothingIsSavedForSomeoneUnknown() =>
+        Assert.Null(await SendAsync(Guid.NewGuid(), Answered("w-kava")));
+
+    [PostgresFact]
+    public async Task TheLearnersDayCanBeOneAwayFromTheDayInUtc()
+    {
+        var learner = await FindLearnerAsync();
+        DateOnly[] days = [Today.AddDays(-1), Today, Today.AddDays(1)];
+
+        var saved = await SaveAsync(learner, [.. days.Select(day => Finished("maistas-1", day: day))]);
+
+        Assert.Equal(days, saved.Progress.XpByDay.Keys.Order());
+    }
+
+    [PostgresFact]
+    public async Task ATimeInTheFutureCountsAsTheMomentItArrived()
+    {
+        var learner = await FindLearnerAsync();
+
+        var saved = await SaveAsync(
+            learner,
+            Answered("w-kava", isRight: false, at: Now.AddDays(30)),
+            Finished("maistas-1", at: Now.AddDays(1), day: Today.AddDays(1)),
+            Finished("maistas-1", at: Now.AddDays(30), day: Today.AddDays(30)));
+
+        Assert.Equal(Now, saved.Progress.Items["w-kava"].DueAt);
+        Assert.Equal(Now.AddMinutes(30), saved.Progress.Hearts.NextAt);
+        Assert.Equal([Today, Today.AddDays(1)], saved.Progress.XpByDay.Keys.Order());
+    }
+
+    [PostgresFact]
+    public async Task KeepsWhatTheCourseDoesNotKnowAndTheVersionOfTheCourse()
+    {
+        var learner = await FindLearnerAsync();
+        await RunAsync<EditCourse>(edit => edit.RewriteLineAsync("w-kava", new Word("kava", "a coffee"), default));
+        await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
+
+        var saved = await SaveAsync(learner, Answered("w-gone"), Finished("gone-1"), Finished("maistas-r"));
+
+        Assert.Equal(["w-gone"], saved.Progress.Items.Keys);
+        Assert.Equal(["gone-1", "maistas-1", "maistas-2", "maistas-r"], saved.Progress.LessonsDone.Keys.Order());
+        Assert.Equal("gone-1 2, maistas-r 2", await Database.QueryAsync<string>(
+            "SELECT string_agg(lesson_id || ' ' || course_version, ', ' ORDER BY position) FROM progress.finished_lessons"));
+    }
+
+    [PostgresFact]
+    public async Task ReadingBackGivesWhatTheRulesGiveInMemory()
+    {
+        var learner = await FindLearnerAsync();
+        var release = await RunAsync<IReleaseStore, Release?>(releases => releases.FindAsync(1, default));
+        var batches = RandomEvents(new Random(7), 1000).Chunk(90).ToList();
+
+        var expected = LearnerProgress.Blank;
+        foreach (var batch in batches)
+        {
+            await SaveAsync(learner, batch);
+            expected = batch.Aggregate(expected, (progress, next) => next is ItemAnswered answered
+                ? progress.After(answered.Answer)
+                : progress.After(((LessonFinished)next).Lesson, release!.Course).Progress);
+        }
+
+        var saved = await ReadAsync(learner);
+        AssertSame(expected, saved!.Progress);
+        Assert.Equal(batches.Count, saved.Revision);
+    }
+
+    [PostgresFact]
+    public async Task ABigBatchTakesAsManyCommandsAsASmallOne()
+    {
+        var learner = await FindLearnerAsync();
+        var events = RandomEvents(new Random(7), 210).ToArray();
+        await SaveAsync(learner); // Reads the course, which stays in memory.
+
+        Watch.Commands = 0;
+        await SaveAsync(learner, events[..10]);
+        var small = Watch.Commands;
+        Watch.Commands = 0;
+        await SaveAsync(learner, events[10..]);
+
+        Assert.Equal(small, Watch.Commands);
+    }
+
+    /// <summary>A few weeks of learning, up to now.</summary>
+    private static IEnumerable<ProgressEvent> RandomEvents(Random random, int count)
+    {
+        string[] lessons = ["maistas-1", "maistas-2", "maistas-r", "gone-1"];
+        var at = Now.AddMinutes(-60 * count);
+        for (var i = 0; i < count; i++)
+        {
+            at = at.AddMilliseconds(random.Next(1, 60 * 60_000));
+            var isPractice = random.Next(4) == 0;
+            yield return random.Next(5) == 0
+                ? new LessonFinished(Guid.NewGuid(), new FinishedLesson(
+                    isPractice ? "practice" : random.GetItems(lessons, 1)[0],
+                    isPractice,
+                    random.Next(3),
+                    at,
+                    DateOnly.FromDateTime(at.UtcDateTime.AddHours(2))))
+                : new ItemAnswered(Guid.NewGuid(), new Answer(
+                    $"w-{random.Next(40)}", random.Next(3) > 0, isPractice, random.Next(5) == 0, at));
+        }
+    }
+}
