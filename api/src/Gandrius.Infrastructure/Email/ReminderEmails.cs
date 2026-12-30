@@ -16,9 +16,10 @@ internal sealed class ReminderEmails(IEmailSender sender) : IReminderEmails
         EmailAddress address, ReminderEmail email, byte[] offKey, CancellationToken cancellationToken)
     {
         var (template, kind, values) = Read(email);
-        var off = $"emails/off/{Base64Url.EncodeToString(offKey)}/{EmailKindName.Of(kind)}";
-        values["switchOff"] = $"{IEmailSender.Site}/{off}";
-        return sender.SendAsync(address, template, values, $"{IEmailSender.Site}/api/{off}", cancellationToken);
+        var key = Base64Url.EncodeToString(offKey);
+        values["offKey"] = key;
+        var unsubscribe = $"{IEmailSender.Site}/api/emails/off/{key}/{EmailKindName.Of(kind)}";
+        return sender.SendAsync(address, template, values, unsubscribe, cancellationToken);
     }
 
     private static (string Template, EmailKind Kind, Dictionary<string, string> Values) Read(ReminderEmail email) =>

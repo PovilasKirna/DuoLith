@@ -22,7 +22,7 @@ export function BeenAway({ lithuanian, english, switchOff }: Props) {
       reason={
         <>
           You switched on emails for when you’ve been away.{' '}
-          <QuietLink href={switchOff}>Switch them off</QuietLink>
+          <QuietLink to={switchOff}>Switch them off</QuietLink>
         </>
       }
     >

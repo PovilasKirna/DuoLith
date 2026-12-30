@@ -16,12 +16,12 @@ const safety: Record<string, string[]> = {
 
 /** The same for the emails that people choose. */
 const chosen: Record<string, string[]> = {
-  StreakEnds: ['{{days}}', '{{switchOff}}'],
-  WeeklySummary: ['{{dates}}', '{{days}}', '{{newLines}}', '{{ready}}', '{{switchOff}}', '{{xp}}'],
-  BeenAway: ['{{english}}', '{{lithuanian}}', '{{switchOff}}'],
+  StreakEnds: ['{{days}}', '{{offKey}}'],
+  WeeklySummary: ['{{dates}}', '{{days}}', '{{newLines}}', '{{offKey}}', '{{ready}}', '{{xp}}'],
+  BeenAway: ['{{english}}', '{{lithuanian}}', '{{offKey}}'],
 };
 
-const values: Record<string, string[]> = { ...safety, ...chosen, Welcome: ['{{emailSettings}}'] };
+const values: Record<string, string[]> = { ...safety, ...chosen, Welcome: [] };
 
 /** Only pictures in the summary, whose text has the number of days. */
 const weekdays = /\{\{(mon|tues|wednes|thurs|fri|satur|sun)day\}\}/g;
@@ -36,7 +36,7 @@ for (const { name, files } of await renderEmails()) {
     assert.deepEqual(found(text), values[name]);
   });
 
-  // Resend rewrites links to count clicks. In an email about signing in, a strange address looks like a trick.
+  // People learn to distrust a link in an email about signing in.
   if (name in safety)
     test(`${name}: no links`, () => {
       assert.doesNotMatch(html, /<a\b|href=/);
@@ -45,7 +45,25 @@ for (const { name, files } of await renderEmails()) {
 
   if (name in chosen)
     test(`${name}: can be switched off`, () => {
-      assert.match(html, /<a\s[^>]*href="\{\{switchOff\}\}"/);
+      assert.match(html, /<a\s[^>]*href="[^"]*\/emails\/off\/\{\{offKey\}\}\/(streak|week|away)\?/);
+    });
+
+  if (!(name in safety))
+    test(`${name}: every link says where it is`, () => {
+      const links = [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map(
+        ([, href = '']) => new URL(href.replaceAll('&amp;', '&')),
+      );
+      assert.deepEqual(
+        links.map(({ searchParams }) => Object.fromEntries(searchParams)),
+        [
+          { email: name, link: 'button' },
+          { email: name, link: 'footer' },
+        ],
+      );
+      for (const { origin, pathname } of links) {
+        assert.equal(origin, 'https://gandrius.povilaskirna.com');
+        assert.ok(text.includes(`${origin}${decodeURI(pathname)}?email=${name}&link=`), pathname);
+      }
     });
 
   test(`${name}: every picture is there`, () => {

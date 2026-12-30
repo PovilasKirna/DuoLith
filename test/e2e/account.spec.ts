@@ -135,6 +135,14 @@ test('someone switches a reminder on, and it’s still on after a refresh', asyn
   expect((await told).status()).toBe(204);
 });
 
+test('the button in an email is counted, and the address is clean', async ({ page }) => {
+  const counted = page.waitForResponse('**/api/emails/opened/*/*');
+  await page.goto('/privacy?email=StreakEnds&link=button');
+  expect((await counted).status()).toBe(204);
+  await expect(page.getByRole('heading', { name: 'What we save' })).toBeVisible();
+  expect(new URL(page.url()).search).toBe('');
+});
+
 /** What an authenticator app shows now for this key, as RFC 6238 says. */
 function showCode(key: string) {
   const bits = [...key].map((letter) =>

@@ -49,6 +49,23 @@ export async function tellTimeZone(learner: string) {
   }
 }
 
+/**
+ * The links in our emails say which one they are, such as `/?email=StreakEnds&link=button`. This only counts that someone
+ * came, not who. The address is clean afterwards, so a refresh or a shared link doesn't count.
+ */
+export function countEmailVisit() {
+  const address = new URL(window.location.href);
+  const [email, link] = ['email', 'link'].map((name) => address.searchParams.get(name));
+  if (!email || !link) return;
+  address.searchParams.delete('email');
+  address.searchParams.delete('link');
+  window.history.replaceState(window.history.state, '', address);
+  // One that gets lost doesn't matter.
+  api
+    .POST('/api/emails/opened/{email}/{link}', { params: { path: { email, link } }, signal: timeout() })
+    .catch(() => {});
+}
+
 /** Also works in a browser that can't keep any progress, and so has no turns. */
 export async function switchEmailOff(key: string, kind: string) {
   const send = () =>

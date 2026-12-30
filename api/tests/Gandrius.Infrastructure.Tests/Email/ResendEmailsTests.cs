@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Emails;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Email;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +17,7 @@ public sealed class ResendEmailsTests : IDisposable
 {
     private readonly FakeResend _resend = new();
     private readonly LogLines _log = new();
+    private readonly FakeCounter _counter = new();
 
     public void Dispose()
     {
@@ -115,6 +118,7 @@ public sealed class ResendEmailsTests : IDisposable
             Assert.Contains("Safari on an iPhone", email.GetProperty("html").GetString(), StringComparison.Ordinal);
         });
         Assert.Contains("AccountDeleted wasn't sent", Assert.Single(_log.Lines), StringComparison.Ordinal);
+        Assert.Equal(["AccountDeleted NotSent", "AccountDeleted Sent"], _counter.Counted.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -297,6 +301,19 @@ public sealed class ResendEmailsTests : IDisposable
         .GetRequiredService<IReminderEmails>()
         .SendAsync(Ona(), email ?? new StreakEmail(7), offKey: [0xfb, 0xff], default);
 
+    private sealed class FakeCounter : IEmailCounter
+    {
+        public ConcurrentQueue<string> Counted { get; } = new();
+
+        public bool Knows(string email) => true;
+
+        public Task CountAsync(string email, EmailEvent what)
+        {
+            Counted.Enqueue($"{email} {what}");
+            return Task.CompletedTask;
+        }
+    }
+
     private IAccountEmails Emails(string? key, bool orToLog) =>
         Services(key, orToLog).GetRequiredService<IAccountEmails>();
 
@@ -307,6 +324,7 @@ public sealed class ResendEmailsTests : IDisposable
                 .AddInMemoryCollection([new("RESEND_API_KEY", key)]).Build())
             .AddLogging(logging => logging.AddProvider(_log)
                 .AddFilter("System.Net.Http", LogLevel.None))
+            .AddSingleton<IEmailCounter>(_counter)
             .AddEmails(orToLog);
         services.AddHttpClient<ResendEmails>().ConfigurePrimaryHttpMessageHandler(() => _resend);
         return services.BuildServiceProvider();

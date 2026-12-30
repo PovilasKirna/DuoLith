@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { readEmails, saveEmails, switchEmailOff, tellTimeZone } from '@/api/emails';
+import { countEmailVisit, readEmails, saveEmails, switchEmailOff, tellTimeZone } from '@/api/emails';
 
 const CHOICES = { streakReminder: true, weeklySummary: false, beenAway: false };
 
@@ -65,6 +65,26 @@ test('the time zone is sent once for each place and learner, and again when that
     '/api/account/emails/time-zone?learner=ona{"timeZone":"Asia/Tokyo"}',
     '/api/account/emails/time-zone?learner=jonas{"timeZone":"Asia/Tokyo"}',
   ]);
+});
+
+test('a link from an email is counted once, and the address is clean then', async () => {
+  const sent = connect(() => new Response(null, { status: 204 }));
+  window.history.replaceState(null, '', '/practise?email=WeeklySummary&link=button&a=b#c');
+  countEmailVisit();
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ method: 'POST', path: '/api/emails/opened/WeeklySummary/button' });
+  expect(window.location.href).toMatch(/\/practise\?a=b#c$/);
+  countEmailVisit();
+  expect(sent).toHaveLength(1);
+});
+
+test('without a connection, the app opens as always', async () => {
+  const failed = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+  vi.stubGlobal('fetch', failed);
+  window.history.replaceState(null, '', '/?email=StreakEnds&link=button');
+  countEmailVisit();
+  await vi.waitFor(() => expect(failed).toHaveBeenCalled());
+  expect(window.location.search).toBe('');
 });
 
 test.each([true, false])('an email can be switched off, also without locks: %s', async (hasLocks) => {

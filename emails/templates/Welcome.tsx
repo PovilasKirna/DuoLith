@@ -3,11 +3,6 @@ import { EmailLayout } from '../EmailLayout';
 import { MainButton, QuietLink } from '../links';
 import { picture } from '../theme';
 
-type Props = {
-  /** The page where people choose which emails they get. */
-  emailSettings: string;
-};
-
 const tips = [
   { icon: 'tip-lesson', title: 'One lesson a day', text: 'A few minutes are enough.' },
   {
@@ -21,7 +16,7 @@ const tips = [
 export const subject = () => 'Labas! Your account is ready';
 
 /** Sent once, when someone makes an account. */
-export function Welcome({ emailSettings }: Props) {
+export function Welcome() {
   return (
     <EmailLayout
       subject={subject()}
@@ -32,7 +27,7 @@ export function Welcome({ emailSettings }: Props) {
       reason={
         <>
           You get this email once, because you made a Gandrius account.{' '}
-          <QuietLink href={emailSettings}>Choose your emails</QuietLink>
+          <QuietLink to="/settings/notifications">Choose your emails</QuietLink>
         </>
       }
     >

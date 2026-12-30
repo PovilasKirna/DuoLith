@@ -2,7 +2,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { createAccountService, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
-import { switchEmailOff } from './api/emails';
+import { countEmailVisit, switchEmailOff } from './api/emails';
 import { progressServer } from './api/progress';
 import { createAppRouter } from './app/router';
 import {
@@ -36,6 +36,7 @@ type Loaded = {
 
 async function start(): Promise<Loaded> {
   const problem = takeSignInProblem();
+  countEmailVisit();
   const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;

@@ -33,7 +33,7 @@ export function WeeklySummary({ dates, days, xp, newLines, ready, week, switchOf
       intro={`${dates}. Well done!`}
       reason={
         <>
-          You switched on the weekly summary. <QuietLink href={switchOff}>Switch it off</QuietLink>
+          You switched on the weekly summary. <QuietLink to={switchOff}>Switch it off</QuietLink>
         </>
       }
     >
