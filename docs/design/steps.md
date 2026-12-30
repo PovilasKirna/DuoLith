@@ -12,20 +12,20 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 
 **This doesn't:** change what is taught, or the order of the sections.
 
-<img src="steps/path.webp" width="100%" alt="Seven phones. First: a section with a golden New circle, a green Reminder with a check, a New circle with a ring of three parts of which one is filled, a grey Practice and a grey Test, and a purple circle that says Jump here? in the next section. Second: a card on a New step, with one black button, Start. Third: a card on the last lesson of Practice, with a black button Start and under it a golden one, Hard, for gold. Fourth: a card on a green Reminder, with a black button Practise again and under it a golden one, Go for gold. Fifth: a card on the Test, with only a golden button. Sixth: a section where every circle is gold. Seventh: a card on a golden circle, with only a black button, Practise again.">
+<img src="steps/path.webp" width="100%" alt="Seven phones. First: a section with a golden New circle, a green Practice with a check, a Reminder with a ring of two parts of which one is filled, and a grey New, Practice and Test, and a purple circle that says Jump here? in the next section. Under New there is a Practice each time. Second: a card on a New step, with one black button, Start. Third: a card on the last lesson of Practice, with a black button Start and under it a golden one, Hard, for gold. Fourth: a card on a green Reminder, with a black button Practise again and under it a golden one, Go for gold. Fifth: a card on the Test, with only a golden button. Sixth: a section where every circle is gold. Seventh: a card on a golden circle, with only a black button, Practise again.">
 
 ## The kinds
 
 | Kind | In the code | Id | Lessons |
 | --- | --- | --- | --- |
 | New | `new` | `seima-1`, `seima-2` | 3, or 4 with seven lines or more |
-| Reminder | `reminder` | `seima-b` | 2. After the first New step. Not in the first section of the course |
-| Practice | `variations` | `seima-p` | 2, and one more for every five Practice sentences, up to 8. So ten make 4 |
+| Reminder | `reminder` | `seima-b` | 2. After the first Practice. Not in the first section of the course |
+| Practice | `variations` | `seima-p1`, `seima-p2` | One after each New step. 2, and one more for every five sentences it has, up to 5. So five make 3 |
 | Test | `review` | `seima-r` | 1, always the hard one |
 
 - The ids of today stay, because progress is stored under them. The review becomes the test, and the code keeps its name for it.
 - `practice` is taken in the code: that's the Practise page. So this kind is `variations` there.
-- With the course of today that's 434 circles and 1,008 lessons, against 265 now. With ten Practice sentences in every section it's 1,178.
+- With the course of today that's 529 circles and 1,198 lessons, against 265 now. With five sentences in every Practice it's 1,378. Most sections have 15 or 16 lessons, the longest has 27.
 
 ## How it works for the learner
 
@@ -37,7 +37,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 | Gold | Gold | "Practise again" |
 | First step of the next section | The colour of the level | "Jump here?" |
 
-Each kind has its own icon: a star, a dumbbell, a speech bubble and a flag. The ring has one part for each lesson, with gaps between them. A test is one lesson, so its ring is one whole circle. The card says the kind and the lesson: "Practice · lesson 2 of 4".
+Each kind has its own icon: a star, a dumbbell, a speech bubble and a flag. The ring has one part for each lesson, with gaps between them. A test is one lesson, so its ring is one whole circle. The card says the kind and the lesson: "Practice · lesson 2 of 3".
 
 - **The last lesson can be the hard one.** It has about 15 exercises instead of 8. Phrases are typed or heard, not built from tiles, and some lines come from earlier steps of the section.
 - **Without a mistake it turns gold.** After the first mistake the app says that gold is gone, and the lesson goes on. At the end the step is done and green. A mistake costs a heart, as always.
@@ -61,16 +61,16 @@ Each kind has its own icon: a star, a dumbbell, a speech bubble and a flag. The 
 | --- | --- |
 | New | The first lesson has the first half of its lines, the second has the other half and some of the first, the others have all |
 | Reminder | The section before, weakest first. Up to 3 of the 8 exercises are older lines that are due for this person |
-| Practice | The Practice sentences, each once before any comes again, and the drills of the section with them. Without sentences: the section's own lines |
+| Practice | Its own sentences, each once before any comes again, with the drills of the New step before it. From the second Practice on, about a third comes from the ones before. Without sentences: the lines of that New step, in other exercises |
 | Test | Every line of the section, and Practice sentences, about half and half |
 
-**Practice sentences are written in the course files,** next to the phrases, in a list called `Practice`. They're lines like any other, with an id, a translation, alternatives and a recording. The course check refuses a sentence with a word that isn't taught in that section or before it, so nobody has to look for that by eye.
+**Practice sentences are written in the course files,** next to the phrases, in lists called `Practice`, one for each New step, the way `Lessons` has them. They're lines like any other, with an id, a translation, alternatives and a recording. The course check refuses a sentence with a word that isn't taught in that New step or before it, so nobody has to look for that by eye.
 
 They aren't in the notes of a section, which say what it teaches.
 
 ## Who has learnt something already
 
-Every step they finished counts as a whole one, so it's green with a check. **A step before a finished one in the same section counts as finished too.** So someone who has finished a section doesn't find a new Reminder and Practice open in the middle of it. Nobody loses anything or has to start again. Streaks, XP and words stay.
+Every step they finished counts as a whole one, so it's green with a check. **A step before a finished one in the same section counts as finished too.** So someone who has finished a section doesn't find a new Practice and Reminder open in the middle of it. Nobody loses anything or has to start again. Streaks, XP and words stay.
 
 This is worked out when it's needed, not written into the database. So it's also right when we add a step to a section later.
 
@@ -116,7 +116,7 @@ The rules are in C# and in the browser, as today, and both run the same cases fr
 4. The path: kinds, ring, colours, cards, what is locked. Guidelines too: on the path and after a lesson, gold only ever means gold, so a card without gold to win has only a plain button.
 5. The lesson: "Gold is gone" after the first mistake, and what the last page says. Then new pictures for the README.
 
-**The Practice sentences come next to it,** one level at a time: about 130 for level 1 first. The owner checks them, then hears the price, and then they're recorded. A section without them works too, with 2 lessons.
+**The Practice sentences come next to it,** one level at a time: about 130 for level 1 first. The owner checks them, then hears the price, and then they're recorded. A Practice without them works too, with 2 lessons.
 
 The course editor needs the list of Practice sentences as well. That's added to [its design](course-editor.md) when we get there.
 
@@ -125,6 +125,7 @@ Tests: every row of the tables above, also when the history is worked out again,
 ## Considered instead
 
 - **Every circle the same, with one lesson for every two lines.** The first version of this design. It says how long a circle is, not what it's for.
+- **One Practice in each section, after everything new.** What came first waits too long, and what came second gets half of the practice it needs. It felt rushed.
 - **5 to 8 lessons of Practice from the start.** A section has about 3 sentences today, so each would come up more than ten times. The number grows with the sentences instead.
 - **Gold for any last lesson without a mistake.** Then it says little. It should be something to come back for.
 - **Losing gold after a while,** as in the first Duolingo. Reviews already bring back words when they're due.

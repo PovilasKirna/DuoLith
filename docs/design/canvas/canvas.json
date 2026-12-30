@@ -507,49 +507,49 @@
    "x": 0,
    "y": 11593,
    "w": 390,
-   "h": 934,
-   "title": "A section with its four kinds of steps"
+   "h": 1024,
+   "title": "A section with its steps"
   },
   "StepsLesson.dc.html": {
    "x": 470,
    "y": 11593,
    "w": 390,
-   "h": 934,
+   "h": 1024,
    "title": "New: a lesson before the last"
   },
   "StepsLast.dc.html": {
    "x": 940,
    "y": 11593,
    "w": 390,
-   "h": 934,
+   "h": 1024,
    "title": "Practice: the last lesson, with gold to win"
   },
   "StepsAgain.dc.html": {
    "x": 1410,
    "y": 11593,
    "w": 390,
-   "h": 934,
+   "h": 1024,
    "title": "Reminder: coming back to a green step"
   },
   "StepsGold.dc.html": {
    "x": 2350,
    "y": 11593,
    "w": 390,
-   "h": 934,
+   "h": 1024,
    "title": "A section where every step is gold"
   },
   "StepsGoldAgain.dc.html": {
    "x": 2820,
    "y": 11593,
    "w": 390,
-   "h": 934,
+   "h": 1024,
    "title": "Practising a golden step again"
   },
   "StepsTest.dc.html": {
    "x": 1880,
    "y": 11593,
    "w": 390,
-   "h": 934,
+   "h": 1024,
    "title": "Test: always the hard one"
   },
   "LearnKinds.dc.html": {

@@ -20,7 +20,7 @@ You don't know a word after you've seen it. You know it when you can use it in a
 | **Level** | A part of the course with its own colour. There are 7 | Level 1, First words |
 | **Section** | A topic, with one or two new rules. A topic in the course files | Mano šeima, My family |
 | **Step** | A circle on the path. It has a kind, and one or more lessons | Practice |
-| **Lesson** | What you do in one go, about 8 exercises | Lesson 2 of 4 |
+| **Lesson** | What you do in one go, about 8 exercises | Lesson 2 of 3 |
 | **Exercise** | One question | Build the sentence from tiles |
 | **Line** | What the course teaches: a word, a sentence, or a sentence with a gap | Mano tėtis namie. |
 
@@ -32,32 +32,33 @@ You don't know a word after you've seen it. You know it when you can use it in a
 | --- | --- | --- | --- | --- |
 | **New** | Star | Meet something new | The words, sentences and rule of this step, and nothing else that's new | 3, or 4 when it has seven lines or more |
 | **Reminder** | Dumbbell | Bring back what's fading | The section before, starting with what this person finds hard, and older words that are due | 2 |
-| **Practice** | Speech bubble | Use it in many ways | Sentences they haven't seen, made of words and rules they know | 2, and one more for every five Practice sentences, up to 8. So 4 with the usual ten |
+| **Practice** | Speech bubble | Use it in many ways | Sentences they haven't seen, made of words and rules they know | 2, and one more for every five Practice sentences, up to 5. So 3 with the usual five |
 | **Test** | Flag | Show that you know it | Everything in the section, in one longer lesson without help | 1 |
 
 ### A section
 
-Most sections look like this, with 13 or 14 lessons:
+Most sections look like this, with 15 or 16 lessons:
 
-<img src="learning/section.webp" width="100%" alt="Five steps in a row: New, Reminder, New, Practice, Test, with the example of Mano šeima.">
+<img src="learning/section.webp" width="100%" alt="Six steps in a row: New, Practice, Reminder, New, Practice, Test, with the example of Mano šeima.">
 
-> **New** (3) → **Reminder** (2) → **New** (3 or 4) → **Practice** (4) → **Test** (1)
+> **New** (3) → **Practice** (3) → **Reminder** (2) → **New** (3 or 4) → **Practice** (3) → **Test** (1)
 
 - **It starts with something new,** because that's why people open the next section.
-- **The reminder comes second.** By then the section before is a little faded, which is when bringing it back helps most.
-- **Practice comes after everything new,** so that it can mix all of it.
+- **Every New step has its own Practice, right after it.** Nobody meets the next new thing before they've used the last one. The second Practice is mostly about the second New step, and mixes in the first.
+- **The reminder comes in the middle,** before the second New step. By then the section before is a little faded, which is when bringing it back helps most.
 - **The test is last,** and opens the next section.
-- A section with more new things has more New steps, all before Practice. The first section of the course has no reminder.
-- The numbers in the picture are for a section with ten Practice sentences.
+- A section with more new things has more New steps, each with its Practice. The first section of the course has no reminder.
+- The numbers in the picture are for five sentences in each Practice.
 
 ### Example: Mano šeima, My family
 
 | Step | What happens |
 | --- | --- |
 | New | *mama, tėtis, senelis, senelė*, and "Mano tėtis namie." (My dad is at home.) |
+| Practice | "Mano senelis namie." "Ar čia tavo mama?" Nobody has shown these sentences to them, but they know every word |
 | Reminder | The greetings from the section before |
 | New | *sesė, brolis, draugas, draugė*, "Ar čia tavo brolis?" (Is this your brother?), and *geras* or *gera* |
-| Practice | "Mano senelis namie." "Ar čia tavo mama?" "Čia mano gera draugė." Nobody has shown these sentences to them, but they know every word |
+| Practice | "Čia mano sesė Ona." "Čia mano geras draugas." And a few with *mama* and *senelis* again |
 | Test | All of it. They write it or hear it, without tiles |
 
 ## Inside a step
@@ -102,11 +103,11 @@ The test, and the hard lesson at the end of any other step, give 20 XP until the
 
 **For Practice sentences:**
 
-- **Only words that were taught** in this section or before it. Never a new one.
-- **Only patterns and endings that were taught,** in this section or before it.
+- **Only words that were taught** by then: in this New step or before it. Never a new one.
+- **Only patterns and endings that were taught** by then.
 - **Another sentence, not the same one.** It differs from every taught sentence in at least one word that matters.
 - **It's about something.** "Is grandma at home?" is better than "The grandma has the table."
-- **About 10 for each section,** spread over its patterns.
+- **About five for each New step,** spread over its patterns. So about ten for a section.
 
 ## What brings things back
 
