@@ -329,6 +329,14 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("answered_at");
 
+                    b.Property<string>("Exercise")
+                        .HasColumnType("text")
+                        .HasColumnName("exercise");
+
+                    b.Property<string>("Given")
+                        .HasColumnType("text")
+                        .HasColumnName("given");
+
                     b.Property<bool>("IsPractice")
                         .HasColumnType("boolean")
                         .HasColumnName("is_practice");
@@ -452,6 +460,48 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasName("pk_item_memory");
 
                     b.ToTable("item_memory", "progress");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredPlacementAnswer", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTimeOffset>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<string>("Exercise")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("exercise");
+
+                    b.Property<string>("Given")
+                        .HasColumnType("text")
+                        .HasColumnName("given");
+
+                    b.Property<bool>("IsRight")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_right");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("item_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("LearnerId", "EventId")
+                        .HasName("pk_placement_answers");
+
+                    b.ToTable("placement_answers", "progress");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredSettings", b =>
@@ -609,6 +659,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_item_memory_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredPlacementAnswer", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_placement_answers_learners_learner_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredSettings", b =>

@@ -80,7 +80,8 @@ The app asks for its progress each time it opens. That's how a browser whose sto
 | Table | Holds |
 | --- | --- |
 | `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, when they were marked as deleted, hearts, when the next heart comes, how many events the history has, and when the last one happened |
-| `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too |
+| `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too. Also the kind of exercise and [what the learner answered](#what-people-answer) |
+| `placement_answers` | Event id, position in the history, learner, item, right or wrong, when, the kind of exercise and what the learner answered. The placement test costs no hearts and isn't practice, so these change no progress |
 | `finished_lessons` | Event id, position in the history, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
 | `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
 | `item_memory` | Learner, item, strength 0 to 5, when it's due |
@@ -92,12 +93,21 @@ The app asks for its progress each time it opens. That's how a browser whose sto
 
 Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order. The import is corrected in the same way as when it arrived, and each lesson uses the course version it was saved with.
 
+## What people answer
+
+To see which lines are too hard, or marked too strictly, it isn't enough to know that an answer was wrong. So each one is saved with the kind of exercise and what the learner answered: the words they typed or put together, the ending or letter they picked, or the id of the word they picked. For matching pairs it's only the kind of exercise.
+
+- It never changes progress, and nothing in the app shows it.
+- People can type anything, also about themselves. At most 200 letters are kept. The page about what we save has to say so, and erasing someone's data erases this too.
+- The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
+- Answers from before this have no exercise and no text.
+
 ## Endpoints
 
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new. Counts as a visit, noted at most once a day |
-| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. With the guest key it also sets the cookie, and the list can then be empty. Returns the new progress and its revision. The browser can say whose events they are. If the cookie belongs to someone else by then, it gets a 409 and nothing is saved |
+| `POST /api/progress/events` | Up to 200 events: an answer, one in the placement test, a finished lesson, or changed settings. With the guest key it also sets the cookie, and the list can then be empty. Returns the new progress and its revision. The browser can say whose events they are. If the cookie belongs to someone else by then, it gets a 409 and nothing is saved |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress. A learner who already has other progress gets a 409 |
 
 An address can create 100 guests an hour, so nobody can easily fill the free database with them. Each container counts for itself. A browser that gets a 429 keeps its events and tries again the next time.
@@ -127,3 +137,4 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
 8. Marking guests who haven't come back for 12 months as deleted. *Built.*
+9. What people answer, also in the placement test: first the API, then the browser, then views to read it with. *The API is built.*

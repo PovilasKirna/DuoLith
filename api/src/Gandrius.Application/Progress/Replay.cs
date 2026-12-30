@@ -29,6 +29,8 @@ public static class Replay
                 case SettingsChanged { Settings: var changed }:
                     settings = changed;
                     break;
+                case PlacementAnswered:
+                    break; // Only shows what people try.
             }
         }
 

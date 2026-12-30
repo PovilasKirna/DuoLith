@@ -24,6 +24,13 @@ public sealed class CheckedEventsTests
         Changed(LearnerSettings.Default with { Start = new StartingPoint("family", 0) }),
         Changed(LearnerSettings.Default with { Start = new StartingPoint("Not an id", 1) }),
 
+        Tried("Not a name", "kava"),
+        Tried("typing", new string('a', 201)),
+        Tried("typing", "ka\0va"),
+        Tried("typing", "ka\ud83dva"),
+        Placed("", "typing"),
+        Placed("w-kava", ""),
+
         // A time in the future doesn't excuse a day that never fitted it.
         Finished(Now.AddDays(30), Today),
     ];
@@ -49,6 +56,15 @@ public sealed class CheckedEventsTests
             CheckedEvents.TryCheck(
                 [Finished(DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Today.AddDays(daysFromToday))], out _, out _));
 
+    [Theory]
+    [InlineData("tap-hear", "Laba diena, „žąsie“! 🦢")]
+    [InlineData("an-exercise-from-next-year", "")]
+    [InlineData("typing", "ka\ufffdva")]
+    [InlineData("match", null)]
+    public void WhatALearnerAnsweredCanBeAnyText(string exercise, string? given) =>
+        Assert.True(CheckedEvents.TryCheck(
+            [Answered("w-kava") with { Attempt = new Attempt(exercise, given) }], out _, out _));
+
     [Fact]
     public void AnEventThatIsMissingOrHasNoIdIsNamedByItsPlace()
     {
@@ -70,6 +86,12 @@ public sealed class CheckedEventsTests
 
     private static ItemAnswered Answered(string item, DateTimeOffset? at = null) =>
         new(Guid.NewGuid(), new Answer(item, IsRight: true, IsPractice: false, IsRepeat: false, at ?? Now));
+
+    private static ItemAnswered Tried(string exercise, string given) =>
+        Answered("w-kava") with { Attempt = new Attempt(exercise, given) };
+
+    private static PlacementAnswered Placed(string item, string exercise) =>
+        new(Guid.NewGuid(), item, IsRight: true, new Attempt(exercise, "kava"), Now);
 
     private static SettingsChanged Changed(LearnerSettings settings) => new(Guid.NewGuid(), settings, Now);
 

@@ -17,6 +17,12 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     private const string Answer =
         """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z" }""";
 
+    private const string TypedAnswer =
+        """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z", "exercise": "typing", "given": "katė 🐈" }""";
+
+    private const string PlacementAnswer =
+        """{ "kind": "placement", "id": "ID", "itemId": "p-aciu", "isRight": true, "at": "2026-12-29T22:20:00Z", "exercise": "sentence", "given": "ačiū mama" }""";
+
     private const string Lesson =
         """{ "kind": "lesson", "id": "ID", "lessonId": "raides-1", "isPractice": false, "mistakes": 0, "at": "2026-12-29T22:30:00Z", "day": "2026-12-30" }""";
 
@@ -78,6 +84,19 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         AssertJson(progress, await later.Content.ReadAsStringAsync());
         using var next = await SendAsync(_browser, null, New(Lesson));
         Assert.Equal(2, await ReadRevisionAsync(next));
+    }
+
+    [PostgresFact]
+    public async Task WhatTheLearnerAnsweredIsSaved()
+    {
+        using var response = await SendAsync(_browser, NewKey(), New(PlacementAnswer), New(TypedAnswer));
+
+        var learner = await ReadLearnerAsync(response);
+        Assert.Equal("typing: katė 🐈", await ReadGivenAsync("answers"));
+        Assert.Equal("sentence: ačiū mama", await ReadGivenAsync("placement_answers"));
+
+        Task<string> ReadGivenAsync(string table) => released.Database.QueryAsync<string>(
+            $"SELECT exercise || ': ' || given FROM progress.{table} WHERE learner_id = '{learner}'");
     }
 
     [PostgresFact]
@@ -261,6 +280,15 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         """{ "events": null }""",
         """{ "events": [null] }""",
         """{ "events": [{ "kind": "unknown" }] }""",
+        """{ "guestKey": "KEY", "events": [EVENT] }""".Replace(
+            "EVENT", TypedAnswer.Replace("ID", Guid.NewGuid().ToString(), StringComparison.Ordinal)
+                .Replace("🐈", @"\u0000", StringComparison.Ordinal), StringComparison.Ordinal),
+        """{ "guestKey": "KEY", "events": [EVENT] }""".Replace(
+            "EVENT", TypedAnswer.Replace("ID", Guid.NewGuid().ToString(), StringComparison.Ordinal)
+                .Replace("\"exercise\": \"typing\", ", "", StringComparison.Ordinal), StringComparison.Ordinal),
+        """{ "guestKey": "KEY", "events": [EVENT] }""".Replace(
+            "EVENT", TypedAnswer.Replace("ID", Guid.NewGuid().ToString(), StringComparison.Ordinal)
+                .Replace("🐈", @"\ud83d", StringComparison.Ordinal), StringComparison.Ordinal),
         """{ "guestKey": "KEY", "events": [{}] }""",
         Body(Lesson),
         Body(New(Answer).Replace("\"isRight\": false,", "", StringComparison.Ordinal)),

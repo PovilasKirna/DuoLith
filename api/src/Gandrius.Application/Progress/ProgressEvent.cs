@@ -27,14 +27,27 @@ public abstract record ProgressEvent(Guid Id)
         DateTimeOffset.FromUnixTimeMilliseconds((at < arrival ? at : arrival).ToUnixTimeMilliseconds());
 }
 
-public sealed record ItemAnswered(Guid Id, Answer Answer) : ProgressEvent(Id)
+/// <param name="Attempt">Null in events from before this was saved.</param>
+public sealed record ItemAnswered(Guid Id, Answer Answer, Attempt? Attempt = null) : ProgressEvent(Id)
 {
     public override DateTimeOffset At => Answer.At;
 
-    internal override string? FindProblem() => FindProblem(Answer.ItemId, Answer.At);
+    internal override string? FindProblem() => FindProblem(Answer.ItemId, Answer.At) ?? Attempt?.FindProblem();
 
     internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) =>
         this with { Answer = Answer with { At = Earliest(Answer.At, arrival) } };
+}
+
+/// <summary>An answer in the placement test. It only shows what people try: the test costs no hearts and isn't practice.</summary>
+public sealed record PlacementAnswered(
+    Guid Id, string ItemId, bool IsRight, Attempt Attempt, DateTimeOffset AnsweredAt) : ProgressEvent(Id)
+{
+    public override DateTimeOffset At => AnsweredAt;
+
+    internal override string? FindProblem() => FindProblem(ItemId, At) ?? Attempt.FindProblem();
+
+    internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) =>
+        this with { AnsweredAt = Earliest(AnsweredAt, arrival) };
 }
 
 public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEvent(Id)

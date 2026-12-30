@@ -252,6 +252,7 @@ export interface components {
     };
     SentEvent:
       | components['schemas']['SentEventSentAnswer']
+      | components['schemas']['SentEventSentPlacementAnswer']
       | components['schemas']['SentEventSentLesson']
       | components['schemas']['SentEventSentSettings'];
     SentEvents: {
@@ -267,6 +268,8 @@ export interface components {
       isRight: boolean;
       isPractice: boolean;
       isRepeat: boolean;
+      exercise?: null | string;
+      given?: null | string;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -281,6 +284,18 @@ export interface components {
       mistakes: number;
       /** Format: date */
       day: string;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentEventSentPlacementAnswer: {
+      /** @enum {string} */
+      kind: 'placement';
+      itemId: string;
+      isRight: boolean;
+      exercise: string;
+      given?: null | string;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
