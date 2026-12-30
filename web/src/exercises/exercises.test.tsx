@@ -4,16 +4,16 @@ import { expect, test, vi } from 'vitest';
 import type { Services } from '@/app/services';
 import { judge } from '@/engine/judge';
 import { fakeSound, renderWith } from '@/test/fakes';
-import type { Step, Verdict } from '@/types';
+import type { Reply, Step } from '@/types';
 import { Exercise } from './Exercise';
 
-/** Shows an exercise by itself. `mark` gives the verdict on the current answer, or null while there is none. */
+/** Shows an exercise by itself. `mark` and `given` are about the current answer, or null while there is none. */
 function show(step: Step, services: Partial<Services> = {}) {
-  let latest: (() => Verdict) | null = null;
+  let latest: Reply | null = null;
   const onFinish = vi.fn();
   const props = {
     step,
-    onReady: (next: typeof latest) => {
+    onReady: (next: Reply | null) => {
       latest = next;
     },
     onFinish,
@@ -22,7 +22,8 @@ function show(step: Step, services: Partial<Services> = {}) {
   return {
     say: view.services.sound.say,
     onFinish,
-    mark: () => latest?.() ?? null,
+    mark: () => latest?.mark() ?? null,
+    given: () => latest?.given ?? null,
     button: (name: string | RegExp) => screen.getByRole('button', { name }),
   };
 }
@@ -40,12 +41,13 @@ const sentence: Step = {
 };
 
 test('letter: says the word once, and puts the picked letter in the gap', async () => {
-  const { say, mark, button } = show(letter);
+  const { say, mark, given, button } = show(letter);
   await waitFor(() => expect(say).toHaveBeenCalledWith('l-suo'));
   expect(mark()).toBeNull();
   await click(button('š'));
   expect(screen.getByText('uo', { exact: false }).textContent).toContain('š');
   expect(mark()?.ok).toBe(true);
+  expect(given()).toBe('š');
   await click(button('s'));
   expect(mark()).toMatchObject({ ok: false, note: expect.stringContaining('ship') });
   expect(say).toHaveBeenCalledTimes(1);
@@ -63,28 +65,35 @@ test('a device that refuses to play gets a hint', async () => {
 });
 
 test('picture: says each word that is picked, but not again for a second tap', async () => {
-  const { say, mark, button } = show(picture);
+  const { say, mark, given, button } = show(picture);
   await click(button('obuolys'));
   await click(button('obuolys'));
   expect(vi.mocked(say).mock.calls).toEqual([['w-obuolys']]);
   expect(mark()?.ok).toBe(false);
+  expect(given()).toBe('w-obuolys');
   await click(button('kava'));
   expect(mark()?.ok).toBe(true);
 });
 
 test('word: marks the picked meaning', async () => {
-  const { say, mark, button } = show({ type: 'word', itemId: 'c-kava', options: ['w-obuolys', 'c-kava'] });
+  const { say, mark, given, button } = show({
+    type: 'word',
+    itemId: 'c-kava',
+    options: ['w-obuolys', 'c-kava'],
+  });
   await waitFor(() => expect(say).toHaveBeenCalledWith('c-kava'));
   await click(button('coffee'));
   expect(mark()?.ok).toBe(true);
   await click(button('apple'));
   expect(mark()?.ok).toBe(false);
+  expect(given()).toBe('w-obuolys');
 });
 
 test('sentence: tiles go to the line in order, come back, and leave no answer when all are out', async () => {
-  const { say, mark } = show(sentence);
+  const { say, mark, given } = show(sentence);
   for (const word of ['ar', 'brolį', 'turi']) await click(bank().getByRole('button', { name: word }));
   expect(mark()?.ok).toBe(false);
+  expect(given()).toBe('ar brolį turi');
   expect(bank().queryByRole('button', { name: 'ar' })).toBeNull();
 
   await click(line().getByRole('button', { name: 'brolį' }));
@@ -118,22 +127,24 @@ test('sentence: a number key places its tile and takes it out again', async () =
 
 test('meaning: builds the English and says the Lithuanian first', async () => {
   const tiles = ['have', 'you', 'brother', 'do', 'a', 'tea'];
-  const { say, mark } = show({ type: 'meaning', itemId: '2p-ar-turi-broli', tiles });
+  const { say, mark, given } = show({ type: 'meaning', itemId: '2p-ar-turi-broli', tiles });
   await waitFor(() => expect(say).toHaveBeenCalledTimes(1));
   for (const word of ['do', 'you', 'have', 'a', 'brother'])
     await click(bank().getByRole('button', { name: word }));
   expect(mark()?.ok).toBe(true);
+  expect(given()).toBe('do you have a brother');
 });
 
 test('tapHear: accepts only the line that was heard', async () => {
-  const { say, mark } = show({ type: 'tapHear', itemId: 'g-labas', tiles: ['sveikas', 'labas'] });
+  const { say, mark, given } = show({ type: 'tapHear', itemId: 'g-labas', tiles: ['sveikas', 'labas'] });
   await waitFor(() => expect(say).toHaveBeenCalledTimes(1));
   await click(bank().getByRole('button', { name: 'sveikas' }));
   expect(mark()?.ok).toBe(false);
+  expect(given()).toBe('sveikas');
 });
 
 test('typing: letter keys go in at the cursor, and numbers are ordinary text', async () => {
-  const { say, mark, button } = show({ type: 'typing', itemId: 'g-labas', heard: false });
+  const { say, mark, given, button } = show({ type: 'typing', itemId: 'g-labas', heard: false });
   const field = screen.getByLabelText<HTMLInputElement>('Your answer');
   await userEvent.type(field, 'ab1');
   field.setSelectionRange(1, 1);
@@ -145,14 +156,16 @@ test('typing: letter keys go in at the cursor, and numbers are ordinary text', a
   expect(mark()).toBeNull();
   await userEvent.type(field, 'labas');
   expect(mark()?.ok).toBe(true);
+  expect(given()).toBe('labas');
   expect(say).not.toHaveBeenCalled();
 });
 
 test('ending: stays silent and explains a wrong form', async () => {
-  const { say, mark, button } = show(ending);
+  const { say, mark, given, button } = show(ending);
   expect(screen.getByRole('heading', { name: 'Choose the ending' })).toBeInTheDocument();
   await click(button('ų'));
   expect(mark()?.ok).toBe(false);
+  expect(given()).toBe('ų');
   expect(mark()?.note).toMatch(/^cukrų is the accusative\. /);
   expect(say).not.toHaveBeenCalled();
 });

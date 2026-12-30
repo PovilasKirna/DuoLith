@@ -20,7 +20,7 @@ export function PickMeaning({ step, verdict, onReady }: ExerciseProps<'word'>) {
   const pick = (id: ItemId) => {
     sound.effect('tap');
     setPicked(id);
-    onReady(() => markMeaning(word, course.item(id) as Word));
+    onReady({ given: id, mark: () => markMeaning(word, course.item(id) as Word) });
   };
   useNumberKeys(step.options, pick, !verdict);
 

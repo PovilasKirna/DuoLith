@@ -148,7 +148,12 @@ test('out of hearts, a practice wins one back and the lesson goes on', async ({ 
   expect(await inLesson(page)).toBe(true);
 });
 
-test('the placement test finds a level to start at', async ({ page }) => {
+test('the placement test finds a level to start at, and its answers are saved', async ({ page }) => {
+  const saved: { kind: string; given?: string }[] = [];
+  page.on('response', (response) => {
+    if (response.ok() && response.url().endsWith('/api/progress/events'))
+      saved.push(...response.request().postDataJSON().events);
+  });
   await firstVisit(page, 'I know some already');
   await press(page, 'Start the test');
   for (let n = 0; n < 5; n++) {
@@ -161,6 +166,8 @@ test('the placement test finds a level to start at', async ({ page }) => {
   await answerWrongly(page);
   await press(page, 'Continue');
   await expect(page.getByRole('heading', { name: 'You start at level 3' })).toBeVisible();
+  // Saved as soon as the test is over, not only when the page closes.
+  await expect.poll(() => saved.filter(({ kind, given }) => kind === 'placement' && given).length).toBe(6);
   await press(page, 'Look around first');
   await expect(page).toHaveURL('/learn/3');
   await page.goto('/');

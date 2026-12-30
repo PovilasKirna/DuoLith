@@ -30,8 +30,8 @@ function Host({ step, calls, ...rest }: Partial<LessonPlayerProps> & { step: Ste
       hearts={5}
       run={0}
       verdict={verdict}
-      onCheck={(next) => {
-        calls.onCheck(next);
+      onCheck={(next, attempt) => {
+        calls.onCheck(next, attempt);
         setVerdict(next);
       }}
       onContinue={calls.onContinue}
@@ -59,7 +59,10 @@ test('Check waits for an answer, then Continue takes its place and the focus', a
   expect(button('Check')).toBeDisabled();
   await click(button('š'));
   await click(button('Check'));
-  expect(onCheck).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ok: true }));
+  expect(onCheck).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ok: true }), {
+    exercise: 'letter',
+    given: 'š',
+  });
   expect(sound.effect).toHaveBeenCalledWith('right');
   expect(screen.getByText('means dog.', { exact: false })).toBeInTheDocument();
   expect(button('Continue')).toHaveFocus();
@@ -145,7 +148,10 @@ test('Type it instead swaps the tiles for a text field', async () => {
   const { onCheck } = show({ type: 'tapHear', itemId: 'g-labas', tiles: ['labas', 'namas'] });
   await click(button('Type it instead'));
   await userEvent.type(screen.getByLabelText('Your answer'), 'labas{Enter}');
-  expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ ok: true }));
+  expect(onCheck).toHaveBeenCalledWith(expect.objectContaining({ ok: true }), {
+    exercise: 'dictation',
+    given: 'labas',
+  });
 });
 
 test('quitting asks first', async () => {

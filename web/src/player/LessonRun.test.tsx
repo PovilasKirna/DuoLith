@@ -41,7 +41,10 @@ test('a missed line comes back after the interlude, and both answers are saved',
   await waitFor(() => expect(sound.say).toHaveBeenCalledTimes(1));
   await press('s');
   await press('Check');
-  expect(progress.recordAnswer).toHaveBeenLastCalledWith('l-suo', false, 'new', false);
+  expect(progress.recordAnswer).toHaveBeenLastCalledWith(
+    { itemId: 'l-suo', ok: false, repeat: false, attempt: { exercise: 'letter', given: 's' } },
+    'new',
+  );
   expect(screen.getByText('hearts left').parentElement).toHaveTextContent('4');
   await press('Continue');
   expect(screen.getByRole('heading', { name: 'interlude' })).toBeInTheDocument();
@@ -54,7 +57,10 @@ test('a missed line comes back after the interlude, and both answers are saved',
 
   await press('š');
   await press('Check');
-  expect(progress.recordAnswer).toHaveBeenLastCalledWith('l-suo', true, 'new', true);
+  expect(progress.recordAnswer).toHaveBeenLastCalledWith(
+    { itemId: 'l-suo', ok: true, repeat: true, attempt: { exercise: 'letter', given: 'š' } },
+    'new',
+  );
   expect(progress.recordAnswer).toHaveBeenCalledTimes(2);
   await press('Continue');
   expect(screen.getByRole('heading', { name: 'finished' })).toBeInTheDocument();

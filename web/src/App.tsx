@@ -29,7 +29,7 @@ async function start(): Promise<Loaded> {
   const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
-  const store = createProgressStore({ course, storage, outbox, onLessonEnd: () => void sync?.() });
+  const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.() });
   const sync = outbox && startSync({ store, outbox, server: progressServer });
   const settings = () => store.getSnapshot().progress;
   const sound = createSound({ course, clips, effectsOn: () => settings().soundEffects });
