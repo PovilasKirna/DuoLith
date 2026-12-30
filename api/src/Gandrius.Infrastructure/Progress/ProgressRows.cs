@@ -15,10 +15,24 @@ internal sealed record StoredAnswer(
     bool IsRight,
     bool IsPractice,
     bool IsRepeat,
-    DateTimeOffset AnsweredAt)
+    DateTimeOffset AnsweredAt,
+    string? Exercise,
+    string? Given)
 {
+    /// <summary>Without the attempt, because this is for working out progress.</summary>
     public ItemAnswered ToEvent() => new(EventId, new Answer(ItemId, IsRight, IsPractice, IsRepeat, AnsweredAt));
 }
+
+/// <summary>Not needed to work out progress, so nothing in the app reads it.</summary>
+internal sealed record StoredPlacementAnswer(
+    Guid LearnerId,
+    Guid EventId,
+    int Position,
+    string ItemId,
+    bool IsRight,
+    DateTimeOffset AnsweredAt,
+    string Exercise,
+    string? Given);
 
 internal sealed record StoredLesson(
     Guid LearnerId,

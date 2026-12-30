@@ -138,6 +138,8 @@ public sealed class LearnerTests : ProgressTest
         $"""
         UPDATE progress.learners SET revision = 3, hearts = 2, next_heart_at = '2026-12-29 19:00Z' WHERE id = '{learner}';
         INSERT INTO progress.answers VALUES ('{learner}', gen_random_uuid(), 0, 'w-kate', true, false, false, now());
+        INSERT INTO progress.placement_answers
+            VALUES ('{learner}', gen_random_uuid(), 3, 'w-kate', false, now(), 'typing', 'kate');
         INSERT INTO progress.finished_lessons
             VALUES ('{learner}', gen_random_uuid(), 1, 'raides-1', false, 1, 0, 15, now(), '2026-12-29');
         INSERT INTO progress.settings_changes VALUES ('{learner}', gen_random_uuid(), 2, 30, true, true, null, null, now());

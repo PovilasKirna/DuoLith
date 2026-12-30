@@ -28,6 +28,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<StoredAnswer> Answers => Set<StoredAnswer>();
 
+    public DbSet<StoredPlacementAnswer> PlacementAnswers => Set<StoredPlacementAnswer>();
+
     public DbSet<StoredLesson> FinishedLessons => Set<StoredLesson>();
 
     public DbSet<StoredSettings> SettingsChanges => Set<StoredSettings>();

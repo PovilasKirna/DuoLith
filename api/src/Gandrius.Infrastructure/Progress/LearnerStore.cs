@@ -158,6 +158,9 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             .Concat(database.FinishedLessons
                 .Where(lesson => lesson.LearnerId == learnerId && ids.Contains(lesson.EventId))
                 .Select(lesson => lesson.EventId))
+            .Concat(database.PlacementAnswers
+                .Where(answer => answer.LearnerId == learnerId && ids.Contains(answer.EventId))
+                .Select(answer => answer.EventId))
             .Concat(database.SettingsChanges
                 .Where(change => change.LearnerId == learnerId && ids.Contains(change.EventId))
                 .Select(change => change.EventId))
@@ -197,7 +200,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             var position = learner.EventCount++;
             database.Add<object>(next switch
             {
-                ItemAnswered { Answer: var answer } => new StoredAnswer(
+                ItemAnswered { Answer: var answer, Attempt: var attempt } => new StoredAnswer(
                     learner.Id,
                     next.Id,
                     position,
@@ -205,7 +208,18 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     answer.IsRight,
                     answer.IsPractice,
                     answer.IsRepeat,
-                    answer.At),
+                    answer.At,
+                    attempt?.Exercise,
+                    attempt?.Given),
+                PlacementAnswered placement => new StoredPlacementAnswer(
+                    learner.Id,
+                    next.Id,
+                    position,
+                    placement.ItemId,
+                    placement.IsRight,
+                    placement.At,
+                    placement.Attempt.Exercise,
+                    placement.Attempt.Given),
                 LessonFinished { Lesson: var lesson } => new StoredLesson(
                     learner.Id,
                     next.Id,

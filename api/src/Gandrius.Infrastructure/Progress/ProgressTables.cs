@@ -12,6 +12,7 @@ namespace Gandrius.Infrastructure.Progress;
 internal sealed class ProgressTables :
     IEntityTypeConfiguration<Learner>,
     IEntityTypeConfiguration<StoredAnswer>,
+    IEntityTypeConfiguration<StoredPlacementAnswer>,
     IEntityTypeConfiguration<StoredLesson>,
     IEntityTypeConfiguration<StoredSettings>,
     IEntityTypeConfiguration<StoredImport>,
@@ -32,6 +33,9 @@ internal sealed class ProgressTables :
     // Event ids come from browsers. They're only unique for one learner, so nobody can take an id from someone else.
     public void Configure(EntityTypeBuilder<StoredAnswer> builder) =>
         BelongsToLearner(builder, "answers", answer => new { answer.LearnerId, answer.EventId });
+
+    public void Configure(EntityTypeBuilder<StoredPlacementAnswer> builder) =>
+        BelongsToLearner(builder, "placement_answers", answer => new { answer.LearnerId, answer.EventId });
 
     public void Configure(EntityTypeBuilder<StoredLesson> builder) =>
         BelongsToLearner(builder, "finished_lessons", lesson => new { lesson.LearnerId, lesson.EventId });

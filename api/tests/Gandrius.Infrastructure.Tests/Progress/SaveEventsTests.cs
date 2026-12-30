@@ -68,6 +68,39 @@ public sealed class SaveEventsTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task WhatWasAnsweredIsSavedAndStaysWhenEverythingIsWorkedOutAgain()
+    {
+        var learner = await FindLearnerAsync();
+        var typed = Answered("w-kava", isRight: false) with { Attempt = new Attempt("typing", "kawa") };
+        await SaveAsync(learner, typed, Answered("w-suo"));
+
+        await SaveAsync(learner, Answered("w-kava", at: Now.AddDays(-1)) with { Attempt = new Attempt("match", null) });
+
+        Assert.Equal(
+            "match:-, typing:kawa, -:-",
+            await Database.QueryAsync<string>(
+                "SELECT string_agg(coalesce(exercise, '-') || ':' || coalesce(given, '-'), ', ' ORDER BY answered_at, position) FROM progress.answers"));
+    }
+
+    [PostgresFact]
+    public async Task APlacementTestIsSavedOnceAndChangesNoProgress()
+    {
+        var learner = await FindLearnerAsync();
+        var before = await SaveAsync(learner, Answered("w-kava", isRight: false));
+        var test = new PlacementAnswered(
+            Guid.NewGuid(), "w-kava", IsRight: false, new Attempt("sentence", "kava be cukrus"), Now.AddDays(-1));
+
+        await SaveAsync(learner, test);
+        var after = await SaveAsync(learner, test);
+
+        AssertSame(before.Progress, after.Progress);
+        Assert.Equal(
+            "w-kava false sentence: kava be cukrus",
+            await Database.QueryAsync<string>(
+                "SELECT string_agg(item_id || ' ' || is_right || ' ' || exercise || ': ' || given, ', ') FROM progress.placement_answers"));
+    }
+
+    [PostgresFact]
     public async Task EventsAreAppliedInTheOrderGiven()
     {
         var (one, other) = (await FindLearnerAsync(), await FindLearnerAsync());

@@ -780,6 +780,9 @@
             "$ref": "#/components/schemas/SentEventSentAnswer"
           },
           {
+            "$ref": "#/components/schemas/SentEventSentPlacementAnswer"
+          },
+          {
             "$ref": "#/components/schemas/SentEventSentLesson"
           },
           {
@@ -790,6 +793,7 @@
           "propertyName": "kind",
           "mapping": {
             "answer": "#/components/schemas/SentEventSentAnswer",
+            "placement": "#/components/schemas/SentEventSentPlacementAnswer",
             "lesson": "#/components/schemas/SentEventSentLesson",
             "settings": "#/components/schemas/SentEventSentSettings"
           }
@@ -851,6 +855,18 @@
           "isRepeat": {
             "type": "boolean"
           },
+          "exercise": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "given": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -891,6 +907,47 @@
           "day": {
             "type": "string",
             "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentPlacementAnswer": {
+        "required": [
+          "itemId",
+          "isRight",
+          "exercise",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "placement"
+            ],
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "given": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "id": {
             "type": "string",
