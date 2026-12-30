@@ -37,7 +37,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 | Gold | Gold | "Practise again" |
 | First step of the next section | The colour of the level | "Jump here?" |
 
-Each kind has its own icon: a star, an arrow that goes back, speech lines and a flag. The card says the kind and the lesson: "Practice · lesson 2 of 4".
+Each kind has its own icon: a star, a dumbbell, a speech bubble and a flag. The ring has one part for each lesson, with gaps between them. A test is one lesson, so its ring is one whole circle. The card says the kind and the lesson: "Practice · lesson 2 of 4".
 
 - **The last lesson can be the hard one.** It has about 15 exercises instead of 8. Phrases are typed or heard, not built from tiles, and some lines come from earlier steps of the section.
 - **Without a mistake it turns gold.** After the first mistake the app says that gold is gone, and the lesson goes on. At the end the step is done and green. A mistake costs a heart, as always.

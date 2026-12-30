@@ -24,20 +24,24 @@ You don't know a word after you've seen it. You know it when you can use it in a
 | **Exercise** | One question | Build the sentence from tiles |
 | **Line** | What the course teaches: a word, a sentence, or a sentence with a gap | Mano tėtis namie. |
 
-## The four kinds of step
+## The four kinds of steps
 
-| Kind | What it's for | What's in it | Lessons |
-| --- | --- | --- | --- |
-| **New** | Meet something new | The words, sentences and rule of this step, and nothing else that's new | 3, or 4 when it has seven lines or more |
-| **Reminder** | Bring back what's fading | The section before, starting with what this person finds hard, and older words that are due | 2 |
-| **Practice** | Use it in many ways | Sentences they haven't seen, made of words and rules they know | 4, and up to 8 when there are more sentences. 2 while there are none |
-| **Test** | Show that you know it | Everything in the section, in one longer lesson without help | 1 |
+<img src="learning/kinds.webp" width="100%" alt="The four kinds of steps with their icons: New has a star, Reminder a dumbbell, Practice a speech bubble and Test a flag. The table under this picture says the same.">
+
+| Kind | Icon | What it's for | What's in it | Lessons |
+| --- | --- | --- | --- | --- |
+| **New** | Star | Meet something new | The words, sentences and rule of this step, and nothing else that's new | 3, or 4 when it has seven lines or more |
+| **Reminder** | Dumbbell | Bring back what's fading | The section before, starting with what this person finds hard, and older words that are due | 2 |
+| **Practice** | Speech bubble | Use it in many ways | Sentences they haven't seen, made of words and rules they know | 4, and up to 8 when there are more sentences. 2 while there are none |
+| **Test** | Flag | Show that you know it | Everything in the section, in one longer lesson without help | 1 |
 
 ### A section
 
-Most sections look like this, with 13 lessons:
+Most sections look like this, with 13 or 14 lessons:
 
-> **New** (3) → **Reminder** (2) → **New** (3) → **Practice** (4) → **Test** (1)
+<img src="learning/section.webp" width="100%" alt="Five steps in a row: New, Reminder, New, Practice, Test, with the example of Mano šeima.">
+
+> **New** (3) → **Reminder** (2) → **New** (3 or 4) → **Practice** (4) → **Test** (1)
 
 - **It starts with something new,** because that's why people open the next section.
 - **The reminder comes second.** By then the section before is a little faded, which is when bringing it back helps most.
@@ -69,6 +73,22 @@ Most sections look like this, with 13 lessons:
 Reminder and Practice go from tiles to hearing and writing in the same way.
 
 **The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.
+
+## What the circles mean
+
+The icon says what kind of step it is. The colour says how far someone is.
+
+<img src="learning/circles.webp" width="100%" alt="The five looks of a circle, with what each means. The table under this picture says the same.">
+
+| Circle | Means | Button | XP |
+| --- | --- | --- | --- |
+| Grey | Not reached yet. The step before it comes first | None | |
+| Green, with a ring | The next one, or started. The ring has one part for each lesson, so the ring of a test is one whole circle | Start | 10 |
+| Green, with a check | Done. Gold is still to win | Practise again, or Go for gold | 5, or 20 |
+| Gold | The hard lesson without a mistake. It stays gold | Practise again | 5 |
+| The colour of the level | The first step of the next section, for people who know this one | Jump here? | 10 |
+
+The test, and the hard lesson at the end of any other step, give 20 XP until the step is gold. No mistakes gives 5 XP more, in any lesson.
 
 ## Rules for the content
 
