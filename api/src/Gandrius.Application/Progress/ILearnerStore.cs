@@ -9,7 +9,11 @@ public interface ILearnerStore
     /// <summary>Requests with the same key get the same learner, also when they come at once.</summary>
     Task<Guid> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Notes that the learner was here, at most once a day. Who stays away for a year is deleted.</summary>
+    /// <summary>Deletes learners with everything saved for them.</summary>
+    /// <returns>How many.</returns>
+    Task<int> DeleteNotSeenSinceAsync(DateTimeOffset time, CancellationToken cancellationToken);
+
+    /// <summary>Notes that the learner was here, at most once a day.</summary>
     Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Returns null when there is no such learner.</summary>

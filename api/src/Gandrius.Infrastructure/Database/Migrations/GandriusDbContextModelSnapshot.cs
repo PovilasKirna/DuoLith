@@ -276,6 +276,9 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_learners_guest_key_hash");
 
+                    b.HasIndex("LastSeenAt")
+                        .HasDatabaseName("ix_learners_last_seen_at");
+
                     b.ToTable("learners", "progress");
                 });
 
