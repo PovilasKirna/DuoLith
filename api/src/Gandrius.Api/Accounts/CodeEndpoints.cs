@@ -74,6 +74,8 @@ internal static class CodeEndpoints
         SentCode sent,
         HttpContext context,
         SignInWithCode signIn,
+        IConfiguration configuration,
+        IHostEnvironment environment,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -82,7 +84,9 @@ internal static class CodeEndpoints
             return Problem(StatusCodes.Status400BadRequest, "This isn't an email address.");
         }
 
-        if (!BrowserSecret.TryRead(context.Request.Cookies[Cookie], out var browser))
+        // The certificate can go missing while someone still has a code.
+        if (!CookieKeySettings.AreKeysProtected(configuration, environment)
+            || !BrowserSecret.TryRead(context.Request.Cookies[Cookie], out var browser))
         {
             return TypedResults.Ok(new CodeResponse(CodeResult.Ended));
         }
