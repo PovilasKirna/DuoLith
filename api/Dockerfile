@@ -2,7 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
 
 # Packages are restored from the project files alone, so this layer is reused until a dependency changes.
-COPY global.json Directory.Build.props ./
+COPY global.json Directory.Build.props .editorconfig ./
 COPY src/Gandrius.Api/Gandrius.Api.csproj src/Gandrius.Api/
 COPY src/Gandrius.Application/Gandrius.Application.csproj src/Gandrius.Application/
 COPY src/Gandrius.Domain/Gandrius.Domain.csproj src/Gandrius.Domain/
