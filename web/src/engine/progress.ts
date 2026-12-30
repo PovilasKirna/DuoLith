@@ -125,6 +125,10 @@ export function finishLesson(
   return { progress: next, reward: { xp, perfect, firstToday: before === 0, streak: streakAt(next, now) } };
 }
 
+/** Progress from the first version has no start, only lessons. */
+export const hasStarted = ({ start, lessonsDone }: Progress) =>
+  !!start || Object.keys(lessonsDone).length > 0;
+
 export const isDone = (progress: Progress, lessonId: string) => !!progress.lessonsDone[lessonId];
 
 export function isOpen(progress: Progress, lesson: Lesson, { lessons }: Topic): boolean {

@@ -75,10 +75,12 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
     const { key, import: old } = guest();
     if (!old && outbox.isEmpty() && progress().revision === 0) return false; // Nothing worth saving yet.
     const found = await server.identify(key);
+    store.look();
     // The server has deleted this guest, and made a new one. What is here becomes the new one's progress.
     if (found.revision < progress().revision) {
+      const { updatedAt } = progress();
       saveGuest({ key, import: newImport() });
-      outbox.clear();
+      outbox.removeUpTo(updatedAt); // Those are in the import. Another tab can be adding a later one just now.
       store.forgetRevision();
     }
     store.takeOver(found);
@@ -105,7 +107,10 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
         atOnce = 1;
       } else {
         console.error('The server refused an event', ...waiting.values());
+        const saved = await server.read();
+        if (!saved) throw new Error('The cookie is gone');
         outbox.remove(waiting.keys());
+        store.undoRefused(saved);
       }
     }
   }

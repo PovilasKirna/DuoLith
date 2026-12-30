@@ -13,6 +13,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { useState } from 'react';
+import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
 import { useTitle } from '@/layout/useTitle';
@@ -44,8 +45,7 @@ const homeRoute = createRoute({
   component: function Home() {
     const course = useCourse();
     const store = useProgress();
-    const { start, lessonsDone } = store.progress;
-    if (!start && !Object.keys(lessonsDone).length) return <Navigate to="/welcome" replace />;
+    if (!hasStarted(store.progress)) return <Navigate to="/welcome" replace />;
     return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
   },
 });
@@ -136,12 +136,12 @@ const welcomeRoute = createRoute({
     const { begin, progress } = useProgress();
     const course = useCourse();
     const navigate = useNavigate();
-    const [isNew] = useState(!progress.start);
+    const [isNew] = useState(!hasStarted(progress));
     const [isDone, setDone] = useState(false);
     useTitle('Learn Lithuanian');
 
     // The server knew this learner, although the browser had forgotten them.
-    if (isNew && !isDone && progress.start) return <Navigate to="/" replace />;
+    if (isNew && !isDone && hasStarted(progress)) return <Navigate to="/" replace />;
 
     function done({ reason, dailyGoal, start }: OnboardingResult) {
       setDone(true);
