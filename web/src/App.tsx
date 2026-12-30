@@ -13,7 +13,7 @@ import {
   type ProgressSource,
   useProgressStore,
 } from './engine/progress-store';
-import { startSync } from './engine/progress-sync';
+import { canSync, startSync } from './engine/progress-sync';
 import { vibrate } from './lib/haptics';
 import { ErrorPage } from './pages/ErrorPage';
 import { LoadingPage } from './pages/LoadingPage';
@@ -28,9 +28,9 @@ type Loaded = {
 async function start(): Promise<Loaded> {
   const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
   const storage = browserStorage();
-  const outbox = createOutbox(storage);
-  const store = createProgressStore({ course, storage, outbox, onLessonEnd: () => void sync() });
-  const sync = startSync({ store, outbox, storage, server: progressServer });
+  const outbox = canSync(storage) ? createOutbox(storage) : undefined;
+  const store = createProgressStore({ course, storage, outbox, onLessonEnd: () => void sync?.() });
+  const sync = outbox && startSync({ store, outbox, server: progressServer });
   const settings = () => store.getSnapshot().progress;
   const sound = createSound({ course, clips, effectsOn: () => settings().soundEffects });
   const effect = (name: SoundEffect) => {

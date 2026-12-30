@@ -37,22 +37,29 @@ function newKey(): string {
     .replaceAll('=', '');
 }
 
-function readGuest(storage: Storage | null): Guest | null {
+function readGuest(storage: Storage): Guest | null {
   try {
-    const guest: Guest | null = JSON.parse(storage?.getItem(GUEST_KEY) ?? 'null');
+    const guest: Guest | null = JSON.parse(storage.getItem(GUEST_KEY) ?? 'null');
     return typeof guest?.key === 'string' ? guest : null;
   } catch {
     return null;
   }
 }
 
-type Options = { store: ProgressSource; outbox: Outbox; server: ProgressServer; storage: Storage | null };
+type Options = { store: ProgressSource; outbox: Outbox; server: ProgressServer; storage?: Storage };
+
+/**
+ * Every browser that can show the app has locks and random ids, but not on an address without https, such as that of a
+ * computer on the same network.
+ */
+export const canSync = (storage: Storage | null): storage is Storage =>
+  storage !== null && navigator.locks !== undefined;
 
 /**
  * Sends what is waiting, now and each time the returned function is called, and when the page is hidden. Call this
  * before anything is recorded, because it decides what an import has to contain.
  */
-export function startSync({ store, outbox, server, storage }: Options): () => Promise<void> {
+export function startSync({ store, outbox, server, storage = localStorage }: Options): () => Promise<void> {
   const progress = () => store.getSnapshot().progress;
   const newImport = () => ({
     id: crypto.randomUUID(),
@@ -61,13 +68,13 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
   });
 
   function saveGuest(guest: Guest) {
-    storage?.setItem(GUEST_KEY, JSON.stringify(guest));
+    storage.setItem(GUEST_KEY, JSON.stringify(guest));
     return guest;
   }
 
   /** Another tab may have changed it since we last looked. */
   function guest(): Guest {
-    const isOld = progress().updatedAt > 0 && progress().revision === 0 && outbox.isEmpty();
+    const isOld = progress().updatedAt > 0 && progress().revision === 0;
     return readGuest(storage) ?? saveGuest({ key: newKey(), import: isOld ? newImport() : null });
   }
 
@@ -157,12 +164,10 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
     return running;
   }
 
-  // Without storage, progress lasts until the page is closed. Every browser that can show the app has locks, but an
-  // address without https doesn't, such as that of a computer on the same network.
-  if (!storage || !navigator.locks) return () => Promise.resolve();
   try {
     guest();
   } catch {
+    // Storage is full, so progress lasts until the page is closed.
     return () => Promise.resolve();
   }
   document.addEventListener('visibilitychange', () => {
