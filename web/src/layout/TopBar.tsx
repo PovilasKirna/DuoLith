@@ -1,3 +1,4 @@
+import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { LevelMenu } from './LevelMenu';
 import { Stats } from './Stats';
@@ -9,12 +10,9 @@ export function TopBar({ level }: { level: number }) {
       <LevelMenu
         level={level}
         trigger={
-          <button
-            type="button"
-            className="flex min-h-11 items-center gap-2 rounded-[14px] border-2 border-line bg-panel px-3 text-[1.0625rem] font-bold min-[360px]:px-3.5"
-          >
+          <Button variant="outline" size="sm" className="px-3 font-bold min-[360px]:px-3.5">
             Level {level} <Icon name="down" size={18} weight={3.6} />
-          </button>
+          </Button>
         }
       />
       <Stats />

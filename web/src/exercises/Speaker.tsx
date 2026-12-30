@@ -1,19 +1,16 @@
 import { motion } from 'motion/react';
 import { useSound } from '@/app/services';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { ItemId } from '@/types';
+import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import type { Speech } from './speech';
 
 const sizes = {
-  small: { button: 'size-[44px] rounded-[13px] [--key-depth:4px]', icon: 24 },
-  medium: { button: 'h-[54px] w-[56px] rounded-[16px] tiny:h-[46px] tiny:w-[48px]', icon: 30 },
-  large: {
-    button:
-      'h-[108px] w-[112px] rounded-[25px] short:h-[88px] short:w-[92px] tiny:h-[72px] tiny:w-[76px] [--key-depth:7px]',
-    icon: 60,
-  },
-};
+  small: { button: 'icon', icon: 24 },
+  medium: { button: 'icon-lg', icon: 30 },
+  large: { button: 'icon-xl', icon: 60 },
+} as const;
 
 type Props = {
   itemId: ItemId;
@@ -25,14 +22,11 @@ type Props = {
 export function Speaker({ itemId, speech, size = 'small', slow = false }: Props) {
   const { button, icon } = sizes[size];
   return (
-    <button
-      type="button"
+    <Button
+      variant="info"
+      size={button}
       aria-label={slow ? 'Listen slowly' : 'Listen'}
       onClick={() => speech.say(itemId, { slow })}
-      className={cx(
-        'key relative grid shrink-0 place-items-center bg-baltic text-white [--key-edge:var(--color-baltic-edge)]',
-        button,
-      )}
     >
       {!slow && speech.plays > 0 && (
         <motion.span
@@ -45,7 +39,7 @@ export function Speaker({ itemId, speech, size = 'small', slow = false }: Props)
         />
       )}
       <Icon name={slow ? 'slow' : 'vol'} size={icon} weight={size === 'large' ? 2 : 2.4} />
-    </button>
+    </Button>
   );
 }
 
@@ -53,7 +47,7 @@ export function Speaker({ itemId, speech, size = 'small', slow = false }: Props)
 export function SpeakerHint({ speech, className }: { speech: Speech; className?: string }) {
   const show = speech.state === 'refused' || speech.state === 'repeat';
   return (
-    <div role="status" className={cx('text-base text-muted', className)}>
+    <div role="status" className={cn('text-base text-muted', className)}>
       {show && <p className="pt-3">Tap the speaker to listen</p>}
     </div>
   );
@@ -72,7 +66,7 @@ export function Speakers({
   return (
     <div>
       <div
-        className={cx(
+        className={cn(
           'flex gap-[14px]',
           stacked ? 'flex-col items-start tiny:flex-row tiny:items-end' : 'items-end justify-center',
         )}

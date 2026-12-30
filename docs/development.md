@@ -41,9 +41,30 @@ After changing `course/` or `voice/`, run `npm run content`; the open page reloa
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
-| `ui/`, `styles.css` | Buttons, icons, the stork, colours and type |
+| `ui/`, `theme.css` | Our own component set: buttons, fields, dialogs, icons, the stork, colours and sizes |
 
 A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is kept in the browser until there are accounts. `vercel.json` holds the hosting settings and security headers.
+
+### Components
+
+`ui/` works like shadcn/ui, with our own look. The files are ours to change, and every page uses them instead of styling its own button:
+
+```tsx
+<Button variant="secondary" size="sm">Leave</Button>
+<Button asChild><Link to="/words">My words</Link></Button>
+```
+
+- **Variants and sizes** are lists in the component, made with `cva`. A look that is needed twice becomes a variant.
+- **`cn`** joins class names. When two set the same thing the last one wins, so `className` can always change a component.
+- **`theme.css`** has the colours in light and dark, the text sizes and `--radius`, which every corner follows. Use its names, such as `text-lg` and `rounded-xl`, rather than a size of your own.
+
+`registry.json` makes the set a shadcn registry, so another project can install from this repository:
+
+```
+npx shadcn add PovilasKirna/Gandrius/button
+```
+
+A new component goes in `registry.json` too, with what it imports; a unit test fails until it does. The stork and the word drawings are left out, because they have [other licences](../README.md#licences-and-credits).
 
 `app/` is the first version, which still runs as a claude.ai artifact with Studio. Corrections, recordings and progress made there live in the artifact, **not in this repository**.
 

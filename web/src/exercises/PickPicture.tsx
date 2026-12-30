@@ -35,7 +35,7 @@ export function PickPicture({ step, verdict, onReady }: ExerciseProps<'picture'>
             disabled={!!verdict}
             onPick={() => pick(id)}
             badge="right-3.5 bottom-4"
-            className="flex min-h-[clamp(7.5rem,24.4dvh,12.875rem)] flex-col items-center justify-center gap-3 tiny:gap-1.5 rounded-[22px] px-[6px] py-2 text-[1.1875rem] leading-tight md:gap-4 md:px-3.5 md:pt-6.5 md:pb-4.5 md:text-[1.3125rem]"
+            className="flex min-h-[clamp(7.5rem,24.4dvh,12.875rem)] flex-col items-center justify-center gap-3 tiny:gap-1.5 px-[6px] py-2 text-lg leading-tight md:gap-4 md:px-3.5 md:pt-6.5 md:pb-4.5 md:text-xl"
           >
             <Picture itemId={id} className="h-[clamp(4.25rem,14dvh,7.375rem)] w-auto max-w-full md:h-33" />
             <span

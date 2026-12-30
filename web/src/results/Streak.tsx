@@ -1,4 +1,4 @@
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import { MainButton, Screen } from '@/ui/Screen';
 
 export type StreakDay = { date: string; practised: boolean };
@@ -34,7 +34,7 @@ export function Streak({ streak, days, onContinue }: Props) {
         <p className="text-lg text-muted leading-[1.45]">One lesson a day keeps it going.</p>
         <ol
           aria-label="The last seven days"
-          className="mt-2 grid w-full grid-cols-7 gap-1 rounded-[22px] border-2 border-line bg-panel px-2.5 py-4.5"
+          className="mt-2 grid w-full grid-cols-7 gap-1 rounded-3xl border-2 border-line bg-panel px-2.5 py-4.5"
         >
           {days.map((day) => (
             <Day key={day.date} {...day} />
@@ -52,8 +52,8 @@ function Day({ date, practised }: StreakDay) {
     new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: length, timeZone: 'UTC' });
   return (
     <li
-      className={cx(
-        'flex flex-col items-center gap-2 font-semibold text-[0.9375rem]',
+      className={cn(
+        'flex flex-col items-center gap-2 font-semibold text-sm',
         practised ? 'text-ink' : 'text-muted',
       )}
     >

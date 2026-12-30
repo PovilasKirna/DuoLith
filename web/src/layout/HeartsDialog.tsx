@@ -2,18 +2,29 @@ import { Link } from '@tanstack/react-router';
 import { type ReactElement, useEffect, useState } from 'react';
 import { useProgress } from '@/app/services';
 import { MAX_HEARTS } from '@/engine/progress';
-import { Button, buttonClass } from '@/ui/Button';
+import { Button } from '@/ui/Button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@/ui/Dialog';
 import { Heart } from '@/ui/Icon';
 import { count } from './count';
-import { Dialog, DialogClose, DialogTitle } from './Dialog';
 
 export function HeartsDialog({ trigger }: { trigger: ReactElement }) {
   const { hearts } = useProgress().progress;
   const title =
     hearts >= MAX_HEARTS ? 'Full hearts' : hearts ? `${count(hearts, 'heart')} left` : 'Out of hearts';
   return (
-    <Dialog trigger={trigger} title={<DialogTitle>{title}</DialogTitle>}>
-      <Hearts />
+    <Dialog>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <DialogTitle>{title}</DialogTitle>
+        <Hearts />
+      </DialogContent>
     </Dialog>
   );
 }
@@ -32,7 +43,7 @@ function Hearts() {
           <Heart key={i} size={38} empty={i >= hearts} />
         ))}
       </div>
-      <p className="text-lg leading-snug text-muted">
+      <DialogDescription>
         {full ? (
           'A wrong answer in a lesson costs one. Practice is free.'
         ) : (
@@ -41,13 +52,15 @@ function Hearts() {
             {canPractise && 'A short practice wins one back now.'}
           </>
         )}
-      </p>
+      </DialogDescription>
       {canPractise ? (
-        <Link to="/practice/$kind" params={{ kind: 'hearts' }} className={buttonClass()}>
-          Practise for a heart
-        </Link>
+        <Button asChild>
+          <Link to="/practice/$kind" params={{ kind: 'hearts' }}>
+            Practise for a heart
+          </Link>
+        </Button>
       ) : (
-        <DialogClose>
+        <DialogClose asChild>
           <Button>OK</Button>
         </DialogClose>
       )}

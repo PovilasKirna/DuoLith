@@ -6,9 +6,9 @@ import { levelColour } from '@/layout/levelColour';
 import { TopBar } from '@/layout/TopBar';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Level } from '@/types';
-import { buttonClass } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { TopicSection } from './TopicSection';
 
 /** The path through one level. */
@@ -28,7 +28,7 @@ export function LearnPage({ level }: { level: Level }) {
       {!wide && <TopBar level={level.number} />}
       <div
         ref={path}
-        className={cx(
+        className={cn(
           levelColour(level.number),
           'mx-auto flex w-full max-w-[620px] flex-col gap-6 px-[20px] pt-[18px] pb-10 lg:max-w-none lg:gap-[30px] lg:px-0 lg:pt-7',
         )}
@@ -48,9 +48,11 @@ export function LearnPage({ level }: { level: Level }) {
           <div className="flex flex-col items-center gap-4 text-center text-lg">
             <p>You’ve finished level {level.number}.</p>
             {next && (
-              <Link to="/learn/$level" params={{ level: next.number }} className={buttonClass()}>
-                Go to level {next.number}
-              </Link>
+              <Button asChild>
+                <Link to="/learn/$level" params={{ level: next.number }}>
+                  Go to level {next.number}
+                </Link>
+              </Button>
             )}
           </div>
         )}

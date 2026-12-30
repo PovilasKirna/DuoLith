@@ -1,33 +1,62 @@
+import { cva, type VariantProps } from 'class-variance-authority';
+import { Slot } from 'radix-ui';
 import type { ComponentProps } from 'react';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import { TapTick } from './TapTick';
 
-export type ButtonTone = 'go' | 'good' | 'bad' | 'sound' | 'dark' | 'plain';
+export const buttonVariants = cva(
+  'relative flex shrink-0 select-none items-center justify-center gap-2 font-bold leading-tight',
+  {
+    variants: {
+      variant: {
+        default: 'key bg-amber text-on-amber [--key-edge:var(--color-amber-edge)]',
+        secondary:
+          'key border-2 border-line bg-panel text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]',
+        success: 'key bg-meadow text-white [--key-edge:var(--color-meadow-edge)]',
+        destructive: 'key bg-brick text-white [--key-edge:var(--color-brick-edge)]',
+        /** For anything that makes a sound. */
+        info: 'key bg-baltic text-white [--key-edge:var(--color-baltic-edge)]',
+        /** For amber backgrounds. */
+        dark: 'key bg-night text-white [--key-edge:var(--color-night-edge)]',
+        outline: 'border-2 border-line bg-panel text-ink',
+        ghost: 'text-muted',
+        link: 'text-pick-text',
+      },
+      size: {
+        default: 'min-h-13.5 w-full rounded-2xl px-6 text-lg',
+        /** Full width on phones, and as wide as its text on computers. */
+        fit: 'min-h-13.5 w-full rounded-2xl px-6 text-lg md:w-auto md:min-w-45',
+        sm: 'min-h-11 rounded-xl px-2 text-base font-semibold',
+        icon: 'size-11 rounded-xl [--key-depth:4px]',
+        'icon-lg': 'h-13.5 w-14 rounded-2xl tiny:h-11.5 tiny:w-12',
+        'icon-xl': 'h-27 w-28 rounded-4xl [--key-depth:7px] short:h-22 short:w-23 tiny:h-18 tiny:w-19',
+      },
+    },
+    defaultVariants: { variant: 'default', size: 'default' },
+  },
+);
 
-const base =
-  'relative flex min-h-[54px] w-full select-none items-center justify-center gap-2 rounded-2xl px-6 text-lg font-bold leading-tight';
-const tones: Record<ButtonTone, string> = {
-  go: 'key bg-amber text-on-amber [--key-edge:var(--color-amber-edge)]',
-  good: 'key bg-meadow text-white [--key-edge:var(--color-meadow-edge)]',
-  bad: 'key bg-brick text-white [--key-edge:var(--color-brick-edge)]',
-  sound: 'key bg-baltic text-white [--key-edge:var(--color-baltic-edge)]',
-  dark: 'key bg-[#26242b] text-white [--key-edge:#000]',
-  plain: 'key border-2 border-line bg-panel text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]',
-};
+type Props = ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    /** Gives the look to its only child instead, such as a link. */
+    asChild?: boolean;
+  };
 
-/** Styles for links that look like buttons. */
-export const buttonClass = (tone: ButtonTone = 'go', className?: string) => cx(base, tones[tone], className);
-
-type Props = ComponentProps<'button'> & { tone?: ButtonTone };
-
-export function Button({ tone = 'go', className, disabled, children, ...rest }: Props) {
+export function Button({ variant, size, asChild, disabled, className, children, ...rest }: Props) {
+  const look = cn(
+    buttonVariants({ variant: disabled ? null : variant, size }),
+    disabled && 'bg-used text-muted',
+    className,
+  );
+  // Links don't tick: the router cancels the tap, and the switch with it.
+  if (asChild)
+    return (
+      <Slot.Root className={look} {...rest}>
+        {children}
+      </Slot.Root>
+    );
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      className={disabled ? cx(base, 'bg-used text-muted', className) : buttonClass(tone, className)}
-      {...rest}
-    >
+    <button type="button" disabled={disabled} className={look} {...rest}>
       {children}
       {!disabled && <TapTick />}
     </button>

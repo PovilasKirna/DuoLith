@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { useProgress } from '@/app/services';
 import { MAX_HEARTS } from '@/engine/progress';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
+import { Button } from '@/ui/Button';
 import { Bolt, Flame, Heart } from '@/ui/Icon';
 import { count } from './count';
 import { GoalDialog } from './GoalDialog';
@@ -43,14 +44,15 @@ type StatProps = ComponentProps<'button'> & { icon: ReactNode; label: string; of
 
 function Stat({ icon, label, off, children, ...rest }: StatProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       aria-label={label}
-      className="flex min-h-11 min-w-11 items-center justify-center gap-[5px] rounded-xl text-lg font-bold"
+      className="min-w-11 gap-1.25 px-0 text-lg font-bold text-ink"
       {...rest}
     >
-      <span className={cx(off && 'opacity-60 grayscale')}>{icon}</span>
+      <span className={cn(off && 'opacity-60 grayscale')}>{icon}</span>
       {children}
-    </button>
+    </Button>
   );
 }
