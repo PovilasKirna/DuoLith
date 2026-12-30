@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Gandrius.Application.Accounts;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Gandrius.Api.Accounts;
@@ -14,13 +15,13 @@ internal sealed class PasskeyCookie(IDataProtectionProvider protection)
 
     private const string Name = "__Host-passkey";
 
-    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
-
     /// <param name="purpose">A question for one of them can't be answered for the other.</param>
     public void Keep(HttpContext context, string purpose, string state) =>
-        context.Response.Cookies.Append(Name, ProtectorFor(purpose).Protect(state, Lifetime), Options());
+        context.Response.Cookies.Append(Name, ProtectorFor(purpose).Protect(state, IPasskeyStore.Lifetime), Options());
 
-    /// <summary>Each question has one answer, right or wrong, so the cookie goes too.</summary>
+    /// <summary>
+    /// Each question has one answer, so the cookie goes too. The store sees to those who kept it.
+    /// </summary>
     /// <returns>Null when there's none that still counts.</returns>
     public string? Take(HttpContext context, string purpose)
     {
@@ -50,6 +51,6 @@ internal sealed class PasskeyCookie(IDataProtectionProvider protection)
         Secure = true,
         HttpOnly = true,
         SameSite = SameSiteMode.Strict,
-        MaxAge = Lifetime,
+        MaxAge = IPasskeyStore.Lifetime,
     };
 }
