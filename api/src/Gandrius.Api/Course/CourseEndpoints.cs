@@ -10,6 +10,12 @@ internal static class CourseEndpoints
     private const string Forever = "public, max-age=31536000, s-maxage=31536000, immutable";
     private const string AskEveryTime = "public, no-cache";
 
+    // Only for Vercel's CDN. The container stops half a minute after the last request and needs about three seconds to
+    // answer again. So the CDN sends the copy it has, and asks for a new one afterwards when that is over a minute old.
+    // The first visitor after a release can still get the version before it, which the API keeps serving.
+    private const string CdnHeader = "Vercel-CDN-Cache-Control";
+    private const string NowAndRefreshLater = "max-age=60, stale-while-revalidate=31536000";
+
     // A new build may put the same content in another shape, so it must not confirm what an older one sent.
     private static readonly string Build = typeof(CourseEndpoints).Module.ModuleVersionId.ToString("N");
 
@@ -51,6 +57,7 @@ internal static class CourseEndpoints
 
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
+        context.Response.Headers[CdnHeader] = NowAndRefreshLater;
         return TypedResults.Ok(release.ToOverview());
     }
 
