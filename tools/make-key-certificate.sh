@@ -11,7 +11,7 @@ export MSYS2_ARG_CONV_EXCL=/CN=
 
 # Nobody checks how long it's valid. It only encrypts, and is replaced when it leaks.
 openssl req -x509 -newkey rsa:3072 -nodes -days 36500 -subj /CN=gandrius-cookie-keys \
-  -keyout "$folder/key.pem" -out "$folder/certificate.pem" 2> /dev/null
+  -keyout "$folder/key.pem" -out "$folder/certificate.pem" 2> "$folder/log" || { cat "$folder/log" >&2; exit 1; }
 # The openssl of a Mac would otherwise use a cipher that .NET on Linux can't read.
 openssl pkcs12 -export -certpbe AES-256-CBC -keypbe AES-256-CBC -macalg sha256 -passout pass: \
   -inkey "$folder/key.pem" -in "$folder/certificate.pem" -out "$folder/both.p12"
