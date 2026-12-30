@@ -1,35 +1,49 @@
 # Signing in
 
-Proposed, 30 December 2026. Step 5 of the [plan](../plan.md). Three things are [still to decide](#to-decide).
+Proposed, 30 December 2026. Step 5 of the [plan](../plan.md). [Decision 16](../adr/0016-ways-to-sign-in.md) has the ways to sign in and why.
 
 ## Why
 
 A guest's progress belongs to one browser. A new phone, or a browser whose data was cleared, starts from nothing. With an account the learner gets everything back, and can use several devices.
 
-**This does:** sign in with Google, keep what the guest did, use several devices, sign out, and delete the account.
+**This does:** sign in with Google, an emailed code or a passkey, keep what the guest did, use several devices, sign out, and delete the account.
 
-**This doesn't:** passwords, profiles, friends, or live updates between two open devices.
-
-## Google first, email later
-
-An emailed link needs a sender address on a domain we own. Without one, [Resend only delivers to our own address](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain), and [Brevo swaps a Gmail sender for one of its own](https://help.brevo.com/hc/en-us/articles/14925263522578). We only have `gandrius.vercel.app`, which is Vercel's domain, so email has to wait for a domain.
-
-Google sign-in works without one. The app only asks who the person is and their email address, so [Google doesn't have to review it](https://support.google.com/cloud/answer/13463073). Until Google has checked the brand, its page doesn't show the app's name or logo. That check needs a domain of our own too.
+**This doesn't:** passwords, Apple, profiles, friends, or live updates between two open devices.
 
 ## Who someone is
 
-A learner stays the centre of everything. An account is a way back to a learner, and nothing else.
+A learner stays the centre of everything. An account is a way back to a learner. It's a user of ASP.NET Core Identity that points to one learner. Guests have no user.
 
-The cookie from [guest progress](guest-progress.md#who-the-guest-is) already says which learner a browser belongs to. Signing in gives the browser that same cookie, for the learner of the account. So saving progress works the same for guests and accounts.
+The cookie from [guest progress](guest-progress.md#who-the-guest-is) already says which learner a browser belongs to. Signing in gives the browser that same cookie, for the learner of the account, once Identity says that the sign-in is complete. Identity's own cookies only last from the first step to the second. So saving progress works the same for guests and accounts.
 
 Four things change:
 
-- **The cookie gets a stamp**, and the learner has the same one. When a guest signs in for the first time, the stamp changes. Anyone who had the old cookie or guest key is then out.
-- **The cookie's path becomes `/api`**, because the account endpoints need it too. The course must stay the same for everyone in shared caches, so only the progress and account endpoints read or renew the cookie.
+- **The cookie gets a stamp**, and the learner has the same one. A cookie with another stamp is worth nothing. The stamp changes when a guest signs in for the first time, when two-step sign-in is switched on or off, and when a passkey is removed. The browser that did it gets a new cookie, and all others have to sign in again.
+- **The account endpoints read the cookie too.** The course must stay the same for everyone in shared caches, so no other endpoint reads or renews it.
 - **A guest key that has ended stays known as ended**, also when its learner is deleted. A late request with it gets a 401. Without that, it would make a new, empty guest.
 - **The browser says whose events it sends.** The API's progress comes with an id of the learner. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409.
 
-## Signing in
+## The ways to sign in
+
+**Google.** The app only asks who the person is and their email address, so [Google doesn't have to review it](https://support.google.com/cloud/answer/13463073). Until Google has checked the brand, its page doesn't show the app's name or logo. For that check it wants to see our privacy page.
+
+**A code by email.** Six digits, from `gandrius@povilaskirna.com`:
+
+- It works for 10 minutes, once, and only in the browser that asked for it. After 5 wrong tries it's over.
+- A new code ends the one before. An address gets at most one a minute and 10 a day, and there's a limit for each visitor as well. All of them are counted in Postgres, because the container often restarts.
+- The database keeps a hash of the code, made with a secret key. There are only a million codes, so a plain hash would be easy to undo.
+- The answer is the same whether or not an address has an account.
+- The page lets the phone fill in the code: `autocomplete="one-time-code"` and `inputmode="numeric"`.
+
+The email is a React Email template. A command turns it into HTML that is committed, and the API fills in the code.
+
+**A passkey.** It's added by someone who is signed in, and there can be several. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own.
+
+**Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Switching it on shows 10 recovery codes, once. Too many wrong codes lock the second step for a while. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
+
+After the first sign-in, one page offers a passkey and then two steps, or "Not now". It comes after the question about joining, and once for each account. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
+
+## Signing in with Google
 
 ```mermaid
 sequenceDiagram
@@ -42,9 +56,12 @@ sequenceDiagram
     G-->>A: Redirect back with a code
     A->>G: Exchange the code for who it is
     A-->>B: Cookie, and back to the page they were on
+    Note over B,A: The second step comes first, if it's switched on
     B->>A: POST /api/account/guest (guest key)
     A-->>B: Already joined, or: ask the learner
 ```
+
+From `POST /api/account/guest` on, it's the same for every way to sign in:
 
 | Case | Result |
 | --- | --- |
@@ -53,7 +70,7 @@ sequenceDiagram
 | A guest with progress, and an existing account | The app asks: "Add the progress from this browser to your account?" It could be someone else's, and adding can't be undone |
 | They answer yes | The guest's history moves to the account, the totals are worked out again, and the guest is deleted |
 | They answer no | The guest is deleted, and the browser shows the account's progress |
-| They close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
+| They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
 | The answer to joining gets lost | The browser sends the key again. The API sees that this guest has already joined this account, or was left out, and changes nothing |
 | They cancel at Google, or it fails | They're still a guest, with a message |
 | The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
@@ -101,11 +118,14 @@ The app asks for the progress when it opens. With several devices it also asks w
 
 | Table | Change |
 | --- | --- |
-| `sign_ins` | New: learner, provider, the provider's id for the person, email address, when. The provider and its id are unique together |
+| Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to. A login is Google's id for the person, or an email address that got a code |
+| `email_codes` | New: the hash of the address and of the code, the browser that asked, wrong tries, when |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays when the guest or the account is deleted, and then says nothing about anyone |
 | `learners` | The stamp, and the id that the browser sees. The hash of the guest key can be empty |
 
-We recognise a person by Google's id, never by their email address, because an address can change hands. The address is only there to show who is signed in. We keep nothing else from Google, and no tokens.
+We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. We keep nothing else from Google, and no tokens.
+
+The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone.
 
 ## Endpoints
 
@@ -114,28 +134,29 @@ We recognise a person by Google's id, never by their email address, because an a
 | `GET /api/account` | The email address, or 204 for a guest |
 | `GET /api/account/google` | Goes to Google. The page to come back to must be a path on this site |
 | `GET /api/account/google/callback` | Signs in and goes back to that page |
+| `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |
+| `POST /api/account/second-step` | Finishes signing in with a code from the authenticator app, or a recovery code |
+| `/api/account/passkeys`, `/api/account/two-step` | Sign in with a passkey. List, add and remove them. Switch the second step on and off |
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, or that the app has to ask. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie |
 | `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |
 | `DELETE /api/account` | Deletes everything |
 
+The API refuses changes that a page of another address asks for. That protects signing out and deleting as well, because browsers count other sites under `povilaskirna.com` as the same site.
+
 ## Considered instead
 
-- **ASP.NET Core Identity.** [Decision 11](../adr/0011-guest-first.md) names it. It's built around passwords, and brings about seven tables. We need two small ones, plus the Google package and the cookie we already have.
+- **Joining accounts whose email addresses match.** Fewer double accounts, but whoever gets an old address of someone else would get their account too.
 - **Applying events in the order they arrive, also with several devices.** No extra work, but an old mistake that arrives late would undo what the learner has shown since.
 - **Joining the guest to the account without asking.** One step less, but on a shared computer it mixes two people's progress for good.
 
-## To decide
-
-1. **Leave out ASP.NET Core Identity?** Proposed: yes, with a new decision record that replaces that part of decision 11.
-2. **Get a domain?** It's needed for email, and for the app's name on Google's page. Proposed: yes, but Google sign-in doesn't have to wait for it.
-3. **A code instead of a link in the email?** On a phone, a link often opens inside the mail app, so the learner would be signed in there and not in their browser. A six-digit code goes into the page they already have open. Proposed: a code.
-
 ## Steps, one pull request each
 
-1. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
-2. Sign in with Google, the cookie's stamp, and signing out, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, events for another learner, and a course response that stays the same for everyone. It needs a client id and secret from Google, kept in Vercel's settings, that allow the live site, the test site and a local one.
-3. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
-4. The website: a button in the settings, an offer after a few lessons, the question about joining, and signing out. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
-5. Deleting the account, and a page that says what we save.
-6. Email, when there's a domain.
+1. The cookie's new name and path, and refusing changes from other addresses.
+2. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
+3. Identity, Google, the cookie's stamp, signing out and deleting the account, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, events for another learner, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
+4. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
+5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
+6. The emailed code. Tests: every limit above. It needs a key from Resend that can only send.
+7. Passkeys, and the page after the first sign-in.
+8. The second step.

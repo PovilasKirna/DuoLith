@@ -20,14 +20,13 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 2. Build the new design in React, starting with the letter exercise. The course still comes from generated files.
 3. Build the API: grammar rules, course import and course versions. The app then loads lessons from it.
 4. Guest progress: answers, XP, streaks, hearts and reviews.
-5. Sign-in with Google and emailed links.
+5. Sign-in with Google, emailed codes and passkeys. See the [design](design/sign-in.md).
 6. The course editor.
 
 ## Still to check
 
 - **Vercel containers are in beta.** They run on the free plan (tested on 29 December 2026). If that changes, the image can go to Azure Container Apps.
 - **First request after a quiet period:** the container took about 0.7 seconds to start. It stops about half a minute after its last request, so this will be common. The database's wake-up time comes on top.
-- **Email for signing in** needs a domain of our own. Until there is one, only Google works. See the [design](design/sign-in.md).
 - **Public or private repository:** it's private now, so employers can't read the code.
 
 ## Ideas for later

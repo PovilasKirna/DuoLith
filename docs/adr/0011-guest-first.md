@@ -1,6 +1,6 @@
 # 11. Guest first, then Google or an emailed link
 
-Accepted, 29 December 2026
+Accepted, 29 December 2026. [Decision 16](0016-ways-to-sign-in.md) changes the ways to sign in.
 
 ## Context
 
