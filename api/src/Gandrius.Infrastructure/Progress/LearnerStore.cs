@@ -20,16 +20,9 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
 
     public async Task<RememberedLearner?> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (await database.EndedGuestKeys.AnyAsync(ended => ended.Hash == key.Hash, cancellationToken))
-        {
-            return null;
-        }
-
-        var learner = database.Add(Learner.New(key, now)).Entity;
         try
         {
-            await database.SaveChangesAsync(cancellationToken);
-            return new RememberedLearner(learner.Id, learner.Stamp);
+            return await database.InTransactionAsync(cancellation => AddAsync(key, now, cancellation), cancellationToken);
         }
         catch (DbUpdateException error)
             when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
@@ -131,6 +124,22 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 return new ImportResult(saved, isRefused);
             },
             cancellationToken);
+
+    private async Task<RememberedLearner?> AddAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var learner = database.Add(Learner.New(key, now)).Entity;
+        await database.SaveChangesAsync(cancellationToken);
+
+        // Only now is it certain. While someone signs in as this guest, adding waits until the key has ended.
+        if (!await database.EndedGuestKeys.AnyAsync(ended => ended.Hash == key.Hash, cancellationToken))
+        {
+            return new RememberedLearner(learner.Id, learner.Stamp);
+        }
+
+        database.Remove(learner);
+        await database.SaveChangesAsync(cancellationToken);
+        return null;
+    }
 
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {
