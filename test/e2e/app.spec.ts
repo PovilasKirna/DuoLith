@@ -107,9 +107,8 @@ test('a code from an email only works when it is right', async ({ page, isMobile
     await page.getByLabel('The six digits').fill(digits);
     await expect(problem.or(page.getByText('Are you new here?'))).toBeVisible();
     if (await problem.isVisible()) break;
-    // By chance, it was the code. Then the other one isn't.
-    await press(page, 'Back');
-    await press(page, 'Email me a code');
+    // By chance, it was the code. Then the other one isn't, and the page asks for it again.
+    await page.reload();
   }
   await expect(problem).toContainText('That’s not the code');
 });

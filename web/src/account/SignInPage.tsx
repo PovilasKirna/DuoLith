@@ -4,7 +4,7 @@ import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
 import { CodeInput, isWholeCode } from '@/ui/CodeInput';
 import { Icon } from '@/ui/Icon';
-import { GoogleButton } from './GoogleButton';
+import { GoogleButton, whyNot } from './GoogleButton';
 import { Problem } from './Problem';
 import { type ReturnTo, waysOffered } from './SignInButtons';
 import { justSent, readSentCode, type SentCode, saveSentCode } from './sentCode';
@@ -74,8 +74,8 @@ export function SignInPage({ returnTo, onBack }: Props) {
         service.open(returnTo);
       }
       return null;
-    } catch {
-      return NO_CONNECTION;
+    } catch (error) {
+      return whyNot(error, NO_CONNECTION);
     }
   }
 
