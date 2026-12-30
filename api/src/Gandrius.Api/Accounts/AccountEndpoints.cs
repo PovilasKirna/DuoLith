@@ -1,6 +1,7 @@
 using Gandrius.Api.Hosting;
 using Gandrius.Api.Progress;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Admin;
 using Gandrius.Application.Progress;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -23,9 +24,10 @@ internal static class AccountEndpoints
         account.MapDelete("/", DeleteAccountAsync)
             .WithName("DeleteAccount")
             .WithSummary("Marks the account as deleted and signs out every device. Signing in again brings it back.")
-            .WithDescription("A 403 means that the last time someone signed in here is more than 10 minutes ago.")
+            .WithDescription("A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that nobody else is an admin.")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         account.MapPost("/sign-out", SignOutAsync)
             .WithName("SignOut")
             .WithSummary("Removes the cookie. Other devices stay signed in.")
@@ -59,6 +61,7 @@ internal static class AccountEndpoints
         HttpContext context,
         IAccountStore accounts,
         ITwoStepStore twoSteps,
+        IMemberStore members,
         SecondStepCookie secondStep,
         IAuthenticationSchemeProvider schemes,
         IAccountEmails emails,
@@ -93,6 +96,7 @@ internal static class AccountEndpoints
             arePasskeysOffered && ways.Count > 0 && await accounts.IsOfferDueAsync(learner!.Value, cancellationToken),
             ways.Count > 0 && await twoSteps.IsOnAsync(learner!.Value, cancellationToken),
             secondStep.Read(context) is not null,
+            ways.Count > 0 && await members.FindAsync(learner!.Value, cancellationToken) is not null,
             offered));
     }
 
@@ -182,13 +186,16 @@ internal static class AccountEndpoints
             return refusal!;
         }
 
-        if (!await delete.ExecuteAsync(owner, BrowserName.Read(context.Request)))
+        switch (await delete.ExecuteAsync(owner, BrowserName.Read(context.Request)))
         {
-            return RecentSignIn.NobodySignedIn();
+            case DeleteOutcome.Deleted:
+                await context.ForgetLearnerAsync();
+                return TypedResults.NoContent();
+            case DeleteOutcome.IsLastAdmin:
+                return RecentSignIn.NotForMember("Nobody else is an admin.");
+            default:
+                return RecentSignIn.NobodySignedIn();
         }
-
-        await context.ForgetLearnerAsync();
-        return TypedResults.NoContent();
     }
 
     private static ProblemHttpResult Problem(int status, string detail) =>

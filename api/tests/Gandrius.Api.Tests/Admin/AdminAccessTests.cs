@@ -138,7 +138,8 @@ public sealed partial class AdminAccessTests : IClassFixture<ReleasedCourse>, ID
     [PostgresFact]
     public async Task ADeletedAccountComesBackWithoutItsRole()
     {
-        var admin = await _panel!.NewMemberAsync(Role.Admin);
+        await _panel!.NewMemberAsync(Role.Admin, "Jonas");
+        var admin = await _panel.NewMemberAsync(Role.Admin);
         using var deleted = await admin.Browser.DeleteAsync($"/api/account?learner={admin.Learner}");
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
 

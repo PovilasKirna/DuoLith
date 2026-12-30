@@ -6,17 +6,16 @@ namespace Gandrius.Application.Accounts;
 public sealed class SwitchOffTwoSteps(ITwoStepStore twoSteps, IAccountEmails emails, TimeProvider clock)
 {
     /// <param name="where">The browser it came from, in words.</param>
-    /// <returns>For the browser that asked, a learner whose cookie counts. Null when its cookie had ended already.</returns>
-    public async Task<RememberedLearner?> ExecuteAsync(RememberedLearner learner, string where)
+    public async Task<RemovedKey> ExecuteAsync(RememberedLearner learner, string where)
     {
         // Like deleting, it goes on when the browser hangs up, so that the owner always hears about it.
         var now = clock.GetUtcNow();
-        if (await twoSteps.SwitchOffAsync(learner, CancellationToken.None) is not { } off)
+        var removed = await twoSteps.SwitchOffAsync(learner, CancellationToken.None);
+        if (removed.Addresses is { } addresses)
         {
-            return null;
+            await emails.SendTwoStepOffAsync(addresses, now, where);
         }
 
-        await emails.SendTwoStepOffAsync(off.Addresses, now, where);
-        return off.Learner;
+        return removed;
     }
 }

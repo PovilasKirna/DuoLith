@@ -12,6 +12,7 @@ const NEW: Account = {
   hasJustSignedIn: true,
   isOfferDue: true,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google', 'passkey'],
 };

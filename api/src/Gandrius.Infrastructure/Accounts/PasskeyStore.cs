@@ -142,27 +142,34 @@ internal sealed partial class PasskeyStore(
             cancellationToken);
     }
 
-    public Task<RememberedLearner?> RemoveAsync(
+    public Task<RemovedKey> RemoveAsync(
         RememberedLearner learner, byte[] id, CancellationToken cancellationToken) =>
-        database.InTransactionAsync<RememberedLearner?>(
+        database.InTransactionAsync(
             async cancellation =>
             {
                 if (await database.LockLearnerAsync(learner.Id, cancellation) is not { } row
                     || row.Stamp != learner.Stamp
                     || await FindAccountAsync(learner.Id, cancellation) is not { } account)
                 {
-                    return null;
+                    return new RemovedKey(RemoveKeyOutcome.SignedOut);
                 }
 
                 if (await accounts.GetPasskeyAsync(account, id) is null)
                 {
-                    return learner;
+                    return new RemovedKey(RemoveKeyOutcome.Removed, learner);
+                }
+
+                if (!account.TwoFactorEnabled
+                    && (await accounts.GetPasskeysAsync(account)).Count == 1
+                    && await database.HasRoleAsync(learner.Id, cancellation))
+                {
+                    return new RemovedKey(RemoveKeyOutcome.IsLastOfMember);
                 }
 
                 AccountStore.Check(await accounts.RemovePasskeyAsync(account, id));
                 row.Stamp = Guid.NewGuid();
                 await database.SaveChangesAsync(cancellation);
-                return new RememberedLearner(row.Id, row.Stamp);
+                return new RemovedKey(RemoveKeyOutcome.Removed, new RememberedLearner(row.Id, row.Stamp));
             },
             cancellationToken);
 

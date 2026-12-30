@@ -16,3 +16,7 @@ export const timeout = () => AbortSignal.timeout(30_000);
 /** Why the API won't change the account. Null when it's something else. */
 export const refusal = ({ status }: Response) =>
   status === 403 ? 'too-long-ago' : status === 401 || status === 409 ? 'signed-out' : null;
+
+/** For passkeys and the two steps. Whoever has a role in the admin panel can't remove the last of them. */
+export const refusalToRemove = (response: Response) =>
+  response.status === 422 ? 'last-key' : refusal(response);

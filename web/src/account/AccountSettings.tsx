@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useRef, useState } from 'react';
-import { type LeaveOptions, useAccountService, useProgress } from '@/app/services';
+import { type LeaveOptions, type LeaveResult, useAccountService, useProgress } from '@/app/services';
 import { Button, Buttons } from '@/ui/Button';
 import {
   Dialog,
@@ -18,6 +18,7 @@ import { GoogleButton, useSignIn } from './GoogleButton';
 import { Passkeys, usePasskeys } from './Passkeys';
 import { SignInAgain } from './SignInAgain';
 import { arePasskeysOffered, SignInButtons, waysOffered } from './SignInButtons';
+import { Stays } from './Stays';
 import { TwoSteps } from './TwoSteps';
 import { useAccount } from './useAccount';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
@@ -50,7 +51,8 @@ export function AccountSettings() {
     ) : null;
   }
   const isOwn = (way: string) => account.waysToSignIn.some((each) => each.way === way);
-  const own = ways.filter(isOwn);
+  // For someone with a role in the admin panel, Google or a code alone doesn't show enough.
+  const own = account.hasRole && !account.hasTwoSteps ? [] : ways.filter(isOwn);
   if (canUsePasskeys && passkeys?.length && passkeys !== 'failed') own.push('passkey');
   const missing = ways.find((way) => !isOwn(way));
   return (
@@ -140,7 +142,7 @@ function useLeave() {
   const service = useAccountService();
   const { learner } = useProgress().progress;
   const navigate = useNavigate();
-  const [state, setState] = useState<'ready' | 'busy' | 'unsent' | 'sign-in-again' | 'failed'>('ready');
+  const [state, setState] = useState<'ready' | 'busy' | Exclude<LeaveResult, 'done' | 'gone'>>('ready');
   async function leave(options?: Omit<LeaveOptions, 'learner'>) {
     if (!service || !learner) return;
     setState('busy');
@@ -189,6 +191,10 @@ function DeleteAccount({ own }: { own: string[] }) {
       <DialogContent>
         {state === 'sign-in-again' ? (
           <SignInAgain ways={own} to="delete your account" />
+        ) : state === 'last-admin' ? (
+          <Stays title="You’re the only admin">
+            Without you, nobody could look after the course. Make someone else an admin first.
+          </Stays>
         ) : (
           <>
             <DialogTitle>Delete your account?</DialogTitle>

@@ -128,6 +128,7 @@ async function answerAccount(page: Page) {
       hasJustSignedIn: false,
       isOfferDue: false,
       hasTwoSteps: false,
+      hasRole: false,
       needsSecondStep: false,
       offered: ['google', 'email', 'passkey'],
     },
@@ -302,6 +303,7 @@ test('in a very low window, everything can be reached', async ({ page }) => {
         hasJustSignedIn: false,
         isOfferDue: false,
         hasTwoSteps: false,
+        hasRole: false,
         needsSecondStep: false,
         offered: ['google', 'email', 'passkey'],
       },
@@ -367,6 +369,7 @@ test('the offer to sign in', async ({ page }) => {
     hasJustSignedIn: false,
     isOfferDue: false,
     hasTwoSteps: false,
+    hasRole: false,
     needsSecondStep: false,
     offered: ['google', 'email', 'passkey'],
   };

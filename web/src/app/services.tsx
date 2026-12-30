@@ -125,6 +125,8 @@ export type Account = {
   hasTwoSteps: boolean;
   /** Whether someone has just done the first step here. Until the second, the browser belongs to whoever was here before. */
   needsSecondStep: boolean;
+  /** Whether they may use the admin panel. */
+  hasRole: boolean;
   /** The ways that work here. */
   offered: string[];
 };
@@ -139,7 +141,11 @@ export type LeaveOptions = {
 };
 
 /** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
-export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
+/** With 'last-admin', nobody else could give a role to anyone. */
+export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'last-admin' | 'failed';
+
+/** With 'last-key', they have a role in the admin panel, and couldn't get in any more. */
+export type KeyStays = 'too-long-ago' | 'signed-out' | 'last-key';
 
 /** The ones after "failed" are for someone who is signed in and wanted to add Google. */
 export type SignInProblem = 'cancelled' | 'failed' | 'not-added' | 'taken' | 'has-another' | 'too-long-ago';
@@ -223,7 +229,7 @@ export interface AccountService {
   /** Nobody asks this learner again. Throws without a connection. */
   answerOffer(learner: string): Promise<void>;
   /** Signs out every other browser too. Throws without a connection. */
-  removePasskey(learner: string, id: string): Promise<'removed' | 'too-long-ago' | 'signed-out'>;
+  removePasskey(learner: string, id: string): Promise<'removed' | KeyStays>;
   /** With six digits from the app, or a recovery code. Throws without a connection, or `UnsavedAnswers`. */
   finishSignIn(code: string): Promise<SecondStepAnswer>;
   /** Nothing changes until `switchOnTwoSteps`. Throws without a connection. */
@@ -231,7 +237,7 @@ export interface AccountService {
   /** Signs out every other browser too. Throws without a connection. */
   switchOnTwoSteps(learner: string, secret: string, code: string): Promise<SwitchedOn>;
   /** Signs out every other browser too. Throws without a connection. */
-  switchOffTwoSteps(learner: string): Promise<'off' | 'too-long-ago' | 'signed-out'>;
+  switchOffTwoSteps(learner: string): Promise<'off' | KeyStays>;
   /** Throws without a connection. */
   readEmails(learner: string): Promise<ReminderEmails | 'signed-out'>;
   /**

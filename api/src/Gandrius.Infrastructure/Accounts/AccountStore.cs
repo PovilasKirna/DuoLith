@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Admin;
 using Gandrius.Application.Progress;
 using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Database;
@@ -138,12 +139,17 @@ internal sealed class AccountStore(
             },
             cancellationToken);
 
-    public Task<IReadOnlyList<EmailAddress>?> DeleteAsync(
+    public Task<DeletedAccount> DeleteAsync(
         RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync<IReadOnlyList<EmailAddress>?>(
+        database.InLockedTransactionAsync(
             MemberStore.RolesLock,
             async cancellation =>
             {
+                if (await IsLastAdminAsync(learner.Id, cancellation))
+                {
+                    return new DeletedAccount(DeleteOutcome.IsLastAdmin);
+                }
+
                 var (at, stamp) = (now.ToUniversalTime(), Guid.NewGuid());
                 var isDeleted = await database.Learners
                     .Where(row => row.Id == learner.Id && row.Stamp == learner.Stamp
@@ -153,11 +159,11 @@ internal sealed class AccountStore(
                         cancellation) > 0;
                 if (!isDeleted)
                 {
-                    return null;
+                    return new DeletedAccount(DeleteOutcome.SignedOut);
                 }
 
                 await TakeRoleAsync(learner.Id, by: learner.Id, at, cancellation);
-                return await FindAddressesAsync(learner.Id, cancellation);
+                return new DeletedAccount(DeleteOutcome.Deleted, await FindAddressesAsync(learner.Id, cancellation));
             },
             cancellationToken);
 
@@ -240,6 +246,13 @@ internal sealed class AccountStore(
         {
             throw new InvalidOperationException(string.Join(' ', result.Errors.Select(error => error.Code)));
         }
+    }
+
+    private async Task<bool> IsLastAdminAsync(Guid learnerId, CancellationToken cancellationToken)
+    {
+        var admins = await database.Members.Where(member => member.Role == Role.Admin)
+            .Select(member => member.LearnerId).Take(2).ToListAsync(cancellationToken);
+        return admins is [var only] && only == learnerId;
     }
 
     /// <summary>Signing in again brings the account back, but not the role.</summary>

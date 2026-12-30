@@ -12,6 +12,7 @@ const GUEST: Account = {
   hasJustSignedIn: false,
   isOfferDue: false,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google', 'email', 'passkey'],
 };
@@ -124,6 +125,36 @@ describe('passkeys in the settings', () => {
     expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Use a passkey' }));
     expect(service.open).toHaveBeenCalledExactlyOnceWith('/settings');
+  });
+
+  test('Google isn’t enough for someone with a role, unless there’s a second step', async () => {
+    const again = { addPasskey: async () => 'too-long-ago', passkeys: async () => [PHONE] } as const;
+    const service = await open('/settings', { ...ACCOUNT, hasRole: true }, again);
+    await press('Add a passkey');
+    const dialog = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
+    expect(dialog.getByRole('button', { name: 'Use a passkey' })).toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+
+    vi.mocked(service.read).mockResolvedValue({ ...ACCOUNT, hasRole: true, hasTwoSteps: true });
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(await dialog.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+  });
+
+  test('the only key of someone with a role stays, and they’re told why', async () => {
+    await open(
+      '/settings',
+      { ...ACCOUNT, hasRole: true },
+      {
+        passkeys: async () => [PHONE],
+        removePasskey: async () => 'last-key',
+      },
+    );
+    await press('Remove the passkey: Safari on an iPhone');
+    await press('Remove it');
+    const dialog = await screen.findByRole('dialog', { name: 'This is your only key' });
+    expect(dialog).toHaveTextContent('Then you can remove this one.');
+    await press('OK');
+    expect(await button('Remove the passkey: Safari on an iPhone')).toBeInTheDocument();
   });
 
   test('one is removed only after a question', async () => {

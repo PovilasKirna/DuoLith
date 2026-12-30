@@ -33,7 +33,7 @@ export type ProgressServer = {
   /** Only in this browser. "Gone" when it's someone else's by now. */
   signOut(learner: string): Promise<'done' | 'gone'>;
   /** Marks the account as deleted, everywhere. */
-  deleteAccount(learner: string): Promise<'done' | 'gone' | 'sign-in-again'>;
+  deleteAccount(learner: string): Promise<'done' | 'gone' | 'sign-in-again' | 'last-admin'>;
 };
 
 const LOCK = 'gandrius-progress';

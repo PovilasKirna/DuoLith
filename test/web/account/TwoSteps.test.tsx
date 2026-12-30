@@ -12,6 +12,7 @@ const ACCOUNT: Account = {
   hasJustSignedIn: true,
   isOfferDue: false,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google', 'email', 'passkey'],
 };
@@ -260,6 +261,14 @@ describe('switching it off', () => {
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     expect(await screen.findByText(/ten minutes to switch it off/)).toBeInTheDocument();
+  });
+
+  test('it stays when it’s the only key of someone with a role', async () => {
+    await open('/settings', { ...PROTECTED, hasRole: true }, { switchOffTwoSteps: async () => 'last-key' });
+    await press('Switch off two-step sign-in');
+    await press('Switch it off');
+    const dialog = await screen.findByRole('dialog', { name: 'This is your only key' });
+    expect(dialog).toHaveTextContent('Add a passkey first.');
   });
 
   test('without a connection, it stays on', async () => {

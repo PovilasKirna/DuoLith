@@ -15,6 +15,7 @@ import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
 import { NO_CONNECTION, useAttempt } from './FormPage';
 import { SignInAgain } from './SignInAgain';
+import { Stays } from './Stays';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
 
 type Props = {
@@ -64,15 +65,15 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
   const service = useAccountService();
   const button = useRef<HTMLButtonElement>(null);
   const { problem, isBusy, run, forget } = useAttempt();
-  const [mustSignIn, setMustSignIn] = useState(false);
+  const [why, setWhy] = useState<'too-long-ago' | 'last-key' | null>(null);
   const switchOff = () =>
     run(async () => {
       if (!service) return NO_CONNECTION;
       try {
         const result = await service.switchOffTwoSteps(learner);
-        if (result === 'too-long-ago') setMustSignIn(true);
+        if (result === 'off') onDone();
         else if (result === 'signed-out') service.open('/settings');
-        else onDone();
+        else setWhy(result);
         return null;
       } catch {
         return NO_CONNECTION;
@@ -81,7 +82,7 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
   function close(open: boolean) {
     if (open) return;
     forget();
-    setMustSignIn(false);
+    setWhy(null);
   }
   return (
     <Row>
@@ -97,8 +98,13 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
         </DialogTrigger>
         {/* Once it's off, the button is gone too, and the focus goes to the page. */}
         <DialogContent uninvited returnTo={button}>
-          {mustSignIn ? (
+          {why === 'too-long-ago' ? (
             <SignInAgain ways={own} to="switch it off" />
+          ) : why === 'last-key' ? (
+            <Stays title="This is your only key">
+              You can use the admin panel, and that needs a passkey or an authenticator app. Add a passkey
+              first. Then you can switch this off.
+            </Stays>
           ) : (
             <>
               <DialogTitle>Switch off two-step sign-in?</DialogTitle>
