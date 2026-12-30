@@ -24,6 +24,7 @@ import { LearnPage } from '@/pages/LearnPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PractisePage } from '@/pages/PractisePage';
+import { PrivacyPage } from '@/pages/PrivacyPage';
 import { isPracticeKind, type PracticeKind, practiceLesson } from '@/pages/practiceKinds';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { TopicPage } from '@/pages/TopicPage';
@@ -136,6 +137,12 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
+const privacyRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/privacy',
+  component: PrivacyPage,
+});
+
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
@@ -158,7 +165,19 @@ const welcomeRoute = createRoute({
       else if (first)
         void navigate({ to: '/lesson/$lessonId', params: { lessonId: first.id }, replace: true });
     }
-    return <Onboarding onDone={done} />;
+    return (
+      <Onboarding
+        onDone={done}
+        footer={
+          <Link
+            to="/privacy"
+            className="-my-2 grid min-h-11 place-items-center self-center px-3 font-semibold text-pick-text"
+          >
+            What we save
+          </Link>
+        }
+      />
+    );
   },
 });
 
@@ -252,7 +271,7 @@ const placementRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
+  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute, privacyRoute]),
   lessonRoute,
   practiceRoute,
   placementRoute,
