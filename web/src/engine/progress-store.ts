@@ -117,7 +117,7 @@ export function createProgressStore({
       dueItems: dueItems(progress, course, now),
       weakItems: weakItems(progress, course),
       isDone: (lessonId) => isDone(current, lessonId),
-      isOpen: (lesson, topic) => isOpen(current, lesson, topic, course),
+      isOpen: (lesson, topic) => isOpen(current, lesson, topic),
     };
   }
 

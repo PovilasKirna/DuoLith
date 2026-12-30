@@ -10,7 +10,7 @@ const among =
     ids.includes(id);
 const [first] = course.levels;
 if (!first) throw new Error('No levels');
-const lessons = lessonsIn(course, first);
+const lessons = lessonsIn(first);
 const all = lessons.map(({ id }) => id);
 
 test('the current lesson follows the last finished one, also after a jump', () => {
@@ -37,6 +37,6 @@ test('a finished level leads to the next one', () => {
   expect(home(among())).toBe(1);
   expect(home(among(...all.slice(1)))).toBe(1);
   expect(home(among(...all))).toBe(2);
-  const everything = course.levels.flatMap((level) => lessonsIn(course, level)).map(({ id }) => id);
+  const everything = course.levels.flatMap((level) => lessonsIn(level)).map(({ id }) => id);
   expect(home(among(...everything))).toBe(7);
 });

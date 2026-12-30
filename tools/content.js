@@ -15,10 +15,15 @@ const items = ITEMS.map((i) => {
   const options = i.opts.split(i.opts.includes('=') ? /,(?=[^,]*=)/ : ',').map((s) => s.split('=').map((x) => x.trim())).filter((a) => a[0]).map(([text, name]) => ({ text, name: name || null }));
   return { kind: 'drill', ...base, options, tip: i.tip };
 });
+/** The same lessons as the API makes, ending with the review. */
+const lessonsIn = (topic, level) => [
+  ...topic.ls.map((itemIds, i) => ({ id: `${topic.id}-${i + 1}`, name: `Lesson ${i + 1}`, kind: 'new', itemIds, topicId: topic.id, level })),
+  { id: `${topic.id}-r`, name: 'Review', kind: 'review', itemIds: [...new Set(topic.ls.flat())], topicId: topic.id, level },
+];
 const levels = BOOKS.map((b, n) => ({
   number: n + 1,
   name: b.en,
-  topics: b.t.filter((t) => t.ls).map((t) => ({ id: t.id, name: t.name, translation: t.en, grammar: t.gr, lessons: t.ls })),
+  topics: b.t.filter((t) => t.ls).map((t) => ({ id: t.id, name: t.name, translation: t.en, grammar: t.gr, lessons: lessonsIn(t, n + 1) })),
 }));
 const voice = Object.fromEntries(Object.entries(SPOKEN).map(([k, [file, start, length, speaker, says, meaning]]) => [k, { file, start, length, speaker, ...(says ? { says, meaning } : {}) }]));
 

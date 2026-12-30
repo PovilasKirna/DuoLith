@@ -71,9 +71,9 @@ describe('XP', () => {
 
 describe('the path', () => {
   const topic = course.levels[0]?.topics[0] as Topic;
-  const [first, second, review] = course.lessonsOf(topic) as [Lesson, Lesson, Lesson];
+  const [first, second, review] = topic.lessons as [Lesson, Lesson, Lesson];
   const open = (progress: Progress) =>
-    [first, second, review].map((lesson) => isOpen(progress, lesson, topic, course));
+    [first, second, review].map((lesson) => isOpen(progress, lesson, topic));
 
   test('each lesson opens the next', () => {
     expect(open(blankProgress())).toEqual([true, false, false]);
