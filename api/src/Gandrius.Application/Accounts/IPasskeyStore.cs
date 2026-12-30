@@ -11,6 +11,9 @@ public interface IPasskeyStore
     /// <summary>More than anyone needs. Without a limit, one account could fill the database.</summary>
     const int Limit = 20;
 
+    /// <summary>How long a question can be answered.</summary>
+    static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+
     /// <summary>The newest first. Empty for a guest.</summary>
     Task<IReadOnlyList<Passkey>> FindAsync(Guid learnerId, CancellationToken cancellationToken);
 
@@ -31,7 +34,7 @@ public interface IPasskeyStore
         CancellationToken cancellationToken);
 
     /// <summary>Like every way to sign in, it brings back an account that was marked as deleted.</summary>
-    /// <returns>Null when the answer is wrong, or the passkey was removed.</returns>
+    /// <returns>Null when the answer is wrong or was used before, or the passkey was removed.</returns>
     Task<RememberedLearner?> SignInAsync(
         PasskeyAnswer answer, Uri site, DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -60,7 +63,7 @@ public enum AddPasskeyOutcome
 {
     Added,
 
-    /// <summary>The answer doesn't fit the question, or this browser.</summary>
+    /// <summary>The answer doesn't fit the question or this browser, or was used before.</summary>
     Refused,
 
     /// <summary>The account has as many as it can have.</summary>

@@ -175,6 +175,51 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task WhoeverKeptTheCookieAndTheAnswerCannotUseThemAgain()
+    {
+        _phone.CountsUses = false;
+        var learner = await SignInWithGoogleAsync(_browser);
+        var (toAdd, cookieToAdd) = await AskAndCopyCookieAsync($"/api/account/passkeys/new?learner={learner}");
+        var made = _phone.Make(toAdd);
+        Assert.Equal("added", await SendNewAsync(_browser, learner, made));
+        var (question, cookie) = await AskAndCopyCookieAsync("/api/account/passkeys/question");
+        var answer = _phone.Answer(question);
+
+        Assert.Equal("signed-in", await SendAsync(_browser, "/api/account/passkeys/sign-in", answer));
+        Assert.Equal("refused", await SendAsync(_browser, "/api/account/passkeys/sign-in", answer, cookie));
+
+        using var removed = await _browser.DeleteAsync($"/api/account/passkeys/{_phone.Id}?learner={learner}");
+        Assert.Equal("refused", await SendAsync(_browser, $"/api/account/passkeys?learner={learner}", made, cookieToAdd));
+        Assert.Equal("[]", await _browser.GetStringAsync("/api/account/passkeys"));
+    }
+
+    [PostgresFact]
+    public async Task TheLowerCountOfTwoSignInsAtOnceIsRefused()
+    {
+        var learner = await SignInWithGoogleAsync(_browser);
+        await AddAsync(_browser, learner, _phone);
+        using var first = NewBrowser(_api!);
+        using var second = NewBrowser(_api!);
+        var lower = _phone.Answer(await AskAsync(second));
+        var higher = _phone.Answer(await AskAsync(first));
+        await using var source = NpgsqlDataSource.Create(_released.Database.ConnectionString);
+        await using var busy = await source.OpenConnectionAsync();
+        await using var transaction = await busy.BeginTransactionAsync();
+        await using var wait = new NpgsqlCommand(
+            $"SELECT 1 FROM progress.learners WHERE id = '{learner}' FOR UPDATE", busy);
+        await wait.ExecuteNonQueryAsync();
+
+        // Both are right so far, and wait for the learner in this order.
+        var one = SendAnswerAsync(first, higher);
+        await Task.Delay(500);
+        var other = SendAnswerAsync(second, lower);
+        await Task.Delay(500);
+        await transaction.CommitAsync();
+
+        Assert.Equal(("signed-in", "refused"), (await one, await other));
+    }
+
+    [PostgresFact]
     public async Task ItIsAddedToTheAccountThatTheQuestionWasFor()
     {
         var question = await AskForNewAsync(_browser, await SignInWithGoogleAsync(_browser));
@@ -321,9 +366,25 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     private static Task<string?> SendAnswerAsync(HttpClient browser, JsonObject credential) =>
         SendAsync(browser, "/api/account/passkeys/sign-in", credential);
 
-    private static async Task<string?> SendAsync(HttpClient browser, string url, JsonObject credential)
+    /// <summary>With the cookie that the browser gets for the question, like someone who can read them on that computer.</summary>
+    private async Task<(JsonElement Question, string Cookie)> AskAndCopyCookieAsync(string url)
     {
-        using var response = await browser.PostAsJsonAsync(url, new { credential });
+        using var response = await _browser.PostAsync(url, content: null);
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
+        return ((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("options"), cookie);
+    }
+
+    /// <param name="cookie">Sent besides the browser's own.</param>
+    private static async Task<string?> SendAsync(
+        HttpClient browser, string url, JsonObject credential, string? cookie = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(new { credential }) };
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
+        }
+
+        using var response = await browser.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("result").GetString();
     }

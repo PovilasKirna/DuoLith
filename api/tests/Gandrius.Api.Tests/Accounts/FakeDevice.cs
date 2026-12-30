@@ -28,6 +28,9 @@ internal sealed class FakeDevice : IDisposable
     /// <summary>Whether it checks the face, finger or PIN.</summary>
     public bool ChecksWhoItIs { get; set; } = true;
 
+    /// <summary>Whether it says how often it was used. Those that are on several devices can't.</summary>
+    public bool CountsUses { get; set; } = true;
+
     public string Id => Base64Url.EncodeToString(_id);
 
     public void Dispose() => _key.Dispose();
@@ -73,7 +76,7 @@ internal sealed class FakeDevice : IDisposable
     private byte[] DataFor(JsonElement options, string site, byte flags)
     {
         var uses = new byte[4];
-        BinaryPrimitives.WriteUInt32BigEndian(uses, _uses++);
+        BinaryPrimitives.WriteUInt32BigEndian(uses, CountsUses ? _uses++ : 0);
         flags |= SomeoneIsThere;
         if (ChecksWhoItIs)
         {

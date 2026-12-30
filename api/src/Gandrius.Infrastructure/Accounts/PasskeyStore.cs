@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
 using Gandrius.Infrastructure.Database;
@@ -89,6 +91,11 @@ internal sealed partial class PasskeyStore(
                     return new AddedPasskey(AddPasskeyOutcome.Refused, []);
                 }
 
+                if (!await UseUpAsync(answer, now, cancellation))
+                {
+                    return new AddedPasskey(AddPasskeyOutcome.Refused, []);
+                }
+
                 if ((await accounts.GetPasskeysAsync(account)).Count >= IPasskeyStore.Limit)
                 {
                     return new AddedPasskey(AddPasskeyOutcome.TooMany, []);
@@ -104,34 +111,27 @@ internal sealed partial class PasskeyStore(
     public async Task<RememberedLearner?> SignInAsync(
         PasskeyAnswer answer, Uri site, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var shown = await handler.PerformAssertionAsync(new PasskeyAssertionContext
+        if (await CheckAsync(answer, site) is not { } first)
         {
-            HttpContext = RequestTo(site),
-            CredentialJson = answer.Credential,
-            AssertionState = answer.State,
-        });
-        if (!shown.Succeeded)
-        {
-            LogRefused(shown.Failure.Message);
             return null;
         }
 
-        var (accountId, learnerId) = (shown.User.Id, shown.User.LearnerId);
+        var learnerId = first.User.LearnerId;
         return await database.InTransactionAsync(
             async cancellation =>
             {
                 var learner = await database.LockLearnerAsync(learnerId, cancellation);
 
-                // It can have been removed while this request waited.
+                // While this request waited, the passkey can have been removed, or used by someone who has a copy. It counts
+                // how often it was used, which gives a copy away.
                 if (learner is null
-                    || await FindAccountAsync(learnerId, cancellation) is not { } account
-                    || await accounts.GetPasskeyAsync(account, shown.Passkey.CredentialId) is null)
+                    || await CheckAsync(answer, site) is not { } shown
+                    || !await UseUpAsync(answer, now, cancellation))
                 {
                     return null;
                 }
 
-                // It counts how often it was used, which gives away a copy.
-                AccountStore.Check(await accounts.AddOrUpdatePasskeyAsync(account, shown.Passkey));
+                AccountStore.Check(await accounts.AddOrUpdatePasskeyAsync(shown.User, shown.Passkey));
                 learner.NoteVisit(now);
                 learner.DeletedAt = null;
                 await database.SaveChangesAsync(cancellation);
@@ -164,6 +164,39 @@ internal sealed partial class PasskeyStore(
             },
             cancellationToken);
 
+    /// <returns>Null when the answer is wrong.</returns>
+    private async Task<ShownPasskey?> CheckAsync(PasskeyAnswer answer, Uri site)
+    {
+        var shown = await handler.PerformAssertionAsync(new PasskeyAssertionContext
+        {
+            HttpContext = RequestTo(site),
+            CredentialJson = answer.Credential,
+            AssertionState = answer.State,
+        });
+        if (shown.Succeeded)
+        {
+            return new ShownPasskey(shown.User, shown.Passkey);
+        }
+
+        LogRefused(shown.Failure.Message);
+        return null;
+    }
+
+    /// <summary>
+    /// Many passkeys don't count how often they were used, so nothing else would refuse the same answer a second time.
+    /// </summary>
+    /// <returns>False when the question had an answer before.</returns>
+    private async Task<bool> UseUpAsync(PasskeyAnswer answer, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        now = now.ToUniversalTime();
+        var ended = now - IPasskeyStore.Lifetime;
+        await database.UsedPasskeyQuestions.Where(question => question.UsedAt < ended).ExecuteDeleteAsync(cancellationToken);
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(answer.State));
+        return await database.Database.ExecuteSqlAsync(
+            $"INSERT INTO accounts.used_passkey_questions (hash, used_at) VALUES ({hash}, {now}) ON CONFLICT DO NOTHING",
+            cancellationToken) > 0;
+    }
+
     /// <summary>
     /// Identity reads from a request which site it's for. It refuses an answer that another site got, or one inside a frame.
     /// </summary>
@@ -178,6 +211,8 @@ internal sealed partial class PasskeyStore(
 
     private Task<Account?> FindAccountAsync(Guid learnerId, CancellationToken cancellationToken) =>
         database.Users.SingleOrDefaultAsync(account => account.LearnerId == learnerId, cancellationToken);
+
+    private sealed record ShownPasskey(Account User, UserPasskeyInfo Passkey);
 
     [LoggerMessage(LogLevel.Information, "A passkey was refused: {Reason}")]
     private partial void LogRefused(string reason);
