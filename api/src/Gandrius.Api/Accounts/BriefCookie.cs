@@ -13,13 +13,8 @@ internal abstract class BriefCookie(IDataProtectionProvider protection, string n
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
-    public void Forget(HttpContext context)
-    {
-        if (context.Request.Cookies.ContainsKey(name))
-        {
-            context.Response.Cookies.Delete(name, Options());
-        }
-    }
+    /// <summary>Also when the request came without it: the browser leaves it out on the way back from Google.</summary>
+    public void Forget(HttpContext context) => context.Response.Cookies.Delete(name, Options());
 
     protected void Keep(HttpContext context, string purpose, string text) =>
         context.Response.Cookies.Append(name, ProtectorFor(purpose).Protect(text, Lifetime), Options());
