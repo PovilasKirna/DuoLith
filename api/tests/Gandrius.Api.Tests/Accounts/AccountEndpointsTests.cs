@@ -51,7 +51,11 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal("our-id", query["client_id"]);
         Assert.Equal("https://localhost/api/account/google/callback", query["redirect_uri"]);
         Assert.Equal("S256", query["code_challenge_method"]);
-        Assert.Contains("samesite=lax; httponly", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
+
+        // With this name, no other site under the same domain can put one in the browser.
+        Assert.Matches(
+            "^__Host-google-.+; path=/; secure; samesite=lax; httponly$",
+            Assert.Single(response.Headers.GetValues("Set-Cookie")));
     }
 
     [PostgresFact]
@@ -154,6 +158,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     [InlineData("//example.com")]
     [InlineData("/\\example.com")]
     [InlineData("words")]
+    [InlineData("~/words")]
     public async Task ComesBackToThisSiteOnly(string page)
     {
         using var response = await _browser.GetAsync($"/api/account/google?returnTo={Uri.EscapeDataString(page)}");
