@@ -72,9 +72,15 @@ export type ProgressSync = {
 
 /**
  * Sends what is waiting, now and when the page is hidden. Call this before anything is recorded, because it decides what
- * an import has to contain.
+ * an import has to contain. When storage is full, it's null and progress lasts until the page is closed.
  */
-export function startSync({ store, outbox, aside, server, storage = localStorage }: Options): ProgressSync {
+export function startSync({
+  store,
+  outbox,
+  aside,
+  server,
+  storage = localStorage,
+}: Options): ProgressSync | null {
   const progress = () => store.getSnapshot().progress;
   const newImport = () => ({
     id: crypto.randomUUID(),
@@ -371,9 +377,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   try {
     guest();
   } catch {
-    // Storage is full, so progress lasts until the page is closed.
-    const nothing = () => Promise.resolve();
-    return { ...sync, send: nothing, answer: nothing, leave: () => Promise.resolve('failed') };
+    return null;
   }
   document.addEventListener('visibilitychange', () => {
     const isShown = document.visibilityState === 'visible';
