@@ -312,7 +312,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("ended_guest_keys", "accounts");
                 });
 
-            modelBuilder.Entity("Gandrius.Infrastructure.Accounts.UsedPasskeyQuestion", b =>
+            modelBuilder.Entity("Gandrius.Infrastructure.Accounts.UsedAnswer", b =>
                 {
                     b.Property<byte[]>("Hash")
                         .HasColumnType("bytea")
@@ -323,9 +323,9 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnName("used_at");
 
                     b.HasKey("Hash")
-                        .HasName("pk_used_passkey_questions");
+                        .HasName("pk_used_answers");
 
-                    b.ToTable("used_passkey_questions", "accounts");
+                    b.ToTable("used_answers", "accounts");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Course.DraftLexicon", b =>

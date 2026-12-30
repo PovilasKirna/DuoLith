@@ -10,8 +10,14 @@ public interface IAccountStore
     /// an account that was marked as deleted.
     /// </summary>
     /// <param name="guest">Who the browser's cookie belongs to.</param>
-    Task<RememberedLearner> SignInAsync(
+    /// <returns>Null when the account wants a second step. Then nothing has changed.</returns>
+    Task<RememberedLearner?> SignInAsync(
         ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>The second step for someone who has done the first. Too many wrong codes lock it for an hour.</summary>
+    /// <param name="code">From the authenticator app, or a recovery code.</param>
+    Task<SecondStep> FinishSignInAsync(
+        ProvenIdentity person, string code, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Whether this person has signed in before, also when their account was marked as deleted.</summary>
     Task<bool> ExistsAsync(ProvenIdentity person, CancellationToken cancellationToken);

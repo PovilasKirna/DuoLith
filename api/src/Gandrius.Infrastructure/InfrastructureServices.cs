@@ -32,8 +32,13 @@ public static class InfrastructureServices
             keys.EncryptWith(keyCertificate);
         }
 
-        services.AddIdentityCore<Account>(options => AccountTables.Configure(options.Stores))
-            .AddEntityFrameworkStores<GandriusDbContext>();
+        services.AddIdentityCore<Account>(options =>
+            {
+                AccountTables.Configure(options.Stores);
+                SecondStepCheck.Configure(options.Lockout);
+            })
+            .AddUserStore<AccountUserStore>()
+            .AddTokenProvider<AuthenticatorTokenProvider<Account>>(TokenOptions.DefaultAuthenticatorProvider);
         services.Configure<IdentityPasskeyOptions>(PasskeyStore.Configure);
         return services.AddStores(direct);
     }
@@ -61,6 +66,9 @@ public static class InfrastructureServices
         .AddSingleton<ReleaseCache>()
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IAccountStore, AccountStore>()
+        .AddScoped<SecondStepCheck>()
+        .AddScoped<UsedAnswers>()
+        .AddScoped<ITwoStepStore, TwoStepStore>()
         .AddScoped<IPasskeyStore, PasskeyStore>()
         .AddScoped<IPasskeyHandler<Account>, PasskeyHandler<Account>>()
         .AddScoped<IGuestJoiner, GuestJoiner>()

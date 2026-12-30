@@ -49,14 +49,15 @@ internal sealed class FakeGoogle : HttpMessageHandler
         return response.Headers.Location?.OriginalString;
     }
 
-    /// <returns>The cookie that the browser gets.</returns>
-    public static async Task<string> SignInAndCopyCookieAsync(HttpClient browser, string person)
+    /// <returns>One of the cookies that the browser gets.</returns>
+    public static async Task<string> SignInAndCopyCookieAsync(
+        HttpClient browser, string person, string name = "__Host-learner")
     {
         var state = await AskAsync(browser, "/");
         using var response = await browser.GetAsync(
             $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
         return response.Headers.GetValues("Set-Cookie")
-            .Single(cookie => cookie.StartsWith("__Host-learner=", StringComparison.Ordinal)).Split(';')[0];
+            .Single(cookie => cookie.StartsWith($"{name}=", StringComparison.Ordinal)).Split(';')[0];
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(

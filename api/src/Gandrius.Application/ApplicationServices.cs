@@ -22,6 +22,8 @@ public static class ApplicationServices
             .AddScoped<SignInWithCode>()
             .AddScoped<AddWayToSignIn>()
             .AddScoped<AddPasskey>()
+            .AddScoped<FinishSignIn>()
+            .AddScoped<SwitchOffTwoSteps>()
             .AddScoped<DeleteAccount>();
     }
 }

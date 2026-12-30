@@ -82,6 +82,7 @@ internal static class CodeEndpoints
         SentCode sent,
         HttpContext context,
         SignInWithCode signIn,
+        SecondStepCookie secondStep,
         IConfiguration configuration,
         IHostEnvironment environment,
         TimeProvider clock,
@@ -103,9 +104,14 @@ internal static class CodeEndpoints
         if (result.Learner is { } learner)
         {
             await context.RememberLearnerAsync(learner, signedInAt: clock.GetUtcNow());
+            secondStep.Forget(context);
+        }
+        else if (result.Person is { } person)
+        {
+            secondStep.Keep(context, person);
         }
 
-        if (result.Outcome is CodeOutcome.SignedIn or CodeOutcome.Ended)
+        if (result.Outcome is CodeOutcome.SignedIn or CodeOutcome.NeedsSecondStep or CodeOutcome.Ended)
         {
             context.Response.Cookies.Delete(Cookie, CookieOptions());
         }

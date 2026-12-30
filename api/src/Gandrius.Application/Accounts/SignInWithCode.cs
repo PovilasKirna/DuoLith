@@ -33,21 +33,28 @@ public sealed class SignInWithCode(IEmailCodeStore codes, IAccountStore accounts
             return new CodeSignIn(CodeOutcome.NoAccount);
         }
 
-        var learner = await codes.UseAsync(
-            browser, now, cancellation => accounts.SignInAsync(person, guest, now, cancellation), cancellationToken);
-        return learner is null
-            ? new CodeSignIn(CodeOutcome.Ended)
-            : new CodeSignIn(CodeOutcome.SignedIn, Learner: learner);
+        return await codes.UseAsync(
+            browser,
+            now,
+            async cancellation => await accounts.SignInAsync(person, guest, now, cancellation) is { } learner
+                ? new CodeSignIn(CodeOutcome.SignedIn, Learner: learner)
+                : new CodeSignIn(CodeOutcome.NeedsSecondStep, Person: person),
+            cancellationToken) ?? new CodeSignIn(CodeOutcome.Ended);
     }
 }
 
 /// <param name="TriesLeft">After a wrong code.</param>
 /// <param name="Learner">Once they're signed in.</param>
-public sealed record CodeSignIn(CodeOutcome Outcome, int TriesLeft = 0, RememberedLearner? Learner = null);
+/// <param name="Person">Who needs the second step.</param>
+public sealed record CodeSignIn(
+    CodeOutcome Outcome, int TriesLeft = 0, RememberedLearner? Learner = null, ProvenIdentity? Person = null);
 
 public enum CodeOutcome
 {
     SignedIn,
+
+    /// <summary>The code was right, but the account wants a second step.</summary>
+    NeedsSecondStep,
 
     /// <summary>The code is right and still works, but nobody has signed in with this address before.</summary>
     NoAccount,

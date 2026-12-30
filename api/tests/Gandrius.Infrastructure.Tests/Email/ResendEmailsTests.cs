@@ -138,6 +138,33 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.DoesNotContain("{{", email.GetProperty("html").GetString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task TheOwnerHearsWhenTwoStepSignInIsOff()
+    {
+        await Emails("re_test", orToLog: false).SendTwoStepOffAsync(
+            [Read("ona@example.com")], DateTimeOffset.UnixEpoch, "Safari on an iPhone");
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        Assert.Equal("Two-step sign-in was switched off", email.GetProperty("subject").GetString());
+        Assert.Contains("Safari on an iPhone", email.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("{{", email.GetProperty("html").GetString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(9, "9 recovery codes")]
+    [InlineData(1, "1 recovery code")]
+    [InlineData(0, "No recovery codes")]
+    public async Task TheOwnerHearsHowManyRecoveryCodesAreLeft(int left, string words)
+    {
+        await Emails("re_test", orToLog: false).SendRecoveryCodeUsedAsync(
+            [Read("ona@example.com")], left, DateTimeOffset.UnixEpoch, "Safari on an iPhone");
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        Assert.Equal("A recovery code was used", email.GetProperty("subject").GetString());
+        Assert.Contains($"{words}\n", email.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("{{", email.GetProperty("html").GetString(), StringComparison.Ordinal);
+    }
+
     private static EmailAddress Ona() => Read("ona@example.com");
 
     private static EmailAddress Read(string text)

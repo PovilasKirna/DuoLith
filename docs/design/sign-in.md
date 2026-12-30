@@ -41,7 +41,9 @@ The email is a React Email template. A command turns it into HTML that is commit
 
 Signing in with one starts with a question that is different each time, and the device signs it. Until the answer comes, the question is in an encrypted cookie, for 10 minutes at most. So the page can ask before it knows who someone is, and unanswered questions leave nothing in the database. A question that was answered is noted there until the 10 minutes are over, so that nobody can use the same cookie and answer again.
 
-**Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Switching it on shows 10 recovery codes, once. Too many wrong codes lock the second step for a while. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
+**Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Each code from the app works once. Switching it on shows 10 recovery codes, once. After 5 wrong codes, the second step is locked for an hour, and only a passkey helps. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
+
+Who the first step has shown someone to be is in an encrypted cookie, for 10 minutes at most. Until the second step is done, nothing about the account changes, and a guest stays a guest. The secret of the app and the recovery codes are encrypted with the same keys as the cookies, so a copy of the database doesn't have them. If the certificate for those keys is ever lost, whoever uses two steps needs a passkey to get in.
 
 After the first sign-in, one page offers a passkey and then two steps, or "Not now". It comes after the question about joining, and once for each account. Google and the emailed code always lead to `/signed-in`, which goes straight on when there is nothing to offer. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
 
@@ -136,7 +138,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | --- | --- |
 | Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, the address from Google, and when the offer after the first sign-in was answered. A login is Google's id for the person, or an email address that got a code |
 | `email_codes` | New: hashes of the address, the code, the browser's secret and where the request came from, wrong tries, when it was made and when it ended. The API removes rows that are older than a day, every hour while it runs. It sleeps when nobody uses it, so a row can stay until the next visit |
-| `used_passkey_questions` | New: a hash of each answered question and when that was. The next answer removes those from more than 10 minutes ago |
+| `used_answers` | New: a hash of each answered question about a passkey and each used code from an app, and when that was. The next one removes those from more than 10 minutes ago |
 | `imports` | Several for each learner: their own, and those of guests who joined |
 | `answers`, `placement_answers`, `finished_lessons`, `imports` | The guest that a row was copied from. The [insights](guest-progress.md) count the copies and not the guest's own rows, so a person counts once |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |
@@ -150,7 +152,7 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 
 | Endpoint | Does |
 | --- | --- |
-| `GET /api/account` | The ways this account can sign in, with the address of each if there is one. 204 for a guest |
+| `GET /api/account` | The ways this account can sign in, with the address of each if there is one. Also whether it has two steps, and whether the second one is missing in this browser |
 | `GET /api/account/google` | Goes to Google. The page to come back to must be a path on this site |
 | `GET /api/account/google/callback` | Signs in and goes back to that page. If it didn't work, `sign-in=` and the reason are added to the address: `cancelled` or `failed`, and when adding Google `cancelled`, `not-added`, `taken`, `has-another` or `too-long-ago` |
 | `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |
@@ -159,7 +161,7 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 | `POST /api/account/passkeys/question`, `POST /api/account/passkeys/sign-in` | Asks for a passkey, and signs in with the answer |
 | `GET /api/account/passkeys`, `POST /api/account/passkeys/new`, `POST /api/account/passkeys`, `DELETE /api/account/passkeys/{id}` | Lists them, asks for a new one, adds it and removes one |
 | `POST /api/account/offer` | Notes that someone has answered the offer. `GET /api/account` says whether it's due |
-| `/api/account/two-step` | Switches the second step on and off |
+| `POST /api/account/two-step/new`, `POST /api/account/two-step`, `DELETE /api/account/two-step` | Makes a secret for an app, switches the second step on with a code from it, and off |
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, that the app has to ask, or that nobody has signed in. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie. Other devices stay signed in |
 | `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |

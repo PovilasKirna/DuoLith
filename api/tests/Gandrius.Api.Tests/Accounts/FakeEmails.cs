@@ -13,6 +13,10 @@ internal sealed class FakeEmails : IAccountEmails
 
     public List<(string To, string Where)> Passkeys { get; } = [];
 
+    public List<string> TwoStepsOff { get; } = [];
+
+    public List<(string To, int Left)> RecoveryCodes { get; } = [];
+
     public bool IsBroken { get; set; }
 
     public bool CanSend { get; set; } = true;
@@ -42,6 +46,18 @@ internal sealed class FakeEmails : IAccountEmails
     public Task SendPasskeyAddedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where)
     {
         Passkeys.AddRange(addresses.Select(address => (address.Value, where)));
+        return Task.CompletedTask;
+    }
+
+    public Task SendTwoStepOffAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where)
+    {
+        TwoStepsOff.AddRange(addresses.Select(address => address.Value));
+        return Task.CompletedTask;
+    }
+
+    public Task SendRecoveryCodeUsedAsync(IReadOnlyList<EmailAddress> addresses, int left, DateTimeOffset at, string where)
+    {
+        RecoveryCodes.AddRange(addresses.Select(address => (address.Value, left)));
         return Task.CompletedTask;
     }
 }
