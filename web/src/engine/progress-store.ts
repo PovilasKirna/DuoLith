@@ -169,14 +169,16 @@ export function createProgressStore({
     );
 
   function change(
-    update: (current: Progress, now: number) => Progress,
+    update: (current: Progress, now: number) => Progress | null,
     describe?: (next: Progress, now: number) => EventDetails,
   ) {
     const now = clock();
     readOtherTabs();
     // Later than the last save even when the clock was set back, so that other tabs accept it and events stay in order.
     const updatedAt = Math.max(now, progress.updatedAt + 1);
-    progress = { ...update(catchUp(progress, now), now), updatedAt };
+    const changed = update(catchUp(progress, now), now);
+    if (!changed) return;
+    progress = { ...changed, updatedAt };
     if (describe) {
       const details = describe(progress, now);
       outbox.add({ ...details, id: crypto.randomUUID(), at: isoTime(now) }, updatedAt);
@@ -203,11 +205,10 @@ export function createProgressStore({
   };
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  function replace(theirs: Snapshot, isWanted: (revision: number) => boolean) {
-    readOtherTabs();
-    if (!isWanted(progress.revision) || !outbox.isEmpty()) return;
-    change((current, now) => catchUp(progressFrom(theirs, current), now));
-  }
+  const replace = (theirs: Snapshot, isWanted: (revision: number) => boolean) =>
+    change((current, now) =>
+      isWanted(current.revision) && outbox.isEmpty() ? catchUp(progressFrom(theirs, current), now) : null,
+    );
 
   return {
     look,
