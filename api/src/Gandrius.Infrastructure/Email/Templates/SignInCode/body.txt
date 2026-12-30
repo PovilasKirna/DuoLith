@@ -1,0 +1,16 @@
+Gandrius
+
+
+Your sign-in code
+
+Type it in the browser where you asked for it.
+
+{{code}}
+
+Works once, for 10 minutes
+
+Never share this code. We’ll never ask you for it.
+
+Didn’t ask for it? Ignore this email. Nobody can sign in without the code.
+
+You got this email because someone typed your address on the Gandrius sign-in page.
