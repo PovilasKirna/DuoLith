@@ -63,7 +63,9 @@ Opening the site creates nothing. Before the first send, the browser makes a ran
 
 The answer sets a cookie: `HttpOnly`, `Secure`, `SameSite=Lax`. It's an ASP.NET Core authentication cookie holding only the learner's id, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
 
-The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out.
+The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. The cookie is only sent to `/api/progress`, because the course is the same for everyone and shared caches keep it.
+
+Without a cookie, or with one that has expired or whose learner is gone, the API answers 401. The browser then sends the same events with its guest key.
 
 ## Tables
 
@@ -87,10 +89,10 @@ Progress from before this existed has totals but no events. The import fills the
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new. Counts as a visit, noted at most once a day |
-| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key. Returns the new progress and its revision |
+| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key, and so does one after a 401. The list can be empty, to get a new cookie. Returns the new progress and its revision |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress |
 
-Creating guests is rate limited, so nobody can fill the free database with them.
+An address can create 100 guests an hour, so nobody can easily fill the free database with them. Each container counts for itself. A browser that gets a 429 keeps its events and tries again the next time.
 
 ## The same rules in two languages
 
@@ -116,7 +118,8 @@ An account can have several devices, so events can arrive in another order than 
 1. The rules in C#, with the shared cases. *Built.*
 2. Tables for the history and the totals, finding a learner by guest key, and reading progress. *Built.*
 3. Saving a batch of events. *Built.* Tests: the same batch twice, two first requests at once, and a mistake in practice.
-4. `GET /api/progress` and `POST /api/progress/events`, with the cookie, settings, and the limit on new guests.
-5. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
-6. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late.
-7. Deleting guests who haven't come back for 12 months.
+4. `GET /api/progress` and `POST /api/progress/events`, with the cookie and the limit on new guests. *Built.*
+5. Settings, as an event of their own.
+6. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
+7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late.
+8. Deleting guests who haven't come back for 12 months.
