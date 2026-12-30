@@ -33,7 +33,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 - **The last lesson can be the hard one.** It has about 15 exercises instead of 8. Phrases are typed or heard, not built from tiles, and some lines come from earlier steps of the section.
 - **Without a mistake it turns gold.** After the first mistake the app says that gold is gone, and the lesson goes on. At the end the step is done and green. A mistake costs a heart, as always.
 - **A green step can be turned to gold at any time,** as often as they like to try. Gold never goes away.
-- **Gold is only for gold.** In the cards on the path, a golden button always leads to gold, and it's always the lowest one. Above it is the plain button (`secondary`, black in the dark and white in the light) for the other lesson. When there's no gold to win, the plain one is the only button. The page after a lesson is golden only when the step has turned to gold.
+- **Gold is only for gold.** Gold is what we'd like them to go for, so its button is the main one, and the lowest as on every page. Above it is the plain button (`secondary`, black in the dark and white in the light) for the other lesson. When there's no gold to win, the plain one is the only button. The page after a lesson is golden only when the step has turned to gold.
 - **Only the next section can be jumped to,** not a step in between. The sections before it stay open. Other levels still open from the level menu.
 
 ### XP
@@ -60,17 +60,18 @@ Every lesson they finished counts as a whole step, so it's green with a check. N
 | They can't listen now | The hard lesson asks in writing. Gold still counts |
 | A wrong try when matching pairs | Doesn't cost a heart today, and doesn't cost the gold |
 | We add lines to a step, so it needs a fourth lesson | Done stays done, and gold stays gold. Someone in the middle gets one part more |
+| They finished lesson 3 of 3 without a connection, and it arrives after that | The step is done, because it says "3 of 3" |
 | An older version of the app is still open | It sends a finished lesson without a number. That completes the step, as it did when that app was made |
 
 ## What changes in the code
 
 **The number of lessons is worked out in one place,** in C# (`Lesson`), and comes with the course. The browser doesn't work it out again.
 
-**A finished lesson says more.** The event gets the number of the lesson within the step, and whether it was the hard one. Both are optional, so events that wait in a browser still arrive. Whether there were mistakes is in it already. As always, the API works out the ring, the gold and the XP itself.
+**A finished lesson says more.** The event gets the number of the lesson, how many the step had when it was played, and whether it was the hard one: "3 of 3, hard". So the step was done if it was the last one then, whatever the course says when the event arrives or when the history is worked out again. All of it is optional, so events that wait in a browser still arrive. Whether there were mistakes is in it already. As always, the API works out the ring, the gold and the XP itself.
 
 | Table | New |
 | --- | --- |
-| `finished_lessons` | `part` and `is_hard`. Empty for everything before this |
+| `finished_lessons` | `part`, `parts` and `is_hard`. Empty for everything before this |
 | `lessons_done` | `gold_at` |
 | `step_parts` | Learner, step, how many lessons of it are finished. Its own table, so that the version of the app from before doesn't take a started step for a finished one |
 
@@ -83,10 +84,10 @@ The rules are in C# and in the browser, as today, and both run the same cases fr
 1. The number of lessons, in the course and the API.
 2. The event, the tables and the rules for the ring, gold and XP, in both languages.
 3. Which exercises come in which lesson, and the hard lesson.
-4. The path: ring, colours, cards, what is locked. Guidelines too: on the path and after a lesson, gold only ever means gold, and the golden button is the lowest. Everywhere else the main button stays amber and first.
+4. The path: ring, colours, cards, what is locked. Guidelines too: on the path and after a lesson, gold only ever means gold, so a card without gold to win has only a plain button.
 5. The lesson: "Gold is gone" after the first mistake, and what the last page says. Then new pictures for the README.
 
-Tests: every row of the tables above, someone with progress from before, and one learner in a real browser who turns a step to gold.
+Tests: every row of the tables above, also when the history is worked out again, someone with progress from before, and one learner in a real browser who turns a step to gold.
 
 ## Considered instead
 
