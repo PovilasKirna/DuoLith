@@ -16,7 +16,7 @@ export function ScrollArea({ className, children, ...rest }: ComponentProps<type
       {/* Radix lays its inner box out as a table, which lets long words make it wider than the area. */}
       <Radix.Viewport className="min-h-0 outline-offset-[-3px] [&>div]:block!">{children}</Radix.Viewport>
       <Radix.Scrollbar className="flex w-2 touch-none select-none p-px">
-        <Radix.Thumb className="relative flex-1 rounded-full bg-muted/60" />
+        <Radix.Thumb className="relative flex-1 rounded-full bg-muted" />
       </Radix.Scrollbar>
     </Radix.Root>
   );

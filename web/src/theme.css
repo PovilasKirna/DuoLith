@@ -12,7 +12,7 @@
 :root {
   color-scheme: light dark;
   /* Where a whole page scrolls. A part of a page has ui/ScrollArea. */
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--muted) transparent;
   --radius: 1rem;
   --ground: #ffffff;
   --panel: #ffffff;
