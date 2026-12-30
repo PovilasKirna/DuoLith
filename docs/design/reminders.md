@@ -62,7 +62,21 @@ Gmail, Yahoo and others also show their own unsubscribe button. For that, each o
 
 The link has a random key that belongs to the account and only does this. It never expires, so the link in an old email still works. An unknown key gets the same answer as a real one.
 
-**Click tracking has to be off.** It's on for `povilaskirna.com` in Resend now, and sends every link through another address first. We don't need to know who clicked, and people should see where a link goes. The setting is for the whole domain, so it also stops for anything else sent from it through Resend.
+## How each email does
+
+Resend can count clicks, but then every link goes through another address first, and it notes who clicked. People should see where a link goes, so its click tracking is off for `povilaskirna.com`. We count for ourselves, for every email and not only the reminders. It's a number for each email, day and thing that happened, and never says who:
+
+| Counted | Where |
+| --- | --- |
+| Sent, or not sent | `CountedEmails`, which every email goes through |
+| Someone came with the button, or with the small link below the card | The links add `?email=StreakEnds&link=button`. The app sends that to the API when it opens, and takes it off the address |
+| A code was used | Where every code ends, `EmailCodeStore.UseAsync` |
+
+A new email needs nothing extra. `MainButton` and `QuietLink` add the name by themselves, and a test checks every link. Emails about safety have no links, so for them it's only sent or not. The names are in old emails, so they stay.
+
+`SELECT * FROM insights.emails` shows it week by week. For the reminders it also shows how many people finished a lesson within a day. That comes from what we save anyway. Some of them would have done one without a reminder, so compare weeks with each other and don't read it as what the reminder did.
+
+Mail programs that open links to check them usually don't run the app, so they rarely count. Anyone can send the request, so the numbers are only good for spotting trends.
 
 ## What happens when
 
@@ -89,8 +103,9 @@ The link has a random key that belongs to the account and only does this. It nev
 | --- | --- |
 | `email_choices` | User, when each of the three was switched on (empty when it's off), the time zone, and the key for switching off. The time also shows that they agreed, and since when |
 | `sent_emails` | User, kind, day, and when it was noted. One row for each user, kind and day |
+| `email_counts` | Email, what happened, day, and how often. Nothing about the user |
 
-Both go when the account is erased.
+The first two go when the account is erased.
 
 ## Endpoints
 
@@ -101,6 +116,7 @@ Both go when the account is erased.
 | `PUT /api/account/emails/time-zone` | Saves where the learner is now, if they have an email switched on. For anyone else it does nothing |
 | `POST /api/emails/off/{key}/{kind}` | Switches one kind off (`streak`, `week` or `away`), or `all`. Safe to repeat |
 | `GET /api/emails/off/{key}/{kind}` | Goes to the page with the button, `/emails/off/{key}/{kind}`, for mail programs that open the header's address |
+| `POST /api/emails/opened/{email}/{link}` | Counts that someone came with the `button` or the `footer` link of an email |
 | `POST /api/emails/send` | One run. Only with the secret that Vercel sends, `CRON_SECRET`; otherwise a 401. Answers with how many were sent |
 
 ## The test site
@@ -123,4 +139,4 @@ Schedules on `dev` start switched off, so the test site sends nothing by itself.
 2. The two tables and the choices. Tests: a new account has everything off, an unknown time zone, and a deleted account.
 3. The streak reminder, with the headers and the endpoints for switching off. Tests: 18:59 and 19:00, both changes of the clock, New York and Vilnius in the same run, a lesson finished today, two runs at once, a no from Resend, no answer from Resend, an answer that says 50, and a POST without `Origin`.
 4. The weekly summary, "been away" and the welcome. Tests: a week without lessons, an import, and one email for each break.
-5. The page for switching off, and then the Notifications page. That one comes last, so nobody can switch on something that doesn't work yet. The page that says what we save gets the time zone and the choices. Click tracking goes off before this is released.
+5. The page for switching off, and then the Notifications page. That one comes last, so nobody can switch on something that doesn't work yet. The page that says what we save gets the time zone and the choices. Then the count of how each email does.

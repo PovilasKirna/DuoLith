@@ -57,12 +57,16 @@ export function PrivacyPage() {
           time zone, so that it comes at the right time and only once. Without any reminders, we don’t keep
           your time zone.
         </p>
+        <p>
+          We count how often each of our emails is sent and how often its links are used, but not by whom.
+        </p>
       </Part>
 
       <Part title="Why">
         <p>
           To give you your progress back and to bring each word back in time. We also look at everyone’s
-          answers together, to find exercises that are too hard or wrong.
+          answers together, to find exercises that are too hard or wrong, and at whether reminders help people
+          to practise.
         </p>
         <p>
           In legal words: we need the first to give you the app, the second is our legitimate interest, and we

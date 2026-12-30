@@ -1,12 +1,13 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+using Gandrius.Application.Emails;
 using Gandrius.Application.Reminders;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Gandrius.Api.Reminders;
 
-/// <summary>For Vercel's schedule, and for people who switch an email off. See docs/design/reminders.md.</summary>
+/// <summary>For Vercel's schedule, and for people who come from an email or switch one off. See docs/design/reminders.md.</summary>
 internal static partial class ReminderEndpoints
 {
     /// <summary>Vercel sends it with every scheduled request.</summary>
@@ -22,6 +23,11 @@ internal static partial class ReminderEndpoints
             .WithName("SwitchEmailOff")
             .WithSummary("Switches one kind of email off, or all, with the key from an email. Safe to repeat.")
             .WithDescription("An unknown key gets the same answer as a real one.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        emails.MapPost("/opened/{email}/{link}", CountVisitAsync)
+            .WithName("CountEmailVisit")
+            .WithSummary("Counts that someone came with a link in an email. It doesn't note who.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         // Mail programs show the address that mail services send a POST to, and some open it.
@@ -61,6 +67,25 @@ internal static partial class ReminderEndpoints
         }
 
         return TypedResults.Ok();
+    }
+
+    /// <param name="email">The name of its template, such as "StreakEnds".</param>
+    /// <param name="link">"button" or "footer".</param>
+    private static async Task<Results<NoContent, NotFound>> CountVisitAsync(string email, string link, IEmailCounter counter)
+    {
+        EmailEvent? what = link switch
+        {
+            "button" => EmailEvent.Button,
+            "footer" => EmailEvent.Footer,
+            _ => null,
+        };
+        if (what is not { } came || !counter.Knows(email))
+        {
+            return TypedResults.NotFound();
+        }
+
+        await counter.CountAsync(email, came);
+        return TypedResults.NoContent();
     }
 
     /// <summary>Opening it changes nothing, because some mail programs open every link to check it.</summary>

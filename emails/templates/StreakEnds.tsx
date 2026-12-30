@@ -22,7 +22,7 @@ export function StreakEnds({ days, switchOff }: Props) {
       intro="One short lesson keeps it going."
       reason={
         <>
-          You switched on streak reminders. <QuietLink href={switchOff}>Switch them off</QuietLink>
+          You switched on streak reminders. <QuietLink to={switchOff}>Switch them off</QuietLink>
         </>
       }
     >

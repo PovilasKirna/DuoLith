@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { pretty, render } from 'react-email';
+import { EmailName, type Page } from './links';
 import { AccountDeleted, subject as accountDeletedSubject } from './templates/AccountDeleted';
 import { BeenAway, subject as beenAwaySubject } from './templates/BeenAway';
 import { NewPasskey, subject as newPasskeySubject } from './templates/NewPasskey';
@@ -17,8 +18,7 @@ const when = '{{when}}';
 const where = '{{where}}';
 const left = '{{left}}';
 const way = '{{way}}';
-const emailSettings = '{{emailSettings}}';
-const switchOff = '{{switchOff}}';
+const switchOff = (kind: 'streak' | 'week' | 'away'): Page => `/emails/off/{{offKey}}/${kind}`;
 const days = '{{days}}';
 const xp = '{{xp}}';
 const week: Week = {
@@ -50,11 +50,11 @@ const emails = [
     subject: accountDeletedSubject(),
     body: <AccountDeleted when={when} where={where} />,
   },
-  { name: 'Welcome', subject: welcomeSubject(), body: <Welcome emailSettings={emailSettings} /> },
+  { name: 'Welcome', subject: welcomeSubject(), body: <Welcome /> },
   {
     name: 'StreakEnds',
     subject: streakEndsSubject({ days }),
-    body: <StreakEnds days={days} switchOff={switchOff} />,
+    body: <StreakEnds days={days} switchOff={switchOff('streak')} />,
   },
   {
     name: 'WeeklySummary',
@@ -67,14 +67,14 @@ const emails = [
         newLines="{{newLines}}"
         ready="{{ready}}"
         week={week}
-        switchOff={switchOff}
+        switchOff={switchOff('week')}
       />
     ),
   },
   {
     name: 'BeenAway',
     subject: beenAwaySubject(),
-    body: <BeenAway lithuanian="{{lithuanian}}" english="{{english}}" switchOff={switchOff} />,
+    body: <BeenAway lithuanian="{{lithuanian}}" english="{{english}}" switchOff={switchOff('away')} />,
   },
 ];
 
@@ -84,7 +84,16 @@ const title = { selector: 'h1', options: { uppercase: false } };
 /** Every email as the files that the API reads. */
 export const renderEmails = () => Promise.all(emails.map(renderEmail));
 
-async function renderEmail({ name, subject, body }: { name: string; subject: string; body: ReactElement }) {
+async function renderEmail({
+  name,
+  subject,
+  body: email,
+}: {
+  name: string;
+  subject: string;
+  body: ReactElement;
+}) {
+  const body = <EmailName value={name}>{email}</EmailName>;
   const [html, text] = await Promise.all([
     render(body).then(pretty),
     render(body, { plainText: true, htmlToTextOptions: { wordwrap: false, selectors: [title] } }),

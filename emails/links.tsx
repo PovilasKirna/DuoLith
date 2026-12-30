@@ -1,12 +1,28 @@
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { Button, Link } from 'react-email';
 import { site } from './theme';
 
-/** The one thing to do next. `to` is a page of the site. */
-export function MainButton({ to, children }: { to: `/${string}`; children: ReactNode }) {
+/** A page of the site. */
+export type Page = `/${string}`;
+
+/** Which email the links are in. */
+export const EmailName = createContext<string | null>(null);
+
+/**
+ * Every link says which email it's in, and which link it is. The app counts that when it opens, without noting who it was.
+ * The names stay the same, because old emails have them.
+ */
+function useAddress(to: Page, link: 'button' | 'footer') {
+  const email = useContext(EmailName);
+  if (!email) throw new Error(`The link to ${to} isn't in an email`);
+  return `${site}${to}?email=${email}&link=${link}`;
+}
+
+/** The one thing to do next. */
+export function MainButton({ to, children }: { to: Page; children: ReactNode }) {
   return (
     <Button
-      href={`${site}${to}`}
+      href={useAddress(to, 'button')}
       className="mt-5 box-border block rounded-[16px] border-0 border-amber-edge border-b-[5px] border-solid bg-amber px-5 py-4 text-center font-bold text-[18px] text-on-amber leading-[1.2] no-underline"
     >
       {children}
@@ -14,10 +30,10 @@ export function MainButton({ to, children }: { to: `/${string}`; children: React
   );
 }
 
-/** A link in the small text below the card. */
-export function QuietLink({ href, children }: { href: string; children: ReactNode }) {
+/** The link in the small text below the card. */
+export function QuietLink({ to, children }: { to: Page; children: ReactNode }) {
   return (
-    <Link href={href} className="in-ink font-semibold text-ink underline">
+    <Link href={useAddress(to, 'footer')} className="in-ink font-semibold text-ink underline">
       {children}
     </Link>
   );
@@ -26,5 +42,5 @@ export function QuietLink({ href, children }: { href: string; children: ReactNod
 /** Every email that people choose ends with a way to stop it. */
 export type CanSwitchOff = {
   /** Switches this kind of email off for this learner, without signing in. */
-  switchOff: string;
+  switchOff: Page;
 };

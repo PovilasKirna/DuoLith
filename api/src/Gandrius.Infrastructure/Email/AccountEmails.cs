@@ -6,20 +6,20 @@ namespace Gandrius.Infrastructure.Email;
 
 internal sealed class AccountEmails(IEmailSender sender) : IAccountEmails
 {
+    /// <summary>Its codes are counted when they're used, too.</summary>
+    public const string SignInCode = "SignInCode";
+
     public bool CanSend => sender.CanSend;
 
     public async Task<bool> SendCodeAsync(EmailAddress address, string digits, CancellationToken cancellationToken)
     {
         var values = new Dictionary<string, string> { ["code"] = digits };
-        var answer = await sender.SendAsync(address, "SignInCode", values, unsubscribe: null, cancellationToken);
+        var answer = await sender.SendAsync(address, SignInCode, values, unsubscribe: null, cancellationToken);
         return answer.Outcome is EmailOutcome.Sent;
     }
 
-    public Task SendWelcomeAsync(EmailAddress address, CancellationToken cancellationToken)
-    {
-        var values = new Dictionary<string, string> { ["emailSettings"] = $"{IEmailSender.Site}/settings/notifications" };
-        return sender.SendAsync(address, "Welcome", values, unsubscribe: null, cancellationToken);
-    }
+    public Task SendWelcomeAsync(EmailAddress address, CancellationToken cancellationToken) =>
+        sender.SendAsync(address, "Welcome", new Dictionary<string, string>(), unsubscribe: null, cancellationToken);
 
     public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
         SendToAllAsync(addresses, "AccountDeleted", new() { ["when"] = InWords(at), ["where"] = where });

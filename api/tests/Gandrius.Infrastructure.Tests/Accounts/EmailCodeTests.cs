@@ -101,6 +101,10 @@ public sealed class EmailCodeTests : AccountTest
             default));
         Assert.Equal(("signed in", 1), (used, times));
         Assert.Equal(CodeOutcome.Ended, (await SignInAsync(code)).Outcome);
+        Assert.Equal(
+            "SignInCode 1",
+            await Database.QueryAsync<string>(
+                "SELECT string_agg(email || ' ' || times, ', ') FROM accounts.email_counts WHERE what = 'CodeUsed'"));
     }
 
     [PostgresFact]

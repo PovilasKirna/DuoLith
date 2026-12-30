@@ -21,6 +21,9 @@ internal sealed partial class EmailTemplate
     /// <param name="name">The name of its folder.</param>
     public static EmailTemplate Load(string name) => Loaded.GetOrAdd(name, each => new EmailTemplate(each));
 
+    public static bool Exists(string name) =>
+        typeof(EmailTemplate).Assembly.GetManifestResourceInfo($"Email/{name}/subject.txt") is not null;
+
     /// <param name="values">What goes in each place. Something that's missing is an error, and never sent.</param>
     public EmailContent Fill(IReadOnlyDictionary<string, string> values) => new(
         Fill(_subject, values, value => value),

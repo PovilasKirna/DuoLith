@@ -1,5 +1,6 @@
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
+using Gandrius.Application.Emails;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Accounts;
@@ -55,7 +56,9 @@ public static class InfrastructureServices
             .AddScoped<IEmailSender>(provider =>
             {
                 var resend = provider.GetRequiredService<ResendEmails>();
-                return resend.CanSend || !orToLog ? resend : ActivatorUtilities.CreateInstance<LoggedEmails>(provider);
+                IEmailSender sender =
+                    resend.CanSend || !orToLog ? resend : ActivatorUtilities.CreateInstance<LoggedEmails>(provider);
+                return new CountedEmails(sender, provider.GetRequiredService<IEmailCounter>());
             });
     }
 
@@ -78,6 +81,7 @@ public static class InfrastructureServices
         .AddScoped<IEmailCodeStore, EmailCodeStore>()
         .AddScoped<IReminderStore, ReminderStore>()
         .AddScoped<IEmailChoiceStore, EmailChoiceStore>()
+        .AddSingleton<IEmailCounter, EmailCounter>()
         .AddHostedService<ForgetEmailCodes>()
         .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();

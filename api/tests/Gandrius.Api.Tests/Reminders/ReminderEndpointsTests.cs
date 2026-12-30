@@ -34,6 +34,23 @@ public sealed class ReminderEndpointsTests(ReleasedCourse released) : IClassFixt
         Assert.Equal("""{"sent":0}""", await response.Content.ReadAsStringAsync());
     }
 
+    [PostgresTheory]
+    [InlineData("StreakEnds/button", HttpStatusCode.NoContent)]
+    [InlineData("Welcome/footer", HttpStatusCode.NoContent)]
+    [InlineData("StreakEnds/something", HttpStatusCode.NotFound)]
+    [InlineData("Something/button", HttpStatusCode.NotFound)]
+    public async Task OnlyLinksFromOurEmailsAreCounted(string link, HttpStatusCode expected)
+    {
+        const string Count = "SELECT coalesce(sum(times), 0)::int FROM accounts.email_counts";
+        var before = await released.Database.QueryAsync<int>(Count);
+        using var browser = released.Api.CreateClient();
+        using var response = await browser.PostAsync($"/api/emails/opened/{link}", content: null);
+
+        Assert.Equal(expected, response.StatusCode);
+        var isCounted = expected is HttpStatusCode.NoContent;
+        Assert.Equal(before + (isCounted ? 1 : 0), await released.Database.QueryAsync<int>(Count));
+    }
+
     private static WebApplicationFactory<Program> WithSecret(WebApplicationFactory<Program> api, string? secret) =>
         api.WithWebHostBuilder(host => host.UseSetting("CRON_SECRET", secret));
 

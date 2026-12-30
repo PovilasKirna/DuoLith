@@ -4,12 +4,14 @@ using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Emails;
 using Gandrius.Infrastructure.Database;
+using Gandrius.Infrastructure.Email;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gandrius.Infrastructure.Accounts;
 
-internal sealed class EmailCodeStore(GandriusDbContext database) : IEmailCodeStore
+internal sealed class EmailCodeStore(GandriusDbContext database, IEmailCounter counter) : IEmailCodeStore
 {
     private const int MaxTries = 5;
     private const int MaxPerAddress = 10;
@@ -99,7 +101,7 @@ internal sealed class EmailCodeStore(GandriusDbContext database) : IEmailCodeSto
             cancellationToken);
     }
 
-    public Task<T?> UseAsync<T>(
+    public async Task<T?> UseAsync<T>(
         BrowserSecret browser,
         DateTimeOffset now,
         Func<CancellationToken, Task<T>> work,
@@ -107,7 +109,7 @@ internal sealed class EmailCodeStore(GandriusDbContext database) : IEmailCodeSto
         where T : class
     {
         var (hash, at) = (browser.Hash, now.ToUniversalTime());
-        return database.InTransactionAsync(
+        var result = await database.InTransactionAsync(
             async cancellation =>
             {
                 var isUsable = await database.EmailCodes.Where(code => code.BrowserHash == hash && code.EndedAt == null)
@@ -115,6 +117,12 @@ internal sealed class EmailCodeStore(GandriusDbContext database) : IEmailCodeSto
                 return isUsable ? await work(cancellation) : null;
             },
             cancellationToken);
+        if (result is not null)
+        {
+            await counter.CountAsync(AccountEmails.SignInCode, EmailEvent.CodeUsed);
+        }
+
+        return result;
     }
 
     public Task ForgetOldAsync(DateTimeOffset now, CancellationToken cancellationToken)
