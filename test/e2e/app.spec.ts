@@ -453,6 +453,7 @@ test('on an iPhone, a lesson works with the switches that make buttons tick', as
   test.skip(!isMobile, 'Only for phones');
   const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];
   const page = await (await browser.newContext(iPhone)).newPage();
+  await listen(page);
   await page.addInitScript(() => {
     Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: true });
     Object.assign(window, { ticks: 0 });

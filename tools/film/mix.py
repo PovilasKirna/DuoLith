@@ -1,14 +1,14 @@
 """Mixes the film's sound: music, effects, the app's own tones and lines from the course. Run by render.js."""
-import json, subprocess, sys
+import re, subprocess, sys
 import numpy as np
 R=48000;N=32*R
 def decode(data):
     d=subprocess.run(['ffmpeg','-loglevel','error','-i','-','-ac','2','-ar',str(R),'-f','f32le','-'],input=data,capture_output=True,check=True).stdout
     return np.frombuffer(d,'f4').reshape(-1,2).copy()
 def load(n):return decode(open(f'tools/film/sounds/{n}.mp3','rb').read())
-VOICE=json.load(open('web/src/content/voice.json'))
+RECORDINGS=dict(l.split(': {',1) for l in open('course/recordings.yaml',encoding='utf8') if ': {' in l)
 def line(text):
-    c=VOICE[text];return decode(open(f"web/public/voice/{c['file']}.mp3",'rb').read()[c['start']:c['start']+c['length']])
+    voice,number=re.search(r'voice: (\w+).*number: (\d+)',RECORDINGS[text]).groups();return decode(open(f'voice/{voice}/{int(number):04}.mp3','rb').read())
 fx=np.zeros((N,2));vo=np.zeros((N,2))
 def put(bus,x,at,db=0,pan=0):
     i=int(at*R);x=x[:max(0,N-i)]*10**(db/20)*np.array([min(1,1-pan),min(1,1+pan)]);bus[i:i+len(x)]+=x
