@@ -1,0 +1,16 @@
+Gandrius
+
+
+You have a new passkey
+
+It can now sign in to your account. If you added it, all is well.
+
+When
+{{when}}
+
+Where
+{{where}}
+
+Wasn’t you? Open Gandrius, go to your settings and remove the passkey. That signs out every other browser.
+
+You got this email because a passkey was added to your Gandrius account.
