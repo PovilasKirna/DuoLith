@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
+using Gandrius.Api.Progress;
 using Gandrius.Application.Accounts;
 
 namespace Gandrius.Api.Accounts;
@@ -21,7 +22,9 @@ internal sealed record SentGuest(
     [property: Description("Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked.")]
     bool? Add = null,
     [property: Description("Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.")]
-    bool HasUnsent = false);
+    bool HasUnsent = false,
+    [property: Description("With a yes: totals from before there were events, when the browser couldn’t send them as the guest.")]
+    SentImport? Import = null);
 
 internal sealed record JoinResponse(JoinOutcome Outcome)
 {
