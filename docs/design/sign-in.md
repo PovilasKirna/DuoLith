@@ -45,7 +45,7 @@ After the first sign-in, one page offers a passkey and then two steps, or "Not n
 
 ## Emails about the account
 
-People get an email when a passkey was added, two-step sign-in was switched off, a recovery code was used, or the account was deleted. It says when and from which browser, and what to do if it wasn't them. These emails can't be switched off. The one about a deleted account goes out once the deletion is saved.
+People get an email when a passkey or another way to sign in was added, two-step sign-in was switched off, a recovery code was used, or the account was deleted. It says when and from which browser, and what to do if it wasn't them. These emails can't be switched off. The one about a deleted account goes out once the deletion is saved.
 
 They go to the address that gets the codes and to the one from Google. If an account has both, both get it, so nobody can hide a warning by adding an address of their own. We save the address from Google only for this, only if Google says it's verified, and take over a new one at each sign-in. It never says who someone is.
 
