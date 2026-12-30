@@ -125,18 +125,21 @@ export type CodeAnswer = {
   triesLeft?: number | null;
 };
 
+/** The page can't close now, because the last answers are nowhere else. */
+export class UnsavedAnswers extends Error {}
+
 export interface AccountService {
   /** Why the learner came back from Google without having signed in. */
   problem: SignInProblem | null;
   /** Throws without a connection. */
   read(): Promise<Account>;
-  /** Leaves the app, and comes back to this page. Throws without a connection. */
+  /** Leaves the app, and comes back to this page. Throws without a connection, or `UnsavedAnswers`. */
   signIn(returnTo: string): Promise<void>;
   /** Emails six digits. `wait` is in seconds, when it's too soon. Throws without a connection. */
   sendCode(email: string): Promise<'sent' | 'no-address' | 'not-sent' | { wait: number }>;
   /**
    * Signs in with the digits. Someone whose address has no account yet has to say that they want one. Throws without a
-   * connection.
+   * connection, or `UnsavedAnswers`.
    */
   checkCode(sent: { email: string; code: string; mayCreate: boolean }): Promise<CodeAnswer>;
   /** Loads the app again on this page, with whoever is signed in now. */

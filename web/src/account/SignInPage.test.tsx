@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Account, AccountService } from '@/app/services';
+import { type Account, type AccountService, UnsavedAnswers } from '@/app/services';
 import { renderAt } from '@/pages/renderAt';
 import { fakeAccount } from '@/test/fakes';
 import { justSent, saveSentCode } from './sentCode';
@@ -216,6 +216,13 @@ test('without a connection nothing is lost', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
   await press('Sign in');
   expect(service.open).toHaveBeenCalledOnce();
+});
+
+test('answers that are only in this page keep the code from being used, and it says so', async () => {
+  await open({ checkCode: vi.fn().mockRejectedValue(new UnsavedAnswers()) });
+  await askForCode();
+  await userEvent.type(code(), '012345');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your last answers aren’t saved yet');
 });
 
 test.each([
