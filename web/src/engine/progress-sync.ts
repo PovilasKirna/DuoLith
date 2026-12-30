@@ -1,4 +1,4 @@
-import { type Guest, isAnswered, isAsked, newGuest, readGuest, saveGuest } from './guest';
+import { GUEST_KEY, type Guest, isAnswered, isAsked, newGuest, readGuest, saveGuest } from './guest';
 import type { Outbox, ProgressEvent } from './outbox';
 import { progressToImport, type SentImport, type Snapshot } from './progress-sent';
 import type { ProgressSource } from './progress-store';
@@ -27,12 +27,18 @@ export type ProgressServer = {
     account: string,
     add?: boolean,
   ): Promise<'ask' | 'joined' | 'left-out' | 'no-account'>;
+  /** Only in this browser. */
+  signOut(): Promise<void>;
+  /** Marks the account as deleted, everywhere. Refused when the last sign-in is too long ago. */
+  deleteAccount(): Promise<'deleted' | 'refused'>;
 };
 
 const LOCK = 'gandrius-progress';
 const MAX_EVENTS = 200;
 /** Browsers refuse a request of more than 64 KiB that has to go on after the page is closed. */
 const MAX_BYTES = 60_000;
+/** After this long, the learner can have done something on another device. */
+const LOOK_AGAIN_AFTER = 5 * 60_000;
 
 type Options = {
   store: ProgressSource;
@@ -53,9 +59,25 @@ export const canSync = (storage: Storage | null): storage is Storage =>
 export type ProgressSync = {
   /** Sends what is waiting. */
   send(): Promise<void>;
-  /** Says whether to add the guest's progress to the account that someone signed in to. See `isAsked`. */
+  /** Whether someone has to say if a guest's progress goes to the account that they signed in to. */
+  isAsked(): boolean;
+  /** Calls back when that can have changed, also in another tab. */
+  subscribe(listener: () => void): () => void;
   answer(add: boolean): Promise<void>;
+  leave(options: LeaveOptions): Promise<LeaveResult>;
 };
+
+export type LeaveOptions = {
+  /** Whose account was on the screen. */
+  learner: string;
+  /** Also deletes the account. */
+  isDeleting?: boolean;
+  /** Signs out even if that loses something that couldn't be sent. */
+  isForced?: boolean;
+};
+
+/** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
+export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
 
 /**
  * Sends what is waiting, now and when the page is hidden. Call this before anything is recorded, because it decides what
@@ -69,7 +91,19 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     upTo: progress().updatedAt,
   });
 
-  const save = (guest: Guest) => saveGuest(storage, guest);
+  const listeners = new Set<() => void>();
+  const tellListeners = () => {
+    for (const listener of listeners) listener();
+  };
+  const onStorage = ({ key }: StorageEvent) => {
+    if (key === GUEST_KEY || key === null) tellListeners();
+  };
+
+  function save(guest: Guest): Guest {
+    saveGuest(storage, guest);
+    tellListeners();
+    return guest;
+  }
 
   /** Another tab may have changed it since we last looked. */
   function guest(): Guest {
@@ -106,13 +140,19 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     if (current.account === undefined && all.size > learners.length) save({ ...current, learners: [...all] });
   }
 
+  /** It isn't settled yet whether this guest goes to the account. */
+  const isGuestWaiting = () => guest().key !== null && guest().account !== undefined;
+
+  /** Something that `forget` would lose. */
+  const isAnythingUnsent = () => !outbox.isEmpty() || (guest().import !== null && !isGuestWaiting());
+
   /**
    * Whoever uses this browser next starts from nothing. But a guest whose progress never went to the account that someone
    * signed in to is still here afterwards.
    */
   function forget() {
-    const { key, account, import: old, learners } = guest();
-    if (key !== null && account !== undefined) {
+    const { key, import: old, learners } = guest();
+    if (isGuestWaiting()) {
       save({ key, import: old, learners });
       sortOut(null);
     } else {
@@ -175,8 +215,11 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     return keepNewer(found);
   }
 
+  let askedAt = 0;
+
   async function identify(): Promise<string | null> {
     const found = await find();
+    askedAt = Date.now();
     if (!found) return null;
     sortOut(found.learner);
     store.takeOver(found, guest().account !== undefined);
@@ -265,15 +308,59 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     return send();
   }
 
+  /** Under the same lock as sending, so that no answer on its way in another tab can bring the cookie back. */
+  async function leaveNow({ learner: shown, isDeleting, isForced }: LeaveOptions): Promise<LeaveResult> {
+    isStale = true;
+    try {
+      await sendAll();
+    } catch {
+      if (!isDeleting && !isForced && isAnythingUnsent()) return 'unsent';
+    }
+    if ((await server.read())?.learner !== shown) return 'gone';
+    if (!isDeleting) await server.signOut();
+    else if ((await server.deleteAccount()) === 'refused') return 'sign-in-again';
+    forget();
+    return 'done';
+  }
+
+  async function leave(options: LeaveOptions): Promise<LeaveResult> {
+    if (navigator.onLine === false) return 'failed';
+    const result = await navigator.locks
+      .request(LOCK, () => leaveNow(options))
+      .catch(() => 'failed' as const);
+    isStale = true;
+    // A guest who never joined the account is back now.
+    if (result === 'done' || result === 'gone') await send();
+    return result;
+  }
+
+  const sync: ProgressSync = {
+    send,
+    answer,
+    leave,
+    isAsked: () => isAsked(readGuest(storage)),
+    subscribe(listener) {
+      if (!listeners.size) window.addEventListener('storage', onStorage);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (!listeners.size) window.removeEventListener('storage', onStorage);
+      };
+    },
+  };
   try {
     guest();
   } catch {
     // Storage is full, so progress lasts until the page is closed.
-    return { send: () => Promise.resolve(), answer: () => Promise.resolve() };
+    const nothing = () => Promise.resolve();
+    return { ...sync, send: nothing, answer: nothing, leave: () => Promise.resolve('failed') };
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void send();
+    const isShown = document.visibilityState === 'visible';
+    if (isShown && Date.now() - askedAt < LOOK_AGAIN_AFTER) return;
+    if (isShown) isStale = true;
+    void send();
   });
   void send();
-  return { send, answer };
+  return sync;
 }

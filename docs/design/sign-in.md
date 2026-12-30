@@ -97,6 +97,7 @@ All tabs share the cookie, so signing in or out in one of them changes the learn
 
 - **It takes over the new learner's progress whole.** A higher revision only means newer for the same learner, so it isn't compared.
 - **It ignores answers that still arrive for the learner before.**
+- **It asks again after a while.** When a tab comes back into view after five minutes or more, it asks the API for the progress, so what another device did shows up.
 - **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the browser. If the learner joins, those events are sent to the account. If not, the browser drops them, as the learner chose.
 
 The browser keeps the guest key until the question about joining is settled.

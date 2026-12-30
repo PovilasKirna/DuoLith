@@ -50,4 +50,14 @@ export const progressServer: ProgressServer = {
     if (data) return data.outcome;
     throw failed('Joining the guest', response.status);
   },
+  async signOut() {
+    const { response } = await api.POST('/api/account/sign-out', { signal: limit() });
+    if (!response.ok) throw failed('Signing out', response.status);
+  },
+  async deleteAccount() {
+    const { response } = await api.DELETE('/api/account', { signal: limit() });
+    if (response.ok) return 'deleted';
+    if (response.status === 403) return 'refused';
+    throw failed('Deleting the account', response.status);
+  },
 };
