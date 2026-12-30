@@ -18,19 +18,14 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             .Select(learner => new RememberedLearner(learner.Id, learner.Stamp))
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<RememberedLearner> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<RememberedLearner?> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var learner = new Learner
+        if (await database.EndedGuestKeys.AnyAsync(ended => ended.Hash == key.Hash, cancellationToken))
         {
-            Id = Guid.CreateVersion7(now),
-            GuestKeyHash = key.Hash,
-            Stamp = Guid.NewGuid(),
-            CreatedAt = now.ToUniversalTime(),
-            LastSeenAt = now.ToUniversalTime(),
-            Hearts = Hearts.Full.Count,
-            Settings = LearnerSettings.Default,
-        };
-        database.Add(learner);
+            return null;
+        }
+
+        var learner = database.Add(Learner.New(key, now)).Entity;
         try
         {
             await database.SaveChangesAsync(cancellationToken);
@@ -41,18 +36,18 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
         {
             // Another request with this key was faster.
             database.ChangeTracker.Clear();
-            return await FindAsync(key, cancellationToken) ?? throw new InvalidOperationException("The learner is gone again", error);
+            return await FindAsync(key, cancellationToken);
         }
     }
 
     public Task<bool> IsStillValidAsync(RememberedLearner learner, CancellationToken cancellationToken) =>
         database.Learners.AnyAsync(row => row.Id == learner.Id && row.Stamp == learner.Stamp, cancellationToken);
 
-    public Task<int> MarkNotSeenSinceAsync(DateTimeOffset time, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task<int> MarkGuestsNotSeenSinceAsync(DateTimeOffset time, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var (limit, at) = (time.ToUniversalTime(), now.ToUniversalTime());
         return database.Learners
-            .Where(learner => learner.LastSeenAt < limit && learner.DeletedAt == null)
+            .Where(learner => learner.GuestKeyHash != null && learner.LastSeenAt < limit && learner.DeletedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(learner => learner.DeletedAt, at), cancellationToken);
     }
 
@@ -63,7 +58,9 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             .Where(learner => learner.Id == learnerId && learner.LastSeenAt < yesterday)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(learner => learner.LastSeenAt, visit)
-                    .SetProperty(learner => learner.DeletedAt, (DateTimeOffset?)null),
+                    .SetProperty(
+                        learner => learner.DeletedAt,
+                        learner => learner.GuestKeyHash == null ? learner.DeletedAt : null),
                 cancellationToken);
     }
 
@@ -83,7 +80,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
         database.InTransactionAsync(
             async cancellation =>
             {
-                if (await LockAsync(learnerId, cancellation) is not { } learner)
+                if (await database.LockLearnerAsync(learnerId, cancellation) is not { } learner)
                 {
                     return null;
                 }
@@ -93,7 +90,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 var saved = state.ToSaved();
                 var added = batch.FindNew(known);
 
-                NoteVisit(learner, batch.ArrivedAt);
+                learner.NoteVisit(batch.ArrivedAt);
                 if (added.Count > 0)
                 {
                     (saved, var xp) = added[0].At < learner.LastEventAt
@@ -113,12 +110,12 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
         database.InTransactionAsync(
             async cancellation =>
             {
-                if (await LockAsync(learnerId, cancellation) is not { } learner)
+                if (await database.LockLearnerAsync(learnerId, cancellation) is not { } learner)
                 {
                     return null;
                 }
 
-                NoteVisit(learner, now);
+                learner.NoteVisit(now);
                 var state = await LoadAsync(learner, cancellation);
                 var saved = state.ToSaved();
                 var earlier = await database.Imports.SingleOrDefaultAsync(row => row.LearnerId == learnerId, cancellation);
@@ -134,20 +131,6 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 return new ImportResult(saved, isRefused);
             },
             cancellationToken);
-
-    /// <summary>Whoever changes the progress of a learner waits here for the one before.</summary>
-    private Task<Learner?> LockAsync(Guid learnerId, CancellationToken cancellationToken) =>
-        database.Learners
-            .FromSql($"SELECT * FROM progress.learners WHERE id = {learnerId} FOR UPDATE")
-            .SingleOrDefaultAsync(cancellationToken);
-
-    // The older of two requests can be the last to get here.
-    private static void NoteVisit(Learner learner, DateTimeOffset at)
-    {
-        var visit = at.ToUniversalTime();
-        learner.LastSeenAt = visit > learner.LastSeenAt ? visit : learner.LastSeenAt;
-        learner.DeletedAt = null;
-    }
 
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {

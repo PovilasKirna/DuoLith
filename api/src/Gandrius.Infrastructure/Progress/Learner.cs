@@ -8,10 +8,11 @@ internal sealed class Learner
 {
     public required Guid Id { get; init; }
 
-    public required byte[] GuestKeyHash { get; init; }
+    /// <summary>Null once the learner has an account, because the key ends then.</summary>
+    public required byte[]? GuestKeyHash { get; set; }
 
     /// <summary>A cookie only counts with the same stamp.</summary>
-    public required Guid Stamp { get; init; }
+    public required Guid Stamp { get; set; }
 
     public required DateTimeOffset CreatedAt { get; init; }
 
@@ -53,5 +54,28 @@ internal sealed class Learner
             StartingPoint.From(LearningReason, StartLevel));
         set => (DailyGoal, SoundEffects, Haptics, LearningReason, StartLevel) =
             (value.DailyGoal, value.SoundEffects, value.Haptics, value.Start?.Reason, value.Start?.Level);
+    }
+
+    public static Learner New(GuestKey? guestKey, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        GuestKeyHash = guestKey?.Hash,
+        Stamp = Guid.NewGuid(),
+        CreatedAt = now.ToUniversalTime(),
+        LastSeenAt = now.ToUniversalTime(),
+        Hearts = Domain.Progress.Hearts.Full.Count,
+        Settings = LearnerSettings.Default,
+    };
+
+    /// <summary>
+    /// Brings back a guest who was marked as deleted. Someone with an account has to sign in for that. Otherwise a request
+    /// that was on its way during the deletion would undo it.
+    /// </summary>
+    public void NoteVisit(DateTimeOffset at)
+    {
+        // The older of two requests can be the last to get here.
+        var visit = at.ToUniversalTime();
+        LastSeenAt = visit > LastSeenAt ? visit : LastSeenAt;
+        DeletedAt = GuestKeyHash is null ? DeletedAt : null;
     }
 }

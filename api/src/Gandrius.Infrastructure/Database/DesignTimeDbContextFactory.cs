@@ -1,5 +1,8 @@
+using Gandrius.Infrastructure.Accounts;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gandrius.Infrastructure.Database;
 
@@ -10,6 +13,11 @@ internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<G
     {
         var options = new DbContextOptionsBuilder<GandriusDbContext>();
         GandriusDbContext.Configure(options, connection: null);
+
+        // Identity looks here for the version of its tables, and otherwise takes the oldest.
+        options.UseApplicationServiceProvider(new ServiceCollection()
+            .Configure<IdentityOptions>(identity => AccountTables.Configure(identity.Stores))
+            .BuildServiceProvider());
         return new GandriusDbContext(options.Options);
     }
 }

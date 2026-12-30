@@ -167,9 +167,10 @@ The API refuses changes that a page of another address asks for. That protects s
 
 1. The cookie's new name and path, and refusing changes from other addresses.
 2. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
-3. In the API, three pull requests:
+3. In the API, four pull requests:
    - The cookie's stamp, and whose events the browser sends. Tests: a new stamp, and events for another learner.
-   - Identity, Google, signing out and deleting the account. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
+   - Identity's tables, and which learner someone gets who signs in. Tests: a new account, an existing one, both at the same time, and an ended guest key.
+   - Google, signing out and deleting the account. Tests: a cancelled sign-in, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
      Also that a deleted account comes back with the next sign-in, and that erasing leaves nothing but the ended key.
    - Encrypting the keys that protect the cookies. It needs a certificate in Vercel's settings, and comes before the first account.
 4. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.

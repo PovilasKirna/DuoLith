@@ -392,6 +392,21 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         }
     }
 
+    [PostgresFact]
+    public async Task ALateRequestWithAnEndedKeyMakesNobody()
+    {
+        var key = NewKey();
+        await released.Database.ExecuteAsync(
+            $"INSERT INTO accounts.ended_guest_keys VALUES ('\\x{HashOf(key)}', null, now())");
+        var before = await CountGuestsAsync();
+
+        using var response = await SendAsync(_browser, key, New(Answer));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+        Assert.Equal(before, await CountGuestsAsync());
+    }
+
     private static HttpClient NewBrowser(WebApplicationFactory<Program> api) =>
         api.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 

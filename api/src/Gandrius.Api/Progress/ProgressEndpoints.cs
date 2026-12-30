@@ -92,6 +92,11 @@ internal static class ProgressEndpoints
             }
 
             guest ??= await createGuest.ExecuteAsync(key, cancellationToken);
+            if (guest is null)
+            {
+                return Problem(StatusCodes.Status401Unauthorized, "This guest has an account now. Sign in.");
+            }
+
             await context.RememberLearnerAsync(guest);
             learner = guest.Id;
         }
