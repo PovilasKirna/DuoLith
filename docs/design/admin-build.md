@@ -1,6 +1,6 @@
 # Building the admin panel
 
-Proposed, 30 December 2026. Nothing is built yet, and the [questions](#questions-for-the-owner) are open.
+Agreed, 30 December 2026. Nothing is built yet, except the empty store for the recordings.
 
 What the panel does is in [the admin panel](admin.md) and [the course editor](course-editor.md). This is how we build it: the tables, the endpoints, what happens when things go wrong, and the pull requests in order.
 
@@ -70,10 +70,10 @@ The owner puts that key into the settings at Vercel themselves. It never goes in
 Today they're files in git, and each deployment packs them into one file for each topic. So a new sound needs a commit, a merge and a deployment. They move to **Vercel Blob**, Vercel's storage for files, where one can be added at any time.
 
 - **One file for each recording,** named after its hash: `recordings/<hash>.mp3`. It's never changed or deleted. A better recording is another file.
-- **The address stays ours.** `/recordings/...` on our site is passed on to the store by a rule in `vercel.json`. So the browser needs no new permissions, both Vercel and the browser keep each file for as long as they can, and moving to another store later is one line and a copy.
+- **The address stays ours.** `/recordings/...` on our site is passed on to the store by a rule in `vercel.json`. So the browser needs no new permissions, both Vercel and the browser keep each file for as long as they can, and moving to another store later is easy: copy the files, change that line, and rewrite the one class that uploads. Nothing else knows about Vercel, and the database has only hashes.
 - **The database says which recording a text has.** The app asks for that list when it opens, `GET /api/recordings`, instead of having it built in. If the list doesn't load, the lessons work without sound.
 - **One store for both sites.** A file alone changes nothing, because each site's database decides what is played.
-- **Moving the 1,040:** a command uploads them and fills the tables. It can be run again, and skips what's there. The hashes are compared afterwards. Files in the old place stay for one more release, for pages that are still open. Then `voice/` leaves the repository, apart from what the tools need.
+- **Moving the 1,040:** a deployment uploads them and fills the tables, as it already does for the course. It skips what's there, so it can run again. The hashes are compared afterwards. Files in the old place stay for one more release, for pages that are still open. Then `voice/` leaves the repository, apart from what the tools need.
 - **A new computer, the test site and the tests** get the list from `course/recordings.yaml`: only which text has which hash. Importing it only adds texts that have no recording yet, so a deployment never takes back a choice. The tests use short made-up sounds and don't need the store.
 
 ### What it costs
@@ -89,7 +89,7 @@ We're on Vercel's free plan. Over a limit it doesn't charge, but **switches the 
 
 That's enough for now. The reads are the first limit we'd reach, with many learners in many countries. Vercel sends an email before that. Then we either pay for Vercel Pro, or move the files to Cloudflare R2, which has 10 million reads a month for free.
 
-To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python; signing in to the store from our container without a fixed key; and that the rule in `vercel.json` really keeps files in the cache. Also cutting single words apart on the server. The tool does it with ffmpeg, a program for sound, which would have to go into the container.
+To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python, and that the rule in `vercel.json` really keeps files in the cache. That only works on the test site, so after the first release. The API signs in to the store with the key that Vercel put into the settings of both sites. Also cutting single words apart on the server. The tool does it with ffmpeg, a program for sound, which would have to go into the container.
 
 This changes [decision 12](../adr/0012-course-in-postgres.md), which says that the clips stay static files. So it gets a record of its own, with its code.
 
@@ -207,7 +207,7 @@ This gets a decision record of its own, before its code. The proposal:
 1. The cookie says how someone signed in, and the rules for the keys of someone with a role. *No tables.*
 2. `members` and `changes`, the rights, `make-admin` and `GET /me`. Deleting or erasing an account takes the role along.
 3. The store: uploading a file from C#, and the rule in `vercel.json`. *No tables.*
-4. The recordings: the tables, the command that moves them, `GET /api/recordings`, and the app playing from there. With the decision record.
+4. The recordings: the tables, moving the 1,040, `GET /api/recordings`, and the app playing from there. With the decision record.
 5. `checks`, with its endpoints and `GET /lines`.
 6. The panel's frame and menu, and Check with its list. A menu entry only shows up once its page is there.
 
@@ -233,12 +233,13 @@ Then a release, and listening starts.
 
 **Tests,** besides those for each case above: someone without a role gets a 404 everywhere, a Google sign-in isn't enough, each right on its own, the history refuses changes, and one browser test that listens to three recordings, marks them, reloads and goes on with the fourth. Every page goes into the accessibility tests.
 
-## Questions for the owner
+## What the owner decided
 
-1. **May I create the store at Vercel?** It's on the free plan and can't charge anything. Number 3 needs it to try things out.
-2. **Is signing in again after 12 hours right?** With a passkey that's one touch a day.
-
-Answered: new recordings are made in the panel by the owner, listening happens on the live site, new recordings don't need a release, and the first admin is made with a command.
+- New recordings are made in the panel by the owner, and reach learners without a release.
+- Listening happens on the live site, not on the test site.
+- The recordings live in Vercel Blob. The store is `gandrius-recordings`, in Frankfurt and connected to both sites.
+- The first admin is made with a command, not with a setting.
+- Someone with a role signs in again after 12 hours.
 
 ## Considered instead
 
