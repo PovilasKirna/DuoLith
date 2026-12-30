@@ -33,5 +33,13 @@ export default defineConfig({
     headers: Object.fromEntries(everyPage.flatMap(({ headers }) => headers.map((h) => [h.key, h.value]))),
   },
   build: { outDir: resolve(import.meta.dirname, 'dist'), emptyOutDir: true, sourcemap: true },
-  test: { environment: 'jsdom', dir: tests, setupFiles: [resolve(tests, 'helpers/setup.ts')] },
+  test: {
+    environment: 'jsdom',
+    dir: tests,
+    setupFiles: [resolve(tests, 'helpers/setup.ts')],
+    // A test in the wrong folder is noticed while watching too.
+    watchTriggerPatterns: [
+      { pattern: /\/web\/.*\.(test|spec)\.\w+$/, testsToRun: () => resolve(tests, 'folders.test.ts') },
+    ],
+  },
 });
