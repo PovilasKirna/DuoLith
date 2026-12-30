@@ -4,6 +4,7 @@ import { nextPlay } from '@/engine/plan';
 import {
   checkedAnswers,
   currentStep,
+  firstFive,
   progressShare,
   type Session,
   sessionReducer,
@@ -12,6 +13,7 @@ import {
 } from '@/engine/session';
 import { buildSteps, itemsIn, stepContext } from '@/engine/steps';
 import { SpeechMemory } from '@/exercises/speech';
+import { useMoment } from '@/moments/useMoment';
 import type { Attempt, Item, Lesson, Verdict } from '@/types';
 import { LessonPlayer } from './LessonPlayer';
 
@@ -48,6 +50,7 @@ export function LessonRun({
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
+  const showMoment = useMoment();
   const { hearts, items } = store.progress;
   const [session, dispatch] = useReducer(sessionReducer, null, () => {
     if (saved) return saved;
@@ -68,8 +71,16 @@ export function LessonRun({
       store.recordAnswer({ itemId, ok, repeat, attempt, lessonId: lesson.id }, lesson.kind);
     dispatch(action);
   };
-  const goOn = () => dispatch({ type: 'continue', now: Date.now() });
   const current = currentStep(session);
+  const goldIsGone = spoiltGold(session) && !store.stepProgress(lesson).isGold;
+  const goOn = () => {
+    const next = () => dispatch({ type: 'continue', now: Date.now() });
+    if (goldIsGone) showMoment({ kind: 'lost' }, next);
+    // After the last answer the results come, which can start with a moment of their own.
+    else if (firstFive(session) && session.index + 1 < session.queue.length)
+      showMoment({ kind: 'five' }, next);
+    else next();
+  };
 
   return (
     <SpeechMemory>
@@ -83,7 +94,7 @@ export function LessonRun({
           hearts={lesson.kind === 'practice' ? null : session.hearts}
           run={session.run}
           verdict={session.verdict}
-          goldIsGone={spoiltGold(session) && !store.stepProgress(lesson).isGold}
+          goldIsGone={goldIsGone}
           onCheck={check}
           onContinue={goOn}
           onQuit={onQuit}

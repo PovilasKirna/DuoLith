@@ -28,6 +28,7 @@ import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
 import { kindName } from '@/layout/stepKind';
 import { useTitle } from '@/layout/useTitle';
+import { MomentProvider } from '@/moments/MomentProvider';
 import { Onboarding, type OnboardingResult } from '@/onboarding/Onboarding';
 import { PlacementTest } from '@/onboarding/PlacementTest';
 import { ErrorPage } from '@/pages/ErrorPage';
@@ -54,7 +55,9 @@ const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({
     const lastLevel = useRef<number | null>(null);
     return (
       <LastLevel value={lastLevel}>
-        <Outlet />
+        <MomentProvider>
+          <Outlet />
+        </MomentProvider>
       </LastLevel>
     );
   },

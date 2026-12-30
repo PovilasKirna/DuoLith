@@ -3,7 +3,8 @@ import { KeepProgress, useSignInOffer } from '@/account/KeepProgress';
 import { type LessonResult, type LessonReward, useCourse, useProgress, useSound } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { progressShare, type Session, stepsToRepeat } from '@/engine/session';
-import { findTopic } from '@/layout/coursePath';
+import { currentLesson, findTopic, lessonsIn } from '@/layout/coursePath';
+import { useMoment } from '@/moments/useMoment';
 import { practiceLesson } from '@/pages/practiceKinds';
 import { Complete } from '@/results/Complete';
 import { Missed } from '@/results/Missed';
@@ -28,7 +29,8 @@ type Props = {
   byEar?: boolean;
   /** Left before the end. */
   onLeave: () => void;
-  onDone: () => void;
+  /** What it returns can be a promise, for when the next page is there. */
+  onDone: () => unknown;
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
@@ -124,7 +126,7 @@ type ResultsProps = {
   /** The reward, when the lesson was already counted before a refresh. */
   counted: LessonReward | null;
   onCounted: (reward: LessonReward) => void;
-  onDone: () => void;
+  onDone: () => unknown;
 };
 
 function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
@@ -136,18 +138,36 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   const [lessonsBefore] = useState(() => Object.keys(progress.lessonsDone).length);
   const waysToSignIn = useSignInOffer(lessonsBefore);
   const keep = useEffectEvent(onCounted);
+  const showMoment = useMoment();
+  const topic = findTopic(course, lesson.topicId ?? undefined);
 
   useEffect(() => {
     if (counted) return;
     const earned = finishLesson(result);
-    setReward(earned);
     keep(earned);
     sound.effect('win');
-  }, [counted, finishLesson, sound, result]);
+    if (earned.turnedGold) showMoment({ kind: 'gold' }, () => setReward(earned));
+    else setReward(earned);
+  }, [counted, finishLesson, sound, result, showMoment]);
 
   if (!reward) return null;
-  const finish = waysToSignIn.length ? () => setPage('sign in') : onDone;
-  if (page === 'sign in') return <KeepProgress ways={waysToSignIn} onContinue={onDone} />;
+  const leave = () => {
+    if (!topic || !reward.finishedStep || !topic.topic.lessons.every((each) => stepProgress(each).isDone))
+      return onDone();
+    const { topic: done, level } = topic;
+    const next = currentLesson(lessonsIn(level), stepProgress);
+    showMoment(
+      {
+        kind: 'section',
+        level: level.number,
+        done,
+        next: level.topics.find(({ id }) => id === next?.topicId) ?? null,
+      },
+      onDone,
+    );
+  };
+  const finish = waysToSignIn.length ? () => setPage('sign in') : leave;
+  if (page === 'sign in') return <KeepProgress ways={waysToSignIn} onContinue={leave} />;
   if (page === 'streak')
     return (
       <Streak
@@ -159,7 +179,7 @@ function Results({ lesson, result, counted, onCounted, onDone }: ResultsProps) {
   return (
     <Complete
       lesson={lesson}
-      topicName={findTopic(course, lesson.topicId ?? undefined)?.topic.name ?? null}
+      topicName={topic?.topic.name ?? null}
       play={result.play}
       step={stepProgress(lesson)}
       reward={reward}
