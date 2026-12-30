@@ -1,5 +1,5 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createAppRouter } from '@/app/router';
 import { type AccountService, type CourseLoader, ServicesProvider, type Sound } from '@/app/services';
@@ -73,5 +73,6 @@ export async function renderAt(
     sound: voice,
     progress: () => store.getSnapshot(),
     path: () => router.state.location.pathname,
+    go: (to: string) => act(() => router.navigate({ to })),
   };
 }
