@@ -2319,6 +2319,8 @@
           "hearts",
           "nextHeartAt",
           "lessonsDone",
+          "partsDone",
+          "goldAt",
           "xpByDay",
           "items",
           "settings"
@@ -2349,6 +2351,20 @@
             "additionalProperties": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          "partsDone": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "goldAt": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           "xpByDay": {
@@ -2580,6 +2596,12 @@
               "string"
             ]
           },
+          "lessonId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -2620,6 +2642,24 @@
           "day": {
             "type": "string",
             "format": "date"
+          },
+          "part": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "parts": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isHard": {
+            "type": "boolean",
+            "default": false
           },
           "id": {
             "type": "string",
@@ -2818,6 +2858,26 @@
           },
           "settings": {
             "$ref": "#/components/schemas/Settings"
+          },
+          "partsDone": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "goldAt": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         }
       },

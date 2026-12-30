@@ -704,6 +704,12 @@ export interface components {
       lessonsDone: {
         [key: string]: number;
       };
+      partsDone: {
+        [key: string]: number;
+      };
+      goldAt: {
+        [key: string]: string;
+      };
       xpByDay: {
         [key: string]: number;
       };
@@ -770,6 +776,7 @@ export interface components {
       isRepeat: boolean;
       exercise?: null | string;
       given?: null | string;
+      lessonId?: null | string;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -784,6 +791,12 @@ export interface components {
       mistakes: number;
       /** Format: date */
       day: string;
+      /** Format: int32 */
+      part?: null | number;
+      /** Format: int32 */
+      parts?: null | number;
+      /** @default false */
+      isHard: boolean;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -852,6 +865,12 @@ export interface components {
         [key: string]: components['schemas']['ItemStrength'];
       };
       settings: components['schemas']['Settings'];
+      partsDone?: null | {
+        [key: string]: number;
+      };
+      goldAt?: null | {
+        [key: string]: string;
+      };
     };
     SentSecondStep: {
       /** @description Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter. */
