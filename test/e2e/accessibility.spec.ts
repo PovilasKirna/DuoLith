@@ -212,6 +212,22 @@ test('the settings of an account', async ({ page }) => {
   await inspect(page, 'removing a passkey');
 });
 
+test('what stays for someone with a role in the admin panel', async ({ page }) => {
+  const state = await openAccount(page);
+  Object.assign(state.account, { hasRole: true, hasJustSignedIn: true });
+  await page.route(/api\/account(\/passkeys\/AQ)?\?learner=/, (route) => route.fulfill({ status: 422 }));
+  await page.goto('/settings');
+  await press(page, /^Remove the passkey/);
+  await press(page, 'Remove it');
+  await expect(page.getByRole('dialog', { name: 'This is your only key' })).toBeVisible();
+  await inspect(page, 'the only key');
+  await press(page, 'OK');
+  await press(page, 'Delete account');
+  await press(page, 'Delete account');
+  await expect(page.getByRole('dialog', { name: 'You’re the only admin' })).toBeVisible();
+  await inspect(page, 'the only admin');
+});
+
 test('what a signed-in person is asked', async ({ page }) => {
   const { account } = await openAccount(page);
   // Settings are saved like answers, and nothing can be sent.

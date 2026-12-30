@@ -128,8 +128,15 @@ describe('passkeys in the settings', () => {
   });
 
   test('Google isn’t enough for someone with a role, unless there’s a second step', async () => {
-    const again = { addPasskey: async () => 'too-long-ago', passkeys: async () => [PHONE] } as const;
-    const service = await open('/settings', { ...ACCOUNT, hasRole: true }, again);
+    const addPasskey = async () => 'too-long-ago' as const;
+    const service = await open(
+      '/settings',
+      { ...ACCOUNT, hasRole: true },
+      {
+        addPasskey,
+        passkeys: async () => [PHONE],
+      },
+    );
     await press('Add a passkey');
     const dialog = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     expect(dialog.getByRole('button', { name: 'Use a passkey' })).toBeInTheDocument();
