@@ -180,6 +180,7 @@ public sealed class AccountTests : AccountTest
 
         Assert.True(await ExistsAsync(second));
         Assert.Equal(ona, await SignInAsync(second, guest: null));
+        Assert.Equal(["email ona@example.org", "google Ona@Example.org"], await FindWaysAsync(ona.Id));
 
         // Also when it was marked as deleted.
         await DeleteAsync(ona);
@@ -222,6 +223,16 @@ public sealed class AccountTests : AccountTest
         await SignInAsync(SureOna with { Id = Jonas.Id }, guest: null);
 
         Assert.False(await ExistsAsync(OnasEmail));
+    }
+
+    [PostgresFact]
+    public async Task ACodeToGooglesAddressLeavesTheOneThatWasAdded()
+    {
+        var ona = await SignInAsync(SureOna, guest: null);
+        await AddAsync(ona, OnasEmail with { Id = "ona@example.com" });
+
+        Assert.Equal(ona, await SignInAsync(OnasEmail, guest: null));
+        Assert.Equal(["email ona@example.com", "google Ona@Example.org"], await FindWaysAsync(ona.Id));
     }
 
     [PostgresFact]
@@ -427,15 +438,22 @@ public sealed class AccountTests : AccountTest
     [PostgresFact]
     public async Task AnAddressThatGoogleNoLongerNamesFindsNobodyButIsKept()
     {
-        var ona = await SignInAsync(SureOna, guest: null);
-
-        // A code says nothing about what Google thinks.
-        Assert.Equal(ona, await SignInAsync(OnasEmail, guest: null));
+        await SignInAsync(SureOna, guest: null);
         Assert.True(await ExistsAsync(OnasEmail));
 
         await SignInAsync(SureOna with { VerifiedEmail = null, OwnsEmail = false }, guest: null);
         Assert.False(await ExistsAsync(OnasEmail));
         Assert.Equal(SureOna.VerifiedEmail, await ReadEmailAsync());
+    }
+
+    [PostgresFact]
+    public async Task AnAddressThatGotACodeStaysAWayInWhateverGoogleSaysLater()
+    {
+        var ona = await SignInAsync(SureOna, guest: null);
+        await SignInAsync(OnasEmail, guest: null);
+
+        await SignInAsync(SureOna with { VerifiedEmail = null, OwnsEmail = false }, guest: null);
+        Assert.Equal(ona, await SignInAsync(OnasEmail, guest: null));
     }
 
     [PostgresFact]
@@ -495,6 +513,13 @@ public sealed class AccountTests : AccountTest
 
     private Task<bool> ExistsAsync(ProvenIdentity person) =>
         RunAsync<IAccountStore, bool>(accounts => accounts.ExistsAsync(person, default));
+
+    private async Task<string[]> FindWaysAsync(Guid learner)
+    {
+        var ways = await RunAsync<IAccountStore, IReadOnlyList<WayToSignIn>>(
+            accounts => accounts.FindWaysToSignInAsync(learner, default));
+        return [.. ways.Select(way => $"{way.Way} {way.Address}")];
+    }
 
     private async Task<string> AddAsync(RememberedLearner learner, ProvenIdentity person)
     {

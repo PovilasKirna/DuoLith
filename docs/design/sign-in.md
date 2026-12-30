@@ -146,7 +146,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 
 We recognise a person by Google's id, or by the address that got a code. If neither has an account yet, the address decides ([decision 20](../adr/0020-one-account-for-one-address.md)):
 
-- **A code, after Google.** It opens the account whose address from Google is the same. If two accounts have that address, it opens neither.
+- **A code, after Google.** It opens the account whose address from Google is the same, and email becomes a way to sign in to it, unless the account has another address for codes. If two accounts have that address, it opens neither.
 - **Google, after a code.** Google is added to the account that gets codes at the same address, and the owner gets the email about a new way to sign in. If that account already has another Google account, nothing is added.
 - **Only if Google is sure of the address.** That's an address at `gmail.com`, or one from the company or school that runs the Google account (`hd`). [Google says so itself](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). Any other address was only checked once, and can belong to someone else by now.
 - **The second step comes first.** Until then, nothing changes.
