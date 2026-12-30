@@ -70,6 +70,13 @@ test('it goes on after the last line of this person, not of someone else', () =>
   expect(book.getSnapshot().lastLineId).toBe('w1');
 });
 
+test('one that waited for a connection doesn’t count over a later one', () => {
+  const offline = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+  open([], offline).book.check(cat, { sound: { isRight: false } });
+  const { state } = open([saved('2', 'w1', 'sound', { at: '2100-01-01T00:00:00Z' })], offline);
+  expect(state().sound).toMatchObject({ id: '2', isRight: true });
+});
+
 test('without a connection everything waits, also after a reload, and is then sent once', async () => {
   const offline = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
   const before = open([], offline);

@@ -1,7 +1,7 @@
 import type { NewCheck } from '@/api/admin';
 
 /** Something that the server doesn't know yet. */
-export type Waiting = { check: NewCheck; at: string } | { takenBack: string };
+export type Waiting = { check: NewCheck } | { takenBack: string };
 
 const ORDER_LENGTH = 15;
 

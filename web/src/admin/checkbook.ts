@@ -55,9 +55,9 @@ export function createCheckbook({ me, saved, room, send, onClosed }: Options) {
   let hasFailed = false;
   let snapshot: Snapshot;
 
-  const see = (check: NewCheck, at: string) => {
+  const see = (check: NewCheck) => {
     const others = checks.filter(({ id }) => id !== check.id);
-    checks = [{ ...check, note: check.note ?? null, by: me.name, isMine: true, at }, ...others];
+    checks = [{ ...check, note: check.note ?? null, by: me.name, isMine: true }, ...others];
   };
 
   function refresh() {
@@ -109,9 +109,11 @@ export function createCheckbook({ me, saved, room, send, onClosed }: Options) {
   }
 
   for (const one of room.list().values()) {
-    if ('check' in one) see(one.check, one.at);
+    if ('check' in one) see(one.check);
     else takenBack.add(one.takenBack);
   }
+  // What waited can be older than what someone has said since.
+  checks = checks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
   refresh();
 
   return {
@@ -127,9 +129,9 @@ export function createCheckbook({ me, saved, room, send, onClosed }: Options) {
       for (const subject of ['text', 'sound'] as const) {
         const [verdict, hash] = [verdicts[subject], hashOf(line, subject)];
         if (!verdict || !hash) continue;
-        const check = { id: crypto.randomUUID(), lineId: line.id, subject, hash, ...verdict };
-        room.add({ check, at });
-        see(check, at);
+        const check = { id: crypto.randomUUID(), lineId: line.id, subject, hash, at, ...verdict };
+        room.add({ check });
+        see(check);
         ids.push(check.id);
       }
       refresh();

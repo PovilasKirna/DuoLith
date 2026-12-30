@@ -4,7 +4,6 @@ import type { NewCheck } from '@/api/admin';
 
 const check = (id: string): Waiting => ({
   check: { id, lineId: 'raides-w1', subject: 'text', hash: 'a', isRight: true } as NewCheck,
-  at: '2026-12-31T00:00:00Z',
 });
 
 test('a check waits through a reload, in the order in which it was made', () => {
