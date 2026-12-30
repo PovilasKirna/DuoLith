@@ -14,6 +14,10 @@
    "name": "The app"
   },
   {
+   "id": "teaching",
+   "name": "How it teaches"
+  },
+  {
    "id": "admin",
    "name": "Admin panel"
   }
@@ -547,6 +551,30 @@
    "w": 390,
    "h": 934,
    "title": "Test: always the hard one"
+  },
+  "LearnKinds.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1120,
+   "h": 906,
+   "title": "The four kinds of steps",
+   "page": "teaching"
+  },
+  "LearnSection.dc.html": {
+   "x": 1200,
+   "y": 0,
+   "w": 1120,
+   "h": 554,
+   "title": "What a section looks like",
+   "page": "teaching"
+  },
+  "LearnCircles.dc.html": {
+   "x": 2400,
+   "y": 0,
+   "w": 1120,
+   "h": 1028,
+   "title": "What the circles mean",
+   "page": "teaching"
   }
  },
  "order": [
@@ -593,13 +621,16 @@
   "EmailStreakDark.dc.html",
   "EmailWeek.dc.html",
   "EmailAway.dc.html",
+  "LearnKinds.dc.html",
+  "LearnSection.dc.html",
+  "LearnCircles.dc.html",
   "StepsPath.dc.html",
   "StepsLesson.dc.html",
   "StepsLast.dc.html",
   "StepsAgain.dc.html",
+  "StepsTest.dc.html",
   "StepsGold.dc.html",
   "StepsGoldAgain.dc.html",
-  "StepsTest.dc.html",
   "AdminStart.dc.html",
   "AdminCourse.dc.html",
   "AdminLine.dc.html",
@@ -713,6 +744,14 @@
    "text": "Four kinds of steps, and gold",
    "kind": "title1",
    "maxW": 3210
+  },
+  "l1": {
+   "x": 0,
+   "y": -300,
+   "text": "How Gandrius teaches (the words are in docs/learning.md)",
+   "kind": "title1",
+   "maxW": 3520,
+   "page": "teaching"
   }
  },
  "designSystems": []
