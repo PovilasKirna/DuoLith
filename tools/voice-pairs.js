@@ -1,8 +1,8 @@
 // For words that still sound wrong from a list: Alice says "Greita mašina. Mašina." and both parts are kept.
 // The word alone goes into the course; the whole pair is saved in voice/pairs/ as a spare.
 // node tools/voice-pairs.js <max credits> [word word ...]     (pairs are in voice/pairs.json; needs ffmpeg)
-const fs = require('fs'),
-  { execFile, spawnSync } = require('child_process');
+const fs = require('node:fs'),
+  { execFile, spawnSync } = require('node:child_process');
 const VOICE = 'Xb7hH8MSUJpSbSDYk0k2',
   WHO = ['alice', 'george', 'jessica', 'will'],
   P = JSON.parse(fs.readFileSync('voice/pairs.json')),
@@ -93,13 +93,13 @@ const one = (j, i) =>
       (e, o) => {
         const [code, cost] = (o || '').trim().split(' ');
         if (code !== '200' || e) {
-          stop = code + ' ' + (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').slice(0, 300) : e);
+          stop = `${code} ${fs.existsSync(f) ? fs.readFileSync(f, 'utf8').slice(0, 300) : e}`;
           return r();
         }
         spent += +cost || j.text.length;
         const seg = cut(f, j.ks.length * 2);
         if (!seg) {
-          console.log('COULD NOT CUT (kept as ' + f + '):', j.text);
+          console.log(`COULD NOT CUT (kept as ${f}):`, j.text);
           return r();
         }
         j.ks.forEach((k, x) => {
@@ -116,7 +116,7 @@ const one = (j, i) =>
           const no = ix.alice[k]?.n || Math.max(...Object.values(ix.alice).map((d) => d.n)) + 1;
           clip(f, seg[2 * x], `voice/pairs/${k}.mp3`);
           clip(f, seg[2 * x + 1], `voice/alice/${String(no).padStart(4, '0')}.mp3`);
-          ix.alice[k] = { n: no, text: cap(k) + '.', book: old?.book, list: true, pair: P[k] };
+          ix.alice[k] = { n: no, text: `${cap(k)}.`, book: old?.book, list: true, pair: P[k] };
           console.log(
             k,
             'pair',
@@ -132,11 +132,15 @@ const one = (j, i) =>
       },
     );
   });
-(async () => {
+async function main() {
   for (let i = 0; i < jobs.length && !stop; i++) {
     if (planned + jobs[i].text.length > budget) break;
     planned += jobs[i].text.length;
     await one(jobs[i], i);
   }
-  console.log('spent', spent, 'credits', stop ? 'STOPPED: ' + stop : '');
-})();
+  console.log('spent', spent, 'credits', stop ? `STOPPED: ${stop}` : '');
+}
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

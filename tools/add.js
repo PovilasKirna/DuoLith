@@ -1,12 +1,12 @@
 // one-off: adds lines to topic files that have none yet; leaves written topics alone
-const fs = require('fs'),
-  path = require('path'),
-  R = path.resolve(__dirname, '..') + '/',
-  Y = require(R + 'node_modules/js-yaml');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  R = `${path.resolve(__dirname, '..')}/`,
+  Y = require(`${R}node_modules/js-yaml`);
 const [, , src] = process.argv;
 const files = {};
 for (const k of [1, 2, 3, 4, 5, 6, 7]) {
-  const d = R + `course/level-${k}/skills/`;
+  const d = `${R}course/level-${k}/skills/`;
   for (const f of fs.readdirSync(d)) {
     const y = Y.load(fs.readFileSync(d + f, 'utf8'));
     files[y.Skill.Id] = { p: d + f, k, y };
@@ -48,7 +48,7 @@ for (const block of fs.readFileSync(src, 'utf8').split(/^@/m).slice(1)) {
     let b = `${f.k}${k}-${slug(s)}`,
       i = b,
       c = 2;
-    while (seen.has(i)) i = b + '-' + c++;
+    while (seen.has(i)) i = `${b}-${c++}`;
     seen.add(i);
     L.at(-1).push(i);
     n++;
@@ -83,7 +83,7 @@ for (const block of fs.readFileSync(src, 'utf8').split(/^@/m).slice(1)) {
       });
     else if (k === 'x')
       D.push({
-        Id: mk('d', lt.replace(/[\[\]]/g, '')),
+        Id: mk('d', lt.replace(/[[\]]/g, '')),
         Phrase: lt,
         Translation: en,
         Options: a.split(', '),

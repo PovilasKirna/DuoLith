@@ -1,6 +1,6 @@
 /* course/*.yaml + rules -> app/course.js. Stops if anything in the course breaks a rule or isn't a Lithuanian word. */
-const fs = require('fs'),
-  path = require('path'),
+const fs = require('node:fs'),
+  path = require('node:path'),
   Y = require('js-yaml'),
   R = require('../rules/lt.js');
 const root = path.join(__dirname, '..'),
@@ -51,14 +51,10 @@ function drill(d) {
   const [, pre, up, w, with_, form, post] = m,
     [f1, f2] = form.split('.'),
     before = pre.trim().split(/\s+/).pop().toLowerCase().replace(/[,.]/g, '');
-  let ans,
-    ansName,
-    wrong,
-    tip,
-    lemma = w;
+  let ans, ansName, wrong, tip;
   if (form === 'inf') {
     const v = V[w];
-    if (!v) throw Error('verb not in lexicon: ' + w);
+    if (!v) throw Error(`verb not in lexicon: ${w}`);
     const m = d.Frame.toLowerCase().match(/(norėčiau|norėtum|noriu|nori|norime|moku|reikia|galiu)(?=\s*\{)/);
     if (d.Rule !== 'infinitive' || !m) throw Error('needs a helper verb before the gap');
     ans = v.inf;
@@ -76,7 +72,7 @@ function drill(d) {
     if (d.Rule !== (f1 === 'more' ? 'than' : 'most')) throw Error('rule should be than or most');
     if (f1 === 'more' && !/ (už|negu) /.test(d.Frame)) throw Error('nothing to compare with');
     if (!d.Frame.toLowerCase().includes(nn[n].nom.toLowerCase()))
-      throw Error(with_ + ' is not in the sentence');
+      throw Error(`${with_} is not in the sentence`);
     const F = {
       plain: [pick(w), 'plain form'],
       more: [pick(c.more), 'comparing form'],
@@ -98,7 +94,7 @@ function drill(d) {
         : `For the most of all, use -${e[1]}: ${F.plain[0]} becomes ${ans}.`;
   } else if (R.TENSE[f1]) {
     const v = V[w];
-    if (!v) throw Error('verb not in lexicon: ' + w);
+    if (!v) throw Error(`verb not in lexicon: ${w}`);
     ans = v[f1][f2];
     const [pl, pe] = R.PRON[f2];
     if (d.Rule === 'command') {
@@ -106,12 +102,14 @@ function drill(d) {
       ansName = f2 === '2sg' ? 'command to one friend' : 'command to several people';
       wrong = uniq(ans, [
         [v.inf, 'dictionary form'],
-        [v.prs[f2], R.PRON[f2][0] + ' form'],
+        [v.prs[f2], `${R.PRON[f2][0]} form`],
       ]);
       tip = () =>
-        (f2 === '2sg'
-          ? 'Telling one friend what to do uses -k'
-          : 'Telling several people what to do uses -kite') + `: ${v.inf} becomes ${ans}.`;
+        `${
+          f2 === '2sg'
+            ? 'Telling one friend what to do uses -k'
+            : 'Telling several people what to do uses -kite'
+        }: ${v.inf} becomes ${ans}.`;
     } else if (d.Rule === 'used') {
       if (f1 !== 'frq') throw Error('used needs frq');
       ansName = 'used to';
@@ -129,7 +127,7 @@ function drill(d) {
       ]);
       tip = () => `The “would” form of ${w}, with ${pl}, is ${ans}.`;
     } else if (d.Rule === 'person') {
-      ansName = pl + ' form';
+      ansName = `${pl} form`;
       const o = R.PERSONS.filter((p) => p !== f2);
       wrong = uniq(
         ans,
@@ -142,16 +140,16 @@ function drill(d) {
               : ['3', f2 === '1pl' ? '2pl' : '1pl']
         )
           .concat(o)
-          .map((p) => [v[f1][p], R.PRON[p][0] + ' form']),
+          .map((p) => [v[f1][p], `${R.PRON[p][0]} form`]),
       );
       tip = () =>
         f2 === '3' ? `jis, ji and jie (he, she and they) all use ${ans}.` : `${pl} (${pe}) goes with ${ans}.`;
       const subj = { '1sg': 'aš', '2sg': 'tu', '1pl': 'mes', '2pl': 'jūs' }[f2];
-      if (subj && before !== subj) throw Error('subject should be ' + subj);
+      if (subj && before !== subj) throw Error(`subject should be ${subj}`);
     } else {
       const wh = R.WHEN[d.Rule];
       if (!wh || wh[0] !== f1) throw Error(`${d.Rule} doesn't fit ${f1}`);
-      if (!d.Frame.toLowerCase().includes(d.Rule)) throw Error('no ' + d.Rule + ' in sentence');
+      if (!d.Frame.toLowerCase().includes(d.Rule)) throw Error(`no ${d.Rule} in sentence`);
       ansName = R.TENSE[f1];
       wrong = uniq(
         ans,
@@ -173,7 +171,6 @@ function drill(d) {
       if (!post.trim().toLowerCase().startsWith(noun.toLowerCase()))
         throw Error(`expected “${noun}” after the gap`);
       ans = a[g][n][c];
-      lemma = null;
       if (c === 'nom') {
         ansName = gn[g] + numName(n);
         wrong = uniq(ans, [
@@ -192,9 +189,9 @@ function drill(d) {
     } else {
       const nn = N(w),
         G = gov[d.Rule];
-      if (!G) throw Error('unknown rule ' + d.Rule);
+      if (!G) throw Error(`unknown rule ${d.Rule}`);
       if (G[0] !== c) throw Error(`${d.Rule} takes the ${G[0]}, the frame says ${c}`);
-      if (!nn[n]) throw Error(w + ' has no ' + n);
+      if (!nn[n]) throw Error(`${w} has no ${n}`);
       const prep = /^(į|pas|per|prieš|apie|iš|prie|ant|po|už|tarp|be|su|nėra|yra|iki|nuo|pro|virš)$/.test(
         d.Rule,
       );
@@ -252,7 +249,7 @@ function drill(d) {
   [o[0], o[r]] = [o[r], o[0]];
   return {
     lt: `${pre}${ans.slice(0, i)}[${ans.slice(i)}]${post}`,
-    opts: o.map(([f, n]) => f.slice(i) + ' = ' + n).join(', '),
+    opts: o.map(([f, n]) => `${f.slice(i)} = ${n}`).join(', '),
     tip: cap(t) === t || /^[a-ząčęėįšųūž]+ \(/.test(t) || /^[a-ząčęėįšųūž]/.test(t) ? t : cap(t),
   };
 }
@@ -278,7 +275,7 @@ for (const mod of course.Modules) {
     )
       errs.push(`${S.Id}: unknown source ${S.Source}`);
     const push = (o) => {
-      if (ids.has(o.id)) errs.push('duplicate id ' + o.id);
+      if (ids.has(o.id)) errs.push(`duplicate id ${o.id}`);
       ids.add(o.id);
       ITEMS.push(o);
     };
@@ -315,20 +312,23 @@ for (const o of ITEMS) {
   if (o.k === 'd') {
     const e = o.lt.match(/\[(.+?)\]/)[1],
       op = o.opts.split(', ').map((x) => x.split(' = ')[0].trim());
-    if (!op.includes(e)) errs.push(o.id + ': answer missing from options');
-    if (new Set(op).size < op.length) errs.push(o.id + ': repeated option');
+    if (!op.includes(e)) errs.push(`${o.id}: answer missing from options`);
+    if (new Set(op).size < op.length) errs.push(`${o.id}: repeated option`);
   }
-  for (const w of [o.lt.replace(/[\[\]]/g, ''), o.alt || '']
+  for (const w of [o.lt.replace(/[[\]]/g, ''), o.alt || '']
     .join(' ')
     .split(/[^\p{L}]+/u)
     .filter(Boolean))
-    if (!isWord(w)) (unknown[w] ??= []).push(o.id);
+    if (!isWord(w)) {
+      unknown[w] ??= [];
+      unknown[w].push(o.id);
+    }
 }
 const allow = new Set(lex['Checked by hand'] || []);
 for (const w in unknown)
   if (!allow.has(w)) errs.push(`not in the dictionary: ${w} (${unknown[w].join(', ')})`);
 if (errs.length) {
-  console.error(errs.join('\n') + `\n\n${errs.length} problems. Nothing was built.`);
+  console.error(`${errs.join('\n')}\n\n${errs.length} problems. Nothing was built.`);
   process.exit(1);
 }
 fs.writeFileSync(

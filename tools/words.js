@@ -1,19 +1,16 @@
 /* Is this a Lithuanian word? Looks it up through the hunspell affix rules without expanding the whole dictionary. */
-const fs = require('fs'),
-  path = require('path');
+const fs = require('node:fs'),
+  path = require('node:path');
 module.exports = (root) => {
   const D = path.join(root, 'node_modules/dictionary-lt/index.'),
     dic = new Map(),
     S = new Map(),
     P = [];
-  for (const l of fs
-    .readFileSync(D + 'dic', 'utf8')
-    .split('\n')
-    .slice(1)) {
+  for (const l of fs.readFileSync(`${D}dic`, 'utf8').split('\n').slice(1)) {
     const [w, f = ''] = l.trim().split('/');
     if (w) dic.set(w, (dic.get(w) || '') + f);
   }
-  for (const l of fs.readFileSync(D + 'aff', 'utf8').split('\n')) {
+  for (const l of fs.readFileSync(`${D}aff`, 'utf8').split('\n')) {
     const a = l.trim().split(/\s+/);
     if (a.length < 5 || !/^[SP]FX$/.test(a[0])) continue;
     const add = a[3].split('/')[0],
@@ -21,7 +18,7 @@ module.exports = (root) => {
         f: a[1],
         strip: a[2] === '0' ? '' : a[2],
         add: add === '0' ? '' : add,
-        c: new RegExp(a[0] === 'SFX' ? (a[4] === '.' ? '' : a[4]) + '$' : '^' + (a[4] === '.' ? '' : a[4])),
+        c: new RegExp(a[0] === 'SFX' ? `${a[4] === '.' ? '' : a[4]}$` : `^${a[4] === '.' ? '' : a[4]}`),
       };
     if (a[0] === 'PFX') P.push(r);
     else {

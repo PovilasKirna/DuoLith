@@ -1,15 +1,15 @@
 // Puts the generated lines into the app: one sound file per topic plus app/voice.js, which says where each line is.
 // File names change with their contents, so a phone never mixes an old sound file with a new index.
 // node tools/pack.js        (reads voice/<speaker>/index.json)
-const vm = require('vm'),
-  fs = require('fs'),
-  crypto = require('crypto'),
+const vm = require('node:vm'),
+  fs = require('node:fs'),
+  crypto = require('node:crypto'),
   c = {};
 vm.createContext(c);
-vm.runInContext(fs.readFileSync('app/course.js', 'utf8') + ';globalThis.r=[ITEMS,BOOKS]', c);
+vm.runInContext(`${fs.readFileSync('app/course.js', 'utf8')};globalThis.r=[ITEMS,BOOKS]`, c);
 const norm = (s) =>
   s
-    .replace(/[\[\]]/g, '')
+    .replace(/[[\]]/g, '')
     .normalize('NFC')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
@@ -49,7 +49,7 @@ for (const b of B)
     }
     if (parts.length) {
       const all = Buffer.concat(parts),
-        name = t.id + '-' + crypto.createHash('sha256').update(all).digest('hex').slice(0, 6);
+        name = `${t.id}-${crypto.createHash('sha256').update(all).digest('hex').slice(0, 6)}`;
       for (const k of mine) S[k][0] = name;
       fs.writeFileSync(`app/voice/${name}.mp3`, all);
       files++;
@@ -60,7 +60,7 @@ fs.writeFileSync(
   'app/voice.js',
   '// Made by tools/pack.js. Line: [sound file, start byte, length, speaker, and if more than the word is spoken: the words, their English]\nconst SPOKEN={\n' +
     Object.entries(S)
-      .map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v))
+      .map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`)
       .join(',\n') +
     '\n};\n',
 );

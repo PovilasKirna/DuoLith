@@ -1,5 +1,5 @@
 /* Compares the rules with every noun, adjective and verb in UniMorph Lithuanian. Usage: node test/unimorph.js path/to/lit */
-const fs = require('fs'),
+const fs = require('node:fs'),
   R = require('../rules/lt.js');
 const bare = (s) =>
   s
@@ -13,13 +13,16 @@ for (const l of fs.readFileSync(process.argv[2], 'utf8').split('\n')) {
   const [a, b, t] = l.split('\t');
   if (!t || /\s/.test(a)) continue;
   const p = t.trim().split(';')[0],
-    k = p + '|' + bare(a);
-  ((L[k] ??= {})[t.trim()] ??= new Set()).add(bare(b));
+    k = `${p}|${bare(a)}`;
+  L[k] ??= {};
+  L[k][t.trim()] ??= new Set();
+  L[k][t.trim()].add(bare(b));
 }
 const st = {},
   bad = [];
 const cmp = (kind, w, t, set, mine) => {
-  const s = (st[kind] ??= { n: 0, ok: 0 });
+  st[kind] ??= { n: 0, ok: 0 };
+  const s = st[kind];
   s.n++;
   if (set.has(mine)) s.ok++;
   else bad.push([kind, w, t, [...set].join('/'), mine]);
@@ -68,12 +71,14 @@ for (const k in L) {
   }
 }
 for (const k in st)
-  console.log(k.padEnd(10), st[k].ok + '/' + st[k].n, ((100 * st[k].ok) / st[k].n).toFixed(2) + '%');
+  console.log(k.padEnd(10), `${st[k].ok}/${st[k].n}`, `${((100 * st[k].ok) / st[k].n).toFixed(2)}%`);
 const by = {};
-for (const b of bad) (by[b[0] + ' ' + b[1]] ??= []).push(b.slice(2).join(' '));
+for (const [kind, word, ...rest] of bad) {
+  by[`${kind} ${word}`] ??= [];
+  by[`${kind} ${word}`].push(rest.join(' '));
+}
 const ks = Object.keys(by);
 console.log(ks.length, 'words with a difference');
 if (process.argv[3])
-  ks.slice(0, +process.argv[3]).forEach((k) =>
-    console.log(k, '|', by[k].slice(0, 3).join(' | '), by[k].length),
-  );
+  for (const k of ks.slice(0, +process.argv[3]))
+    console.log(k, '|', by[k].slice(0, 3).join(' | '), by[k].length);
