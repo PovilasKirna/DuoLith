@@ -10,7 +10,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 
 **This doesn't:** change the course files, the grammar or what is taught.
 
-<img src="steps/path.webp" width="100%" alt="Four phones. First: a golden circle, a green one with a check, a green one with a ring of three parts of which one is filled, a grey one, and a purple one that says Jump here? in the next topic. Second: a card on a lesson before the last, with one black button, Start. Third: a card on the last lesson, with a black button Start and under it a golden one, Hard, for gold. Fourth: a card on a green circle, with a black button Practise again and under it a golden one, Go for gold.">
+<img src="steps/path.webp" width="100%" alt="Six phones. First: a golden circle, a green one with a check, a green one with a ring of three parts of which one is filled, a grey one, and a purple one that says Jump here? in the next topic. Second: a card on a lesson before the last, with one black button, Start. Third: a card on the last lesson, with a black button Start and under it a golden one, Hard, for gold. Fourth: a card on a green circle, with a black button Practise again and under it a golden one, Go for gold. Fifth: a section where every circle is gold, and the next section with Start. Sixth: a card on a golden circle, with only a black button, Practise again.">
 
 ## Words
 
@@ -32,6 +32,7 @@ Each circle on the path is one lesson of about 8 exercises today, and then it's 
 - **Each lesson is harder than the one before:** first recognise the line, then build it from tiles, then hear it and write it.
 - **The last lesson can be the hard one.** It has about 15 exercises instead of 8. Phrases are typed or heard, not built from tiles, and some lines come from earlier steps of the section.
 - **Without a mistake it turns gold.** After the first mistake the app says that gold is gone, and the lesson goes on. At the end the step is done and green. A mistake costs a heart, as always.
+- **A review can be turned to gold too,** so a whole section can be golden.
 - **A green step can be turned to gold at any time,** as often as they like to try. Gold never goes away.
 - **Gold is only for gold.** Gold is what we'd like them to go for, so its button is the main one, and the lowest as on every page. Above it is the plain button (`secondary`, black in the dark and white in the light) for the other lesson. When there's no gold to win, the plain one is the only button. The page after a lesson is golden only when the step has turned to gold.
 - **Only the next section can be jumped to,** not a step in between. The sections before it stay open. Other levels still open from the level menu.
