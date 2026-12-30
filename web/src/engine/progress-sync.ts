@@ -138,7 +138,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   function isAnythingUnsent(): boolean {
     const { add, import: old } = guest();
     if (!outbox.isEmpty()) return true;
-    // After a yes, the guest can have joined without us hearing so. Then they can't come back with what is left here.
+    // After a yes, the guest can have joined without us hearing so. What is left here belongs in the account, too.
     return (!isGuestWaiting() || add === true) && (old !== null || !aside.isEmpty());
   }
 
@@ -149,7 +149,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   function forget() {
     const { key, import: old, learners } = guest();
     if (isGuestWaiting()) {
-      save({ key, import: old, learners });
+      save({ key, import: old, learners, isBack: true });
       sortOut(null);
     } else {
       outbox.clear();
@@ -225,9 +225,15 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     const found = await server.identify(key);
     if (found === 'ended') {
       if (await server.read()) return find();
+      if (guest().isBack && hasUnsent()) {
+        // It joined the account without this.
+        save({ ...guest(), key: newGuest().key, isBack: undefined });
+        return find();
+      }
       forget();
       return null;
     }
+    if (guest().isBack) save({ ...guest(), isBack: undefined });
     store.look();
     return keepNewer(found);
   }
@@ -272,7 +278,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
         // Without what the learner typed.
         for (const { id, kind } of waiting.values()) console.error('The server refused an event', kind, id);
         const saved = await server.read();
-        if (!saved) throw new Error('The cookie is gone');
+        if (saved?.learner !== from) throw new Error('The cookie is gone, or belongs to someone else');
         outbox.remove(waiting.keys());
         store.undoRefused(saved);
       }
