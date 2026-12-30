@@ -29,7 +29,7 @@ export function CheckData() {
     try {
       const [course, saved] = await Promise.all([readLines(), readChecks()]);
       const room = createWaitingRoom(browserStorage(), me.learner);
-      const book = createCheckbook({ me, saved, room, send: saveChecks, onClosed: close });
+      const book = createCheckbook({ me, saved, room, send: saveChecks, read: readChecks, onClosed: close });
       void book.send(); // What waited since the last time.
       setLoaded({ ...course, book });
     } catch (error) {

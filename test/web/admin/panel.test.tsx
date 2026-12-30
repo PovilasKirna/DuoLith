@@ -54,6 +54,7 @@ const checksIn = (sent: Sent[]) => sent.flatMap(({ checks }) => checks);
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 test.each([
@@ -103,6 +104,36 @@ test('nobody can say that it sounds right before they’ve heard it', async () =
   expect(sent).toEqual([]);
   await press('Both are right');
   expect(await heading('Tai yra dovana.')).toBeInTheDocument();
+});
+
+test('two quick presses don’t count as heard when neither of them plays', async () => {
+  // The first one is cut off by the second, which isn't a failure to the player.
+  const answers = [false, true, false];
+  const playFile = vi.fn(async () => answers.shift() ?? false);
+  await open('/admin/check', { sound: { playFile } });
+  await heading('Ačiū');
+  const speaker = screen.getByRole('button', { name: /^Listen to/ });
+  fireEvent.click(speaker);
+  fireEvent.click(speaker);
+  await screen.findByRole('alert');
+  await press('Both are right');
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(await heading('Ačiū')).toBeInTheDocument();
+});
+
+test('signing in again leads back to the same lines', async () => {
+  const { path, go, server } = await open('/admin/check/list?topic=orai&show=all', { me: 403 });
+  await heading('Is it you?');
+  server.me = 200;
+  await go('/sign-in?from=admin');
+  await go('/admin');
+  expect(await heading('Lines')).toBeInTheDocument();
+  expect(path()).toBe('/admin/check/list');
+  expect(await screen.findByText('One line')).toBeInTheDocument();
+
+  await go('/');
+  await go('/admin');
+  expect(await heading('Ačiū')).toBeInTheDocument();
 });
 
 test('a wrong one gets a note, and can be undone', async () => {

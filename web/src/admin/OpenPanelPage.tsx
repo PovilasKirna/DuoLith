@@ -1,15 +1,19 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { StepPage } from '@/account/FormPage';
 import { arePasskeysOffered, SignInButtons, waysOffered } from '@/account/SignInButtons';
 import { useAccount } from '@/account/useAccount';
 import { type Account, useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
+import { keepPlace } from './lastPlace';
 
 /** For someone with a role whose last strong sign-in is too long ago. */
 export function OpenPanelPage() {
   const service = useAccountService();
   const account = useAccount();
   const navigate = useNavigate();
+  const place = useLocation();
+  useEffect(() => keepPlace(place), [place]);
   useTitle('Admin');
   const onBack = () => void navigate({ to: '/' });
   if (!account) return <StepPage onBack={onBack} />;
