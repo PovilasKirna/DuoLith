@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Data;
+using Gandrius.Application.Progress;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
@@ -87,6 +89,13 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             },
             cancellationToken);
 
+    /// <summary>The ids of everything the learner did. Each counts once, also when it comes back as another kind.</summary>
+    public IQueryable<Guid> EventIdsOf(Guid learnerId) =>
+        Answers.Where(row => row.LearnerId == learnerId).Select(row => row.EventId)
+            .Concat(PlacementAnswers.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
+            .Concat(FinishedLessons.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
+            .Concat(SettingsChanges.Where(row => row.LearnerId == learnerId).Select(row => row.EventId));
+
     /// <summary>
     /// Whoever changes something about a learner waits here for the one before, until the end of the transaction.
     /// </summary>
@@ -94,6 +103,15 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
         Learners
             .FromSql($"SELECT * FROM progress.learners WHERE id = {id} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// Whoever adds a guest or ends their key waits here for others with the same key, until the end of the transaction.
+    /// </summary>
+    public Task LockGuestKeyAsync(GuestKey key, CancellationToken cancellationToken)
+    {
+        var lockKey = BinaryPrimitives.ReadInt64BigEndian(key.Hash);
+        return Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

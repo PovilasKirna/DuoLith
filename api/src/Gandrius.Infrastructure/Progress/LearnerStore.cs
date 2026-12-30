@@ -62,7 +62,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             async cancellation =>
             {
                 var learner = await database.Learners.SingleOrDefaultAsync(row => row.Id == learnerId, cancellation);
-                return learner is null ? null : (await LoadAsync(learner, cancellation)).ToSaved();
+                return learner is null ? null : (await LearnerState.LoadAsync(learner, database, cancellation)).ToSaved();
             },
             cancellationToken,
 
@@ -79,7 +79,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 }
 
                 var known = await FindKnownAsync(learner.Id, batch, cancellation);
-                var state = await LoadAsync(learner, cancellation);
+                var state = await LearnerState.LoadAsync(learner, database, cancellation);
                 var saved = state.ToSaved();
                 var added = batch.FindNew(known);
 
@@ -109,11 +109,12 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 }
 
                 learner.NoteVisit(now);
-                var state = await LoadAsync(learner, cancellation);
+                var state = await LearnerState.LoadAsync(learner, database, cancellation);
                 var saved = state.ToSaved();
-                var earlier = await database.Imports.SingleOrDefaultAsync(row => row.LearnerId == learner.Id, cancellation);
-                var isRefused = earlier is null ? learner.EventCount > 0 : earlier.ImportId != import.Id;
-                if (earlier is null && !isRefused)
+                var earlier = await database.Imports.Where(row => row.LearnerId == learner.Id)
+                    .Select(row => row.ImportId).ToListAsync(cancellation);
+                var isNew = earlier.Count == 0 && learner.EventCount == 0;
+                if (isNew)
                 {
                     database.Add(StoredImport.From(learner.Id, import, now));
                     saved = import.ArrivedAt(now.ToUniversalTime(), learner.Revision + 1);
@@ -121,7 +122,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                 }
 
                 await database.SaveChangesAsync(cancellation);
-                return new ImportResult(saved, isRefused);
+                return new ImportResult(saved, IsRefused: !isNew && !earlier.Contains(import.Id));
             },
             cancellationToken);
 
@@ -133,6 +134,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
 
     private async Task<RememberedLearner?> AddAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        await database.LockGuestKeyAsync(key, cancellationToken);
         var learner = database.Add(Learner.New(key, now)).Entity;
         await database.SaveChangesAsync(cancellationToken);
 
@@ -150,44 +152,13 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {
         var ids = batch.Ids.ToArray();
-        return database.Answers
-            .Where(answer => answer.LearnerId == learnerId && ids.Contains(answer.EventId))
-            .Select(answer => answer.EventId)
-            .Concat(database.FinishedLessons
-                .Where(lesson => lesson.LearnerId == learnerId && ids.Contains(lesson.EventId))
-                .Select(lesson => lesson.EventId))
-            .Concat(database.PlacementAnswers
-                .Where(answer => answer.LearnerId == learnerId && ids.Contains(answer.EventId))
-                .Select(answer => answer.EventId))
-            .Concat(database.SettingsChanges
-                .Where(change => change.LearnerId == learnerId && ids.Contains(change.EventId))
-                .Select(change => change.EventId))
-            .ToListAsync(cancellationToken);
+        return database.EventIdsOf(learnerId).Where(id => ids.Contains(id)).ToListAsync(cancellationToken);
     }
 
-    private async Task<LearnerState> LoadAsync(Learner learner, CancellationToken cancellationToken) => new(
-        learner,
-        await database.LessonsDone.Where(row => row.LearnerId == learner.Id)
-            .ToDictionaryAsync(row => row.LessonId, cancellationToken),
-        await database.DailyXp.Where(row => row.LearnerId == learner.Id)
-            .ToDictionaryAsync(row => row.Day, cancellationToken),
-        await database.Memories.Where(row => row.LearnerId == learner.Id)
-            .ToDictionaryAsync(row => row.ItemId, cancellationToken));
-
-    /// <summary>For events that happened before one that is already saved. It also corrects the XP of saved lessons.</summary>
+    /// <summary>For events that happened before one that is already saved.</summary>
     private async Task<ReplayedProgress> ReplayAllAsync(
-        Learner learner, IReadOnlyList<ProgressEvent> added, ReleasedCourse live, CancellationToken cancellationToken)
-    {
-        var history = await History.LoadAsync(learner, database, releases, cancellationToken);
-        var replayed = history.Start.After(
-            history.Events.Concat(added).InOrder(), lesson => history.CourseOf(lesson.Id, live));
-        foreach (var (id, row) in history.Lessons)
-        {
-            row.Xp = replayed.Xp[id];
-        }
-
-        return replayed;
-    }
+        Learner learner, IReadOnlyList<ProgressEvent> added, ReleasedCourse live, CancellationToken cancellationToken) =>
+        (await History.LoadAsync(learner, database, releases, cancellationToken)).Replay(added, live);
 
     private void AddHistory(
         Learner learner, IReadOnlyList<ProgressEvent> added, IReadOnlyDictionary<Guid, int> xp, int courseVersion)
@@ -241,54 +212,6 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     change.ChangedAt),
                 _ => throw new NotSupportedException($"No table for {next.GetType().Name}"),
             });
-        }
-    }
-
-    /// <summary>The rows that make up a learner's progress.</summary>
-    private sealed record LearnerState(
-        Learner Learner,
-        Dictionary<string, LessonDone> LessonsDone,
-        Dictionary<DateOnly, DailyXp> DailyXp,
-        Dictionary<string, StoredMemory> Memories)
-    {
-        public SavedProgress ToSaved() => new(
-            new LearnerProgress(
-                LessonsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Times),
-                DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
-                new Hearts(Learner.Hearts, Learner.NextHeartAt),
-                Memories.ToImmutableDictionary(
-                    row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt))),
-            Learner.Settings,
-            Learner.Revision);
-
-        /// <summary>
-        /// Another order of events changes numbers, but not which lessons, days and items there are. So there are no rows to
-        /// remove. EF Core writes the ones that differ.
-        /// </summary>
-        public void Update(SavedProgress saved, GandriusDbContext database)
-        {
-            (var progress, Learner.Settings, Learner.Revision) = saved;
-            (Learner.Hearts, Learner.NextHeartAt) = progress.Hearts;
-            foreach (var (id, times) in progress.LessonsDone)
-            {
-                RowFor(LessonsDone, id, () => new LessonDone(Learner.Id, id)).Times = times;
-            }
-
-            foreach (var (day, xp) in progress.XpByDay)
-            {
-                RowFor(DailyXp, day, () => new DailyXp(Learner.Id, day)).Xp = xp;
-            }
-
-            foreach (var (id, memory) in progress.Items)
-            {
-                var row = RowFor(Memories, id, () => new StoredMemory(Learner.Id, id));
-                (row.Strength, row.DueAt) = memory;
-            }
-
-            TRow RowFor<TKey, TRow>(Dictionary<TKey, TRow> rows, TKey key, Func<TRow> create)
-                where TKey : notnull
-                where TRow : class =>
-                rows.TryGetValue(key, out var row) ? row : database.Add(create()).Entity;
         }
     }
 }

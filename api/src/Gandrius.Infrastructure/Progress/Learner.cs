@@ -21,12 +21,20 @@ internal sealed class Learner
     /// <summary>Learners are never removed, only marked. Null for someone who is still here.</summary>
     public DateTimeOffset? DeletedAt { get; set; }
 
+    /// <summary>
+    /// For a guest who joined an account: its learner, who has a copy of the history. The guest is marked as deleted then.
+    /// </summary>
+    public Guid? JoinedId { get; set; }
+
     public int Revision { get; set; }
 
-    /// <summary>How many events the history has. The next one gets this number.</summary>
+    /// <summary>The position that the next event of the history gets.</summary>
     public int EventCount { get; set; }
 
-    /// <summary>When the last event of the history happened. An earlier one changes what came after it.</summary>
+    /// <summary>
+    /// When the last event of the history happened, or an import of a guest who joined arrived. An earlier event changes what
+    /// came after it.
+    /// </summary>
     public DateTimeOffset? LastEventAt { get; set; }
 
     public required int Hearts { get; set; }

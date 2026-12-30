@@ -52,6 +52,14 @@ public abstract class ProgressTest : DatabaseTest
     protected Task<SavedProgress?> ReadAsync(Guid learner) =>
         RunAsync<ILearnerStore, SavedProgress?>(learners => learners.FindProgressAsync(learner, default));
 
+    private const string BlankImport =
+        """
+        {
+            "progress": { "lessonsDone": {}, "xpByDay": {}, "hearts": { "count": 5 }, "items": {} },
+            "settings": { "dailyGoal": 20, "soundEffects": true, "haptics": true }
+        }
+        """;
+
     /// <summary>Puts a row in every table.</summary>
     protected Task FillAsync(Guid learner) => Database.ExecuteAsync(
         $"""
@@ -62,7 +70,7 @@ public abstract class ProgressTest : DatabaseTest
         INSERT INTO progress.finished_lessons
             VALUES ('{learner}', gen_random_uuid(), 1, 'raides-1', false, 1, 0, 15, now(), '2026-12-29');
         INSERT INTO progress.settings_changes VALUES ('{learner}', gen_random_uuid(), 2, 30, true, true, null, null, now());
-        INSERT INTO progress.imports VALUES ('{learner}', gen_random_uuid(), '{"{}"}', now());
+        INSERT INTO progress.imports VALUES ('{learner}', gen_random_uuid(), '{BlankImport}', now());
         INSERT INTO progress.lessons_done VALUES ('{learner}', 'raides-1', 2);
         INSERT INTO progress.daily_xp VALUES ('{learner}', '2026-12-29', 15);
         INSERT INTO progress.item_memory VALUES ('{learner}', 'w-kate', 1, '2026-12-30 17:30Z');
@@ -106,12 +114,13 @@ public abstract class ProgressTest : DatabaseTest
     protected static SettingsChanged Changed(LearnerSettings settings, DateTimeOffset? at = null) =>
         new(Guid.NewGuid(), settings, at ?? Now);
 
-    protected async Task<ImportResult> ImportAsync(Guid learner, LearnerProgress progress, Guid? id = null)
+    protected async Task<ImportResult> ImportAsync(
+        Guid learner, LearnerProgress progress, Guid? id = null, DateTimeOffset? at = null)
     {
         var import = Check(progress, id ?? Guid.NewGuid());
         var remembered = await RememberAsync(learner);
         var result = await RunAsync<ILearnerStore, ImportResult?>(learners =>
-            learners.ImportAsync(remembered, import, Now, default));
+            learners.ImportAsync(remembered, import, at ?? Now, default));
         Assert.NotNull(result);
         return result;
     }
