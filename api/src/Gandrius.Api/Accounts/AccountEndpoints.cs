@@ -4,6 +4,7 @@ using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Gandrius.Api.Accounts;
 
@@ -37,6 +38,7 @@ internal static class AccountEndpoints
             .WithName("JoinGuest")
             .WithSummary("Settles what happens to a guest whose browser has signed in to an account that already existed.")
             .WithDescription("Safe to repeat: once it's settled, the answer stays the same.")
+            .WithMetadata(new RequestSizeLimitAttribute(ProgressEndpoints.MaxImportBytes))
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -82,6 +84,12 @@ internal static class AccountEndpoints
             return Problem(StatusCodes.Status400BadRequest, "The guest key isn't 32 bytes in base64url.");
         }
 
+        CheckedImport? import = null;
+        if (sent.Import is not null && !sent.Import.TryCheck(out import, out var problem))
+        {
+            return Problem(StatusCodes.Status400BadRequest, problem);
+        }
+
         var learner = await context.ReadLearnerAsync();
         if (learner is not null && learner.Id != sent.Learner)
         {
@@ -91,7 +99,7 @@ internal static class AccountEndpoints
 
         return learner is not null
             && await guests.JoinAsync(
-                learner, key, sent.Add, sent.HasUnsent, clock.GetUtcNow(), cancellationToken) is { } outcome
+                learner, key, sent.Add, sent.HasUnsent, import, clock.GetUtcNow(), cancellationToken) is { } outcome
                 ? TypedResults.Ok(JoinResponse.From(outcome))
                 : Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
     }
