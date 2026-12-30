@@ -67,7 +67,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal("/words?sort=new", await SignInAsync(_browser, _ona, "/words?sort=new"));
 
         Assert.Equal(guest, await ReadLearnerAsync(_browser));
-        AssertWays("""{ "waysToSignIn": [{ "way": "google", "address": "ona@example.com" }] }""", await ReadAccountAsync(_browser));
+        await AssertAccountAsync(_browser, guest, """[{ "way": "google", "address": "ona@example.com" }]""");
         using var late = await SendKeyAsync(NewBrowser(), key);
         Assert.Equal(HttpStatusCode.Unauthorized, late.StatusCode);
     }
@@ -91,15 +91,15 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     {
         await SignInAsync(_browser, _ona.Replace("true", "false", StringComparison.Ordinal));
 
-        AssertWays("""{ "waysToSignIn": [{ "way": "google", "address": null }] }""", await ReadAccountAsync(_browser));
+        await AssertAccountAsync(_browser, await ReadLearnerAsync(_browser), """[{ "way": "google", "address": null }]""");
     }
 
     [PostgresFact]
     public async Task AGuestHasNoAccount()
     {
-        Assert.Null(await ReadAccountAsync(_browser));
-        await StartAsync(_browser, NewKey());
-        Assert.Null(await ReadAccountAsync(_browser));
+        await AssertAccountAsync(_browser, learner: null, waysToSignIn: "[]");
+        var guest = await StartAsync(_browser, NewKey());
+        await AssertAccountAsync(_browser, guest, waysToSignIn: "[]");
 
         using var response = await _browser.DeleteAsync("/api/account");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -115,7 +115,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
 
         Assert.Equal("/words?sort=new&sign-in=cancelled", response.Headers.Location?.OriginalString);
         Assert.Equal(guest, await ReadLearnerAsync(_browser));
-        Assert.Null(await ReadAccountAsync(_browser));
+        await AssertAccountAsync(_browser, guest, waysToSignIn: "[]");
     }
 
     [PostgresFact]
@@ -138,8 +138,8 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
             Assert.Equal(expected, response.Headers.Location?.OriginalString);
         }
 
-        Assert.Null(await ReadAccountAsync(someoneElse));
-        Assert.NotNull(await ReadAccountAsync(_browser));
+        Assert.Null(await ReadLearnerAsync(someoneElse));
+        Assert.NotNull(await ReadLearnerAsync(_browser));
     }
 
     [PostgresFact]
@@ -188,7 +188,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         using var response = await browser.GetAsync("/api/account/google");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Null(await ReadAccountAsync(browser));
+        await AssertAccountAsync(browser, learner: null, waysToSignIn: "[]", offered: "[]");
     }
 
     [PostgresFact]
@@ -375,15 +375,19 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
             : (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("learner").GetString();
     }
 
-    private static async Task<string?> ReadAccountAsync(HttpClient browser)
+    private static async Task AssertAccountAsync(
+        HttpClient browser, string? learner, string waysToSignIn, string offered = """["google"]""")
     {
         using var response = await browser.GetAsync("/api/account");
         Assert.True(response.Headers.CacheControl?.NoStore);
-        return response.StatusCode == HttpStatusCode.NoContent ? null : await response.Content.ReadAsStringAsync();
+        var account = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(learner, account.GetProperty("learner").GetString());
+        AssertJson(waysToSignIn, account.GetProperty("waysToSignIn"));
+        AssertJson(offered, account.GetProperty("offered"));
     }
 
-    private static void AssertWays(string expected, string? actual) =>
-        Assert.True(JsonElement.DeepEquals(JsonElement.Parse(expected), JsonElement.Parse(actual!)), actual);
+    private static void AssertJson(string expected, JsonElement actual) =>
+        Assert.True(JsonElement.DeepEquals(JsonElement.Parse(expected), actual), actual.GetRawText());
 
     private static HttpClient NewBrowser(WebApplicationFactory<Program> api) => api.CreateClient(
         new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });

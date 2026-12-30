@@ -4,7 +4,12 @@ using Gandrius.Application.Accounts;
 
 namespace Gandrius.Api.Accounts;
 
-internal sealed record AccountResponse(IReadOnlyList<WayToSignInResponse> WaysToSignIn);
+internal sealed record AccountResponse(
+    [property: Description("Who the cookie belongs to, also when it’s a guest. Null without a cookie that counts.")]
+    Guid? Learner,
+    [property: Description("How this learner can sign in. Empty for a guest.")]
+    IReadOnlyList<WayToSignInResponse> WaysToSignIn,
+    [property: Description("The ways that are set up here, for anyone.")] IReadOnlyList<string> Offered);
 
 internal sealed record WayToSignInResponse(
     [property: Description("Only “google” until there are more.")] string Way,
