@@ -26,7 +26,8 @@ internal sealed class ProgressTables :
         builder.ToTable("learners", Schema);
         builder.Property(learner => learner.Id).ValueGeneratedNever();
         builder.HasIndex(learner => learner.GuestKeyHash).IsUnique();
-        builder.HasIndex(learner => learner.LastSeenAt);
+        // To find who to mark. The ones who already are only get more.
+        builder.HasIndex(learner => learner.LastSeenAt).HasFilter("deleted_at IS NULL");
     }
 
     // Event ids come from browsers. They're only unique for one learner, so nobody can take an id from someone else.
