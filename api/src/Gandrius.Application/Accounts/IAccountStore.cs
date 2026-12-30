@@ -13,6 +13,9 @@ public interface IAccountStore
     Task<RememberedLearner> SignInAsync(
         ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Whether this person has signed in before, also when their account was marked as deleted.</summary>
+    Task<bool> ExistsAsync(ProvenIdentity person, CancellationToken cancellationToken);
+
     /// <summary>Empty for a guest.</summary>
     Task<IReadOnlyList<WayToSignIn>> FindWaysToSignInAsync(Guid learnerId, CancellationToken cancellationToken);
 
@@ -23,7 +26,7 @@ public interface IAccountStore
     /// <returns>False when this cookie had ended already, so that a late request can't delete what is back by then.</returns>
     Task<bool> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>The deleted ones too.</summary>
+    /// <summary>By the address from Google, or the one that gets the codes. The deleted ones too.</summary>
     Task<IReadOnlyList<LearnerWithAccount>> FindByAddressAsync(string address, CancellationToken cancellationToken);
 
     /// <summary>
@@ -42,9 +45,13 @@ public sealed record EraseResult(bool IsErased, Guid? JoinedAccount = null);
 public sealed record LearnerWithAccount(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsDeleted);
 
 /// <param name="Address">The email address that belongs to it, if there is one.</param>
-public sealed record WayToSignIn(string Way, string? Address);
+public sealed record WayToSignIn(string Way, string? Address)
+{
+    /// <summary>With a code. What it calls the person is their address.</summary>
+    public const string Email = "email";
+}
 
 /// <summary>Who someone has shown to be, in one of the ways to sign in.</summary>
-/// <param name="Id">What this way calls the person. Unlike an email address, it never moves to someone else.</param>
-/// <param name="VerifiedEmail">Only for emails about the account. Nobody is recognised by it.</param>
+/// <param name="Id">What this way calls the person. Google's id never moves to someone else.</param>
+/// <param name="VerifiedEmail">From Google, only for emails about the account. Nobody is recognised by it.</param>
 public sealed record ProvenIdentity(string Way, string Id, string? VerifiedEmail);

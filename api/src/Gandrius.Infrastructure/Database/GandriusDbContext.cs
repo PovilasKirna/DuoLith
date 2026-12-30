@@ -48,6 +48,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<EndedGuestKey> EndedGuestKeys => Set<EndedGuestKey>();
 
+    public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
+
     /// <summary>Protect the guests' cookies. ASP.NET Core makes a new one every 90 days.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 

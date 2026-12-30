@@ -30,8 +30,8 @@ Four things change:
 **A code by email.** Six digits, from `gandrius@povilaskirna.com`:
 
 - It works for 10 minutes, once, and only in the browser that asked for it. After 5 wrong tries it's over.
-- A new code ends the one before. An address gets at most one a minute and 10 a day, and there's a limit for each visitor as well. All of them are counted in Postgres, because the container often restarts.
-- The database keeps a hash of the code, made with a secret key. There are only a million codes, so a plain hash would be easy to undo.
+- A new code ends the one before. An address gets at most one a minute and 10 a day, and a visitor 30 a day. All of them are counted in Postgres, because the container often restarts.
+- The browser that asked gets a long random secret in a cookie. The database keeps a hash of the code that is made with this secret, and a hash of the secret itself. There are only a million codes, so a plain hash would be easy to undo.
 - The answer is the same whether or not an address has an account.
 - The page lets the phone fill in the code: `autocomplete="one-time-code"` and `inputmode="numeric"`.
 
@@ -133,7 +133,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | Table | Change |
 | --- | --- |
 | Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, and the address from Google. A login is Google's id for the person, or an email address that got a code |
-| `email_codes` | New: the hash of the address and of the code, the browser that asked, wrong tries, when |
+| `email_codes` | New: hashes of the address, the code, the browser's secret and where the request came from, wrong tries, when it was made and when it ended. A row is gone after a day |
 | `imports` | Several for each learner: their own, and those of guests who joined |
 | `answers`, `placement_answers`, `finished_lessons`, `imports` | The guest that a row was copied from. The [insights](guest-progress.md) count the copies and not the guest's own rows, so a person counts once |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |
