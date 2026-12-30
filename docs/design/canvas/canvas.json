@@ -795,7 +795,7 @@
    "x": 0,
    "y": 8710,
    "w": 1280,
-   "h": 2030,
+   "h": 2140,
    "title": "Front page on a computer",
    "is_interactive": true,
    "expand": "fill"
@@ -804,7 +804,7 @@
    "x": 1360,
    "y": 8710,
    "w": 390,
-   "h": 3250,
+   "h": 3320,
    "title": "Front page",
    "is_interactive": true,
    "expand": "fill"
@@ -813,7 +813,7 @@
    "x": 1830,
    "y": 8710,
    "w": 1280,
-   "h": 2280,
+   "h": 2390,
    "title": "A free guide on a computer",
    "is_interactive": true,
    "expand": "fill"
@@ -822,14 +822,14 @@
    "x": 3190,
    "y": 8710,
    "w": 390,
-   "h": 2990,
+   "h": 3100,
    "title": "A free guide",
    "is_interactive": true,
    "expand": "fill"
   },
   "Word.dc.html": {
    "x": 0,
-   "y": 12420,
+   "y": 13400,
    "w": 390,
    "h": 1400,
    "title": "A word",
@@ -837,7 +837,7 @@
   },
   "WordDark.dc.html": {
    "x": 470,
-   "y": 12420,
+   "y": 13400,
    "w": 390,
    "h": 1400,
    "title": "A word, dark",
@@ -845,14 +845,14 @@
   },
   "PractiseMore.dc.html": {
    "x": 940,
-   "y": 12420,
+   "y": 13400,
    "w": 390,
    "h": 924,
    "title": "Practise, with cards and your endings"
   },
   "Endings.dc.html": {
    "x": 1410,
-   "y": 12420,
+   "y": 13400,
    "w": 390,
    "h": 980,
    "title": "Your endings",
@@ -860,7 +860,7 @@
   },
   "EndingsDark.dc.html": {
    "x": 1880,
-   "y": 12420,
+   "y": 13400,
    "w": 390,
    "h": 980,
    "title": "Your endings, dark",
@@ -868,21 +868,21 @@
   },
   "EndingCase.dc.html": {
    "x": 2350,
-   "y": 12420,
+   "y": 13400,
    "w": 390,
    "h": 1120,
    "title": "One case"
   },
   "NotesMore.dc.html": {
    "x": 2820,
-   "y": 12420,
+   "y": 13400,
    "w": 390,
    "h": 1090,
    "title": "Topic notes, with a table and the stress"
   },
   "EndingsWide.dc.html": {
    "x": 3290,
-   "y": 12420,
+   "y": 13400,
    "w": 1280,
    "h": 980,
    "title": "Your endings on a computer",
@@ -891,7 +891,7 @@
   },
   "FormTable.dc.html": {
    "x": 0,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "Fill in the table",
@@ -899,7 +899,7 @@
   },
   "WhoWhat.dc.html": {
    "x": 470,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "Who sees whom?",
@@ -907,7 +907,7 @@
   },
   "Price.dc.html": {
    "x": 940,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "How much is it?",
@@ -915,7 +915,7 @@
   },
   "Clock.dc.html": {
    "x": 1410,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "What time is it?",
@@ -923,7 +923,7 @@
   },
   "Syllables.dc.html": {
    "x": 1880,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "Build the word",
@@ -931,7 +931,7 @@
   },
   "Cards.dc.html": {
    "x": 2350,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "Cards to turn over",
@@ -939,18 +939,36 @@
   },
   "ReportLink.dc.html": {
    "x": 2820,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "After an answer: report a mistake"
   },
   "Report.dc.html": {
    "x": 3290,
-   "y": 14270,
+   "y": 15250,
    "w": 390,
    "h": 844,
    "title": "What’s wrong with it?",
    "is_interactive": true
+  },
+  "GuideNumbers.dc.html": {
+   "x": 3660,
+   "y": 8710,
+   "w": 1280,
+   "h": 3180,
+   "title": "The guide to numbers on a computer",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "GuideNumbersPhone.dc.html": {
+   "x": 5020,
+   "y": 8710,
+   "w": 390,
+   "h": 4270,
+   "title": "The guide to numbers",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -1053,6 +1071,8 @@
   "FrontPhone.dc.html",
   "GuideCases.dc.html",
   "GuideCasesPhone.dc.html",
+  "GuideNumbers.dc.html",
+  "GuideNumbersPhone.dc.html",
   "Word.dc.html",
   "WordDark.dc.html",
   "PractiseMore.dc.html",
@@ -1236,18 +1256,18 @@
    "y": 8410,
    "text": "Front page and free guides",
    "kind": "title1",
-   "maxW": 3580
+   "maxW": 5410
   },
   "t12": {
    "x": 0,
-   "y": 12120,
+   "y": 13100,
    "text": "Words, endings and grammar notes",
    "kind": "title1",
    "maxW": 4570
   },
   "t13": {
    "x": 0,
-   "y": 13970,
+   "y": 14950,
    "text": "New exercises, and reporting a mistake",
    "kind": "title1",
    "maxW": 3680

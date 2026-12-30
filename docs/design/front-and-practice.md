@@ -1,6 +1,6 @@
 # A front page, and more ways to practise
 
-A draft, 30 December 2026. Nothing is built yet. The owner has to agree first, and answer the [questions at the end](#questions-for-the-owner).
+Agreed, 31 December 2026. Nothing is built yet. What the owner decided is [at the end](#what-the-owner-decided).
 
 **This does:** show visitors what Gandrius is, with an exercise they can try at once, and bring them here from a search. Then it gives learners what they miss today: a page for each word, a view of which endings they know, five new exercises, cards, and a way to tell us about a mistake.
 
@@ -10,17 +10,18 @@ Every page here is on the [canvas](canvas/README.md), in the last three rows of 
 
 ## The front page and the guides
 
-<img src="front-and-practice/front.webp" width="100%" alt="Three pages. First: the front page on a computer, with the stork on its nest, a sentence with a gap to fill in, how it works, seven levels and three free guides. Second: the same page on a phone. Third: a guide to the seven cases on a phone, with a table and sentences to listen to.">
+<img src="front-and-practice/front.webp" width="100%" alt="Three pages. First: the front page on a computer, with the stork on its nest, a sentence with a gap to fill in, how it works, seven levels and four free guides. Second: the same page on a phone. Third: the guide to numbers on a phone, with euros to count and a table of one to ten.">
 
 - **Who sees it:** anyone who opens `/` and has no progress in this browser. Everyone else goes to their path, as today. It takes the place of the page with the big picture, and its button leads to the first question.
 - **The exercise is a real one,** with the same parts as in a lesson. Its answer isn't saved.
 - **"No account needed"** is right under the headline, because it's true and people don't expect it.
-- **Three guides at first:** the seven cases, the alphabet, and greetings. They're at `/guides/cases`, `/guides/alphabet` and `/guides/greetings`. Each one ends with the others and the button to start.
+- **Four guides at first:** the seven cases, numbers, the alphabet, and greetings. They're at `/guides/cases`, `/guides/numbers`, `/guides/alphabet` and `/guides/greetings`.
+- **In the guide to numbers** people count euros up and down, and see how the ending changes: *vienas euras, du eurai, dešimt eurų*, and *euras* again at 21. Each one ends with the others and the button to start.
 - **Every number on these pages is counted from the course** when the site is built, so it can't get old.
 
 ### So that a search finds them
 
-Today every address answers with the same empty page, and the browser fills it in. So the build writes these four pages as finished HTML, each with its own title, description and address. The app then takes over in the browser. The rest of the app stays as it is, and asks search engines not to list it.
+Today every address answers with the same empty page, and the browser fills it in. So the build writes these five pages as finished HTML, each with its own title, description and address. The app then takes over in the browser. The rest of the app stays as it is, and asks search engines not to list it.
 
 There's also `sitemap.xml`, `robots.txt` and `llms.txt`, a short text about the site for AI assistants. All three are made from the list of pages, so a new guide is in them by itself.
 
@@ -89,11 +90,29 @@ A link under the explanation, after a wrong answer and after a right one. It ask
 
 ## More to learn
 
-The course has 308 words and not one Practice sentence, although the app is ready for them.
+The course has 308 words and not one Practice sentence, although the app is ready for them. It also uses numbers from level 1 on (*trys dovanos*, *dešimt eurų*), but never teaches them.
 
-1. **Practice sentences for level 1,** about 130, and then one level at a time. That's the plan in [the steps](steps.md) already.
-2. **More words,** 300 to begin with, in new sections of levels 1 to 3: at the doctor, in a shop, at a restaurant, on the phone, the weather, clothes.
-3. **The new lines:** about 40 tables, 40 pairs, 30 prices and 30 times.
+### Numbers
+
+They come in four new sections, each before the first section that needs it:
+
+| Section | Where | What's new |
+| --- | --- | --- |
+| One to ten | Level 1, before *Gimtadienis* | *vienas* to *dešimt*, and how old someone is |
+| One or two, he or she | Level 2, before *Daug* | *du* or *dvi*, *keturi* or *keturios*, and the word after them: *du namai* |
+| Eleven to a hundred | Level 2, before *Parduotuvė* | *-lika*, *-dešimt*, and *eurų* after ten: prices |
+| Hundreds, years and dates | Level 4 | *šimtas*, *tūkstantis*, and *pirmas, antras, trečias* for dates |
+
+- **The picture of a number is its digit,** so nobody has to read English in between.
+- **Prices, times and "Which number do you hear?"** are the same exercise with something else on the tiles. So numbers are trained by ear from the first section on.
+- **Someone who is past such a section already** isn't sent back. It's open to them, and their path goes on where it was.
+
+### In this order
+
+1. **The four sections about numbers.**
+2. **Practice sentences for level 1,** about 130, and then one level at a time. That's the plan in [the steps](steps.md) already.
+3. **More words,** 300 to begin with, in new sections of levels 1 to 3: at the doctor, in a shop, at a restaurant, on the phone, the weather, clothes.
+4. **The new lines:** about 40 tables, 40 pairs, 30 prices and 30 times.
 
 I write drafts. **A Lithuanian speaker checks every line before it's merged,** also the syllables and the louder part of each word. Then the owner hears the price of the recordings, and only after a yes are they made. As a guide, a sentence costs about 21 credits, so 130 are about 2,700.
 
@@ -166,8 +185,8 @@ So for each of these three, **one release learns to read it, and only the next o
 
 **What visitors notice**
 
-8. The front page, with the four finished pages in the build. A decision record, because the app is one page in the browser until now.
-9. The guides to the cases, the alphabet and greetings.
+8. The front page, with the finished pages in the build. A decision record, because the app is one page in the browser until now.
+9. The guides to the cases, numbers, the alphabet and greetings.
 10. `sitemap.xml`, `robots.txt` and `llms.txt`.
 
 **The exercises**
@@ -184,18 +203,19 @@ So for each of these three, **one release learns to read it, and only the next o
 
 **Tests,** besides those for each case above: the shared cases for the reviews and "I know this", the finished pages without a browser, one learner in a real browser who tries the exercise on the front page and starts, and one who reports a line. Every new page goes into the accessibility tests, in light and dark.
 
-## Questions for the owner
+## What the owner decided
 
-1. **Do the boards look right,** and is anything missing on them?
-2. **Is it right that nobody sees who sent a report?** I'd say yes, as with all answers. It also means that we can't answer anybody.
-3. **Should "I knew it" on a card count as a right answer?** I'd say yes, as cards do elsewhere. It means trusting people, and only they lose if they cheat.
-4. **Who checks the Lithuanian,** and how many lines at once are fine? I'd bring about 50 in one list.
-5. **Is 300 the right number of new words** to begin with, and are those the right topics?
+- The boards are fine to start with. The owner looks at them in their own time, so they can still change.
+- Nobody sees who sent a report. It also means that we can't answer anybody.
+- "I knew it" on a card counts as a right answer. Only the person who cheats loses.
+- 300 new words to begin with: at the doctor, in a shop, at a restaurant, on the phone, the weather, clothes.
+- Numbers get a guide and lessons of their own.
+- The owner checks the Lithuanian, in lists of about 50 lines. Nothing new goes into the course before that.
 
 ## Considered instead
 
 - **A site of its own for the front page and the guides,** made with a tool for that. Two looks to keep the same, and the exercise would have to be built twice.
-- **Making every page on the server.** Only four pages have something for a search to find.
+- **Making every page on the server.** Only five pages have something for a search to find.
 - **Accent marks for the louder part,** as in dictionaries: *kavà*. Learners would copy them into their answers, where they're wrong.
 - **"I know this" as strength 9.** Simpler, but Undo couldn't bring back what was there before.
 - **Percentages for the endings.** "9 of 14" says the same, and also how much there is.

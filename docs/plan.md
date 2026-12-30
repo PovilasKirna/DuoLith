@@ -23,7 +23,7 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 5. Sign-in with Google, emailed codes and passkeys, and then the [reminder emails](design/reminders.md), which are off until people switch them on. See the [design](design/sign-in.md). *Built.*
 6. [Four kinds of steps, and gold](design/steps.md), as described in [How Gandrius teaches](learning.md).
 7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md), in [this order](design/admin-build.md). Listening to every recording comes first.
-8. A [front page, and more ways to practise](design/front-and-practice.md): a page for each word, your endings, new exercises, reports, and more to learn. *Being designed.*
+8. A [front page, and more ways to practise](design/front-and-practice.md): a page for each word, your endings, new exercises, reports, and more to learn.
 
 ## Still to check
 
