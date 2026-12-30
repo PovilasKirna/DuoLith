@@ -45,6 +45,7 @@ test('a lesson with only right answers', () => {
     answers: [0, 1, 2].map((i) => ({ itemId: `item-${i}`, ok: true })),
     mistakes: 0,
     seconds: 60,
+    play: null,
   });
 });
 

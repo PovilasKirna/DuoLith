@@ -11,7 +11,8 @@ internal sealed record LearnerState(
     Learner Learner,
     Dictionary<string, LessonDone> LessonsDone,
     Dictionary<DateOnly, DailyXp> DailyXp,
-    Dictionary<string, StoredMemory> Memories)
+    Dictionary<string, StoredMemory> Memories,
+    Dictionary<string, StepParts> PartsDone)
 {
     public static async Task<LearnerState> LoadAsync(
         Learner learner, GandriusDbContext database, CancellationToken cancellationToken) => new(
@@ -21,7 +22,9 @@ internal sealed record LearnerState(
         await database.DailyXp.Where(row => row.LearnerId == learner.Id)
             .ToDictionaryAsync(row => row.Day, cancellationToken),
         await database.Memories.Where(row => row.LearnerId == learner.Id)
-            .ToDictionaryAsync(row => row.ItemId, cancellationToken));
+            .ToDictionaryAsync(row => row.ItemId, cancellationToken),
+        await database.StepParts.Where(row => row.LearnerId == learner.Id)
+            .ToDictionaryAsync(row => row.LessonId, cancellationToken));
 
     public SavedProgress ToSaved() => new(
         new LearnerProgress(
@@ -29,13 +32,16 @@ internal sealed record LearnerState(
             DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
             new Hearts(Learner.Hearts, Learner.NextHeartAt),
             Memories.ToImmutableDictionary(
-                row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt))),
+                row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt)),
+            PartsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Finished),
+            LessonsDone.Where(row => row.Value.GoldAt is not null)
+                .ToImmutableDictionary(row => row.Key, row => row.Value.GoldAt!.Value)),
         Learner.Settings,
         Learner.Revision);
 
     /// <summary>
-    /// More events, or another order of them, never take away a lesson, a day or an item. So there are no rows to remove.
-    /// EF Core writes the ones that differ.
+    /// More events, or another order of them, never take away a lesson, a day or an item. So only the rows of started steps
+    /// are ever removed, once they're done. EF Core writes the ones that differ.
     /// </summary>
     public void Update(SavedProgress saved, GandriusDbContext database)
     {
@@ -43,8 +49,16 @@ internal sealed record LearnerState(
         (Learner.Hearts, Learner.NextHeartAt) = progress.Hearts;
         foreach (var (id, times) in progress.LessonsDone)
         {
-            RowFor(LessonsDone, id, () => new LessonDone(Learner.Id, id)).Times = times;
+            var row = RowFor(LessonsDone, id, () => new LessonDone(Learner.Id, id));
+            (row.Times, row.GoldAt) = (times, progress.GoldAt.TryGetValue(id, out var goldAt) ? goldAt : null);
         }
+
+        foreach (var (id, finished) in progress.PartsDone)
+        {
+            RowFor(PartsDone, id, () => new StepParts(Learner.Id, id)).Finished = finished;
+        }
+
+        database.RemoveRange(PartsDone.Where(row => !progress.PartsDone.ContainsKey(row.Key)).Select(row => row.Value));
 
         foreach (var (day, xp) in progress.XpByDay)
         {

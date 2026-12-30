@@ -257,6 +257,29 @@ public sealed class GuestJoinerTests : AccountTest
         AssertSame(joined, (await SaveAsync(account.Id, Answered("w-kava", at: Now.AddDays(-1)))).Progress);
     }
 
+    [PostgresFact]
+    public async Task OfTwoImportsTheFurtherStepAndTheEarlierGoldCount()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        await ImportAsync(account.Id, With(gold: Now.AddDays(-3), ("raides-p1", 2), ("raides-2", 1), ("seima-1", 1)));
+        await ImportAsync(phone, With(gold: Now.AddDays(-4), ("raides-p1", 1), ("raides-2", 2)) with
+        {
+            LessonsDone = ImmutableDictionary<string, int>.Empty.Add("raides-1", 1).Add("seima-1", 1),
+        });
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        var joined = (await ReadAsync(account.Id))!.Progress;
+        Assert.Equal([("raides-2", 2), ("raides-p1", 2)], joined.PartsDone.Select(step => (step.Key, step.Value)).Order());
+        Assert.Equal([KeyValuePair.Create("raides-1", Now.AddDays(-4))], joined.GoldAt);
+
+        static LearnerProgress With(DateTimeOffset gold, params (string Step, int Parts)[] started) => Totals(5) with
+        {
+            PartsDone = started.ToImmutableDictionary(step => step.Step, step => step.Parts),
+            GoldAt = ImmutableDictionary<string, DateTimeOffset>.Empty.Add("raides-1", gold),
+        };
+    }
+
     [PostgresTheory]
     [InlineData(true)]
     [InlineData(false)]

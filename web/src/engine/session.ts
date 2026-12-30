@@ -101,7 +101,7 @@ function finish(session: Session, now: number): Session {
     ...session,
     phase: 'finished',
     verdict: null,
-    result: { lessonId: lesson.id, kind: lesson.kind, answers, mistakes, seconds },
+    result: { lessonId: lesson.id, kind: lesson.kind, answers, mistakes, seconds, play: null },
   };
 }
 

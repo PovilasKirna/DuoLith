@@ -18,6 +18,14 @@ public sealed class CheckedEventsTests
         Finished(Now, Today, mistakes: -1),
         Finished(Now, Today.AddDays(-2)),
         Finished(Now, Today.AddDays(2)),
+        Played(0, 3),
+        Played(4, 3),
+        Played(1, 101),
+        Played(1, null),
+        Played(null, 3),
+        Played(2, 3, isHard: true),
+        Played(1, 1, isPractice: true),
+        Answered("w-kava") with { LessonId = "Not an id" },
 
         Changed(LearnerSettings.Default with { DailyGoal = 0 }),
         Changed(LearnerSettings.Default with { DailyGoal = 1001 }),
@@ -42,6 +50,14 @@ public sealed class CheckedEventsTests
         Assert.False(CheckedEvents.TryCheck([Answered("w-kava"), bad], out _, out var problem));
         Assert.Contains(bad.Id.ToString(), problem);
     }
+
+    [Theory]
+    [InlineData(1, 3, false)]
+    [InlineData(3, 3, true)]
+    [InlineData(null, null, false)]
+    [InlineData(null, null, true)]
+    public void ALessonCanSayWhichOneOfItsStepItWas(int? part, int? parts, bool isHard) =>
+        Assert.True(CheckedEvents.TryCheck([Played(part, parts, isHard)], out _, out _));
 
     // From 12 hours behind UTC to 14 ahead.
     [Theory]
@@ -94,6 +110,9 @@ public sealed class CheckedEventsTests
         new(Guid.NewGuid(), item, IsRight: true, new Attempt(exercise, "kava"), Now);
 
     private static SettingsChanged Changed(LearnerSettings settings) => new(Guid.NewGuid(), settings, Now);
+
+    private static LessonFinished Played(int? part, int? parts, bool isHard = false, bool isPractice = false) => new(
+        Guid.NewGuid(), new FinishedLesson("maistas-1", isPractice, 0, Now, Today, part, parts, isHard));
 
     private static LessonFinished Finished(DateTimeOffset at, DateOnly day, int mistakes = 0) =>
         new(Guid.NewGuid(), new FinishedLesson("maistas-1", IsPractice: false, mistakes, at, day));

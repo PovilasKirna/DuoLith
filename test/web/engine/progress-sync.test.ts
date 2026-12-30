@@ -4,7 +4,7 @@ import type { LessonResult } from '@/app/services';
 import { GUEST_KEY, isAsked, readGuest } from '@/engine/guest';
 import { ASIDE, createOutbox, type ProgressEvent } from '@/engine/outbox';
 import { blankProgress, dayOf } from '@/engine/progress';
-import type { Snapshot } from '@/engine/progress-sent';
+import type { SentProgress, Snapshot } from '@/engine/progress-sent';
 import { createProgressStore, PROGRESS_KEY } from '@/engine/progress-store';
 import { canSync, type ProgressServer, startSync } from '@/engine/progress-sync';
 
@@ -16,9 +16,14 @@ const lesson = (lessonId = 'raides-1'): LessonResult => ({
   answers: [],
   mistakes: 0,
   seconds: 1,
+  play: null,
 });
 
 type Saved = { snapshot: Snapshot; ids: Set<string>; isAccount?: boolean };
+
+const received = ({ partsDone, goldAt, ...progress }: SentProgress) => {
+  return { ...progress, partsDone: partsDone ?? {}, goldAt: goldAt ?? {} };
+};
 
 /** Keeps learners as the API does, but only counts lessons and settings. A closed one is out of reach. */
 function fakeServer() {
@@ -34,6 +39,8 @@ function fakeServer() {
     hearts: 5,
     nextHeartAt: null,
     lessonsDone: {},
+    partsDone: {},
+    goldAt: {},
     xpByDay: {},
     items: {},
     settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },
@@ -68,7 +75,7 @@ function fakeServer() {
       if (guest.ids.has(id)) return guest.snapshot;
       if (guest.ids.size) return 'refused';
       guest.ids.add(id);
-      guest.snapshot = { ...progress, learner: guest.snapshot.learner, revision: 1 };
+      guest.snapshot = { ...received(progress), learner: guest.snapshot.learner, revision: 1 };
       return guest.snapshot;
     },
     async send(events, learner) {
@@ -102,7 +109,7 @@ function fakeServer() {
       if (account !== to.snapshot.learner) throw new Error('409');
       if (ended.has(key)) return ended.get(key) === to ? 'joined' : 'left-out';
       const guest = guests.get(key) ?? { snapshot: blank(), ids: new Set(), isAccount: false };
-      if (add && sent && !guest.ids.size) guest.snapshot = { ...guest.snapshot, ...sent.progress };
+      if (add && sent && !guest.ids.size) guest.snapshot = { ...guest.snapshot, ...received(sent.progress) };
       const { lessonsDone, xpByDay } = guest.snapshot;
       if (add === undefined && (hasUnsent || Object.keys(lessonsDone).length)) return 'ask';
       guests.delete(key);
@@ -407,6 +414,7 @@ test('an event that another tab is still saving is not in the import, and stays'
     isPractice: false,
     mistakes: 0,
     day: TODAY,
+    isHard: false,
   };
   outbox.add(event, NOW + 1000, null);
   await sync();
@@ -1215,6 +1223,8 @@ describe('progress from before the server kept it', () => {
     const damaged = {
       ...old,
       lessonsDone: { 'raides-1': 1.4, 'Not an id': 1 },
+      partsDone: { 'raides-p1': 1.2, 'raides-2': 1000, 'Not an id': 1 },
+      goldAt: { 'raides-1': 1.5, 'Not an id': 1 },
       xpByDay: { [TODAY]: 12.6, yesterday: 5, '2026-02-31': 5 },
       dailyGoal: 0.2,
       items: { 'w-kate': { strength: 2, dueAt: 1.5 }, 'w-suo': { strength: 1, dueAt: 1e300 } },
@@ -1226,6 +1236,8 @@ describe('progress from before the server kept it', () => {
       hearts: 5,
       nextHeartAt: null,
       lessonsDone: { 'raides-1': 1 },
+      partsDone: { 'raides-p1': 1, 'raides-2': 100 },
+      goldAt: { 'raides-1': '1970-01-01T00:00:00.002Z' },
       xpByDay: { [TODAY]: 13 },
       items: {
         'w-kate': { strength: 2, dueAt: '1970-01-01T00:00:00.002Z' },

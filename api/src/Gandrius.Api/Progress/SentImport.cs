@@ -17,17 +17,23 @@ internal sealed record SentImport(Guid Id, SentProgress Progress, Guid? Learner 
 /// <param name="LessonsDone">How many times, by lesson.</param>
 /// <param name="XpByDay">By the learner's calendar day, "2026-12-29".</param>
 /// <param name="Items">Every item the learner has met, by its id.</param>
+/// <param name="PartsDone">How many lessons are finished, by step that isn't done. Older browsers don't have it.</param>
+/// <param name="GoldAt">When a step turned to gold. Older browsers don't have it.</param>
 internal sealed record SentProgress(
     int Hearts,
     DateTimeOffset? NextHeartAt,
     IReadOnlyDictionary<string, int> LessonsDone,
     IReadOnlyDictionary<DateOnly, int> XpByDay,
     IReadOnlyDictionary<string, ItemStrength> Items,
-    Settings Settings)
+    Settings Settings,
+    IReadOnlyDictionary<string, int>? PartsDone = null,
+    IReadOnlyDictionary<string, DateTimeOffset>? GoldAt = null)
 {
     public LearnerProgress ToLearnerProgress() => new(
         LessonsDone.ToImmutableDictionary(),
         XpByDay.ToImmutableDictionary(),
         new Hearts(Hearts, NextHeartAt),
-        Items.ToImmutableDictionary(item => item.Key, item => new ItemMemory(item.Value.Strength, item.Value.DueAt)));
+        Items.ToImmutableDictionary(item => item.Key, item => new ItemMemory(item.Value.Strength, item.Value.DueAt)),
+        PartsDone?.ToImmutableDictionary(),
+        GoldAt?.ToImmutableDictionary());
 }

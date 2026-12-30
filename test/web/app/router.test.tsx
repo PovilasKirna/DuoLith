@@ -40,6 +40,8 @@ test('a learner whose lessons come back from the server leaves the first questio
     hearts: 5,
     nextHeartAt: null,
     lessonsDone: { 'raides-1': 1 },
+    partsDone: {},
+    goldAt: {},
     xpByDay: {},
     items: {},
     settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },

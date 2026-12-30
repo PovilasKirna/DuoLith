@@ -13,6 +13,7 @@ import {
   finishLesson,
   HEART_EVERY,
   isOpen,
+  stepProgress,
   streakAt,
   weakItems,
 } from '@/engine/progress';
@@ -29,6 +30,7 @@ const resultOf = (changes: Partial<LessonResult> = {}): LessonResult => ({
   answers: [],
   mistakes: 0,
   seconds: 60,
+  play: null,
   ...changes,
 });
 const finish = (progress: Progress, changes: Partial<LessonResult> = {}, now = NOW) =>
@@ -54,9 +56,9 @@ describe('days and streaks', () => {
 describe('XP', () => {
   test('ten for a lesson, five for a repeat, five more without mistakes', () => {
     const first = finish(blankProgress(), { mistakes: 1 });
-    expect(first.reward).toEqual({ xp: 10, perfect: false, firstToday: true, streak: 1 });
+    expect(first.reward).toMatchObject({ xp: 10, perfect: false, firstToday: true, streak: 1 });
     const second = finish(first.progress);
-    expect(second.reward).toEqual({ xp: 10, perfect: true, firstToday: false, streak: 1 });
+    expect(second.reward).toMatchObject({ xp: 10, perfect: true, firstToday: false, streak: 1 });
     expect(finish(second.progress, { mistakes: 2 }).reward.xp).toBe(5);
     expect(second.progress.xpByDay).toEqual({ '2026-12-29': 20 });
   });
@@ -74,11 +76,32 @@ describe('the path', () => {
   const topic = course.levels[0]?.topics[0] as Topic;
   const [first, second] = topic.lessons as [Lesson, Lesson];
   const open = (progress: Progress) =>
-    topic.lessons.filter((lesson) => isOpen(doneSteps(progress, course), lesson, topic)).map(({ id }) => id);
+    topic.lessons
+      .filter((lesson) => isOpen(progress, doneSteps(progress, course), lesson, topic))
+      .map(({ id }) => id);
 
   test('each step opens the next', () => {
     expect(open(blankProgress())).toEqual([first.id]);
     expect(open(finish(blankProgress()).progress)).toEqual([first.id, second.id]);
+  });
+
+  test('a started step stays open, also when the one before it is new', () => {
+    expect(open(progressWith({ partsDone: { [second.id]: 1 } }))).toEqual([first.id, second.id]);
+  });
+
+  test('a step says how far it is', () => {
+    const at = (progress: Partial<Progress>, lesson = first) => {
+      const all = progressWith(progress);
+      return stepProgress(all, doneSteps(all, course), lesson);
+    };
+    expect(at({})).toEqual({ partsDone: 0, parts: 3, isDone: false, isGold: false });
+    expect(at({ partsDone: { [first.id]: 2 } })).toMatchObject({ partsDone: 2, isDone: false });
+    expect(at({ lessonsDone: { [second.id]: 1 } })).toMatchObject({ partsDone: 3, isDone: true });
+    expect(at({ lessonsDone: { [first.id]: 1 }, goldAt: { [first.id]: NOW } })).toMatchObject({
+      isGold: true,
+    });
+    // It had more lessons when they started it.
+    expect(at({ partsDone: { [first.id]: 4 } })).toMatchObject({ partsDone: 2, isDone: false });
   });
 
   test('a step counts as done when a later one of its topic is, without being noted', () => {

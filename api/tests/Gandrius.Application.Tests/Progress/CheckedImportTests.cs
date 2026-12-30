@@ -22,6 +22,10 @@ public sealed class CheckedImportTests
         Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(6, Now)) },
         Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(-1, Now)) },
         Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(1, DateTimeOffset.MinValue)) },
+        Blank with { PartsDone = Blank.PartsDone.Add("Not an id", 1) },
+        Blank with { PartsDone = Blank.PartsDone.Add("raides-1", 0) },
+        Blank with { PartsDone = Blank.PartsDone.Add("raides-1", 101) },
+        Blank with { GoldAt = Blank.GoldAt.Add("Not an id", Now) },
     ];
 
     private static LearnerProgress Blank => LearnerProgress.Blank;

@@ -46,6 +46,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<LessonDone> LessonsDone => Set<LessonDone>();
 
+    public DbSet<StepParts> StepParts => Set<StepParts>();
+
     public DbSet<DailyXp> DailyXp => Set<DailyXp>();
 
     public DbSet<EndedGuestKey> EndedGuestKeys => Set<EndedGuestKey>();
