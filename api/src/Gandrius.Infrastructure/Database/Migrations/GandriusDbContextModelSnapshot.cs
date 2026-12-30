@@ -340,6 +340,31 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("answers", "progress");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredImport", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<Guid>("ImportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("import_id");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at");
+
+                    b.Property<string>("Progress")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("progress");
+
+                    b.HasKey("LearnerId")
+                        .HasName("pk_imports");
+
+                    b.ToTable("imports", "progress");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredLesson", b =>
                 {
                     b.Property<Guid>("LearnerId")
@@ -538,6 +563,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_answers_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredImport", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_imports_learners_learner_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredLesson", b =>

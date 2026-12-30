@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Data;
+using System.Text.Json;
 using Gandrius.Application.Progress;
 using Gandrius.Domain.Progress;
 using Gandrius.Infrastructure.Database;
@@ -66,10 +67,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
         database.InTransactionAsync(
             async cancellation =>
             {
-                var learner = await database.Learners
-                    .FromSql($"SELECT * FROM progress.learners WHERE id = {learnerId} FOR UPDATE")
-                    .SingleOrDefaultAsync(cancellation);
-                if (learner is null)
+                if (await LockAsync(learnerId, cancellation) is not { } learner)
                 {
                     return null;
                 }
@@ -78,9 +76,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                 var state = await LoadAsync(learner, cancellation);
                 var (saved, applied) = batch.ApplyTo(state.ToSaved(), known);
 
-                // The older of two batches can be the last to get here.
-                var arrived = batch.ArrivedAt.ToUniversalTime();
-                learner.LastSeenAt = arrived > learner.LastSeenAt ? arrived : learner.LastSeenAt;
+                NoteVisit(learner, batch.ArrivedAt);
                 if (applied.Count > 0)
                 {
                     AddHistory(learner, applied, batch.Release.Number);
@@ -91,6 +87,47 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                 return saved;
             },
             cancellationToken);
+
+    public Task<ImportResult?> ImportAsync(
+        Guid learnerId, CheckedImport import, DateTimeOffset now, CancellationToken cancellationToken) =>
+        database.InTransactionAsync(
+            async cancellation =>
+            {
+                if (await LockAsync(learnerId, cancellation) is not { } learner)
+                {
+                    return null;
+                }
+
+                NoteVisit(learner, now);
+                var state = await LoadAsync(learner, cancellation);
+                var saved = state.ToSaved();
+                var earlier = await database.Imports.SingleOrDefaultAsync(row => row.LearnerId == learnerId, cancellation);
+                var isRefused = earlier is null ? learner.EventCount > 0 : earlier.ImportId != import.Id;
+                if (earlier is null && !isRefused)
+                {
+                    var original = JsonSerializer.Serialize(new { import.Progress, import.Settings }, JsonSerializerOptions.Web);
+                    database.Add(new StoredImport(learnerId, import.Id, original, now.ToUniversalTime()));
+                    saved = import.ArrivedAt(now.ToUniversalTime(), learner.Revision + 1);
+                    state.Update(saved, database);
+                }
+
+                await database.SaveChangesAsync(cancellation);
+                return new ImportResult(saved, isRefused);
+            },
+            cancellationToken);
+
+    /// <summary>Whoever changes the progress of a learner waits here for the one before.</summary>
+    private Task<Learner?> LockAsync(Guid learnerId, CancellationToken cancellationToken) =>
+        database.Learners
+            .FromSql($"SELECT * FROM progress.learners WHERE id = {learnerId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
+    // The older of two requests can be the last to get here.
+    private static void NoteVisit(Learner learner, DateTimeOffset at)
+    {
+        var visit = at.ToUniversalTime();
+        learner.LastSeenAt = visit > learner.LastSeenAt ? visit : learner.LastSeenAt;
+    }
 
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {

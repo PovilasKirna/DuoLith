@@ -36,7 +36,10 @@ internal sealed record StoredSettings(
     int? StartLevel,
     DateTimeOffset ChangedAt);
 
-/* The state, which follows from the history. */
+/// <param name="Progress">What the browser sent, before anything in it was corrected, as JSON.</param>
+internal sealed record StoredImport(Guid LearnerId, Guid ImportId, string Progress, DateTimeOffset ImportedAt);
+
+/* The state, which follows from the import, if there is one, and then the history. */
 
 internal sealed class StoredMemory(Guid learnerId, string itemId)
 {

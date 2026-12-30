@@ -13,6 +13,7 @@ internal sealed class ProgressTables :
     IEntityTypeConfiguration<StoredAnswer>,
     IEntityTypeConfiguration<StoredLesson>,
     IEntityTypeConfiguration<StoredSettings>,
+    IEntityTypeConfiguration<StoredImport>,
     IEntityTypeConfiguration<StoredMemory>,
     IEntityTypeConfiguration<LessonDone>,
     IEntityTypeConfiguration<DailyXp>
@@ -35,6 +36,13 @@ internal sealed class ProgressTables :
 
     public void Configure(EntityTypeBuilder<StoredSettings> builder) =>
         BelongsToLearner(builder, "settings_changes", change => new { change.LearnerId, change.EventId });
+
+    // One for each learner.
+    public void Configure(EntityTypeBuilder<StoredImport> builder)
+    {
+        BelongsToLearner(builder, "imports", import => new { import.LearnerId });
+        builder.Property(import => import.Progress).HasColumnType("jsonb");
+    }
 
     public void Configure(EntityTypeBuilder<StoredMemory> builder) =>
         BelongsToLearner(builder, "item_memory", memory => new { memory.LearnerId, memory.ItemId });

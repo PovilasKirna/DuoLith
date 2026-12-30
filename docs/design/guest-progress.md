@@ -52,7 +52,7 @@ sequenceDiagram
 | More than 200 events are waiting | They go in batches. Each batch leaves the outbox when the API has it |
 | Events arrive days later | XP counts for the day the lesson ended for the learner, so a streak isn't lost |
 | The API refuses a batch, because an event in it makes no sense | That's a bug in the browser's code. Nothing of the batch is saved. The browser sends its events one at a time and drops the ones that are refused, so one bad event can't hold up the rest |
-| The device clock is wrong | A time in the future counts as the moment it arrived |
+| The device clock is wrong | A time in the future counts as the moment it arrived. An import leaves out days that haven't come yet anywhere |
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
 | Storage and cookie are both gone | The learner starts again. Only an account can prevent that |
@@ -90,7 +90,7 @@ Progress from before this existed has totals but no events. The import fills the
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new. Counts as a visit, noted at most once a day |
 | `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key, and so does one after a 401. The list can be empty, to get a new cookie. Returns the new progress and its revision |
-| `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress |
+| `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress. A learner who already has other progress gets a 409 |
 
 An address can create 100 guests an hour, so nobody can easily fill the free database with them. Each container counts for itself. A browser that gets a 429 keeps its events and tries again the next time.
 
@@ -120,6 +120,6 @@ An account can have several devices, so events can arrive in another order than 
 3. Saving a batch of events. *Built.* Tests: the same batch twice, two first requests at once, and a mistake in practice.
 4. `GET /api/progress` and `POST /api/progress/events`, with the cookie and the limit on new guests. *Built.*
 5. Settings, as an event of their own. *Built.*
-6. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
+6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late.
 8. Deleting guests who haven't come back for 12 months.

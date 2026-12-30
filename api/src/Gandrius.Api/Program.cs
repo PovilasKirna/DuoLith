@@ -30,6 +30,7 @@ builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddGuestCookie();
 builder.Services.AddSingleton<NewGuestLimit>();
+builder.Services.AddScoped<Guests>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand);
 

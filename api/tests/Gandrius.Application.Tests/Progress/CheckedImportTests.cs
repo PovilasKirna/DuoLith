@@ -1,0 +1,42 @@
+using System.Collections.Immutable;
+using Gandrius.Application.Progress;
+using Gandrius.Domain.Progress;
+
+namespace Gandrius.Application.Tests.Progress;
+
+public sealed class CheckedImportTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 29);
+    private static readonly DateTimeOffset Now = new(2026, 12, 29, 18, 30, 0, TimeSpan.Zero);
+
+    public static TheoryData<LearnerProgress> Impossible =>
+    [
+        Blank with { LessonsDone = Blank.LessonsDone.Add("Not an id", 1) },
+        Blank with { LessonsDone = Blank.LessonsDone.Add("raides-1", 0) },
+        Blank with { LessonsDone = Enumerable.Range(0, 5001).ToImmutableDictionary(i => $"lesson-{i}", _ => 1) },
+        Blank with { XpByDay = Blank.XpByDay.Add(Today, 0) },
+        Blank with { XpByDay = Blank.XpByDay.Add(Today, 1_000_001) },
+        Blank with { Hearts = new Hearts(-1, null) },
+        Blank with { Hearts = new Hearts(6, null) },
+        Blank with { Items = Blank.Items.Add("Not an id", new ItemMemory(1, Now)) },
+        Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(6, Now)) },
+        Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(-1, Now)) },
+        Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(1, DateTimeOffset.MinValue)) },
+    ];
+
+    private static LearnerProgress Blank => LearnerProgress.Blank;
+
+    [Theory]
+    [MemberData(nameof(Impossible))]
+    public void RefusesWhatNoBrowserCanHave(LearnerProgress progress) =>
+        Assert.False(CheckedImport.TryCheck(Guid.NewGuid(), progress, LearnerSettings.Default, out _, out _));
+
+    [Fact]
+    public void ChecksTheSettingsToo() =>
+        Assert.False(CheckedImport.TryCheck(
+            Guid.NewGuid(), Blank, LearnerSettings.Default with { DailyGoal = 0 }, out _, out _));
+
+    [Fact]
+    public void TakesBlankProgress() =>
+        Assert.True(CheckedImport.TryCheck(Guid.NewGuid(), Blank, LearnerSettings.Default, out _, out _));
+}
