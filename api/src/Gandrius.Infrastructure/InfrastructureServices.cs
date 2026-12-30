@@ -19,10 +19,17 @@ public static class InfrastructureServices
     /// through a connection pooler. DATABASE_URL_UNPOOLED, when set, leads straight to the database.
     /// </summary>
     /// <param name="direct">Go round the pooler, for commands that change the whole database.</param>
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, bool direct = false)
+    /// <param name="keyCertificate">Encrypts the keys that protect the cookies. Empty on a developer's computer.</param>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, bool direct = false, string? keyCertificate = null)
     {
         // The container keeps no files, so these keys would be lost with it, and every guest's cookie with them.
-        services.AddDataProtection().SetApplicationName("Gandrius").PersistKeysToDbContext<GandriusDbContext>();
+        var keys = services.AddDataProtection().SetApplicationName("Gandrius").PersistKeysToDbContext<GandriusDbContext>();
+        if (!string.IsNullOrEmpty(keyCertificate))
+        {
+            keys.EncryptWith(keyCertificate);
+        }
+
         services.AddIdentityCore<Account>(options => AccountTables.Configure(options.Stores))
             .AddEntityFrameworkStores<GandriusDbContext>();
         return services.AddStores(direct);

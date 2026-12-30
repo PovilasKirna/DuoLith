@@ -17,11 +17,16 @@ internal static partial class GoogleSignIn
 
     private const string EmailVerified = "email_verified";
 
-    /// <summary>Without a client id and secret, as on a developer's computer, the API works without Google.</summary>
-    public static IServiceCollection AddGoogleSignIn(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>
+    /// Without a client id and secret, as on a developer's computer, the API works without Google. Online, it also needs the
+    /// certificate for the cookie keys, so that there's never an account whose cookies a copy of the database can make.
+    /// </summary>
+    public static IServiceCollection AddGoogleSignIn(
+        this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var (id, secret) = (configuration["Authentication:Google:ClientId"], configuration["Authentication:Google:ClientSecret"]);
-        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(secret))
+        var isProtected = environment.IsDevelopment() || !string.IsNullOrEmpty(configuration[CookieKeySettings.Certificate]);
+        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(secret) || !isProtected)
         {
             return services;
         }
