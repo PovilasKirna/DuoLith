@@ -36,9 +36,10 @@ state = {
 };
 componentWillUnmount() { clearTimeout(this.timer); }
 make = () => {
+  const { voice, way } = this.state;
   this.setState({ making: true });
   this.timer = setTimeout(() => {
-    const { tries, voice, way, live } = this.state;
+    const { tries, live } = this.state;
     const ways = { Alone: 'Alone', Before: 'With words before it', Sentence: 'In a sentence' };
     this.setState({ making: false, live: live + 1, tries: [{ name: voice, how: ways[way] + ', just now' }, ...tries] });
   }, 1500);
