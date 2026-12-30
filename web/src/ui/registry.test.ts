@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { expect, test } from 'vitest';
 
 /* registry.json lets other projects install ui/. This keeps it in step with the files it lists. */
@@ -45,6 +46,7 @@ test('every component is in the registry, except those with the stork or the cou
 
 test('pages use the components instead of making their own controls', () => {
   const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll(sep, '/'))
     .filter((path) => path.endsWith('.tsx') && !path.includes('.test.') && !path.startsWith('ui/'))
     .filter((path) =>
       /<(button|input|select|textarea|dialog)\b|from '(radix-ui|input-otp)'/.test(
