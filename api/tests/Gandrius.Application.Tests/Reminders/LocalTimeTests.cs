@@ -16,7 +16,8 @@ public sealed class LocalTimeTests
     [InlineData("Europe/Vilnius", "2027-10-31T01:00Z", "2027-10-31T03:00+02:00")]
     [InlineData("Europe/Kaunas", "2026-12-30T17:00Z", "2026-12-30T17:00Z")]
     [InlineData("", "2026-12-30T17:00Z", "2026-12-30T17:00Z")]
-    public void ShowsTheTimeWhereSomeoneIs(string zone, string now, string expected) =>
+    [InlineData(null, "2026-12-30T17:00Z", "2026-12-30T17:00Z")]
+    public void ShowsTheTimeWhereSomeoneIs(string? zone, string now, string expected) =>
         Assert.Equal(Read(expected).ToString("o"), LocalTime.In(zone, Read(now)).ToString("o"));
 
     private static DateTimeOffset Read(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);

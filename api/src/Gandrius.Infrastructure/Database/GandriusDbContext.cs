@@ -5,6 +5,7 @@ using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Progress;
+using Gandrius.Infrastructure.Reminders;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
 
     public DbSet<UsedAnswer> UsedAnswers => Set<UsedAnswer>();
+
+    public DbSet<StoredEmailChoices> EmailChoices => Set<StoredEmailChoices>();
+
+    public DbSet<SentEmail> SentEmails => Set<SentEmail>();
 
     /// <summary>Protect the guests' cookies. ASP.NET Core makes a new one every 90 days.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

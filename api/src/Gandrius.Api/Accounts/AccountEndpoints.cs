@@ -49,6 +49,7 @@ internal static class AccountEndpoints
         account.MapCodes();
         account.MapPasskeys();
         account.MapTwoSteps();
+        account.MapEmailChoices();
 
         // A page that the browser goes to, not a request of the website's code.
         account.MapGet("/google", GoToGoogleAsync).ExcludeFromDescription();
