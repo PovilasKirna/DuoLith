@@ -183,6 +183,7 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
   const wide = useIsWide();
   const heading = useRef<HTMLHeadingElement>(null);
   const [isHeard, setHeard] = useState(false);
+  const presses = useRef(0);
   const [problem, setProblem] = useState<string | null>(null);
   const { recording } = line;
   const state = said.stateOf(line);
@@ -190,7 +191,11 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
 
   async function play() {
     if (!recording) return;
-    if (await sound.playFile(recording.hash)) {
+    const mine = ++presses.current;
+    const isPlayed = await sound.playFile(recording.hash);
+    // One that a newer press has cut off says nothing about whether there was a sound.
+    if (mine !== presses.current) return;
+    if (isPlayed) {
       setHeard(true);
       setProblem(null);
       // Before the first tap on the page, browsers refuse to play. That isn't a problem with the sound.
