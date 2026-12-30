@@ -35,6 +35,7 @@ internal static class TwoStepEndpoints
             .WithSummary("Stops asking for the second step, and signs out every other browser. Safe to repeat.")
             .WithDescription(Tried)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
@@ -142,8 +143,18 @@ internal static class TwoStepEndpoints
 
     /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
     private static async Task<Results<NoContent, ProblemHttpResult>> SwitchOffAsync(
-        HttpContext context, SwitchOffTwoSteps switchOff, TimeProvider clock, Guid learner)
+        HttpContext context,
+        SwitchOffTwoSteps switchOff,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        TimeProvider clock,
+        Guid learner)
     {
+        if (!CookieKeySettings.AreKeysProtected(configuration, environment))
+        {
+            return NotSetUp();
+        }
+
         var (owner, refusal) = await context.ReadOwnerAsync(learner, clock.GetUtcNow());
         if (owner is null)
         {

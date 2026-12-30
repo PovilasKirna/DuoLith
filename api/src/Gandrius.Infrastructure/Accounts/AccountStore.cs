@@ -219,7 +219,7 @@ internal sealed class AccountStore(
         }
     }
 
-    /// <returns>Null when nobody has signed in like this before.</returns>
+    /// <returns>Null when nobody has signed in like this before, or the account was erased while this waited.</returns>
     private async Task<(Account Account, Learner Learner)?> LockAccountAsync(
         ProvenIdentity person, CancellationToken cancellationToken)
     {
@@ -228,8 +228,12 @@ internal sealed class AccountStore(
             return null;
         }
 
-        var learner = await database.LockLearnerAsync(account.LearnerId, cancellationToken)
-            ?? throw new InvalidOperationException("The account has no learner");
+        if (await database.LockLearnerAsync(account.LearnerId, cancellationToken) is not { } learner)
+        {
+            // Otherwise the erased login would be in the way of a new one.
+            database.ChangeTracker.Clear();
+            return null;
+        }
 
         // Another request can have changed it while this one waited for the learner.
         await database.Entry(account).ReloadAsync(cancellationToken);

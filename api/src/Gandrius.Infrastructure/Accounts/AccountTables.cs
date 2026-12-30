@@ -58,7 +58,8 @@ internal sealed class AccountTables :
 
     public void Configure(EntityTypeBuilder<UsedAnswer> builder)
     {
-        builder.ToTable("used_answers", Schema);
+        // It began with only passkeys. The API before a release still reads it by this name, see ADR 0013.
+        builder.ToTable("used_passkey_questions", Schema);
         builder.HasKey(answer => answer.Hash);
     }
 }

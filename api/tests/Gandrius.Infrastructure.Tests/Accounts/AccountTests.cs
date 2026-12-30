@@ -215,6 +215,35 @@ public sealed class AccountTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task AnAccountThatIsErasedDuringTheSignInIsGone()
+    {
+        await SignInAsync(Ona, guest: null);
+        var jonas = await SignInAsync(Jonas, guest: null);
+        await using var source = NpgsqlDataSource.Create(Database.ConnectionString);
+        await using var erasing = await source.OpenConnectionAsync();
+        await using var transaction = await erasing.BeginTransactionAsync();
+        await using var erase = new NpgsqlCommand(
+            """
+            SELECT 1 FROM progress.learners FOR UPDATE;
+            DELETE FROM accounts.users;
+            DELETE FROM progress.learners;
+            """,
+            erasing);
+        await erase.ExecuteNonQueryAsync();
+
+        // They have found the accounts already, and wait for the learners.
+        var signingIn = SignInAsync(Jonas, guest: null);
+        var finishing = RunAsync<IAccountStore, SecondStep>(accounts => accounts.FinishSignInAsync(Ona, "012345", Now, default));
+        await Task.Delay(500);
+        Assert.False(finishing.IsCompleted);
+        Assert.False(signingIn.IsCompleted);
+        await transaction.CommitAsync();
+
+        Assert.Equal(new SecondStep(SecondStepOutcome.Ended), await finishing);
+        Assert.NotEqual(jonas.Id, (await signingIn).Id);
+    }
+
+    [PostgresFact]
     public async Task OnlySigningInBringsADeletedAccountBack()
     {
         var signedIn = await SignInAsync(Ona, await FindLearnerAsync());
