@@ -76,7 +76,9 @@ jobs:
         with: { global-json-file: api/global.json }
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      # Without --with-deps: the machine has what Chromium needs. That option adds fonts for other scripts, from a mirror
+      # that can be too slow.
+      - run: npx playwright install chromium
       - run: npm run test:e2e -- ${{ matrix.tests }}
       - uses: actions/upload-artifact@v4
         if: failure()
