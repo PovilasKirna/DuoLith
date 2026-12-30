@@ -292,7 +292,8 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_learners_guest_key_hash");
 
                     b.HasIndex("LastSeenAt")
-                        .HasDatabaseName("ix_learners_last_seen_at");
+                        .HasDatabaseName("ix_learners_last_seen_at")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("learners", "progress");
                 });
