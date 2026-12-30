@@ -48,7 +48,12 @@ internal static partial class GoogleSignIn
 
             options.Events.OnTicketReceived = FinishAsync;
             options.Events.OnAccessDenied = context => GoBack(context, context.Properties, problem: "cancelled");
-            options.Events.OnRemoteFailure = context => GoBack(context, context.Properties, problem: "failed");
+            options.Events.OnRemoteFailure = context => GoBack(
+                context,
+
+                // When Google can't be reached, ASP.NET Core doesn't pass on what the state says.
+                context.Properties ?? options.StateDataFormat.Unprotect(context.Request.Query["state"]),
+                problem: "failed");
         });
         return services;
     }
