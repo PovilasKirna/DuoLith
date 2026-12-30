@@ -12,9 +12,6 @@ const goals = [
   { name: 'Intense', xp: 50 },
 ];
 
-/** Undefined for a goal from before there was this choice. */
-export const goalName = (dailyGoal: number) => goals.find(({ xp }) => xp === dailyGoal)?.name;
-
 export function GoalDialog({ trigger }: { trigger: ReactElement }) {
   const { progress, setDailyGoal } = useProgress();
   return (

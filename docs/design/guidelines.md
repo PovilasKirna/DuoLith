@@ -73,6 +73,8 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
 - While something is on its way, all the buttons wait. The page says what went wrong right under the field, or above the main button if there is no field.
 - **When it can't be undone,** the way back comes first and the red button (`destructive`) second. Say what will be gone.
 - Green and red are also for right and wrong answers, blue is for anything that makes a sound, and `dark` is for amber backgrounds.
+- **One outline, never two.** Something chosen already has a coloured border, so the focus makes that border thicker instead of drawing a ring around it (`ui/Choice`).
+- **A setting has one place.** The daily goal opens from the XP at the top, so it isn't in the settings too.
 
 ## Dialogs
 
