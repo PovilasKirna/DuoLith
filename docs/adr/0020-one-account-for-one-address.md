@@ -8,7 +8,7 @@ Someone signed in with Google, and later with a code to the same address. The ap
 
 ## Decision
 
-If Google and a code show the same address, they open the same account, without asking. It only counts if Google is sure that the address still belongs to the person: it ends in `gmail.com`, or Google says which company or school runs the account. The second step is asked before anything changes, and the owner gets an email when Google is added.
+If Google and a code show the same address, they open the same account, without asking, and the settings list both. It only counts if Google is sure that the address still belongs to the person: it ends in `gmail.com`, or Google says which company or school runs the account. The second step is asked before anything changes, and the owner gets an email when Google is added.
 
 The details are in the [design](../design/sign-in.md#tables).
 

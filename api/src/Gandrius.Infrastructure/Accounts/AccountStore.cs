@@ -299,9 +299,8 @@ internal sealed class AccountStore(
         learner.NoteVisit(now);
         learner.DeletedAt = null;
 
-        // An account that Google's address has found. A code can always find it by that address, so the account can still
-        // get another one for codes.
-        var isAdded = person.Way != WayToSignIn.Email && !await HasWayAsync(account, person.Way, cancellationToken);
+        // An account that their address has found. If it has another one for codes, it keeps that one.
+        var isAdded = !await HasWayAsync(account, person.Way, cancellationToken);
         if (isAdded)
         {
             await AddLoginAsync(account, person);
@@ -309,7 +308,11 @@ internal sealed class AccountStore(
 
         await KeepAddressAsync(account, person);
         await database.SaveChangesAsync(cancellationToken);
-        return isAdded ? await FindAddressesAsync(learner.Id, cancellationToken) : null;
+
+        // A code to Google's address could open the account before, so that's no news to the owner.
+        return isAdded && person.Way != WayToSignIn.Email
+            ? await FindAddressesAsync(learner.Id, cancellationToken)
+            : null;
     }
 
     private async Task<IReadOnlyList<EmailAddress>> FindAddressesAsync(Guid learnerId, CancellationToken cancellationToken) =>
