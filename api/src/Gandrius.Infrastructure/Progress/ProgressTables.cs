@@ -12,6 +12,7 @@ internal sealed class ProgressTables :
     IEntityTypeConfiguration<Learner>,
     IEntityTypeConfiguration<StoredAnswer>,
     IEntityTypeConfiguration<StoredLesson>,
+    IEntityTypeConfiguration<StoredSettings>,
     IEntityTypeConfiguration<StoredMemory>,
     IEntityTypeConfiguration<LessonDone>,
     IEntityTypeConfiguration<DailyXp>
@@ -31,6 +32,9 @@ internal sealed class ProgressTables :
 
     public void Configure(EntityTypeBuilder<StoredLesson> builder) =>
         BelongsToLearner(builder, "finished_lessons", lesson => new { lesson.LearnerId, lesson.EventId });
+
+    public void Configure(EntityTypeBuilder<StoredSettings> builder) =>
+        BelongsToLearner(builder, "settings_changes", change => new { change.LearnerId, change.EventId });
 
     public void Configure(EntityTypeBuilder<StoredMemory> builder) =>
         BelongsToLearner(builder, "item_memory", memory => new { memory.LearnerId, memory.ItemId });

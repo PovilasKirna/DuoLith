@@ -1,5 +1,4 @@
 using Gandrius.Domain.Course;
-using Gandrius.Domain.Progress;
 
 namespace Gandrius.Application.Progress;
 
@@ -8,8 +7,9 @@ namespace Gandrius.Application.Progress;
 public sealed record EventBatch(IReadOnlyList<ProgressEvent> Events, Release Release, DateTimeOffset ArrivedAt)
 {
     /// <summary>Applies the events that aren't known yet. It changes nothing itself, so it can safely run again.</summary>
-    public BatchOutcome ApplyTo(LearnerProgress progress, IEnumerable<Guid> knownIds)
+    public BatchOutcome ApplyTo(SavedProgress before, IEnumerable<Guid> knownIds)
     {
+        var (progress, settings, revision) = before;
         var seen = knownIds.ToHashSet();
         var applied = new List<AppliedEvent>();
         foreach (var next in Events.Where(next => seen.Add(next.Id)))
@@ -24,16 +24,20 @@ public sealed record EventBatch(IReadOnlyList<ProgressEvent> Events, Release Rel
                     (progress, var reward) = progress.After(lesson, Release.Course);
                     xp = reward.Xp;
                     break;
+                case SettingsChanged { Settings: var changed }:
+                    settings = changed;
+                    break;
             }
 
             applied.Add(new AppliedEvent(next, xp));
         }
 
-        return new BatchOutcome(progress, applied);
+        return new BatchOutcome(
+            new SavedProgress(progress, settings, applied.Count > 0 ? revision + 1 : revision), applied);
     }
 }
 
 public sealed record AppliedEvent(ProgressEvent Event, int Xp);
 
 /// <param name="Applied">Only the events that were new.</param>
-public sealed record BatchOutcome(LearnerProgress Progress, IReadOnlyList<AppliedEvent> Applied);
+public sealed record BatchOutcome(SavedProgress Saved, IReadOnlyList<AppliedEvent> Applied);

@@ -23,4 +23,4 @@ public interface ILearnerStore
 }
 
 /// <param name="Revision">Goes up with every change, so the browser can tell which of two answers is newer.</param>
-public sealed record SavedProgress(LearnerProgress Progress, int Revision);
+public sealed record SavedProgress(LearnerProgress Progress, LearnerSettings Settings, int Revision);

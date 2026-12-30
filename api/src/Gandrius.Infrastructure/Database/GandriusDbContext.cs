@@ -30,6 +30,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<StoredLesson> FinishedLessons => Set<StoredLesson>();
 
+    public DbSet<StoredSettings> SettingsChanges => Set<StoredSettings>();
+
     public DbSet<StoredMemory> Memories => Set<StoredMemory>();
 
     public DbSet<LessonDone> LessonsDone => Set<LessonDone>();
