@@ -30,9 +30,14 @@ public interface IAccountStore
     /// Removes a learner, or a guest, with everything about them. Only the hash of a guest key stays, as ended, so that a
     /// browser that still has the progress can't bring them back.
     /// </summary>
-    /// <returns>False when there is no such learner.</returns>
-    Task<bool> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<EraseResult> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+/// <param name="IsErased">False when nothing was removed.</param>
+/// <param name="JoinedAccount">
+/// The account that this guest has joined, which has the same history. Only that can be erased, and the guest goes with it.
+/// </param>
+public sealed record EraseResult(bool IsErased, Guid? JoinedAccount = null);
 
 public sealed record LearnerWithAccount(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, bool IsDeleted);
 

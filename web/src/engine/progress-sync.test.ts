@@ -72,6 +72,7 @@ function fakeServer() {
     },
     async send(events, learner) {
       reached(`send ${events.length}`);
+      expect(events.filter((event) => 'by' in event)).toEqual([]); // Only for the browser.
       const guest = current();
       if (learner !== guest.snapshot.learner) throw new Error('409');
       if (events.length > 200 || events.some(({ id }) => id === state.refusedId)) return 'refused';
@@ -383,7 +384,7 @@ test('an event that another tab is still saving is not in the import, and stays'
     mistakes: 0,
     day: TODAY,
   };
-  outbox.add(event, NOW + 1000);
+  outbox.add(event, NOW + 1000, null);
   await sync();
   expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
 });
@@ -502,6 +503,72 @@ describe('signing in', () => {
     expect(other.progress().lessonsDone).toEqual({ 'labas-1': 3 });
     await other.answer(true);
     expect(other.progress().lessonsDone).toEqual({ 'labas-1': 3, 'raides-1': 1, 'raides-2': 1 });
+  });
+
+  test('what another tab does as a guest while the account arrives waits for the answer too', async () => {
+    const other = await comeBack();
+    const setItem = Storage.prototype.setItem;
+    let isDone = false;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, name, value) {
+      setItem.call(this, name, value);
+      if (isDone || name !== GUEST_KEY || !isAsked(JSON.parse(value))) return;
+      isDone = true;
+      other.now().finishLesson(lesson('raides-2'));
+    });
+    const { sync, answer, progress } = open(online.server);
+    await sync();
+    expect(isDone).toBe(true);
+    expect(progress().lessonsDone).toEqual({ 'labas-1': 3 });
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3 });
+    await answer(true);
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'raides-1': 1, 'raides-2': 1 });
+  });
+
+  test('someone else who signs in while a guest joins gets nothing of theirs', async () => {
+    const other = await comeBack();
+    other.now().finishLesson(lesson('raides-2'));
+    const { sync, answer, progress } = open(online.server);
+    await sync();
+    const join = online.server.join;
+    vi.spyOn(online.server, 'join').mockImplementationOnce(async (...sent) => {
+      const outcome = await join(...sent);
+      online.signIn('jonas');
+      return outcome;
+    });
+    await answer(true);
+    expect(online.guests.get('jonas')?.snapshot.lessonsDone).toEqual({});
+    expect(progress().lessonsDone).toEqual({});
+  });
+
+  test('a tab that has missed two sign-ins gives nobody what someone else did', async () => {
+    online.signIn('ona');
+    const first = open(online.server);
+    await first.sync();
+    online.signIn('jonas');
+    const second = open(online.server);
+    await second.sync();
+    second.now().finishLesson(lesson());
+    online.signIn('ona');
+    await first.sync();
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual({});
+    expect(first.progress().lessonsDone).toEqual({});
+  });
+
+  test('an answer given while events are on their way counts right after', async () => {
+    await comeBack();
+    const { sync, answer, now } = open(online.server);
+    await sync();
+    const [send, senders] = [online.server.send, [] as unknown[]];
+    vi.spyOn(online.server, 'send').mockImplementation(async (events, learner) => {
+      if (!senders.length) void answer(true);
+      senders.push(learner);
+      return send(events, learner);
+    });
+    now().finishLesson(lesson('labas-2'));
+    now().finishLesson(lesson('labas-3'));
+    await sync();
+    expect(new Set(senders)).toEqual(new Set([online.saved().learner]));
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'labas-2': 1, 'labas-3': 1, 'raides-1': 1 });
   });
 
   test('an erased learner leaves nothing in the browser, and what was not sent makes nobody new', async () => {

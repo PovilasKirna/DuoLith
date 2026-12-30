@@ -69,13 +69,18 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
             .ToListAsync(cancellationToken);
     }
 
-    public Task<bool> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken) =>
+    public Task<EraseResult> EraseAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
             {
                 if (await database.LockLearnerAsync(learnerId, cancellation) is not { } learner)
                 {
-                    return false;
+                    return new EraseResult(IsErased: false);
+                }
+
+                if (learner.JoinedId is { } account)
+                {
+                    return new EraseResult(IsErased: false, account);
                 }
 
                 if (learner.GuestKeyHash is { } hash)
@@ -93,7 +98,7 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                     .ExecuteUpdateAsync(set => set.SetProperty(key => key.LearnerId, (Guid?)null), cancellation);
 
                 // Their logins and everything else that Identity has go with them.
-                await database.Users.Where(account => account.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
+                await database.Users.Where(user => user.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
 
                 // The database refuses to remove the learner if a table is missing here.
                 await database.Answers.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
@@ -106,7 +111,7 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                 await database.DailyXp.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.JoinedId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.Id == learnerId).ExecuteDeleteAsync(cancellation);
-                return true;
+                return new EraseResult(IsErased: true);
             },
             cancellationToken);
 

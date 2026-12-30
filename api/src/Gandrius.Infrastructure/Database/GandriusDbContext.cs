@@ -89,6 +89,13 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             },
             cancellationToken);
 
+    /// <summary>The ids of everything the learner did. Each counts once, also when it comes back as another kind.</summary>
+    public IQueryable<Guid> EventIdsOf(Guid learnerId) =>
+        Answers.Where(row => row.LearnerId == learnerId).Select(row => row.EventId)
+            .Concat(PlacementAnswers.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
+            .Concat(FinishedLessons.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
+            .Concat(SettingsChanges.Where(row => row.LearnerId == learnerId).Select(row => row.EventId));
+
     /// <summary>
     /// Whoever changes something about a learner waits here for the one before, until the end of the transaction.
     /// </summary>

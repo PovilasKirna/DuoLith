@@ -152,19 +152,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {
         var ids = batch.Ids.ToArray();
-        return database.Answers
-            .Where(answer => answer.LearnerId == learnerId && ids.Contains(answer.EventId))
-            .Select(answer => answer.EventId)
-            .Concat(database.FinishedLessons
-                .Where(lesson => lesson.LearnerId == learnerId && ids.Contains(lesson.EventId))
-                .Select(lesson => lesson.EventId))
-            .Concat(database.PlacementAnswers
-                .Where(answer => answer.LearnerId == learnerId && ids.Contains(answer.EventId))
-                .Select(answer => answer.EventId))
-            .Concat(database.SettingsChanges
-                .Where(change => change.LearnerId == learnerId && ids.Contains(change.EventId))
-                .Select(change => change.EventId))
-            .ToListAsync(cancellationToken);
+        return database.EventIdsOf(learnerId).Where(id => ids.Contains(id)).ToListAsync(cancellationToken);
     }
 
     /// <summary>For events that happened before one that is already saved.</summary>

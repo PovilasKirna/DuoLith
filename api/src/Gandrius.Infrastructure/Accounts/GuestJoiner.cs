@@ -88,23 +88,21 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
     private async Task CopyHistoryAsync(Learner guest, Learner account, CancellationToken cancellationToken)
     {
         var first = account.EventCount;
+        var known = database.EventIdsOf(account.Id);
         var answers = await database.Answers.AsNoTracking()
-            .Where(row => row.LearnerId == guest.Id
-                && !database.Answers.Any(own => own.LearnerId == account.Id && own.EventId == row.EventId))
+            .Where(row => row.LearnerId == guest.Id && !known.Contains(row.EventId))
             .ToListAsync(cancellationToken);
         database.AddRange(answers.Select(
             row => row with { LearnerId = account.Id, Position = first + row.Position, GuestId = guest.Id }));
 
         var placementAnswers = await database.PlacementAnswers.AsNoTracking()
-            .Where(row => row.LearnerId == guest.Id
-                && !database.PlacementAnswers.Any(own => own.LearnerId == account.Id && own.EventId == row.EventId))
+            .Where(row => row.LearnerId == guest.Id && !known.Contains(row.EventId))
             .ToListAsync(cancellationToken);
         database.AddRange(placementAnswers.Select(
             row => row with { LearnerId = account.Id, Position = first + row.Position, GuestId = guest.Id }));
 
         var lessons = await database.FinishedLessons.AsNoTracking()
-            .Where(row => row.LearnerId == guest.Id
-                && !database.FinishedLessons.Any(own => own.LearnerId == account.Id && own.EventId == row.EventId))
+            .Where(row => row.LearnerId == guest.Id && !known.Contains(row.EventId))
             .ToListAsync(cancellationToken);
         database.AddRange(lessons.Select(
             row => row with { LearnerId = account.Id, Position = first + row.Position, GuestId = guest.Id }));
