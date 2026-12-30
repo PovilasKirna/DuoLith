@@ -10,6 +10,7 @@ public sealed partial class SendReminders(
     IReminderStore reminders,
     IAccountStore accounts,
     IReminderEmails emails,
+    TimeProvider clock,
     ILogger<SendReminders> logger)
 {
     /// <summary>From here on, the emails of the day are for sign-in codes. The free plan has 100.</summary>
@@ -19,7 +20,7 @@ public sealed partial class SendReminders(
     private const int MonthlyLimit = 2500;
 
     /// <returns>How many emails were sent.</returns>
-    public async Task<int> ExecuteAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
         var sent = 0;
         if (!emails.CanSend)
@@ -35,7 +36,7 @@ public sealed partial class SendReminders(
                 EmailAnswer? answer;
                 try
                 {
-                    answer = await RemindAsync(kind, person, now, cancellationToken);
+                    answer = await RemindAsync(kind, person, cancellationToken);
                 }
                 catch (Exception error) when (!cancellationToken.IsCancellationRequested)
                 {
@@ -57,9 +58,10 @@ public sealed partial class SendReminders(
 
     /// <returns>Null when they don't need one.</returns>
     private async Task<EmailAnswer?> RemindAsync(
-        IReminder kind, Recipient person, DateTimeOffset now, CancellationToken cancellationToken)
+        IReminder kind, Recipient person, CancellationToken cancellationToken)
     {
-        // Right before sending, because they can finish a lesson at any moment.
+        // Right before sending, because they can finish a lesson at any moment. And a long run can go on after their evening.
+        var now = clock.GetUtcNow();
         var local = LocalTime.In(person.TimeZone, now);
         if (await kind.FindAsync(person, local, cancellationToken) is not { } due
             || ReminderAddress.Of(await accounts.FindWaysToSignInAsync(person.LearnerId, cancellationToken)) is not { } address

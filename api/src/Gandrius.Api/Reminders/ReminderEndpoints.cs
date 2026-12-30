@@ -41,9 +41,8 @@ internal static partial class ReminderEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var now = clock.GetUtcNow();
-        var sent = await send.ExecuteAsync(now, cancellationToken);
-        LogRun(loggers.CreateLogger("Reminders"), sent, LocalTime.In("Europe/Vilnius", now));
+        var sent = await send.ExecuteAsync(cancellationToken);
+        LogRun(loggers.CreateLogger("Reminders"), sent, LocalTime.In("Europe/Vilnius", clock.GetUtcNow()));
         return TypedResults.Ok(new RunResponse(sent));
     }
 

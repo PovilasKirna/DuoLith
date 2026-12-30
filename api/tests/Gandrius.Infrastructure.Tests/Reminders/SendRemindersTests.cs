@@ -161,6 +161,18 @@ public sealed class SendRemindersTests : ReminderTest
     }
 
     [PostgresFact]
+    public async Task ARunThatGoesOnAfterTheEveningStops()
+    {
+        await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
+        await AddAsync(Jonas, "Europe/Vilnius", "2026-12-27", "2026-12-28");
+        Emails.WhileSending = () => Clock.Time = Clock.Time.AddSeconds(5);
+
+        // Two seconds before 22:00 in Vilnius.
+        Assert.Equal(1, await RunAsync("2026-12-29T19:59:58Z"));
+        Assert.Equal(1, Emails.Asked);
+    }
+
+    [PostgresFact]
     public async Task WithoutAKeyNothingIsNoted()
     {
         await AddAsync(Ona, "Europe/Vilnius", "2026-12-27", "2026-12-28");
