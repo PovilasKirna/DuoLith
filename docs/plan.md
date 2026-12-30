@@ -21,7 +21,7 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 3. The API: grammar rules, course import and course versions. The app loads its lessons from it. *Built.*
 4. Guest progress: answers, XP, streaks, hearts and reviews. See the [design](design/guest-progress.md). *Built.*
 5. Sign-in with Google, emailed codes and passkeys, and then the [reminder emails](design/reminders.md), which are off until people switch them on. See the [design](design/sign-in.md). *Built.*
-6. [Steps with several lessons, and gold](design/steps.md).
+6. [Four kinds of steps, and gold](design/steps.md), as described in [How Gandrius teaches](learning.md).
 7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md).
 
 ## Still to check

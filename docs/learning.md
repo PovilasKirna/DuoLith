@@ -1,0 +1,108 @@
+# How Gandrius teaches
+
+This is the **learning design**: what someone learns, in which order, how often it comes back, and what makes it stick. It isn't about how the app looks (that's in the [guidelines](design/guidelines.md)) or how it's built (that's in the [decision records](adr/README.md)). Both follow from this.
+
+**Read it before you change** the course, the exercises, the path, or what someone gets for a lesson. If a change goes against it, the owner decides, and this document changes too.
+
+## The idea
+
+You don't know a word after you've seen it. You know it when you can use it in a sentence nobody gave you, and still can a week later. So every section takes people through the same four things:
+
+1. **Meet it.** New words, or a new rule.
+2. **Use it.** The same pattern again and again, but each time in another sentence.
+3. **Remember it.** Come back to it when something else has come in between.
+4. **Show it.** All of it at once, without help.
+
+## Words
+
+| | What it is | Example |
+| --- | --- | --- |
+| **Level** | A part of the course with its own colour. There are 7 | Level 1, First words |
+| **Section** | A topic, with one or two new rules. A topic in the course files | Mano šeima, My family |
+| **Step** | A circle on the path. It has a kind, and one or more lessons | Practice |
+| **Lesson** | What you do in one go, about 8 exercises | Lesson 2 of 4 |
+| **Exercise** | One question | Build the sentence from tiles |
+| **Line** | What the course teaches: a word, a sentence, or a sentence with a gap | Mano tėtis namie. |
+
+## The four kinds of step
+
+| Kind | What it's for | What's in it | Lessons |
+| --- | --- | --- | --- |
+| **New** | Meet something new | The words, sentences and rule of this step, and nothing else that's new | 3, or 4 when it has seven lines or more |
+| **Reminder** | Bring back what's fading | The section before, starting with what this person finds hard, and older words that are due | 2 |
+| **Practice** | Use it in many ways | Sentences they haven't seen, made of words and rules they know | 4, and up to 8 when there are more sentences. 2 while there are none |
+| **Test** | Show that you know it | Everything in the section, in one longer lesson without help | 1 |
+
+### A section
+
+Most sections look like this, with 13 lessons:
+
+> **New** (3) → **Reminder** (2) → **New** (3) → **Practice** (4) → **Test** (1)
+
+- **It starts with something new,** because that's why people open the next section.
+- **The reminder comes second.** By then the section before is a little faded, which is when bringing it back helps most.
+- **Practice comes after everything new,** so that it can mix all of it.
+- **The test is last,** and opens the next section.
+- A section with more new things has more New steps, all before Practice. The first section of the course has no reminder.
+
+### Example: Mano šeima, My family
+
+| Step | What happens |
+| --- | --- |
+| New | *mama, tėtis, senelis, senelė*, and "Mano tėtis namie." (My dad is at home.) |
+| Reminder | The greetings from the section before |
+| New | *sesė, brolis, draugas, draugė*, "Ar čia tavo brolis?" (Is this your brother?), and *geras* or *gera* |
+| Practice | "Mano senelis namie." "Ar čia tavo mama?" "Čia mano gera draugė." Nobody has shown these sentences to them, but they know every word |
+| Test | All of it. They write it or hear it, without tiles |
+
+## Inside a step
+
+**Each lesson is harder than the one before.** People recognise something before they have to make it themselves.
+
+| Lesson of a New step | What it does |
+| --- | --- |
+| First | Meets the first half of the lines: pictures, meanings, matching |
+| Second | Meets the other half, and goes on with the first |
+| Third | All of it: build it from tiles, choose the ending |
+| Fourth, if there is one | All of it: hear it and write it |
+
+Reminder and Practice go from tiles to hearing and writing in the same way.
+
+**The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.
+
+## Rules for the content
+
+**For everything:**
+
+- **One new thing at a time.** A New step has new words or a new rule. If it needs a rule that isn't taught yet, it comes too early.
+- **Real Lithuanian.** What people say, not what fits the exercise. A Lithuanian speaker checks each line and each recording.
+- **For everyone.** Topics from daily life, for any age. Nothing that sounds as if it's for small children.
+- **Every right answer counts.** If there's another natural way to say it, it's listed as an alternative.
+
+**For Practice sentences:**
+
+- **Only words that were taught** in this section or before it. Never a new one.
+- **Only patterns and endings that were taught,** in this section or before it.
+- **Another sentence, not the same one.** It differs from every taught sentence in at least one word that matters.
+- **It's about something.** "Is grandma at home?" is better than "The grandma has the table."
+- **About 10 for each section,** spread over its patterns.
+
+## What brings things back
+
+- **In the lesson:** what someone got wrong comes again at the end of the same lesson.
+- **In the next section:** the Reminder.
+- **Later:** each line has a strength for each person. A right answer makes it stronger, and it's due again after 1, 2, 4, 8 or 16 days. A wrong one makes it weaker, and it's due now. What's due comes up in Practise and in Reminders.
+
+## How we know it works
+
+Answers are saved with what was asked, what was given and, once the steps are built, which step it was in. So for each line and each kind of step we can see how often the first try is right, and where people stop. Two signs that something is wrong:
+
+- **Many people miss the same line.** It comes too early, or a right answer is missing from the list.
+- **Many people stop in the same step.** It's too long, or it says the same thing too often.
+
+The numbers of lessons on this page are our first choice. Change them when the answers say so.
+
+## Later
+
+- **Dialogues:** short talks with questions about them, such as ordering in a café. They need their own design.
+- **Speaking:** say it and get a score. See the [plan](plan.md).
