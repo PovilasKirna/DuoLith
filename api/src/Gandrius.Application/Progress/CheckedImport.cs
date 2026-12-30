@@ -38,21 +38,25 @@ public sealed class CheckedImport
 
     /// <summary>
     /// What the learner starts with. A browser whose clock was ahead has days that haven't come yet, which would give a
-    /// streak later for nothing, and reviews that are further away than any can be.
+    /// streak later for nothing, and reviews that are further away than any can be. The times become UTC, the only kind
+    /// that the database takes.
     /// </summary>
     public SavedProgress ArrivedAt(DateTimeOffset arrival, int revision)
     {
         var lastDay = DateOnly.FromDateTime(arrival.UtcDateTime.AddHours(14)); // Nowhere on earth is it later.
         var lastReview = ItemMemory.LatestDue(arrival);
+        var hearts = Progress.Hearts.CatchUp(arrival);
         var progress = Progress with
         {
             XpByDay = Progress.XpByDay.Where(xp => xp.Key <= lastDay).ToImmutableDictionary(),
-            Hearts = Progress.Hearts.CatchUp(arrival),
+            Hearts = hearts with { NextAt = hearts.NextAt?.ToUniversalTime() },
             Items = Progress.Items.ToImmutableDictionary(
                 item => item.Key,
-                item => item.Value with { DueAt = item.Value.DueAt < lastReview ? item.Value.DueAt : lastReview }),
+                item => item.Value with { DueAt = Earlier(item.Value.DueAt, lastReview).ToUniversalTime() }),
         };
         return new SavedProgress(progress, Settings, revision);
+
+        static DateTimeOffset Earlier(DateTimeOffset one, DateTimeOffset other) => one < other ? one : other;
     }
 
     private static string? FindProblem(LearnerProgress progress)

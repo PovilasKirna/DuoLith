@@ -71,6 +71,24 @@ public sealed class ImportTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task TimesCanBeFromAnyTimeZone()
+    {
+        var learner = await FindLearnerAsync();
+        var (nextHeart, due) = (Now.AddMinutes(10), Now.AddDays(3));
+        var elsewhere = FromBrowser with
+        {
+            Hearts = new Hearts(3, nextHeart.ToOffset(TimeSpan.FromHours(2))),
+            Items = FromBrowser.Items.SetItem("w-kate", new ItemMemory(3, due.ToOffset(TimeSpan.FromHours(-5)))),
+        };
+
+        await ImportAsync(learner, elsewhere);
+        var saved = (await ReadAsync(learner))!.Progress;
+
+        Assert.Equal(nextHeart, saved.Hearts.NextAt);
+        Assert.Equal(due, saved.Items["w-kate"].DueAt);
+    }
+
+    [PostgresFact]
     public async Task AClockThatWasAheadGivesNothingInTheFuture()
     {
         var learner = await FindLearnerAsync();
