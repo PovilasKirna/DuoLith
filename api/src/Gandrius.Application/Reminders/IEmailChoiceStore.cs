@@ -7,4 +7,7 @@ public interface IEmailChoiceStore
     /// <summary>An email that was on already keeps the time when it was switched on.</summary>
     /// <returns>False when the learner has no account.</returns>
     Task<bool> SaveAsync(Guid learnerId, EmailChoices choices, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>For the links in the emails, without signing in. Does nothing when nobody has this key.</summary>
+    Task SwitchOffAsync(byte[] offKey, IReadOnlyCollection<EmailKind> kinds, CancellationToken cancellationToken);
 }

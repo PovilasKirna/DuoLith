@@ -1,4 +1,5 @@
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Reminders;
 using Microsoft.Extensions.Logging;
 
 namespace Gandrius.Infrastructure.Email;
@@ -8,15 +9,16 @@ internal sealed partial class LoggedEmails(ILogger<LoggedEmails> logger) : IEmai
 {
     public bool CanSend => true;
 
-    public Task<bool> SendAsync(
+    public Task<EmailAnswer> SendAsync(
         EmailAddress address,
         string template,
         IReadOnlyDictionary<string, string> values,
+        string? unsubscribe,
         CancellationToken cancellationToken)
     {
         var email = EmailTemplate.Load(template).Fill(values);
         LogEmail(address.Value, email.Subject, email.Text);
-        return Task.FromResult(true);
+        return Task.FromResult(new EmailAnswer(EmailOutcome.Sent));
     }
 
     [LoggerMessage(LogLevel.Information, "An email to {To}: {Subject}\n{Text}")]

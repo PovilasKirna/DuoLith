@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Email;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -165,6 +166,60 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.DoesNotContain("{{", email.GetProperty("html").GetString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AReminderCanBeSwitchedOffFromTheMailProgram()
+    {
+        _resend.Used = (Today: 12, Month: 345);
+
+        Assert.Equal(new EmailAnswer(EmailOutcome.Sent, 12, 345), await RemindAsync());
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        Assert.Equal("Your 7-day streak ends tonight", email.GetProperty("subject").GetString());
+        var headers = email.GetProperty("headers");
+        Assert.Equal(
+            "<https://gandrius.povilaskirna.com/api/emails/off/-_8/streak>", headers.GetProperty("List-Unsubscribe").GetString());
+        Assert.Equal("List-Unsubscribe=One-Click", headers.GetProperty("List-Unsubscribe-Post").GetString());
+        foreach (var body in (string[])["html", "text"])
+        {
+            var text = email.GetProperty(body).GetString();
+            Assert.Contains("https://gandrius.povilaskirna.com/emails/off/-_8/streak", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task ACodeCannotBeSwitchedOff()
+    {
+        await SendAsync();
+        Assert.False(JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement.TryGetProperty("headers", out _));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "{}", EmailOutcome.Refused)]
+    [InlineData(HttpStatusCode.TooManyRequests, """{ "name": "rate_limit_exceeded" }""", EmailOutcome.Refused)]
+    [InlineData(HttpStatusCode.TooManyRequests, """{ "name": "daily_quota_exceeded" }""", EmailOutcome.NoneLeft)]
+    [InlineData(HttpStatusCode.TooManyRequests, """{ "name": "monthly_quota_exceeded" }""", EmailOutcome.NoneLeft)]
+    [InlineData(HttpStatusCode.InternalServerError, "{}", EmailOutcome.Unknown)]
+    [InlineData(null, "", EmailOutcome.Unknown)]
+    public async Task AReminderSaysWhatBecameOfIt(HttpStatusCode? status, string answer, EmailOutcome expected)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            _resend.Answers.Enqueue(status is { } known ? (known, answer) : null);
+        }
+
+        Assert.Equal(new EmailAnswer(expected), await RemindAsync());
+    }
+
+    [Fact]
+    public async Task ANoAfterAnAttemptWithoutAnAnswerIsNotSure()
+    {
+        _resend.Answers.Enqueue(null);
+        _resend.Answers.Enqueue((HttpStatusCode.UnprocessableEntity, "{}"));
+
+        Assert.Equal(EmailOutcome.Unknown, (await RemindAsync()).Outcome);
+    }
+
     private static EmailAddress Ona() => Read("ona@example.com");
 
     private static EmailAddress Read(string text)
@@ -175,7 +230,13 @@ public sealed class ResendEmailsTests : IDisposable
 
     private Task<bool> SendAsync() => Emails("re_test", orToLog: true).SendCodeAsync(Ona(), "012345", default);
 
-    private IAccountEmails Emails(string? key, bool orToLog)
+    private Task<EmailAnswer> RemindAsync() => Services("re_test", orToLog: false)
+        .GetRequiredService<IReminderEmails>().SendStreakAsync(Ona(), days: 7, offKey: [0xfb, 0xff], default);
+
+    private IAccountEmails Emails(string? key, bool orToLog) =>
+        Services(key, orToLog).GetRequiredService<IAccountEmails>();
+
+    private ServiceProvider Services(string? key, bool orToLog)
     {
         var services = new ServiceCollection()
             .AddSingleton<IConfiguration>(new ConfigurationBuilder()
@@ -184,7 +245,7 @@ public sealed class ResendEmailsTests : IDisposable
                 .AddFilter("System.Net.Http", LogLevel.None))
             .AddEmails(orToLog);
         services.AddHttpClient<ResendEmails>().ConfigurePrimaryHttpMessageHandler(() => _resend);
-        return services.BuildServiceProvider().GetRequiredService<IAccountEmails>();
+        return services.BuildServiceProvider();
     }
 
     /// <summary>Gives its answers one after the other, and then says yes. Null is a connection that drops.</summary>
@@ -194,6 +255,9 @@ public sealed class ResendEmailsTests : IDisposable
 
         public List<(HttpRequestMessage Request, string Body)> Requests { get; } = [];
 
+        /// <summary>How many emails it says were used. By default it doesn't say.</summary>
+        public (int Today, int Month)? Used { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -201,7 +265,14 @@ public sealed class ResendEmailsTests : IDisposable
             var (status, body) = Answers.TryDequeue(out var answer)
                 ? answer ?? throw new HttpRequestException("No connection")
                 : (HttpStatusCode.OK, """{ "id": "1" }""");
-            return new HttpResponseMessage(status) { Content = new StringContent(body) };
+            var response = new HttpResponseMessage(status) { Content = new StringContent(body) };
+            if (Used is { } used)
+            {
+                response.Headers.Add("x-resend-daily-quota", $"{used.Today}");
+                response.Headers.Add("x-resend-monthly-quota", $"{used.Month}");
+            }
+
+            return response;
         }
     }
 

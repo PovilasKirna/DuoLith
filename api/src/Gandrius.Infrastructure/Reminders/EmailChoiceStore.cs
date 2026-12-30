@@ -49,4 +49,26 @@ internal sealed class EmailChoiceStore(GandriusDbContext database) : IEmailChoic
                 return true;
             },
             cancellationToken);
+
+    public Task SwitchOffAsync(
+        byte[] offKey, IReadOnlyCollection<EmailKind> kinds, CancellationToken cancellationToken)
+    {
+        var (streak, week, away) = (
+            kinds.Contains(EmailKind.StreakReminder),
+            kinds.Contains(EmailKind.WeeklySummary),
+            kinds.Contains(EmailKind.BeenAway));
+
+        // In one statement, so that nothing can come in between.
+        return database.EmailChoices.Where(row => row.OffKey == offKey).ExecuteUpdateAsync(
+            set => set
+                .SetProperty(row => row.StreakReminderSince, row => streak ? null : row.StreakReminderSince)
+                .SetProperty(row => row.WeeklySummarySince, row => week ? null : row.WeeklySummarySince)
+                .SetProperty(row => row.BeenAwaySince, row => away ? null : row.BeenAwaySince)
+                .SetProperty(
+                    row => row.TimeZone,
+                    row => (streak || row.StreakReminderSince == null)
+                        && (week || row.WeeklySummarySince == null)
+                        && (away || row.BeenAwaySince == null) ? null : row.TimeZone),
+            cancellationToken);
+    }
 }
