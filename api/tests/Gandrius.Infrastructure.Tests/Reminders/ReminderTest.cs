@@ -12,10 +12,12 @@ public abstract class ReminderTest : AccountTest
 {
     private protected FakeReminders Emails { get; } = new();
 
+    private protected SetClock Clock { get; } = new();
+
     protected override void ConfigureServices(IServiceCollection services)
     {
         base.ConfigureServices(services);
-        services.AddLogging().AddSingleton<IReminderEmails>(Emails);
+        services.AddLogging().AddSingleton<TimeProvider>(Clock).AddSingleton<IReminderEmails>(Emails);
     }
 
     /// <param name="days">With a finished lesson, for 10 XP each.</param>
@@ -35,9 +37,20 @@ public abstract class ReminderTest : AccountTest
         RunAsync<IEmailChoiceStore>(emails => emails.SaveAsync(learner, choices, Now, default));
 
     /// <returns>How many emails it says were sent.</returns>
-    protected Task<int> RunAsync(string now) => RunAsync<SendReminders, int>(send => send.ExecuteAsync(At(now), default));
+    protected Task<int> RunAsync(string now)
+    {
+        Clock.Time = At(now);
+        return RunAsync<SendReminders, int>(send => send.ExecuteAsync(default));
+    }
 
     protected static DateTimeOffset At(string time) => DateTimeOffset.Parse(time, CultureInfo.InvariantCulture);
+
+    private protected sealed class SetClock : TimeProvider
+    {
+        public DateTimeOffset Time { get; set; } = Now;
+
+        public override DateTimeOffset GetUtcNow() => Time;
+    }
 
     /// <summary>Gives its answers one after the other, and then says yes. Null is an error.</summary>
     private protected sealed class FakeReminders : IReminderEmails
@@ -52,12 +65,15 @@ public abstract class ReminderTest : AccountTest
 
         public bool CanSend { get; set; } = true;
 
+        public Action? WhileSending { get; set; }
+
         public Task<EmailAnswer> SendAsync(
             EmailAddress address, ReminderEmail email, byte[] offKey, CancellationToken cancellationToken)
         {
             lock (_lock)
             {
                 Asked++;
+                WhileSending?.Invoke();
                 var answer = Answers.TryDequeue(out var next)
                     ? next ?? throw new InvalidOperationException("Something broke")
                     : new EmailAnswer(EmailOutcome.Sent);
