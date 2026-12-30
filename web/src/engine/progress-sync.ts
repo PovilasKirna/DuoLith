@@ -66,21 +66,26 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
 
   let isKnown = false;
 
-  async function identify(): Promise<boolean> {
+  /** Null when there's nothing worth saving yet. */
+  async function find(): Promise<Snapshot | null> {
     const known = await server.read();
-    if (known) {
-      store.takeOver(known);
-      return true;
-    }
+    if (known) return known;
     const { key, import: old } = guest();
-    if (!old && outbox.isEmpty() && progress().revision === 0) return false; // Nothing worth saving yet.
-    const found = await server.identify(key);
+    if (!old && outbox.isEmpty() && progress().revision === 0) return null;
+    return server.identify(key);
+  }
+
+  async function identify(): Promise<boolean> {
+    const found = await find();
+    if (!found) return false;
     store.look();
-    // The server has deleted this guest, and made a new one. What is here becomes the new one's progress.
     if (found.revision < progress().revision) {
-      const { updatedAt } = progress();
-      saveGuest({ key, import: newImport() });
-      outbox.removeUpTo(updatedAt); // Those are in the import. Another tab can be adding a later one just now.
+      // The server has deleted this guest, and made a new one. What is here becomes the new one's progress.
+      if (found.revision === 0) {
+        const { updatedAt } = progress();
+        saveGuest({ ...guest(), import: newImport() });
+        outbox.removeUpTo(updatedAt); // Those are in the import. Another tab can be adding a later one just now.
+      }
       store.forgetRevision();
     }
     store.takeOver(found);
@@ -148,10 +153,12 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
     return running;
   }
 
+  // Without storage, progress lasts until the page is closed.
+  if (!storage) return () => Promise.resolve();
   try {
     guest();
   } catch {
-    return () => Promise.resolve(); // Without storage, progress lasts until the page is closed.
+    return () => Promise.resolve();
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void sync();

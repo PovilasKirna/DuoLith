@@ -211,6 +211,25 @@ test('a guest whom the server has deleted keeps what the browser has', async () 
   expect(progress()).toMatchObject({ lessonsDone: { 'raides-1': 3 }, revision: online.saved().revision });
 });
 
+test('a guest who was made again gets their progress back, also when the answer got lost', async () => {
+  const first = open(online.server);
+  first.now().finishLesson(lesson());
+  await first.sync();
+  online.guests.clear();
+  online.loseCookie();
+
+  const { sync, progress } = open(online.server);
+  const identify = online.server.identify;
+  vi.spyOn(online.server, 'identify').mockImplementationOnce(async (key) => {
+    await identify(key);
+    throw new Error('Connection lost');
+  });
+  await sync();
+  await sync();
+  expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1 });
+  expect(progress()).toMatchObject({ lessonsDone: { 'raides-1': 1 }, revision: 1 });
+});
+
 test('making a guest again loses nothing that another tab has just done', async () => {
   const first = open(online.server);
   first.now().finishLesson(lesson());
@@ -454,7 +473,17 @@ test('nothing is asked without a connection', async () => {
   expect(online.log).toEqual([]);
 });
 
-test('without storage nothing is sent, and the app works', async () => {
+test('when the browser blocks storage, no guests are made', async () => {
+  const outbox = createOutbox(null);
+  const store = createProgressStore({ course, outbox, storage: null });
+  const sync = startSync({ store, outbox, server: online.server, storage: null });
+  store.getSnapshot().finishLesson(lesson());
+  await sync();
+  expect(store.getSnapshot().xpToday).toBe(15);
+  expect(online.log).toEqual([]);
+});
+
+test('when storage is full, nothing is sent and the app works', async () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new DOMException('Full', 'QuotaExceededError');
   });
