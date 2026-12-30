@@ -1938,6 +1938,225 @@
           }
         }
       }
+    },
+    "/api/admin/recordings": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every recording of a text, the newest first.",
+        "operationId": "GetRecordingsOf",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingOfText"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Has a line read aloud, which costs credits. Learners don't hear it yet.",
+        "description": "Sending the same id again never pays again. It says what became of the first one.",
+        "operationId": "MakeRecording",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingMade"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/recordings/credits": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Whether recordings can be made, and what they have cost this month.",
+        "operationId": "GetCredits",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditsUsed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/spoken": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Lets a text play another of its recordings. Learners hear it the next time they open the app.",
+        "operationId": "ChooseRecording",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2056,7 +2275,8 @@
           "lt",
           "en",
           "textHash",
-          "recording"
+          "recording",
+          "newRecordings"
         ],
         "type": "object",
         "properties": {
@@ -2090,6 +2310,11 @@
                 "$ref": "#/components/schemas/Recording"
               }
             ]
+          },
+          "newRecordings": {
+            "type": "integer",
+            "description": "How many recordings are newer than that one, for someone to choose from.",
+            "format": "int32"
           }
         }
       },
@@ -2290,6 +2515,26 @@
           "sound"
         ]
       },
+      "ChoiceRequest": {
+        "required": [
+          "lineId",
+          "text",
+          "hash"
+        ],
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "description": "The line on the screen."
+          },
+          "text": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          }
+        }
+      },
       "CodeResponse": {
         "required": [
           "result"
@@ -2354,6 +2599,46 @@
             "items": {
               "$ref": "#/components/schemas/Level"
             }
+          }
+        }
+      },
+      "CreditsUsed": {
+        "required": [
+          "canMake",
+          "used"
+        ],
+        "type": "object",
+        "properties": {
+          "canMake": {
+            "type": "boolean",
+            "description": "False without the keys for ElevenLabs and the store."
+          },
+          "used": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditsUsedBy"
+            },
+            "description": "Since the first of the month, the most first."
+          }
+        }
+      },
+      "CreditsUsedBy": {
+        "required": [
+          "name",
+          "credits"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when their account was erased."
+          },
+          "credits": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2928,6 +3213,118 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RecordingMade": {
+        "required": [
+          "recording",
+          "problem",
+          "credits"
+        ],
+        "type": "object",
+        "properties": {
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why there's none. Without a recording and a problem, it's still being made.",
+                "$ref": "#/components/schemas/RecordingProblem"
+              }
+            ]
+          },
+          "credits": {
+            "type": "integer",
+            "description": "What it cost.",
+            "format": "int32"
+          }
+        }
+      },
+      "RecordingOfText": {
+        "required": [
+          "recording",
+          "addedAt",
+          "isSpoken"
+        ],
+        "type": "object",
+        "properties": {
+          "recording": {
+            "$ref": "#/components/schemas/Recording"
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "When it was made. For one with a number, only when it came into the database.",
+            "format": "date-time"
+          },
+          "isSpoken": {
+            "type": "boolean",
+            "description": "Whether learners hear it now."
+          }
+        }
+      },
+      "RecordingProblem": {
+        "enum": [
+          "no-credits",
+          "refused",
+          "no-answer",
+          "not-cut",
+          "not-saved",
+          null
+        ]
+      },
+      "RecordingRequest": {
+        "required": [
+          "id",
+          "text",
+          "voice",
+          "way",
+          "reads",
+          "credits"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Made by the browser for each press of the button.",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "description": "Of the line, as it's written or as the recordings have it."
+          },
+          "voice": {
+            "$ref": "#/components/schemas/Voice"
+          },
+          "way": {
+            "$ref": "#/components/schemas/RecordingWay"
+          },
+          "reads": {
+            "type": "string",
+            "description": "What the voice reads, such as \"Čia yra kava. Kava.\""
+          },
+          "credits": {
+            "type": "integer",
+            "description": "The price that was on the button. Another one is refused.",
+            "format": "int32"
+          },
+          "meaning": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it means in English, for a sentence."
           }
         }
       },

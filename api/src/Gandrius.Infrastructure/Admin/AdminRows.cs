@@ -39,6 +39,16 @@ internal sealed record StoredChange(
         JsonOf(before),
         JsonOf(after));
 
+    /// <param name="before">The hash of the one that the text had. Null when it was silent.</param>
+    public static StoredChange OfRecording(DateTimeOffset at, Guid by, string text, string? before, string after) => new(
+        Id: 0,
+        at.ToUniversalTime(),
+        by,
+        ChangeKind.RecordingChosen,
+        text,
+        before is null ? null : JsonSerializer.Serialize(new { hash = before }),
+        JsonSerializer.Serialize(new { hash = after }));
+
     private static string? JsonOf(Role? role) =>
         role is null ? null : JsonSerializer.Serialize(new { role = role.ToString() });
 }
@@ -48,4 +58,5 @@ internal enum ChangeKind
 {
     RoleGiven,
     RoleTaken,
+    RecordingChosen,
 }

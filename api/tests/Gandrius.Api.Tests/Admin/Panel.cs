@@ -23,11 +23,17 @@ internal sealed class Panel : IDisposable
     {
         _released = released;
         _api = FakeGoogle.AddTo(released.Api.WithWebHostBuilder(host => host.ConfigureTestServices(
-            services => services.AddSingleton<IAccountEmails>(new FakeEmails()))));
+            services =>
+            {
+                services.AddSingleton<IAccountEmails>(new FakeEmails());
+                Voices.AddTo(services);
+            })));
         _used.Add(_api);
     }
 
     public IServiceProvider Services => _api.Services;
+
+    public FakeVoices Voices { get; } = new();
 
     public void Dispose() => _used.ForEach(used => used.Dispose());
 

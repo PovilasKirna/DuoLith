@@ -23,6 +23,7 @@ internal static class AdminEndpoints
             .WithSummary("Who is asking, and what they may do.")
             .WithDescription("A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.");
         admin.MapChecks();
+        admin.MapSounds();
     }
 
     /// <summary>The names of roles, rights and the like, as in "check-lines".</summary>

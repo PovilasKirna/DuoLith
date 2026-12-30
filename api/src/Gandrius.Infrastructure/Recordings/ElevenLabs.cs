@@ -42,7 +42,10 @@ internal sealed class ElevenLabs(HttpClient api, IConfiguration configuration) :
                 throw await ReadProblemAsync(response, cancellationToken);
             }
 
-            return new Speech(await response.Content.ReadAsByteArrayAsync(cancellationToken), CreditsOf(response, text));
+            var mp3 = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+            return mp3.Length > 0
+                ? new Speech(mp3, CreditsOf(response, text))
+                : throw new SpeechNotMadeException(SpeechProblem.NoAnswer, "There's no sound in the answer");
         }
         catch (HttpRequestException error)
         {

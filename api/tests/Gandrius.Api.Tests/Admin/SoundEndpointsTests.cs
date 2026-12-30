@@ -1,0 +1,328 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Gandrius.Api.Tests.Course;
+using Gandrius.Application.Admin;
+using Gandrius.Application.Recordings;
+using Gandrius.Tests.Support;
+
+namespace Gandrius.Api.Tests.Admin;
+
+public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDisposable
+{
+    private readonly ReleasedCourse _released;
+    private readonly Panel? _panel;
+
+    // Each test has a text of its own, because they share a database.
+    private readonly string _text = $"kava {Guid.NewGuid():N}";
+
+    public SoundEndpointsTests(ReleasedCourse released)
+    {
+        _released = released;
+        _panel = TestDatabase.IsAvailable ? new Panel(released) : null;
+    }
+
+    private FakeVoices Voices => _panel!.Voices;
+
+    public void Dispose() => _panel?.Dispose();
+
+    [PostgresFact]
+    public async Task ANewOneIsKeptBesideTheOthersUntilSomeoneChoosesIt()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var first = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await ChooseAsync(ona, first.Hash);
+
+        var second = await MakeAsync(ona, NewOrder(voice: "zilvinas"));
+
+        Assert.Equal([$"Rima: {_text}.", $"Zilvinas: {_text}."], Voices.Read);
+        Assert.Equal([second, first], Voices.Saved.Select(file => second.Hash == file.Hash ? second : first).Reverse());
+        Assert.Equal([$"zilvinas {second.Hash}", $"rima {first.Hash} spoken"], await ListAsync(ona));
+        Assert.Equal(first.Hash, await FindSpokenAsync());
+
+        await ChooseAsync(ona, second.Hash);
+        await ChooseAsync(ona, second.Hash);
+
+        Assert.Equal([$"zilvinas {second.Hash} spoken", $"rima {first.Hash}"], await ListAsync(ona));
+        Assert.Equal(second.Hash, await FindSpokenAsync());
+        Assert.Equal(
+            [$"null > {first.Hash} by {ona.Learner}", $"{first.Hash} > {second.Hash} by {ona.Learner}"],
+            await _released.Database.QueryAsync<string[]>(
+                $"""
+                SELECT array_agg(coalesce(before ->> 'hash', 'null') || ' > ' || (after ->> 'hash') || ' by ' || "by" ORDER BY id)
+                FROM admin.changes WHERE kind = 'RecordingChosen' AND subject = '{_text}'
+                """));
+    }
+
+    [PostgresFact]
+    public async Task TheChosenOneCountsAsRightUnlessSomeoneHasSaidOtherwise()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var good = await MakeAsync(ona, NewOrder());
+        var bad = await MakeAsync(ona, NewOrder());
+        using (var response = await ona.Browser.PostAsJsonAsync("/api/admin/checks", new
+        {
+            by = ona.Learner,
+            checks = new[] { new { id = Guid.NewGuid(), lineId = "w-kava", subject = "sound", hash = bad.Hash, isRight = false, at = DateTimeOffset.UtcNow } },
+            takenBack = Array.Empty<Guid>(),
+        }))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        await ChooseAsync(ona, good.Hash);
+        await ChooseAsync(ona, bad.Hash);
+        await ChooseAsync(ona, good.Hash);
+
+        var checks = await ona.Browser.GetFromJsonAsync<List<JsonElement>>("/api/admin/checks");
+        Assert.True(checks!.Single(check => check.GetProperty("hash").GetString() == good.Hash).GetProperty("isRight").GetBoolean());
+        Assert.False(checks!.Single(check => check.GetProperty("hash").GetString() == bad.Hash).GetProperty("isRight").GetBoolean());
+        Assert.Equal(2, await _released.Database.QueryAsync<long>(
+            $"SELECT count(*) FROM course.checks WHERE hash IN ('{good.Hash}', '{bad.Hash}')"));
+    }
+
+    [PostgresFact]
+    public async Task ALineSaysHowManyNewOnesThereAre()
+    {
+        await _released.Api.RunAsync("import-recordings", RealCourse.Root);
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        Assert.Equal(0, await CountNewAsync());
+
+        var middle = await MakeAsync(ona, NewOrder(text: "Kava"));
+        await MakeAsync(ona, NewOrder(text: "kava"));
+        Assert.Equal(2, await CountNewAsync());
+
+        await ChooseAsync(ona, middle.Hash, "kava");
+        Assert.Equal(1, await CountNewAsync());
+
+        async Task<int> CountNewAsync() =>
+            (await ona.Browser.GetFromJsonAsync<JsonElement>("/api/admin/lines")).GetProperty("lines").EnumerateArray()
+                .First(line => line.GetProperty("lt").GetString() == "kava").GetProperty("newRecordings").GetInt32();
+    }
+
+    [PostgresFact]
+    public async Task AWordIsCutOutFromBehindOthers()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+
+        var word = await MakeAsync(ona, NewOrder(way: "words-before", reads: $"Labas. Čia yra {_text}. {_text}."));
+
+        Assert.Equal("words-before", word.Way);
+        Assert.StartsWith("last of 3 ", Encoding.UTF8.GetString(Voices.Saved.Single().Content.Span), StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
+    public async Task ASentenceKeepsWhatItSays()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+
+        var word = await MakeAsync(
+            ona, NewOrder(way: "sentence", reads: $"Čia yra {_text}.") with { Meaning = "Here is coffee." });
+
+        Assert.Equal(("sentence", $"Čia yra {_text}.", "Here is coffee."), (word.Way, word.Says, word.Meaning));
+    }
+
+    [PostgresFact]
+    public async Task PressingTwicePaysOnceAndSaysThatItIsBeingMade()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var ready = new TaskCompletionSource();
+        Voices.Ready = ready.Task;
+        var order = NewOrder();
+        var first = SendAsync(ona, order);
+        await WaitUntilAsync(() => Voices.Read.Count == 1);
+
+        var second = await SendAsync(ona, order);
+        Assert.Equal((null, null), (second.Recording, second.Problem));
+
+        // The server stopped in the middle, or so it seems.
+        var later = await _panel.LaterAsync(ona, TimeSpan.FromMinutes(3));
+        Assert.Equal("no-answer", (await SendAsync(ona with { Browser = later }, order)).Problem);
+
+        ready.SetResult();
+        var made = await first;
+        Assert.NotNull(made.Recording);
+        Assert.Equal(made, await SendAsync(ona, order));
+        Assert.Single(Voices.Read);
+    }
+
+    [PostgresFact]
+    public async Task WhoeverGoesAwayStillGetsWhatTheyPaidFor()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var ready = new TaskCompletionSource();
+        Voices.Ready = ready.Task;
+        using var gone = new CancellationTokenSource();
+        var sent = ona.Browser.PostAsJsonAsync("/api/admin/recordings", NewOrder(), gone.Token);
+        await WaitUntilAsync(() => Voices.Read.Count == 1);
+
+        // The test server only lets go of the request once it's done.
+        await gone.CancelAsync();
+        ready.SetResult();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sent);
+
+        Assert.Single(await ListAsync(ona));
+    }
+
+    [PostgresFact]
+    public async Task EachProblemSaysWhetherItCostSomething()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var price = $"{_text}.".Length;
+
+        await FailsAsync("no-credits", 0, () => Voices.Problem = SpeechProblem.NoCredits);
+        await FailsAsync("refused", 0, () => Voices.Problem = SpeechProblem.Refused);
+        await FailsAsync("no-answer", price, () => Voices.Problem = SpeechProblem.NoAnswer);
+        Voices.Problem = null;
+        await FailsAsync("not-saved", price, () => Voices.TakesFiles = false);
+        Voices.TakesFiles = true;
+        Voices.HasPause = false;
+        var cut = await SendAsync(ona, NewOrder(way: "words-before", reads: $"Labas. {_text}."));
+        Assert.Equal(("not-cut", $"Labas. {_text}.".Length), (cut.Problem, cut.Credits));
+
+        Assert.Empty(await ListAsync(ona));
+        Assert.Empty(Voices.Saved);
+
+        async Task FailsAsync(string problem, int credits, Action prepare)
+        {
+            prepare();
+            var order = NewOrder();
+            Assert.Equal(new Made(null, problem, credits), await SendAsync(ona, order));
+
+            // It's never tried again by itself, also when the page asks again.
+            var read = Voices.Read.Count;
+            Assert.Equal(new Made(null, problem, credits), await SendAsync(ona, order));
+            Assert.Equal(read, Voices.Read.Count);
+        }
+    }
+
+    [PostgresFact]
+    public async Task AnotherPriceOrAnotherTextIsRefusedBeforeItIsPaid()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var good = NewOrder();
+
+        foreach (var order in (Order[])
+            [
+                good with { Credits = good.Credits - 1 },
+                good with { Reads = "Arbata.", Credits = 7 },
+                good with { Id = Guid.Empty },
+                good with { Way = "list" },
+                good with { Voice = "somebody" },
+            ])
+        {
+            using var response = await ona.Browser.PostAsJsonAsync("/api/admin/recordings", order);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        Assert.Empty(Voices.Read);
+    }
+
+    [PostgresFact]
+    public async Task WithoutTheKeysNothingIsOrdered()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        Voices.CanMake = false;
+        var order = NewOrder();
+
+        using var response = await ona.Browser.PostAsJsonAsync("/api/admin/recordings", order);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.False((await ReadCreditsAsync(ona)).GetProperty("canMake").GetBoolean());
+        Assert.Equal(0, await _released.Database.QueryAsync<long>(
+            $"SELECT count(*) FROM course.recording_orders WHERE id = '{order.Id}'"));
+    }
+
+    [PostgresFact]
+    public async Task ThePageCanSayWhoUsedHowMuchThisMonth()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin, "Ona");
+        var jonas = await _panel.NewMemberAsync(Role.Admin, "Jonas");
+        await _released.Database.ExecuteAsync("DELETE FROM course.recording_orders");
+        await MakeAsync(ona, NewOrder());
+        await MakeAsync(jonas, NewOrder());
+        await MakeAsync(ona, NewOrder());
+        var old = await MakeAsync(jonas, NewOrder());
+        await _released.Database.ExecuteAsync(
+            $"UPDATE course.recording_orders SET at = at - interval '32 days' WHERE hash = '{old.Hash}'");
+
+        var used = (await ReadCreditsAsync(ona)).GetProperty("used").GetRawText();
+
+        var price = $"{_text}.".Length;
+        Assert.Equal($$"""[{"name":"Ona","credits":{{2 * price}}},{"name":"Jonas","credits":{{price}}}]""", used);
+    }
+
+    [PostgresFact]
+    public async Task ARecordingOfAnotherTextCannotBeChosen()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var made = await MakeAsync(ona, NewOrder());
+
+        using var response = await ona.Browser.PutAsJsonAsync(
+            "/api/admin/spoken", new { lineId = "w-kava", text = "arbata", hash = made.Hash });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(await FindSpokenAsync());
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> isDone)
+    {
+        for (var tries = 0; !isDone(); tries++)
+        {
+            Assert.True(tries < 200, "It never happened");
+            await Task.Delay(25);
+        }
+    }
+
+    private static Task<JsonElement> ReadCreditsAsync(Panel.Person person) =>
+        person.Browser.GetFromJsonAsync<JsonElement>("/api/admin/recordings/credits");
+
+    private static async Task<Made> SendAsync(Panel.Person person, Order order)
+    {
+        using var response = await person.Browser.PostAsJsonAsync("/api/admin/recordings", order);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<Made>())!;
+    }
+
+    private static async Task<Sound> MakeAsync(Panel.Person person, Order order) =>
+        (await SendAsync(person, order)).Recording ?? throw new InvalidOperationException("It wasn't made");
+
+    private Order NewOrder(string voice = "rima", string way = "alone", string? text = null, string? reads = null)
+    {
+        reads ??= $"{text ?? _text}.";
+        return new Order(Guid.NewGuid(), text ?? _text, voice, way, reads, reads.Length);
+    }
+
+    private async Task ChooseAsync(Panel.Person person, string hash, string? text = null)
+    {
+        using var response = await person.Browser.PutAsJsonAsync(
+            "/api/admin/spoken", new { lineId = "w-kava", text = text ?? _text, hash });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    private async Task<List<string>> ListAsync(Panel.Person person) =>
+        [
+            .. (await person.Browser.GetFromJsonAsync<List<JsonElement>>($"/api/admin/recordings?text={_text}"))!.Select(one =>
+            {
+                var recording = one.GetProperty("recording");
+                var spoken = one.GetProperty("isSpoken").GetBoolean() ? " spoken" : "";
+                return $"{recording.GetProperty("voice").GetString()} {recording.GetProperty("hash").GetString()}{spoken}";
+            }),
+        ];
+
+    /// <summary>What learners get.</summary>
+    private async Task<string?> FindSpokenAsync()
+    {
+        using var browser = _panel!.NewBrowser();
+        return (await browser.GetFromJsonAsync<List<Sound>>("/api/recordings"))!
+            .SingleOrDefault(recording => recording.Text == _text)?.Hash;
+    }
+
+    private sealed record Order(
+        Guid Id, string Text, string Voice, string Way, string Reads, int Credits, string? Meaning = null);
+
+    private sealed record Made(Sound? Recording, string? Problem, int Credits);
+
+    private sealed record Sound(string Text, string Hash, string Voice, string Way, string? Says, string? Meaning);
+}

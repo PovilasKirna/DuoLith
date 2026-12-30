@@ -6,8 +6,8 @@ namespace Gandrius.Infrastructure.Recordings;
 
 internal sealed class RecordingStore(GandriusDbContext database) : IRecordingStore
 {
-    // Any number will do, as long as nothing else in this database locks it.
-    private const long SpokenLock = 7_201_005;
+    /// <summary>Any number will do, as long as nothing else in this database locks it.</summary>
+    public const long SpokenLock = 7_201_005;
 
     public async Task<IReadOnlyList<Recording>> ListSpokenAsync(CancellationToken cancellationToken)
     {

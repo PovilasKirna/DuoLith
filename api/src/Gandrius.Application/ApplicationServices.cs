@@ -20,6 +20,7 @@ public static class ApplicationServices
             .AddScoped<ReleaseCourse>()
             .AddScoped<MakeReleaseLive>()
             .AddScoped<ImportRecordings>()
+            .AddScoped<MakeRecording>()
             .AddScoped<SaveEvents>()
             .AddScoped<CreateGuest>()
             .AddScoped<WelcomeNewcomer>()

@@ -572,6 +572,61 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/recordings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every recording of a text, the newest first. */
+    get: operations['GetRecordingsOf'];
+    put?: never;
+    /**
+     * Has a line read aloud, which costs credits. Learners don't hear it yet.
+     * @description Sending the same id again never pays again. It says what became of the first one.
+     */
+    post: operations['MakeRecording'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/recordings/credits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether recordings can be made, and what they have cost this month. */
+    get: operations['GetCredits'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/spoken': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Lets a text play another of its recordings. Learners hear it the next time they open the app. */
+    put: operations['ChooseRecording'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -628,6 +683,11 @@ export interface components {
       /** @description Changes with either side of the line. A check of the text names it. */
       textHash: string;
       recording: null | components['schemas']['Recording'];
+      /**
+       * Format: int32
+       * @description How many recordings are newer than that one, for someone to choose from.
+       */
+      newRecordings: number;
     };
     /** @enum {unknown} */
     AdminLineKind: 'word' | 'phrase' | 'drill';
@@ -689,6 +749,12 @@ export interface components {
     };
     /** @enum {unknown} */
     CheckSubject: 'text' | 'sound';
+    ChoiceRequest: {
+      /** @description The line on the screen. */
+      lineId: string;
+      text: string;
+      hash: string;
+    };
     CodeResponse: {
       result: components['schemas']['CodeResult'];
       /**
@@ -711,6 +777,18 @@ export interface components {
       /** Format: int32 */
       version: number;
       levels: components['schemas']['Level'][];
+    };
+    CreditsUsed: {
+      /** @description False without the keys for ElevenLabs and the store. */
+      canMake: boolean;
+      /** @description Since the first of the month, the most first. */
+      used: components['schemas']['CreditsUsedBy'][];
+    };
+    CreditsUsedBy: {
+      /** @description Null when their account was erased. */
+      name: null | string;
+      /** Format: int32 */
+      credits: number;
     };
     DrillOption: {
       text: string;
@@ -873,6 +951,47 @@ export interface components {
       /** Format: int32 */
       number?: null | number;
       says?: null | string;
+      meaning?: null | string;
+    };
+    RecordingMade: {
+      recording: null | components['schemas']['Recording'];
+      problem: null | components['schemas']['RecordingProblem'];
+      /**
+       * Format: int32
+       * @description What it cost.
+       */
+      credits: number;
+    };
+    RecordingOfText: {
+      recording: components['schemas']['Recording'];
+      /**
+       * Format: date-time
+       * @description When it was made. For one with a number, only when it came into the database.
+       */
+      addedAt: string;
+      /** @description Whether learners hear it now. */
+      isSpoken: boolean;
+    };
+    /** @enum {unknown} */
+    RecordingProblem: 'no-credits' | 'refused' | 'no-answer' | 'not-cut' | 'not-saved' | null;
+    RecordingRequest: {
+      /**
+       * Format: uuid
+       * @description Made by the browser for each press of the button.
+       */
+      id: string;
+      /** @description Of the line, as it's written or as the recordings have it. */
+      text: string;
+      voice: components['schemas']['Voice'];
+      way: components['schemas']['RecordingWay'];
+      /** @description What the voice reads, such as "Čia yra kava. Kava." */
+      reads: string;
+      /**
+       * Format: int32
+       * @description The price that was on the button. Another one is refused.
+       */
+      credits: number;
+      /** @description What it means in English, for a sentence. */
       meaning?: null | string;
     };
     /** @enum {unknown} */
@@ -2702,6 +2821,193 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetRecordingsOf: {
+    parameters: {
+      query: {
+        text: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingOfText'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  MakeRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordingRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingMade'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetCredits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CreditsUsed'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ChooseRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChoiceRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

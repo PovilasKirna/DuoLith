@@ -36,6 +36,47 @@ internal sealed class StoredRecording
     public Recording ToRecording() => new(Text, Hash, Voice, Way, Number, Says, Meaning);
 }
 
+/// <summary>One press of "Make a new one", and what became of it.</summary>
+internal sealed class StoredOrder
+{
+    public required Guid Id { get; init; }
+
+    public required string Text { get; init; }
+
+    public required Voice Voice { get; init; }
+
+    public required RecordingWay Way { get; init; }
+
+    public required string Reads { get; init; }
+
+    public required Guid By { get; init; }
+
+    public required DateTimeOffset At { get; init; }
+
+    /// <summary>The price, and once it's finished what it cost.</summary>
+    public required int Credits { get; set; }
+
+    /// <summary>Null while it's being made, or when the server stopped in the middle.</summary>
+    public DateTimeOffset? FinishedAt { get; set; }
+
+    /// <summary>The recording that came out of it.</summary>
+    public string? Hash { get; set; }
+
+    public RecordingProblem? Problem { get; set; }
+
+    public static StoredOrder From(RecordingOrder order, Guid by, DateTimeOffset at) => new()
+    {
+        Id = order.Id,
+        Text = order.Text,
+        Voice = order.Voice,
+        Way = order.Way,
+        Reads = order.Reads,
+        By = by,
+        At = at.ToUniversalTime(),
+        Credits = order.Credits,
+    };
+}
+
 /// <summary>Which recording a text plays now.</summary>
 internal sealed class SpokenRow
 {
