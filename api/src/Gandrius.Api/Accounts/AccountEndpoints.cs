@@ -45,8 +45,8 @@ internal static class AccountEndpoints
     private static async Task<Results<ChallengeHttpResult, ProblemHttpResult>> GoToGoogleAsync(
         IAuthenticationSchemeProvider schemes, string returnTo = "/")
     {
-        // Otherwise a link to us could lead to any other site.
-        if (!RedirectHttpResult.IsLocalUrl(returnTo))
+        // Otherwise a link to us could lead to any other site. ASP.NET Core also allows "~/", which browsers don't know.
+        if (!RedirectHttpResult.IsLocalUrl(returnTo) || returnTo[0] != '/')
         {
             return Problem(StatusCodes.Status400BadRequest, "The page to come back to must be a path on this site.");
         }
