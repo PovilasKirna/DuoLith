@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react';
+import { type Ref, useEffect, useState } from 'react';
 import { UnsavedAnswers, useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Problem } from '@/ui/Problem';
 
 const READY = { isBusy: false, problem: null };
 
-type Props = Pick<ReturnType<typeof useSignIn>, 'problem' | 'isBusy' | 'signIn'> & { children?: string };
+type Props = Pick<ReturnType<typeof useSignIn>, 'problem' | 'isBusy' | 'signIn'> & {
+  ref?: Ref<HTMLButtonElement>;
+  children?: string;
+};
 
 /** Goes to Google. The page around it has `useSignIn`, so that its other ways to sign in wait meanwhile. */
-export function GoogleButton({ problem, isBusy, signIn, children = 'Continue with Google' }: Props) {
+export function GoogleButton({ ref, problem, isBusy, signIn, children = 'Continue with Google' }: Props) {
   return (
     <>
-      <Button variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
+      <Button ref={ref} variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
         <GoogleLogo />
         {children}
       </Button>

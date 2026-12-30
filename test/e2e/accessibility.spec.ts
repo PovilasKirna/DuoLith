@@ -81,9 +81,10 @@ test('the pages around lessons', async ({ page }) => {
 
 test('signing in and out', async ({ page }) => {
   let waysToSignIn: object[] = [];
+  let learner: string | null = null;
   await page.route('**/api/account', (route) =>
     route.fulfill({
-      json: { learner: null, waysToSignIn, hasJustSignedIn: false, offered: ['google', 'email'] },
+      json: { learner, waysToSignIn, hasJustSignedIn: false, offered: ['google', 'email'] },
     }),
   );
   await page.goto('/welcome');
@@ -96,10 +97,20 @@ test('signing in and out', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   await inspect(page, 'settings of a guest');
 
+  learner = '01a2c310-fc40-7a0b-a501-315501960732';
   waysToSignIn = [{ way: 'google', address: 'ona@example.com' }];
+  await page.route(/api\/progress/, (route) => route.abort());
+  await page.evaluate((id) => {
+    const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
+    localStorage.setItem('gandrius-progress', JSON.stringify({ ...saved, learner: id }));
+  }, learner);
   await page.goto('/settings');
   await expect(page.getByText('ona@example.com')).toBeVisible();
   await inspect(page, 'settings of an account');
+  await press(page, 'Add your email');
+  await inspect(page, 'signing in again');
+  await press(page, 'Close');
+  await expect(page.getByRole('button', { name: 'Add your email' })).toBeFocused();
   await page.goto('/settings/email');
   await expect(page.getByLabel('Your email address')).toBeVisible();
   await inspect(page, 'adding an address');

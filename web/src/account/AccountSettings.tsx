@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { type LeaveOptions, useAccountService, useProgress } from '@/app/services';
 import { Button } from '@/ui/Button';
 import {
@@ -77,6 +77,7 @@ function AddWay({ way, learner, own }: AddWayProps) {
   const service = useAccountService();
   const navigate = useNavigate();
   const google = useSignIn('/settings', learner);
+  const button = useRef<HTMLButtonElement>(null);
   const [state, setState] = useState<'ready' | 'busy' | 'sign-in-again' | 'failed'>('ready');
   async function add() {
     if (!service) return;
@@ -97,12 +98,12 @@ function AddWay({ way, learner, own }: AddWayProps) {
   return (
     <>
       {way === 'google' ? (
-        <GoogleButton problem={problem} isBusy={isBusy} signIn={() => void add()}>
+        <GoogleButton ref={button} problem={problem} isBusy={isBusy} signIn={() => void add()}>
           Add Google
         </GoogleButton>
       ) : (
         <>
-          <Button variant="secondary" disabled={isBusy} onClick={() => void add()}>
+          <Button ref={button} variant="secondary" disabled={isBusy} onClick={() => void add()}>
             <Icon name="mail" size={24} />
             Add your email
           </Button>
@@ -110,7 +111,7 @@ function AddWay({ way, learner, own }: AddWayProps) {
         </>
       )}
       <Dialog open={state === 'sign-in-again'} onOpenChange={(open) => !open && setState('ready')}>
-        <DialogContent>
+        <DialogContent uninvited returnTo={button}>
           <SignInAgain ways={own} to="add another way to sign in" />
         </DialogContent>
       </Dialog>
@@ -150,14 +151,15 @@ function useLeave() {
 
 function SignOut() {
   const { state, leave, stay } = useLeave();
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Button variant="secondary" disabled={state === 'busy'} onClick={() => void leave()}>
+      <Button ref={button} variant="secondary" disabled={state === 'busy'} onClick={() => void leave()}>
         Sign out
       </Button>
       {state === 'failed' && <Problem>There’s no connection right now, so you can’t sign out.</Problem>}
       <Dialog open={state === 'unsent'} onOpenChange={(open) => !open && stay()}>
-        <DialogContent uninvited>
+        <DialogContent uninvited returnTo={button}>
           <DialogTitle>Your last answers aren’t saved yet</DialogTitle>
           <DialogDescription>We can’t save them right now. If you sign out, they’re lost.</DialogDescription>
           <Button onClick={stay}>Stay signed in</Button>

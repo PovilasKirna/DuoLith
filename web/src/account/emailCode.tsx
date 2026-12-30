@@ -12,10 +12,13 @@ export const NO_CONNECTION = 'That didn’t work. Check your connection and try 
 
 type Answer<Result> = { result: Result | 'wrong' | 'ended'; triesLeft?: number | null };
 
-/** An address that gets a code, and then the code. The page says what the code is for, and can have more steps. */
-export function useEmailCode<Step extends string = never>() {
+/**
+ * An address that gets a code, and then the code. The page says what the code is for, and can have more steps.
+ * @param addTo The learner whose account gets the address. None to sign in.
+ */
+export function useEmailCode<Step extends string = never>(addTo?: string) {
   const service = useAccountService();
-  const [sent, setSent] = useState(readSentCode);
+  const [sent, setSent] = useState(() => readSentCode(addTo));
   const [step, setStep] = useState<'address' | 'code' | Step>(sent ? 'code' : 'address');
   const [code, setCode] = useState('');
   const [typed, setTyped] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function useEmailCode<Step extends string = never>() {
         if (answer === 'no-address') return 'This isn’t an email address. Check it and try again.';
         if (answer === 'not-sent') return 'We couldn’t send the email. Please try again in a minute.';
         if (answer === 'sent') {
-          show(justSent(email));
+          show(justSent(email, addTo));
           return null;
         }
         const waitUntil = Date.now() + answer.wait * 1000;
@@ -86,7 +89,10 @@ export function useEmailCode<Step extends string = never>() {
       }
     },
     /** Once the code was used. */
-    forget: () => saveSentCode(null),
+    forget() {
+      saveSentCode(null);
+      setSent(sent && { ...sent, hasEnded: true });
+    },
   };
 }
 
@@ -98,7 +104,7 @@ export function StepPage({
 }: {
   canGoBack: boolean;
   onBack: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-5 pt-5 pb-10">

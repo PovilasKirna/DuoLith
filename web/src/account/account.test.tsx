@@ -1,7 +1,8 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import { type Account, type AccountService, type LeaveResult, UnsavedAnswers } from '@/app/services';
+import { PROGRESS_KEY } from '@/engine/progress-store';
 import { renderAt } from '@/pages/renderAt';
 import { fakeAccount } from '@/test/fakes';
 
@@ -209,6 +210,53 @@ describe('adding another way to sign in', () => {
     expect(screen.getByLabelText('Your email address')).toHaveValue('ona@example.org');
     expect(sessionStorage).toHaveLength(codesLeft);
     sessionStorage.clear();
+  });
+
+  test('a code doesn’t follow when another tab signs in as someone else', async () => {
+    const jonas = '01a2c310-fc40-7a0b-a501-315501960733';
+    sessionStorage.clear();
+    const { service } = fakeAccount(byGoogle);
+    await renderAt('/settings/email', { progress: { learner: ONA }, account: service });
+    await userEvent.type(await screen.findByLabelText('Your email address'), 'ona@example.org{Enter}');
+    expect(await screen.findByLabelText('The six digits')).toBeInTheDocument();
+    cleanup();
+
+    // The phone has closed the page meanwhile, and it's still Ona.
+    const { progress } = await renderAt('/settings/email', {
+      progress: { learner: ONA },
+      account: service,
+    });
+    expect(await screen.findByLabelText('The six digits')).toBeInTheDocument();
+
+    vi.mocked(service.read).mockResolvedValue({ ...byGoogle, learner: jonas });
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...progress(), learner: jonas }));
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: PROGRESS_KEY })));
+    expect(await screen.findByLabelText('Your email address')).toHaveValue('');
+    expect(screen.queryByLabelText('The six digits')).not.toBeInTheDocument();
+    sessionStorage.clear();
+  });
+
+  test('a code that was used up isn’t asked for again', async () => {
+    sessionStorage.clear();
+    const { service } = fakeAccount(byGoogle, {
+      addEmail: vi.fn(async () => ({ result: 'taken' as const })),
+    });
+    await renderAt('/settings/email', { progress: { learner: ONA }, account: service });
+    await userEvent.type(await screen.findByLabelText('Your email address'), 'ona@example.org{Enter}');
+    await userEvent.type(await screen.findByLabelText('The six digits'), '012345');
+    await screen.findByRole('alert');
+    vi.mocked(service.sendCode).mockResolvedValue({ wait: 40 });
+    await press('Email me a code');
+    expect(await screen.findByRole('alert')).toHaveTextContent('another one in 40 s');
+    expect(screen.queryByLabelText('The six digits')).not.toBeInTheDocument();
+  });
+
+  test('closing the question goes back to the button', async () => {
+    await settings(fakeAccount({ ...byEmail, hasJustSignedIn: false }).service);
+    const button = await screen.findByRole('button', { name: 'Add Google' });
+    await userEvent.click(button);
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(button).toHaveFocus());
   });
 
   test('it needs a recent sign-in', async () => {

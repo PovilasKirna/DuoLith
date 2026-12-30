@@ -17,13 +17,27 @@ const PROBLEMS = {
 export function AddEmailPage({ onDone }: Props) {
   const service = useAccountService();
   const account = useAccount();
-  const { sent, step, setStep, code, address, setAddress, send, check, forget } = useEmailCode();
-  const attempt = useAttempt();
   useTitle('Add your email');
+  if (!service || account === 'failed')
+    return (
+      <StepPage canGoBack onBack={onDone}>
+        <Title detail="There’s no connection right now, so you can’t add an address.">Add your email</Title>
+      </StepPage>
+    );
+  if (!account) return <StepPage canGoBack onBack={onDone} />;
+  // Only the settings lead here, and they know what is missing.
+  if (!account.learner || !account.waysToSignIn.length) return <Navigate to="/settings" replace />;
+  // Another tab can sign in as someone else. An address that was meant for one account mustn't end up in the other.
+  return <Steps key={account.learner} learner={account.learner} onDone={onDone} />;
+}
+
+function Steps({ learner, onDone }: Props & { learner: string }) {
+  const service = useAccountService();
+  const { sent, step, setStep, code, address, setAddress, send, check, forget } = useEmailCode(learner);
+  const attempt = useAttempt();
 
   async function add(digits: string) {
-    if (!service || !account || account === 'failed' || !account.learner) return NO_CONNECTION;
-    const { learner } = account;
+    if (!service) return NO_CONNECTION;
     return check(
       digits,
       (typed) => service.addEmail({ ...typed, learner }),
@@ -45,9 +59,6 @@ export function AddEmailPage({ onDone }: Props) {
     attempt.forget();
     setStep('address');
   }
-  // Only the settings lead here, and they know what is missing.
-  if (account && account !== 'failed' && !account.waysToSignIn.length)
-    return <Navigate to="/settings" replace />;
   return (
     <StepPage canGoBack={!attempt.isBusy || step === 'address'} onBack={back}>
       {step === 'code' && sent ? (
@@ -60,17 +71,13 @@ export function AddEmailPage({ onDone }: Props) {
           onCheck={add}
           onSend={send}
         />
-      ) : !service || account === 'failed' ? (
-        <Title detail="There’s no connection right now, so you can’t add an address.">Add your email</Title>
       ) : (
-        account && (
-          <>
-            <Title detail="We’ll send you a code there. From then on, you can sign in with Google or with your email.">
-              Add your email
-            </Title>
-            <AddressForm {...{ ...attempt, setAddress }} address={address ?? ''} onSend={send} />
-          </>
-        )
+        <>
+          <Title detail="We’ll send you a code there. From then on, you can sign in with Google or with your email.">
+            Add your email
+          </Title>
+          <AddressForm {...{ ...attempt, setAddress }} address={address ?? ''} onSend={send} />
+        </>
       )}
     </StepPage>
   );
