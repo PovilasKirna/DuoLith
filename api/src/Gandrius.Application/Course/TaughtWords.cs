@@ -1,3 +1,4 @@
+using Gandrius.Domain.Grammar.Nouns;
 using Gandrius.Domain.Grammar.Verbs;
 
 namespace Gandrius.Application.Course;
@@ -9,26 +10,45 @@ namespace Gandrius.Application.Course;
 /// <param name="verbs">The dictionary has "gerti", "geria" and "gėrė" apart. This says that they're one word.</param>
 internal sealed class TaughtWords(ICourseGrammar grammar, IEnumerable<PrincipalParts> verbs)
 {
-    private readonly HashSet<string> _words = [];
-    private readonly HashSet<string> _entries = [];
+    private readonly HashSet<string> _added = [];
 
-    private readonly List<HashSet<string>> _verbs =
+    /// <summary>Words, and the dictionary's entries for them.</summary>
+    private readonly HashSet<string> _taught = [];
+
+    /// <summary>
+    /// The forms of a word that the dictionary has in more than one entry. Only the entries of a verb's principal parts are
+    /// here: "geri" is a form of gerti, but its entries include that of geras.
+    /// </summary>
+    private readonly List<HashSet<string>> _families =
     [
-        .. from verb in verbs
-           from no in (string[])["", "ne"]
-           select new[] { verb.Infinitive, verb.Present, verb.Past }
-               .SelectMany(part => grammar.EntriesOf(no + part)).ToHashSet(),
+        .. verbs.SelectMany(verb => new[]
+        {
+            FamilyOf(verb, form => form, grammar),
+            verb.WithoutReflexive is { } plain
+                ? FamilyOf(plain, Verb.NegateReflexive, grammar)
+                : FamilyOf(verb, Verb.Negate, grammar),
+        }),
+        .. Noun.Irregular.Select(noun => noun.AllForms.ToHashSet()),
     ];
 
     public void Add(IEnumerable<string> words)
     {
-        foreach (var word in words.Where(_words.Add))
+        foreach (var word in words.Where(_added.Add))
         {
-            var entries = grammar.EntriesOf(word).ToList();
-            _entries.UnionWith(entries);
-            _entries.UnionWith(_verbs.Where(verb => verb.Overlaps(entries)).SelectMany(verb => verb));
+            var names = NamesOf(word).ToList();
+            _taught.UnionWith(names);
+            _taught.UnionWith(_families.Where(family => family.Overlaps(names)).SelectMany(family => family));
         }
     }
 
-    public bool Has(string word) => _words.Contains(word) || _entries.Overlaps(grammar.EntriesOf(word));
+    public bool Has(string word) => _taught.Overlaps(NamesOf(word));
+
+    private static HashSet<string> FamilyOf(PrincipalParts parts, Func<string, string> change, ICourseGrammar grammar)
+    {
+        var principal = new[] { parts.Infinitive, parts.Present, parts.Past }.Select(change).ToList();
+        var forms = Verb.Conjugate(parts).Value?.AllForms.Select(change) ?? [];
+        return [.. principal, .. principal.SelectMany(grammar.EntriesOf), .. forms];
+    }
+
+    private IEnumerable<string> NamesOf(string word) => grammar.EntriesOf(word).Prepend(word);
 }
