@@ -710,6 +710,44 @@
    "w": 1280,
    "h": 1911,
    "page": "marketing"
+  },
+  "AdminSounds.dc.html": {
+   "x": 4080,
+   "y": 1620,
+   "w": 1280,
+   "h": 900,
+   "title": "Recordings that sound wrong",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminSound.dc.html": {
+   "x": 5440,
+   "y": 1620,
+   "w": 1280,
+   "h": 800,
+   "title": "Making a new recording",
+   "page": "admin",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "AdminSoundPhone.dc.html": {
+   "x": 3240,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "A new recording on a phone",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "AdminSoundPhoneDark.dc.html": {
+   "x": 3710,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "A new recording on a phone, dark",
+   "page": "admin",
+   "is_interactive": true
   }
  },
  "order": [
@@ -797,7 +835,11 @@
   "MarketVoice.dc.html",
   "MarketLevels.dc.html",
   "MarketEngine.dc.html",
-  "MarketFilm.dc.html"
+  "MarketFilm.dc.html",
+  "AdminSounds.dc.html",
+  "AdminSound.dc.html",
+  "AdminSoundPhone.dc.html",
+  "AdminSoundPhoneDark.dc.html"
  ],
  "notes": {
   "t1": {
@@ -865,7 +907,7 @@
    "y": 1320,
    "text": "Check lines, and see what learners do",
    "kind": "title1",
-   "maxW": 4000,
+   "maxW": 6720,
    "page": "admin"
   },
   "a3": {
@@ -881,7 +923,7 @@
    "y": 4420,
    "text": "On a phone, and dark",
    "kind": "title1",
-   "maxW": 3160,
+   "maxW": 4100,
    "page": "admin"
   },
   "t9": {
