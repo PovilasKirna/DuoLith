@@ -115,7 +115,7 @@ An account can have several devices, so events can arrive in another order than 
 
 1. The rules in C#, with the shared cases. *Built.*
 2. Tables for the history and the totals, finding a learner by guest key, and reading progress. *Built.*
-3. Saving a batch of events. Tests: the same batch twice, two first requests at once, and a mistake in practice.
+3. Saving a batch of events. *Built.* Tests: the same batch twice, two first requests at once, and a mistake in practice.
 4. `GET /api/progress` and `POST /api/progress/events`, with the cookie, settings, and the limit on new guests.
 5. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
 6. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late.
