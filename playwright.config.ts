@@ -9,6 +9,12 @@ export default defineConfig({
   projects: [
     { name: 'phone', testMatch: 'app.spec.ts', use: { ...devices['Pixel 7'] } },
     { name: 'desktop', testMatch: 'app.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'accessibility-phone', testMatch: 'accessibility.spec.ts', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'accessibility-desktop',
+      testMatch: 'accessibility.spec.ts',
+      use: { ...devices['Desktop Chrome'] },
+    },
     { name: 'course', testMatch: 'course.spec.ts' },
     { name: 'lessons', testMatch: 'lessons.spec.ts', use: { ...devices['Pixel 7'] } },
   ],

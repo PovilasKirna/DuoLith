@@ -59,6 +59,7 @@ jobs:
       matrix:
         tests:
           - --project phone --project desktop --project course
+          - --project accessibility-phone --project accessibility-desktop
           - --project lessons --shard 1/4
           - --project lessons --shard 2/4
           - --project lessons --shard 3/4

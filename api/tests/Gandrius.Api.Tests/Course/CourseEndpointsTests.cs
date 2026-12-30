@@ -43,8 +43,10 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
         using var other = await GetCourseUnlessAsync(new EntityTagHeaderValue("\"other\""));
 
         Assert.Equal("public, no-cache", first.Headers.CacheControl?.ToString());
+        Assert.Contains("stale-while-revalidate=", first.Headers.GetValues("Vercel-CDN-Cache-Control").Single());
         Assert.Equal(HttpStatusCode.NotModified, again.StatusCode);
         Assert.Equal(tag, again.Headers.ETag);
+        Assert.False(again.Headers.Contains("Vercel-CDN-Cache-Control")); // It must keep the course, not an empty answer.
         Assert.Empty(await again.Content.ReadAsByteArrayAsync());
         Assert.Equal(HttpStatusCode.NotModified, throughCdn.StatusCode);
         Assert.Equal(HttpStatusCode.OK, other.StatusCode);

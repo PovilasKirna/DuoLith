@@ -14,6 +14,6 @@ public sealed class SaveEvents(ILearnerStore learners, IReleaseStore releases, T
             ?? throw new InvalidOperationException("No course is live, so there is nothing to have progress in");
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
-        return await learners.SaveAsync(learnerId, new EventBatch(events.ArrivedAt(now), release, now), cancellationToken);
+        return await learners.SaveAsync(learnerId, new EventBatch(events, release, now), cancellationToken);
     }
 }
