@@ -38,9 +38,9 @@ sequenceDiagram
     V->>A: POST /api/emails/send (secret), every hour
     A->>D: Who has it switched on, is in the right hours, and hasn't had it?
     loop Each email, one after the other
-        A->>R: Send, with a key made from the learner, the kind and the day
-        R-->>A: Sent
-        A->>D: Note that it was sent
+        A->>D: Note the learner, the kind and the day
+        A->>R: Send
+        R-->>A: Sent, and how many emails were used today
     end
 ```
 
@@ -48,9 +48,9 @@ sequenceDiagram
 
 **The time zone.** A streak ends at midnight where the learner is, and until now [only the browser knew when that is](guest-progress.md#how-it-works). So the browser sends the name of its time zone, such as `Europe/Vilnius`, when someone switches an email on. It sends it again when the app opens somewhere else. We save it only for people who have an email switched on.
 
-**Sending once.** The day in the key is today for the streak, the Monday for the summary, and the last day with a lesson for "been away". The API saves the same three things after sending, and skips what it finds there. If it stops between sending and saving, the next run sends again with the same key. Resend [remembers a key for 24 hours](https://resend.com/docs/dashboard/emails/idempotency-keys) and doesn't send twice. So two runs at the same time do no harm either.
+**Sending once.** The API notes each email before it sends it: the learner, the kind and a day. The day is today for the streak, the Monday for the summary, and the last day with a lesson for "been away". The table takes each note only once, so two runs at the same time can't both send. If Resend says no, the note goes away and the next run tries again. If we never hear back, the note stays and the email isn't tried again. One missing reminder is better than two of the same.
 
-**Leaving room for the codes.** Resend's free plan sends 100 emails a day and 3,000 a month, and a sign-in code must never fail because of a reminder. So the API sends at most 50 of these three a day, streaks first. When it reaches that, it writes a warning to the log. That's the sign to pay for Resend or to send less.
+**Leaving room for the codes.** Resend's free plan allows 100 emails a day and 3,000 a month, and the sign-in codes need some of those. Each answer from Resend [says how many were used](https://resend.com/docs/api-reference/rate-limit), codes included. So a run sends one email after the other, streaks first, and stops when the answer says 50 today or 2,500 this month. The rest is for codes and account emails. A later run has to send one to find out, so it can go a few over. When a run stops like this, it writes a warning to the log. That's the sign to pay for Resend or to send less.
 
 **What the summary counts.** Days and XP come from `daily_xp`. New lines are those answered for the first time that week, without the ones an import already had. Lines to review are the ones that are due and still in the course. "Been away" shows a short line that the learner knows well. If there's none, no email goes out.
 
@@ -69,7 +69,9 @@ The link has a random key that belongs to the account and only does this. It nev
 | Case | Result |
 | --- | --- |
 | A run doesn't happen | The next one catches up, as long as it's still in the hours above. A streak reminder after 22:00 would only annoy |
-| Resend doesn't answer, or is busy | Nothing is noted, and the next run tries again |
+| Resend says no, for example because it's busy | The note goes away, and the next run tries again |
+| Resend doesn't answer, or the API stops halfway | The note stays, and that one email isn't tried again. It may or may not have arrived |
+| More than 50 codes are needed on a day with 50 reminders | The last ones fail, as they would after 100 codes without reminders. The warning in the log comes before that |
 | One email fails for a reason of its own | It goes to the log, and the others are still sent |
 | They finish a lesson just before the run | No reminder. The API looks right before each email |
 | They finished a lesson offline, and it hasn't been sent yet | They get a reminder they didn't need. The API can't know |
@@ -86,7 +88,7 @@ The link has a random key that belongs to the account and only does this. It nev
 | Table | Holds |
 | --- | --- |
 | `email_choices` | User, when each of the three was switched on (empty when it's off), the time zone, and the key for switching off. The time also shows that they agreed, and since when |
-| `sent_emails` | User, kind, day, and when it was sent. One row for each user, kind and day |
+| `sent_emails` | User, kind, day, and when it was noted. One row for each user, kind and day |
 
 Both go when the account goes.
 
@@ -106,6 +108,7 @@ Schedules on `dev` start switched off, so the test site sends nothing by itself.
 
 ## Considered instead
 
+- **Note each email after sending it, and let Resend's [idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) stop the second one.** Resend forgets the key after 24 hours, and says no when the text has changed in between, as the summary's can.
 - **Vercel's Cron Jobs.** They're older and out of beta, but run once a day on the free plan. One time for everybody is the evening in Vilnius and still morning in Chicago. Vercel is also replacing them with Schedules.
 - **Give Resend the emails in the morning, to send in the evening.** Then each finished lesson would have to cancel one, and that needs a key that can do more than send.
 - **A command in its own container, started by Schedules.** No endpoint and no secret, but every deployment would build a second image.
@@ -117,6 +120,6 @@ Schedules on `dev` start switched off, so the test site sends nothing by itself.
 
 1. The schedule, with an endpoint that only counts who would get an email, and a decision record. Checks first that a schedule reaches the container on the free plan, and that the container knows the time zones. It needs `CRON_SECRET` in Vercel's settings.
 2. The two tables and the choices. Tests: a new account has everything off, an unknown time zone, and a deleted account.
-3. The streak reminder, with the headers and the endpoints for switching off. Tests: 18:59 and 19:00, both changes of the clock, New York and Vilnius in the same run, a lesson finished today, two runs at once, a stop between sending and saving, the 51st email, and a POST without `Origin`.
+3. The streak reminder, with the headers and the endpoints for switching off. Tests: 18:59 and 19:00, both changes of the clock, New York and Vilnius in the same run, a lesson finished today, two runs at once, a no from Resend, no answer from Resend, an answer that says 50, and a POST without `Origin`.
 4. The weekly summary, "been away" and the welcome. Tests: a week without lessons, an import, and one email for each break.
 5. The Notifications page and the page for switching off. It comes last, so nobody can switch on something that doesn't work yet. The page that says what we save gets the time zone and the choices. Click tracking goes off before this is released.
