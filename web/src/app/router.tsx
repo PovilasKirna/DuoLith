@@ -34,7 +34,7 @@ import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
-import { buttonClass } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
 const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({ component: Outlet });
@@ -62,9 +62,9 @@ function Failed({ as }: { as?: 'div' }) {
   const router = useRouter();
   return (
     <ErrorPage as={as} onRetry={() => router.invalidate()}>
-      <Link to="/" className={buttonClass('plain')}>
-        Go to Learn
-      </Link>
+      <Button asChild variant="secondary">
+        <Link to="/">Go to Learn</Link>
+      </Button>
     </ErrorPage>
   );
 }

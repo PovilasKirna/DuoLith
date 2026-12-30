@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { useProgress } from '@/app/services';
 import { nodeState } from '@/layout/coursePath';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Lesson, Topic } from '@/types';
+import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Stork } from '@/ui/Stork';
 import { LessonNode } from './LessonNode';
@@ -30,25 +31,27 @@ export function TopicSection({ topic, current, place }: Props) {
 
   return (
     <section id={topic.id} aria-labelledby={`${topic.id}-name`} className="scroll-mt-24">
-      <div className="flex items-center gap-[14px] rounded-[20px] bg-(--level) px-[18px] py-4 text-white shadow-[0_6px_0_var(--level-edge)]">
+      <div className="flex items-center gap-[14px] rounded-3xl bg-(--level) px-[18px] py-4 text-white shadow-[0_6px_0_var(--level-edge)]">
         <div className="min-w-0 flex-1">
-          <h2
-            id={`${topic.id}-name`}
-            lang="lt"
-            className="text-[1.44rem] leading-[1.15] font-bold wrap-break-word"
-          >
+          <h2 id={`${topic.id}-name`} lang="lt" className="text-2xl leading-[1.15] font-bold wrap-break-word">
             {topic.name}
           </h2>
           <p className="mt-[3px]">{topic.translation}</p>
         </div>
-        <Link
-          to="/topic/$topicId"
-          params={{ topicId: topic.id }}
-          aria-label={`Topic notes: ${topic.translation}`}
-          className="grid size-[48px] flex-none place-items-center rounded-[14px] bg-(--level-edge) outline-white"
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="size-12 bg-(--level-edge) text-white outline-white"
         >
-          <Icon name="book" size={26} weight={2.2} />
-        </Link>
+          <Link
+            to="/topic/$topicId"
+            params={{ topicId: topic.id }}
+            aria-label={`Topic notes: ${topic.translation}`}
+          >
+            <Icon name="book" size={26} weight={2.2} />
+          </Link>
+        </Button>
       </div>
       <ol className="flex flex-col items-center gap-[18px] pt-5 lg:gap-5 lg:pt-6">
         {lessons.map((lesson, i) => {
@@ -62,7 +65,7 @@ export function TopicSection({ topic, current, place }: Props) {
             <li key={lesson.id} className="relative flex w-full justify-center">
               {place === 'now' && i === 1 && (
                 <div
-                  className={cx(
+                  className={cn(
                     'pointer-events-none absolute left-0 w-[92px] min-[360px]:left-1.5 min-[360px]:w-[122px] xl:left-[4%] xl:w-[170px] [&>svg]:h-auto [&>svg]:w-full',
                     state === 'current' ? 'top-[60px] xl:top-4' : 'top-2 xl:-top-6',
                   )}

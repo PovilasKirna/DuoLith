@@ -1,9 +1,9 @@
-import { Popover } from 'radix-ui';
 import { useRef } from 'react';
 import type { NodeState } from '@/layout/coursePath';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Lesson, Topic } from '@/types';
 import { Icon, type IconName } from '@/ui/Icon';
+import { Popover, PopoverTrigger } from '@/ui/Popover';
 import { LessonCard } from './LessonCard';
 
 const looks: Record<NodeState, string> = {
@@ -26,8 +26,8 @@ type Props = {
 export function LessonNode({ lesson, topic, state, topicShare }: Props) {
   const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <Popover.Root onOpenChange={(open) => open && trigger.current && makeRoom(trigger.current)}>
-      <Popover.Trigger
+    <Popover onOpenChange={(open) => open && trigger.current && makeRoom(trigger.current)}>
+      <PopoverTrigger
         ref={trigger}
         aria-label={label(lesson, topic, state)}
         aria-current={state === 'current' ? 'step' : undefined}
@@ -35,10 +35,10 @@ export function LessonNode({ lesson, topic, state, topicShare }: Props) {
       >
         {state === 'current' && <Tag className="text-ink">Start</Tag>}
         {state === 'jump' && <Tag className="text-(--level-ink)">Jump here?</Tag>}
-        <span className={cx('relative', state === 'current' && 'px-3.5 pt-3.5 pb-[21px]')}>
+        <span className={cn('relative', state === 'current' && 'px-3.5 pt-3.5 pb-[21px]')}>
           {state === 'current' && <Ring share={topicShare} />}
           <span
-            className={cx(
+            className={cn(
               'relative grid h-[72px] w-20 place-items-center rounded-[50%] shadow-[0_8px_0_var(--node-edge)] transition-[translate,box-shadow] duration-75 group-active:translate-y-2 group-active:shadow-none',
               looks[state],
             )}
@@ -46,9 +46,9 @@ export function LessonNode({ lesson, topic, state, topicShare }: Props) {
             <Icon name={icon(lesson, state)} size={36} weight={state === 'done' ? 3.4 : 2.6} />
           </span>
         </span>
-      </Popover.Trigger>
+      </PopoverTrigger>
       <LessonCard lesson={lesson} topic={topic} state={state} />
-    </Popover.Root>
+    </Popover>
   );
 }
 
@@ -75,10 +75,7 @@ function icon(lesson: Lesson, state: NodeState): IconName {
 function Tag({ className, children }: { className: string; children: string }) {
   return (
     <span
-      className={cx(
-        'rounded-[13px] border-2 border-line bg-panel px-4 py-2 leading-tight font-bold',
-        className,
-      )}
+      className={cn('rounded-xl border-2 border-line bg-panel px-4 py-2 leading-tight font-bold', className)}
     >
       {children}
     </span>

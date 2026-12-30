@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useProgress } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
+import { TextLink } from '@/ui/TextLink';
 
 /** Somebody has to read what arrives here. */
 const CONTACT = 'gandrius@povilaskirna.com';
@@ -12,7 +13,7 @@ export function PrivacyPage() {
   return (
     <div className="mx-auto flex w-full max-w-[620px] flex-col gap-7 px-[20px] pt-[26px] pb-10 lg:px-0">
       <header className="flex flex-col gap-3">
-        <h1 className="text-[2.1rem] leading-[1.1] font-extrabold wrap-anywhere">What we save</h1>
+        <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">What we save</h1>
         <p className="text-lg leading-normal">
           What Gandrius saves about you, why, and how to have it erased. We show no ads and sell nothing. No
           other company follows what you do here.
@@ -102,10 +103,7 @@ export function PrivacyPage() {
       <Part title="Who we are">
         <p>
           Gandrius is made by Povilas Kirna. Write to{' '}
-          <a href={`mailto:${CONTACT}`} className="font-semibold text-pick-text underline wrap-anywhere">
-            {CONTACT}
-          </a>
-          .
+          <TextLink href={`mailto:${CONTACT}`}>{CONTACT}</TextLink>.
         </p>
       </Part>
     </div>
@@ -114,8 +112,8 @@ export function PrivacyPage() {
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2.5 text-[1.0625rem] leading-normal">
-      <h2 className="text-[1.3125rem] font-bold">{title}</h2>
+    <section className="flex flex-col gap-2.5 leading-normal">
+      <h2 className="text-xl font-bold">{title}</h2>
       {children}
     </section>
   );

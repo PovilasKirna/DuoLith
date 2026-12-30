@@ -1,3 +1,4 @@
+import { Button } from '@/ui/Button';
 import { Heart, Icon } from '@/ui/Icon';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { LeaveDialog } from './LeaveDialog';
@@ -8,13 +9,9 @@ export function TopBar({ progress, hearts, run, onQuit }: Props) {
   return (
     <header className="relative mx-auto flex w-full max-w-[67.5rem] shrink-0 items-center gap-[14px] px-[20px] pt-[max(20px,env(safe-area-inset-top))] short:pt-[max(14px,env(safe-area-inset-top))] pb-2 md:px-[40px] md:pt-[38px]">
       <LeaveDialog onLeave={onQuit}>
-        <button
-          type="button"
-          aria-label="Quit lesson"
-          className="-mx-[8px] grid size-[44px] shrink-0 place-items-center rounded-xl text-muted"
-        >
+        <Button variant="ghost" size="icon" aria-label="Quit lesson" className="-mx-2">
           <Icon name="x" size={26} weight={3} />
-        </button>
+        </Button>
       </LeaveDialog>
       <div className="relative flex-1">
         {run > 0 && run % 5 === 0 && (

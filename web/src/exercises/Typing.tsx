@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useCourse, useJudge } from '@/app/services';
-import { cx } from '@/lib/cx';
 import type { ExerciseProps } from '@/types';
-import { TapTick } from '@/ui/TapTick';
+import { Input } from '@/ui/Input';
+import { Tile } from '@/ui/Tile';
 import { Frame, LessonStork, Prompt } from './Frame';
 import { Reaction } from './Reaction';
 import { Speakers } from './Speaker';
@@ -37,7 +37,6 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
     change(input.value);
   };
 
-  const border = !verdict ? 'border-baltic' : verdict.ok ? 'border-meadow' : 'border-brick';
   return (
     <Frame title={heard ? 'Type what you hear' : 'Type it in Lithuanian'}>
       {heard ? (
@@ -56,7 +55,8 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
           Your answer
         </label>
         <Reaction kind={!verdict ? 'none' : verdict.ok ? 'right' : 'wrong'}>
-          <input
+          <Input
+            size="lg"
             ref={field}
             id={fieldId}
             lang="lt"
@@ -69,10 +69,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
             readOnly={!!verdict}
             aria-invalid={verdict ? !verdict.ok : undefined}
             onChange={(event) => change(event.target.value)}
-            className={cx(
-              'h-16 short:h-14 tiny:h-12 w-full rounded-[18px] border-3 bg-soft px-[18px] text-[1.375rem] font-medium text-ink',
-              border,
-            )}
+            className={verdict?.ok ? 'border-meadow' : undefined}
           />
         </Reaction>
         <fieldset
@@ -80,20 +77,18 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
           className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 tiny:gap-y-2.5 sm:grid-cols-9"
         >
           {letters.map((letter) => (
-            <button
+            <Tile
               key={letter}
-              type="button"
               lang="lt"
               disabled={!!verdict}
               // Keeps the field focused, so that a phone's keyboard doesn't close and open again.
               onPointerDown={(event) => event.preventDefault()}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => insert(letter)}
-              className="key relative h-12 short:h-11 select-none rounded-[13px] border-2 border-line bg-panel text-[1.3125rem] font-semibold leading-none text-ink [--key-depth:4px] [--key-edge:var(--color-edge)]"
+              className="h-12 min-h-0 justify-center px-0 font-semibold leading-none short:h-11 short:text-xl"
             >
               {letter}
-              {!verdict && <TapTick />}
-            </button>
+            </Tile>
           ))}
         </fieldset>
       </div>

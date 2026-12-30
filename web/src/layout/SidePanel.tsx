@@ -2,8 +2,9 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useCourse, useProgress } from '@/app/services';
 import { plain } from '@/engine/text';
-import { cx } from '@/lib/cx';
-import { buttonClass } from '@/ui/Button';
+import { cn } from '@/lib/cn';
+import { Button } from '@/ui/Button';
+import { Card, CardHeader, CardTitle } from '@/ui/Card';
 import { count } from './count';
 import { GoalProgress } from './GoalDialog';
 import { LevelMenu } from './LevelMenu';
@@ -20,38 +21,38 @@ export function SidePanel({ level }: { level: number }) {
       <div className="flex items-center justify-between">
         <Stats long />
       </div>
-      <Card title="Today’s goal">
+      <Panel title="Today’s goal">
         <GoalProgress />
-      </Card>
+      </Panel>
       <DueCard />
-      <Card
+      <Panel
         title="Levels"
         action={
           <LevelMenu
             level={level}
             trigger={
-              <button type="button" className="-my-2.5 min-h-11 rounded-lg px-1 font-semibold text-pick-text">
+              <Button variant="link" size="sm" className="-my-2.5 px-1">
                 See names
-              </button>
+              </Button>
             }
           />
         }
       >
         <LevelGrid level={level} />
-      </Card>
+      </Panel>
     </aside>
   );
 }
 
-function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-none flex-col gap-3.5 rounded-[22px] border-2 border-line p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[1.1875rem] font-bold">{title}</h2>
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
         {action}
-      </div>
+      </CardHeader>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -66,23 +67,25 @@ function DueCard() {
   const others = due.length - named.length;
   if (!due.length)
     return (
-      <Card title="Words to review">
+      <Panel title="Words to review">
         <p className="leading-normal text-muted">
           Nothing is due right now. What you learn comes back here just before you’d forget it.
         </p>
-      </Card>
+      </Panel>
     );
   return (
-    <Card title="Words to review">
+    <Panel title="Words to review">
       <p className="leading-normal text-muted">
         <span lang="lt">{named.map((word) => plain(word.lt)).join(', ')}</span>
         {named.length > 0 && others > 0 && ' and '}
         {others > 0 && (named.length ? `${others} more` : count(others, noun))}
       </p>
-      <Link to="/practice/$kind" params={{ kind: 'review' }} className={buttonClass('plain')}>
-        Practise {count(due.length, noun)}
-      </Link>
-    </Card>
+      <Button asChild variant="secondary">
+        <Link to="/practice/$kind" params={{ kind: 'review' }}>
+          Practise {count(due.length, noun)}
+        </Link>
+      </Button>
+    </Panel>
   );
 }
 
@@ -97,9 +100,9 @@ function LevelGrid({ level: shown }: { level: number }) {
           aria-label={`Level ${number}: ${name}`}
           aria-current={number === shown ? 'page' : undefined}
           title={name}
-          className={cx(
+          className={cn(
             levelColour(number),
-            'grid h-[46px] place-items-center rounded-[11px] text-[1.0625rem] font-bold',
+            'grid h-[46px] place-items-center rounded-xl text-base font-bold',
             number === shown ? 'bg-(--level) text-white' : 'bg-used text-muted',
           )}
         >

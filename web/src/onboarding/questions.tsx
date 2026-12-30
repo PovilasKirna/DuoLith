@@ -79,11 +79,7 @@ function Question<T extends string | number | null>(props: QuestionProps<T>) {
       <Bubble>
         <p>{says}</p>
       </Bubble>
-      <h1
-        id={titleId}
-        tabIndex={-1}
-        className="mt-3 mb-4.5 font-bold text-[1.5625rem] leading-tight outline-none"
-      >
+      <h1 id={titleId} tabIndex={-1} className="mt-3 mb-4.5 font-bold text-2xl leading-tight outline-none">
         {title}
       </h1>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would need a legend, and the heading names the group */}
@@ -93,7 +89,7 @@ function Question<T extends string | number | null>(props: QuestionProps<T>) {
             key={option.value}
             state={option.value === value ? 'picked' : 'open'}
             onClick={() => onChange(option.value)}
-            className="flex min-h-[66px] items-center justify-between gap-3 px-[18px] py-2 text-left text-lg leading-tight"
+            size="row"
           >
             {option.text}
             {option.detail && <span className="flex-none font-medium text-base">{option.detail}</span>}

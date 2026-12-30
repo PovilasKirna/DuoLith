@@ -78,7 +78,7 @@ function Placed({
           <MainButton aria-describedby="placed-title placed-help" onClick={onStart}>
             Start the first lesson
           </MainButton>
-          <Button tone="plain" onClick={onSeePath}>
+          <Button variant="secondary" onClick={onSeePath}>
             Look around first
           </Button>
         </>
@@ -86,7 +86,7 @@ function Placed({
     >
       <div className="flex flex-col items-center gap-5.5 px-2 text-center">
         <Spotlight mood="happy" label="A happy stork" />
-        <h1 id="placed-title" className="font-extrabold text-[2.125rem] leading-[1.15]">
+        <h1 id="placed-title" className="font-extrabold text-3xl leading-[1.15]">
           You start at level {level}
         </h1>
         <p id="placed-help" className="text-lg text-muted leading-[1.45]">

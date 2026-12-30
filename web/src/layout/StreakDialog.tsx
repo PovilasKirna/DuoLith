@@ -1,10 +1,18 @@
 import type { ReactElement } from 'react';
 import { useProgress } from '@/app/services';
 import { dayOf } from '@/engine/progress';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@/ui/Dialog';
 import { Flame, Icon } from '@/ui/Icon';
-import { Dialog, DialogClose, DialogTitle } from './Dialog';
 
 export function StreakDialog({ trigger }: { trigger: ReactElement }) {
   const { streak, xpToday } = useProgress();
@@ -14,27 +22,24 @@ export function StreakDialog({ trigger }: { trigger: ReactElement }) {
       ? 'Do one lesson today to keep it going.'
       : 'Do a lesson today to start one.';
   return (
-    <Dialog
-      trigger={trigger}
-      title={
-        <>
-          <div aria-hidden="true" className="relative">
-            <Flame size={150} />
-            <b className="absolute inset-x-0 top-[84px] text-[44px] leading-none font-extrabold text-on-amber">
-              {streak}
-            </b>
-          </div>
-          <DialogTitle>
-            <span className="sr-only">{streak}</span> day streak
-          </DialogTitle>
-        </>
-      }
-    >
-      <p className="text-lg leading-snug text-muted">{advice}</p>
-      <Week />
-      <DialogClose>
-        <Button>OK</Button>
-      </DialogClose>
+    <Dialog>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <div aria-hidden="true" className="relative">
+          <Flame size={150} />
+          <b className="absolute inset-x-0 top-[84px] text-[44px] leading-none font-extrabold text-on-amber">
+            {streak}
+          </b>
+        </div>
+        <DialogTitle>
+          <span className="sr-only">{streak}</span> day streak
+        </DialogTitle>
+        <DialogDescription>{advice}</DialogDescription>
+        <Week />
+        <DialogClose asChild>
+          <Button>OK</Button>
+        </DialogClose>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -58,35 +63,31 @@ function lastSevenDays() {
 function Week() {
   const { xpByDay } = useProgress().progress;
   return (
-    <ul
-      aria-label="The last seven days"
-      className="grid w-full grid-cols-7 gap-1 rounded-[22px] border-2 border-line px-2.5 py-[18px]"
-    >
-      {lastSevenDays().map(({ key, initial, name }) => {
-        const done = !!xpByDay[key];
-        return (
-          <li
-            key={key}
-            className={cx(
-              'flex flex-col items-center gap-2 text-[0.9375rem] font-semibold',
-              !done && 'text-muted',
-            )}
-          >
-            <span aria-hidden="true">{initial}</span>
-            <span className="sr-only">
-              {name}: {done ? 'practised' : 'no practice'}
-            </span>
-            <span
-              className={cx(
-                'grid aspect-square w-full max-w-[38px] place-items-center rounded-full',
-                done ? 'bg-flame text-white' : 'bg-used',
-              )}
+    <Card asChild className="grid w-full grid-cols-7 gap-1 px-2.5 py-4.5">
+      <ul aria-label="The last seven days">
+        {lastSevenDays().map(({ key, initial, name }) => {
+          const done = !!xpByDay[key];
+          return (
+            <li
+              key={key}
+              className={cn('flex flex-col items-center gap-2 text-sm font-semibold', !done && 'text-muted')}
             >
-              {done && <Icon name="check" size={22} weight={3.4} />}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+              <span aria-hidden="true">{initial}</span>
+              <span className="sr-only">
+                {name}: {done ? 'practised' : 'no practice'}
+              </span>
+              <span
+                className={cn(
+                  'grid aspect-square w-full max-w-[38px] place-items-center rounded-full',
+                  done ? 'bg-flame text-white' : 'bg-used',
+                )}
+              >
+                {done && <Icon name="check" size={22} weight={3.4} />}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }

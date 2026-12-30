@@ -29,7 +29,7 @@ export function Welcome({ onNew, onKnowsSome, footer }: Props) {
         </div>
         <div className="sticky bottom-0 flex flex-col gap-3.5 bg-ground px-6 pt-4 pb-7">
           <Button onClick={onNew}>Start from zero</Button>
-          <Button tone="plain" onClick={onKnowsSome}>
+          <Button variant="secondary" onClick={onKnowsSome}>
             I know some already
           </Button>
           {footer}

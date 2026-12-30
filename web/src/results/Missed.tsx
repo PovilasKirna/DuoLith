@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Card } from '@/ui/Card';
 import { MainButton, Screen } from '@/ui/Screen';
 import { Stork } from '@/ui/Stork';
 
@@ -23,12 +24,11 @@ export function Missed({ count, bar, onContinue }: Props) {
       }
     >
       <div className="flex flex-col gap-[clamp(1rem,8vh,4.5rem)]">
-        <h1
-          id="missed-message"
-          className="mx-1 rounded-3xl border-2 border-line px-6 py-5.5 font-semibold text-2xl leading-[1.35]"
-        >
-          Nearly done. Let’s go over the {count === 1 ? 'one' : count} you missed.
-        </h1>
+        <Card asChild className="mx-1 block px-6 py-5.5 font-semibold text-2xl leading-[1.35]">
+          <h1 id="missed-message">
+            Nearly done. Let’s go over the {count === 1 ? 'one' : count} you missed.
+          </h1>
+        </Card>
         <div className="ml-2.5 w-[clamp(150px,100dvh-530px,300px)] max-w-full pb-1.5 [&>svg]:h-auto [&>svg]:w-full">
           <Stork label="The stork" />
         </div>

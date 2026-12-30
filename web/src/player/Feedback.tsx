@@ -3,7 +3,7 @@ import { useCourse, useSound } from '@/app/services';
 import { plain } from '@/engine/text';
 import { Speaker } from '@/exercises/Speaker';
 import type { Speech } from '@/exercises/speech';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Item, Step, Verdict } from '@/types';
 import { Icon, type IconName } from '@/ui/Icon';
 
@@ -74,7 +74,7 @@ function Bar({
 }) {
   return (
     <div
-      className={cx(
+      className={cn(
         'flex flex-wrap items-start gap-3 pb-3.5 md:flex-nowrap md:items-center md:gap-4.5 md:pb-0',
         className,
       )}
@@ -82,8 +82,8 @@ function Bar({
       <span className="hidden size-[76px] shrink-0 place-items-center rounded-full bg-panel md:grid">
         <Icon name={icon} size={40} weight={3.4} />
       </span>
-      <div className="min-w-0 grow basis-40 text-[1.0625rem] leading-snug wrap-break-word md:text-lg">
-        <p className="text-[1.375rem] font-bold">{title}</p>
+      <div className="min-w-0 grow basis-40 text-base leading-snug wrap-break-word md:text-lg">
+        <p className="text-xl font-bold">{title}</p>
         {children}
       </div>
       {aside}

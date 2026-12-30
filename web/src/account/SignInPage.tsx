@@ -4,8 +4,9 @@ import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
 import { CodeInput, isWholeCode } from '@/ui/CodeInput';
 import { Icon } from '@/ui/Icon';
-import { GoogleChoice, useSignIn, whyNot } from './GoogleButton';
-import { Problem } from './Problem';
+import { Input } from '@/ui/Input';
+import { Problem } from '@/ui/Problem';
+import { GoogleButton, useSignIn, whyNot } from './GoogleButton';
 import { type ReturnTo, waysOffered } from './SignInButtons';
 import { justSent, readSentCode, type SentCode, saveSentCode } from './sentCode';
 import { useAccount } from './useAccount';
@@ -92,16 +93,17 @@ export function SignInPage({ returnTo, onBack }: Props) {
     );
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-5 pt-5 pb-10">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon"
         aria-label="Back"
         // The answer to a code would come too late for the page before.
         disabled={attempt.isBusy && step !== 'address'}
         onClick={back}
-        className="-ml-2 grid size-11 place-items-center rounded-xl text-muted"
+        className="-ml-2"
       >
         <Icon name="back" size={26} weight={3} />
-      </button>
+      </Button>
       {step === 'code' && sent ? (
         <CodeStep key={sent.worksUntil} {...attempt} sent={sent} first={code} onCheck={check} onSend={send} />
       ) : step === 'new' && sent ? (
@@ -124,7 +126,7 @@ function Title({ children, detail }: { children: ReactNode; detail: ReactNode })
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   return (
     <header className="flex flex-col gap-3 text-center">
-      <h1 ref={title} tabIndex={-1} className="font-extrabold text-[2.1rem] leading-[1.15] outline-none">
+      <h1 ref={title} tabIndex={-1} className="font-extrabold text-3xl leading-[1.15] outline-none">
         {children}
       </h1>
       <p className="text-balance text-lg text-muted leading-snug wrap-anywhere">{detail}</p>
@@ -155,7 +157,7 @@ function AddressStep({ problem, isBusy, run, account, google, last, onSend }: Ad
   return (
     <>
       <Title detail="Keep your progress, and go on from any device.">Sign in</Title>
-      {ways.includes('google') && <GoogleChoice {...google} />}
+      {ways.includes('google') && <GoogleButton {...google} />}
       {ways.length > 1 && (
         <p className="flex items-center gap-4 text-muted before:h-0.5 before:flex-1 before:bg-line after:h-0.5 after:flex-1 after:bg-line">
           or
@@ -173,7 +175,8 @@ function AddressStep({ problem, isBusy, run, account, google, last, onSend }: Ad
           <label htmlFor={id} className="-mb-2 font-bold text-lg">
             Your email address
           </label>
-          <input
+          <Input
+            size="lg"
             id={id}
             type="email"
             autoComplete="email"
@@ -184,7 +187,6 @@ function AddressStep({ problem, isBusy, run, account, google, last, onSend }: Ad
             aria-invalid={!!problem}
             aria-describedby={problem ? `${id}-problem` : undefined}
             onChange={(event) => setTyped(event.target.value)}
-            className="h-16 w-full rounded-[18px] border-3 border-line bg-soft px-[18px] font-medium text-ink focus:border-baltic aria-invalid:border-brick text-[1.1875rem]"
           />
           {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
           <Button type="submit" disabled={isBusy || !email}>
@@ -219,7 +221,7 @@ function CodeStep({ problem, isBusy, run, sent, first, onCheck, onSend }: CodePr
   return (
     <>
       <header className="flex flex-col gap-3 text-center">
-        <h1 className="font-extrabold text-[2.1rem] leading-[1.15]">Check your email</h1>
+        <h1 className="font-extrabold text-3xl leading-[1.15]">Check your email</h1>
         <p id={`${id}-where`} className="text-balance text-lg text-muted leading-snug wrap-anywhere">
           We sent you six digits. They work for 10 minutes, in this browser.
           <b className="block text-ink">{sent.email}</b>
@@ -249,14 +251,15 @@ function CodeStep({ problem, isBusy, run, sent, first, onCheck, onSend }: CodePr
           Sign in
         </Button>
       </form>
-      <button
-        type="button"
+      <Button
+        variant="link"
+        size="sm"
         disabled={wait > 0 || isBusy}
-        className="min-h-11 self-center px-3 font-semibold text-pick-text tabular-nums disabled:text-muted"
+        className="self-center tabular-nums"
         onClick={() => run(() => onSend(sent.email))}
       >
         {wait > 0 ? `Send a new code in ${inWords(wait)}` : 'Send a new code'}
-      </button>
+      </Button>
       <p className="text-balance text-center text-muted leading-snug">
         Nothing there? Look in the spam folder too.
       </p>
@@ -288,7 +291,7 @@ function NewStep({ problem, isBusy, run, account, email, google, onCreate }: New
           Make a new account
         </Button>
         {problem && <Problem>{problem}</Problem>}
-        {ways.includes('google') && <GoogleChoice {...google} />}
+        {ways.includes('google') && <GoogleButton {...google} />}
       </div>
     </>
   );

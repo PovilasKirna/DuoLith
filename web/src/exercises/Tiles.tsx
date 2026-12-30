@@ -1,20 +1,11 @@
 import { LayoutGroup, motion } from 'motion/react';
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useSound } from '@/app/services';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Verdict } from '@/types';
-import { TapTick } from '@/ui/TapTick';
+import { Tile, type TileState, tileVariants } from '@/ui/Tile';
 import { keyFor, useNumberKeys } from './keys';
 import { Reaction } from './Reaction';
-
-const tile =
-  'flex items-center gap-2 rounded-[14px] border-2 px-[16px] text-left text-xl font-medium leading-tight max-w-full wrap-anywhere short:px-[14px] short:text-lg';
-const face = 'key relative select-none bg-panel text-ink [--key-depth:4px]';
-const edges = {
-  none: 'border-line [--key-edge:var(--color-edge)]',
-  right: 'border-meadow [--key-edge:var(--color-meadow)]',
-  wrong: 'border-brick [--key-edge:var(--color-brick)]',
-};
 
 type Props = {
   tiles: string[];
@@ -58,27 +49,26 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
   };
   useNumberKeys([...tiles.keys()], (i) => (placed.includes(i) ? takeOut(i) : put(i)), !verdict);
 
-  const outcome = !verdict ? 'none' : verdict.ok ? 'right' : 'wrong';
+  const outcome: TileState = !verdict ? 'open' : verdict.ok ? 'right' : 'wrong';
   return (
     <LayoutGroup id={group}>
       <div className="flex flex-col gap-5 short:gap-2 md:mx-auto md:w-full md:max-w-2xl">
-        <Reaction kind={outcome}>
+        <Reaction kind={outcome === 'open' ? 'none' : outcome}>
           <fieldset
             aria-label="Your answer"
             className="flex min-h-[calc(2*var(--row)+2px)] min-w-0 flex-wrap content-start gap-x-2 gap-y-2.5 bg-[repeating-linear-gradient(transparent_0_calc(var(--row)-2px),var(--line)_calc(var(--row)-2px)_var(--row))] pt-1.5 [--row:3.75rem] short:gap-y-1.5 short:pt-1 short:[--row:3.375rem] tiny:[--row:3.125rem]"
           >
             {placed.map((index) => (
               <Flying key={index} index={index}>
-                <button
-                  type="button"
+                <Tile
+                  state={outcome}
                   lang={lang}
                   disabled={!!verdict}
                   onClick={(event) => takeOut(index, event)}
-                  className={cx(tile, face, edges[outcome], 'mb-1 min-h-11.5 short:min-h-11 tiny:min-h-10')}
+                  className="mb-1 min-h-11.5 tiny:min-h-10"
                 >
                   {tiles[index]}
-                  {!verdict && <TapTick />}
-                </button>
+                </Tile>
               </Flying>
             ))}
           </fieldset>
@@ -90,24 +80,21 @@ export function Tiles({ tiles, lang, verdict, onChange }: Props) {
         >
           {tiles.map((word, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a word can come twice, and the tiles never move
-            <div key={index} className="grid max-w-full rounded-[14px] bg-used">
+            <div key={index} className="grid max-w-full rounded-xl bg-used">
               {placed.includes(index) ? (
-                <span aria-hidden="true" className={cx(tile, 'invisible min-h-12.5 short:min-h-11')}>
+                <span aria-hidden="true" className={cn(tileVariants(), 'invisible')}>
                   <TileFace word={word} index={index} />
                 </span>
               ) : (
                 <Flying index={index}>
-                  <button
-                    type="button"
+                  <Tile
                     lang={lang}
                     data-tile={index}
                     disabled={!!verdict}
                     onClick={(event) => put(index, event)}
-                    className={cx(tile, face, edges.none, 'min-h-12.5 short:min-h-11')}
                   >
                     <TileFace word={word} index={index} />
-                    {!verdict && <TapTick />}
-                  </button>
+                  </Tile>
                 </Flying>
               )}
             </div>

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { Verdict } from '@/types';
+import { Card } from '@/ui/Card';
 import { Stork } from '@/ui/Stork';
 
 /** The question, and the exercise under it. Focus starts on the question, so that a screen reader reads it out. */
@@ -11,7 +12,7 @@ export function Frame({ title, children }: { title: ReactNode; children: ReactNo
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-[1.5625rem] font-bold leading-tight outline-none tiny:text-[1.375rem] md:text-[2.125rem]"
+        className="text-2xl font-bold leading-tight outline-none tiny:text-xl md:text-3xl"
       >
         {title}
       </h1>
@@ -50,12 +51,17 @@ export function Prompt({ verdict, lang, text, speaker, hint }: PromptProps) {
         className="w-[72px] min-[352px]:w-[96px] min-[384px]:w-[118px] short:w-[84px] tiny:w-[64px]"
       />
       <div className="mb-[24px] min-w-0 grow basis-32 min-[384px]:mb-[44px] short:mb-[24px] tiny:mb-[10px] md:max-w-fit md:basis-auto">
-        <div className="flex flex-wrap items-center gap-[12px] rounded-[18px] border-2 border-line px-[16px] py-3.5 text-xl font-medium leading-snug short:py-2.5 tiny:text-lg">
-          {speaker}
-          <p lang={lang} className="max-w-full grow basis-[min-content] wrap-break-word">
-            {text}
-          </p>
-        </div>
+        <Card
+          asChild
+          className="flex-row flex-wrap items-center gap-3 rounded-2xl px-4 py-3.5 text-xl font-medium leading-snug short:py-2.5 tiny:text-lg"
+        >
+          <div>
+            {speaker}
+            <p lang={lang} className="max-w-full grow basis-[min-content] wrap-break-word">
+              {text}
+            </p>
+          </div>
+        </Card>
         {hint}
       </div>
     </div>
