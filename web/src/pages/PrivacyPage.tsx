@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { StepPage } from '@/account/FormPage';
+import { useAccount } from '@/account/useAccount';
 import { useProgress } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { TextLink } from '@/ui/TextLink';
@@ -7,13 +9,23 @@ import { TextLink } from '@/ui/TextLink';
 const CONTACT = 'gandrius@povilaskirna.com';
 
 /** Has to stay true: change it together with what the API saves, and with the date. */
-export function PrivacyPage() {
+export function PrivacyPage({ onBack }: { onBack: () => void }) {
   const { learner } = useProgress().progress;
+  const account = useAccount();
+  const isGuest = account && account !== 'failed' && !account.waysToSignIn.length;
+  const heading = useRef<HTMLHeadingElement>(null);
   useTitle('What we save');
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
-    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-7 px-[20px] pt-[26px] pb-10 lg:px-0">
+    <StepPage onBack={onBack}>
       <header className="flex flex-col gap-3">
-        <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">What we save</h1>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-3xl leading-[1.1] font-extrabold outline-none wrap-anywhere"
+        >
+          What we save
+        </h1>
         <p className="text-lg leading-normal">
           What Gandrius saves about you, why, and how to have it erased. We show no ads and sell nothing. No
           other company follows what you do here.
@@ -102,9 +114,10 @@ export function PrivacyPage() {
           To have everything erased for good, write to us. We do it within a month. Only a scrambled form of
           your browser’s key stays, so that an old browser can’t bring anything back.
         </p>
-        {learner && (
+        {learner && isGuest && (
           <p>
-            Without an account, we can only find you by your number:{' '}
+            You don’t have an account, so we can’t find you by an email address. Send us this number instead,
+            which your progress is saved under:{' '}
             <code className="font-sans font-semibold wrap-anywhere">{learner}</code>
           </p>
         )}
@@ -124,7 +137,7 @@ export function PrivacyPage() {
           <TextLink href={`mailto:${CONTACT}`}>{CONTACT}</TextLink>.
         </p>
       </Part>
-    </div>
+    </StepPage>
   );
 }
 

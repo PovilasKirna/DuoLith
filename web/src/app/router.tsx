@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { AccountDialogs } from '@/account/AccountDialogs';
 import { AddEmailPage } from '@/account/AddEmailPage';
 import { NotificationsPage } from '@/account/NotificationsPage';
-import { pageFor, readSearch } from '@/account/returnTo';
+import { pageFor, type ReturnTo, readSearch } from '@/account/returnTo';
 import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
 import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
@@ -153,12 +153,6 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
-const privacyRoute = createRoute({
-  getParentRoute: () => shellRoute,
-  path: '/privacy',
-  component: PrivacyPage,
-});
-
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
@@ -278,16 +272,28 @@ const placementRoute = createRoute({
   },
 });
 
+/** Back to where the link was. Someone who opened the page directly goes to this one. */
+function useBack(page: ReturnTo = '/') {
+  const navigate = useNavigate();
+  const router = useRouter();
+  return () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: page }));
+}
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: function PrivacyPlace() {
+    return <PrivacyPage onBack={useBack()} />;
+  },
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-in',
   validateSearch: readSearch,
   component: function SignInPlace() {
     const page = pageFor(signInRoute.useSearch());
-    const navigate = useNavigate();
-    const router = useRouter();
-    const back = () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: page }));
-    return <SignInPage returnTo={page} onBack={back} />;
+    return <SignInPage returnTo={page} onBack={useBack(page)} />;
   },
 });
 
@@ -350,7 +356,8 @@ const switchOffRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute, privacyRoute]),
+  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
+  privacyRoute,
   lessonRoute,
   practiceRoute,
   placementRoute,

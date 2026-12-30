@@ -11,7 +11,7 @@ There are three kinds:
 | Kind | For | Made with |
 |---|---|---|
 | With tabs | Places to come back to: Learn, Practise, Words, Settings | `layout/Shell` |
-| Full page | One thing to do or decide: signing in, first questions, results, offers, errors | `ui/Screen` |
+| Full page | One thing to do or decide: signing in, first questions, results, offers, errors. Also something long to read, such as what we save | `ui/Screen` |
 | Lesson | An exercise | `player/LessonPlayer` |
 
 A question about the page that's already open is a dialog, not a page.
