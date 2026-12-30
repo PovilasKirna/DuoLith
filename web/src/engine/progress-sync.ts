@@ -69,6 +69,8 @@ export const canSync = (storage: Storage | null): storage is Storage =>
 export type ProgressSync = {
   /** Sends what is waiting. */
   send(): Promise<void>;
+  /** Whether closing the page loses something, because it's neither on the server nor in storage. */
+  wouldLoseSomething(): boolean;
 } & Pick<AccountService, 'isAsked' | 'subscribe' | 'answer' | 'leave'>;
 
 /**
@@ -381,6 +383,7 @@ export function startSync({
     send,
     answer,
     leave,
+    wouldLoseSomething: () => outbox.isAnythingUnsaved() || aside.isAnythingUnsaved(),
     isAsked: () => isAsked(readGuest(storage)),
     subscribe(listener) {
       if (!listeners.size) window.addEventListener('storage', onStorage);
