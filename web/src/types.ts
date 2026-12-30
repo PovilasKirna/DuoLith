@@ -21,15 +21,31 @@ export type Topic = {
 export type Level = { number: number; name: string; topics: Topic[] };
 export type CourseData = { items: Item[]; levels: Level[] };
 
-export type LessonKind = 'new' | 'review' | 'practice';
+/**
+ * What a step on the path is for: `new` words, `variations` of them (Practice), a `reminder` of the section before, or
+ * the test, which the code calls `review`. `practice` is the Practise page.
+ */
+export type LessonKind = 'new' | 'variations' | 'reminder' | 'review' | 'practice';
+/** A step on the path, in the words of docs/learning.md. */
 export type Lesson = {
   /** "raides-1", "raides-r" for the review, or "practice". Stable: progress is stored under it. */
   id: string;
   name: string;
   kind: LessonKind;
+  /** How many lessons it takes to finish it. One when it isn't said, as in a copy from before. */
+  parts?: number;
   itemIds: ItemId[];
   topicId: string | null;
   level: number | null;
+};
+
+/** Which lesson of a step this is. */
+export type Play = {
+  /** From 1. When the step is done already, it's the last one. */
+  part: number;
+  parts: number;
+  /** The long one without help. Finished without a mistake, it turns the step to gold. A test always is. */
+  isHard: boolean;
 };
 
 /** One exercise in a lesson. */
@@ -88,6 +104,10 @@ export type LearningReason = 'family' | 'living' | 'work' | 'travel' | 'curious'
 export type Progress = {
   version: 1;
   lessonsDone: Record<string, number>;
+  /** How many lessons of a step are finished, while it isn't done. */
+  partsDone: Record<string, number>;
+  /** When a step turned to gold. It stays. */
+  goldAt: Record<string, number>;
   xpByDay: Record<string, number>;
   dailyGoal: number;
   hearts: number;
