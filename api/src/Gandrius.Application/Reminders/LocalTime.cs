@@ -11,6 +11,15 @@ public static class LocalTime
             ? TimeZoneInfo.ConvertTime(now, known)
             : now.ToUniversalTime();
 
+    /// <summary>The moment when a day starts there. When the clock skips midnight, that's the first moment after it.</summary>
+    public static DateTimeOffset StartOf(DateOnly day, string? zone)
+    {
+        var midnight = day.ToDateTime(TimeOnly.MinValue);
+        return zone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var known)
+            ? new DateTimeOffset(midnight, known.GetUtcOffset(midnight))
+            : new DateTimeOffset(midnight, TimeSpan.Zero);
+    }
+
     public static bool IsKnown([NotNullWhen(true)] string? zone) =>
         zone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _);
 }

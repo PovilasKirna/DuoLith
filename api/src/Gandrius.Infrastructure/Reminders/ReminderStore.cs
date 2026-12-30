@@ -1,4 +1,5 @@
 using Gandrius.Application.Reminders;
+using Gandrius.Domain.Progress;
 using Gandrius.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,6 +27,24 @@ internal sealed class ReminderStore(GandriusDbContext database) : IReminderStore
         Guid learnerId, CancellationToken cancellationToken) =>
         await database.DailyXp.AsNoTracking().Where(row => row.LearnerId == learnerId)
             .ToDictionaryAsync(row => row.Day, row => row.Xp, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<string, ItemMemory>> FindMemoriesAsync(
+        Guid learnerId, CancellationToken cancellationToken) =>
+        await database.Memories.AsNoTracking().Where(row => row.LearnerId == learnerId)
+            .ToDictionaryAsync(row => row.ItemId, row => new ItemMemory(row.Strength, row.DueAt), cancellationToken);
+
+    public Task<int> CountNewLinesAsync(
+        Guid learnerId, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<int>(
+            $"""
+            SELECT count(*)::int AS "Value" FROM (
+                SELECT item_id, min(answered_at) AS first_at FROM progress.answers
+                WHERE learner_id = {learnerId} GROUP BY item_id
+            ) AS item
+            WHERE first_at >= {from.ToUniversalTime()} AND first_at < {until.ToUniversalTime()} AND NOT EXISTS (
+                SELECT 1 FROM progress.imports
+                WHERE learner_id = {learnerId} AND jsonb_exists(progress -> 'progress' -> 'items', item.item_id))
+            """).SingleAsync(cancellationToken);
 
     public async Task<bool> NoteAsync(
         Guid userId, EmailKind kind, DateOnly day, DateTimeOffset now, CancellationToken cancellationToken) =>

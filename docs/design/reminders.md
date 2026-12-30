@@ -52,7 +52,7 @@ sequenceDiagram
 
 **Leaving room for the codes.** Resend's free plan allows 100 emails a day and 3,000 a month, and the sign-in codes need some of those. Each answer from Resend [says how many were used](https://resend.com/docs/api-reference/rate-limit), codes included. So a run sends one email after the other, streaks first, and stops when the answer says 50 today or 2,500 this month. The first answer of a day can come without the numbers. Then the run goes on. The rest is for codes and account emails. A later run has to send one to find out, so it can go a few over. When a run stops like this, it writes a warning to the log. That's the sign to pay for Resend or to send less.
 
-**What the summary counts.** Days and XP come from `daily_xp`. New lines are those answered for the first time that week, without the ones an import already had. Lines to review are the ones that are due and still in the course. "Been away" shows a short line that the learner knows well. If there's none, no email goes out.
+**What the summary counts.** Days and XP come from `daily_xp`. New lines are those answered for the first time that week, without the ones an import already had. Lines to review are the ones that are due and still in the course. "Been away" shows the short line that the learner knows best, and a sentence rather than a word. If they know none, no email goes out.
 
 ## Switching off
 
