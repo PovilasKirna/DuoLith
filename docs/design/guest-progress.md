@@ -33,7 +33,7 @@ sequenceDiagram
 **Order matters.** A wrong answer and then a right one leaves a word stronger than the other way round. So:
 
 - A browser numbers its events, so they stay in order when its clock is set back. The time and day of an event are what the clock says, the same as the app itself counts with.
-- One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more.
+- One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more. Browsers without Web Locks are too old to show the app; on an address without https, where they are off, progress stays in the browser.
 - The API applies events in the order they arrive. A guest has one browser, so that is the order in which they happened.
 
 **The streak is counted in the browser**, as it is now, from the XP of each day that the API returns. Only the browser knows which day it is for the learner, so the API never needs their time zone.
@@ -56,7 +56,7 @@ sequenceDiagram
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
 | The storage is gone, but not the cookie | The app gets the progress from the server when it opens |
-| The server has deleted the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it |
+| The server has deleted the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it. It keeps those events until the server has the import |
 | Storage and cookie are both gone | The learner starts again. Only an account can prevent that |
 
 ## Who the guest is

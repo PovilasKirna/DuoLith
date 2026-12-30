@@ -23,8 +23,11 @@ export const GUEST_KEY = 'gandrius-guest';
 const LOCK = 'gandrius-progress';
 const MAX_EVENTS = 200;
 
-/** `import` is progress from before the server kept it, until the server has it. */
-type Guest = { key: string; import: Import | null };
+/**
+ * `import` is progress that the server has no events for, until the server has it. The events up to `upTo` are in it:
+ * they are kept until then, in case the server refuses the import.
+ */
+type Guest = { key: string; import: (Import & { upTo: number }) | null };
 
 function newKey(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -51,7 +54,11 @@ type Options = { store: ProgressSource; outbox: Outbox; server: ProgressServer; 
  */
 export function startSync({ store, outbox, server, storage }: Options): () => Promise<void> {
   const progress = () => store.getSnapshot().progress;
-  const newImport = (): Import => ({ id: crypto.randomUUID(), progress: progressToImport(progress()) });
+  const newImport = () => ({
+    id: crypto.randomUUID(),
+    progress: progressToImport(progress()),
+    upTo: progress().updatedAt,
+  });
 
   function saveGuest(guest: Guest) {
     storage?.setItem(GUEST_KEY, JSON.stringify(guest));
@@ -66,21 +73,22 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
 
   let isKnown = false;
 
-  async function identify(): Promise<boolean> {
+  /** Null when there's nothing worth saving yet. */
+  async function find(): Promise<Snapshot | null> {
     const known = await server.read();
-    if (known) {
-      store.takeOver(known);
-      return true;
-    }
+    if (known) return known;
     const { key, import: old } = guest();
-    if (!old && outbox.isEmpty() && progress().revision === 0) return false; // Nothing worth saving yet.
-    const found = await server.identify(key);
+    if (!old && outbox.isEmpty() && progress().revision === 0) return null;
+    return server.identify(key);
+  }
+
+  async function identify(): Promise<boolean> {
+    const found = await find();
+    if (!found) return false;
     store.look();
-    // The server has deleted this guest, and made a new one. What is here becomes the new one's progress.
     if (found.revision < progress().revision) {
-      const { updatedAt } = progress();
-      saveGuest({ key, import: newImport() });
-      outbox.removeUpTo(updatedAt); // Those are in the import. Another tab can be adding a later one just now.
+      // The server has deleted this guest, and made a new one. What is here becomes the new one's progress.
+      if (found.revision === 0) saveGuest({ ...guest(), import: newImport() });
       store.forgetRevision();
     }
     store.takeOver(found);
@@ -90,7 +98,9 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
   async function sendImport() {
     const { key, import: old } = guest();
     if (!old) return;
-    const snapshot = await server.import(old);
+    const { upTo, ...sent } = old;
+    const snapshot = await server.import(sent);
+    if (snapshot !== 'refused') outbox.removeUpTo(upTo);
     saveGuest({ key, import: null });
     if (snapshot !== 'refused') store.takeOver(snapshot);
   }
@@ -128,9 +138,8 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
   async function run() {
     do {
       isAskedAgain = false;
-      // One tab at a time, so that events arrive in order. Old browsers do without: the server skips what it has.
-      if (navigator.locks) await navigator.locks.request(LOCK, sendAll);
-      else await sendAll();
+      // One tab at a time, so that events arrive in order, and what the server answers is never older than what we have.
+      await navigator.locks.request(LOCK, sendAll);
     } while (isAskedAgain);
   }
 
@@ -148,10 +157,13 @@ export function startSync({ store, outbox, server, storage }: Options): () => Pr
     return running;
   }
 
+  // Without storage, progress lasts until the page is closed. Every browser that can show the app has locks, but an
+  // address without https doesn't, such as that of a computer on the same network.
+  if (!storage || !navigator.locks) return () => Promise.resolve();
   try {
     guest();
   } catch {
-    return () => Promise.resolve(); // Without storage, progress lasts until the page is closed.
+    return () => Promise.resolve();
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void sync();
