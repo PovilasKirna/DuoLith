@@ -5,6 +5,7 @@ import { plain } from '@/engine/text';
 import { cn } from '@/lib/cn';
 import { Button } from '@/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/ui/Card';
+import { ScrollArea } from '@/ui/ScrollArea';
 import { count } from './count';
 import { GoalProgress } from './GoalDialog';
 import { LevelMenu } from './LevelMenu';
@@ -16,30 +17,34 @@ export function SidePanel({ level }: { level: number }) {
   return (
     <aside
       aria-label="Your progress"
-      className="sticky top-0 flex max-h-dvh w-[310px] flex-none flex-col gap-[18px] self-start overflow-y-auto py-7"
+      className="sticky top-0 flex max-h-dvh w-[310px] flex-none flex-col self-start"
     >
-      <div className="flex items-center justify-between">
-        <Stats long />
-      </div>
-      <Panel title="Today’s goal">
-        <GoalProgress />
-      </Panel>
-      <DueCard />
-      <Panel
-        title="Levels"
-        action={
-          <LevelMenu
-            level={level}
-            trigger={
-              <Button variant="link" size="sm" className="-my-2.5 px-1">
-                See names
-              </Button>
+      <ScrollArea>
+        <div className="flex flex-col gap-[18px] py-7">
+          <div className="flex items-center justify-between">
+            <Stats long />
+          </div>
+          <Panel title="Today’s goal">
+            <GoalProgress />
+          </Panel>
+          <DueCard />
+          <Panel
+            title="Levels"
+            action={
+              <LevelMenu
+                level={level}
+                trigger={
+                  <Button variant="link" size="sm" className="-my-2.5 px-1">
+                    See names
+                  </Button>
+                }
+              />
             }
-          />
-        }
-      >
-        <LevelGrid level={level} />
-      </Panel>
+          >
+            <LevelGrid level={level} />
+          </Panel>
+        </div>
+      </ScrollArea>
     </aside>
   );
 }
