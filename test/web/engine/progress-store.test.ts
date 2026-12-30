@@ -18,6 +18,7 @@ const saved = () => JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? 'null');
 const result = (lessonId = 'raides-1'): LessonResult => ({
   lessonId,
   kind: 'new',
+  play: null,
   answers: [],
   mistakes: 0,
   seconds: 1,

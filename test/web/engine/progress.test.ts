@@ -26,6 +26,7 @@ const progressWith = (changes: Partial<Progress>): Progress => ({ ...blankProgre
 const resultOf = (changes: Partial<LessonResult> = {}): LessonResult => ({
   lessonId: 'raides-1',
   kind: 'new',
+  play: null,
   answers: [],
   mistakes: 0,
   seconds: 60,
@@ -54,9 +55,9 @@ describe('days and streaks', () => {
 describe('XP', () => {
   test('ten for a lesson, five for a repeat, five more without mistakes', () => {
     const first = finish(blankProgress(), { mistakes: 1 });
-    expect(first.reward).toEqual({ xp: 10, perfect: false, firstToday: true, streak: 1 });
+    expect(first.reward).toMatchObject({ xp: 10, perfect: false, firstToday: true, streak: 1 });
     const second = finish(first.progress);
-    expect(second.reward).toEqual({ xp: 10, perfect: true, firstToday: false, streak: 1 });
+    expect(second.reward).toMatchObject({ xp: 10, perfect: true, firstToday: false, streak: 1 });
     expect(finish(second.progress, { mistakes: 2 }).reward.xp).toBe(5);
     expect(second.progress.xpByDay).toEqual({ '2026-12-29': 20 });
   });

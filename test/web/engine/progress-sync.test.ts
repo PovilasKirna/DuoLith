@@ -13,6 +13,7 @@ const TODAY = dayOf(NOW);
 const lesson = (lessonId = 'raides-1'): LessonResult => ({
   lessonId,
   kind: 'new',
+  play: null,
   answers: [],
   mistakes: 0,
   seconds: 1,

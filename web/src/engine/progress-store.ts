@@ -12,6 +12,7 @@ import {
   isDone,
   isOpen,
   LISTENING_PAUSE,
+  stepProgress,
   streakAt,
   weakItems,
   xpOn,
@@ -177,6 +178,7 @@ export function createProgressStore({
       dueItems: dueItems(progress, course, now),
       weakItems: weakItems(progress, course),
       isDone: (lessonId) => isDone(current, lessonId),
+      stepProgress: (lesson) => stepProgress(current, lesson),
       isOpen: (lesson, topic) => isOpen(current, lesson, topic),
     };
   }

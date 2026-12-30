@@ -86,12 +86,12 @@ test.each(shared.finishedLessons)('$name', ({ before, event, changes, reward }) 
   const { lessonId, mistakes } = event;
   const now = Date.parse(event.at);
 
-  const result = { lessonId, kind: kindOf(event), mistakes, answers: [], seconds: 60 };
+  const result = { lessonId, kind: kindOf(event), mistakes, answers: [], seconds: 60, play: null };
   const finished = finishLesson(progress, result, course, now);
 
   expect(dayOf(now)).toBe(event.day);
   expect(finished.progress).toEqual(apply(progress, changes));
-  expect(finished.reward).toEqual({
+  expect(finished.reward).toMatchObject({
     xp: reward.xp,
     perfect: reward.isPerfect,
     firstToday: reward.isFirstToday,

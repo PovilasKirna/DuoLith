@@ -1,4 +1,4 @@
-import type { Course, LessonResult, LessonReward } from '@/app/services';
+import type { Course, LessonResult, LessonReward, StepProgress } from '@/app/services';
 import type { ItemId, Lesson, LessonKind, Progress, Topic } from '@/types';
 
 const MINUTE = 60_000;
@@ -10,7 +10,7 @@ export const HEART_EVERY = 30 * MINUTE;
 export const LISTENING_PAUSE = HOUR;
 const DEFAULT_GOAL = 20;
 
-const XP = { lesson: 10, again: 5, practice: 10, perfect: 5 };
+const XP = { lesson: 10, again: 5, hard: 20, practice: 10, perfect: 5 };
 
 /** Days until an item is due again, by strength. */
 const DAYS_BETWEEN = [0, 1, 2, 4, 8, 16] as const;
@@ -20,6 +20,8 @@ const WEAK_BELOW = 2;
 export const blankProgress = (): Progress => ({
   version: 1,
   lessonsDone: {},
+  partsDone: {},
+  goldAt: {},
   xpByDay: {},
   dailyGoal: DEFAULT_GOAL,
   hearts: MAX_HEARTS,
@@ -117,20 +119,37 @@ export function finishLesson(
   const before = xpOn(current, today);
   const perfect = result.mistakes === 0;
   const isPractice = result.kind === 'practice';
-  const base = isPractice ? XP.practice : current.lessonsDone[result.lessonId] ? XP.again : XP.lesson;
+  const { lessonId, play } = result;
+  const wasDone = isDone(current, lessonId);
+  const isForGold = !!play?.isHard && !current.goldAt[lessonId];
+  const turnedGold = isForGold && perfect;
+  const again = wasDone ? XP.again : XP.lesson;
+  const base = isPractice ? XP.practice : isForGold ? XP.hard : again;
   const xp = base + (perfect ? XP.perfect : 0);
   const rewarded = { ...current, xpByDay: { ...current.xpByDay, [today]: before + xp } };
+  if (turnedGold) rewarded.goldAt = { ...current.goldAt, [lessonId]: now };
+  const isLastPart = !play || play.part >= play.parts;
   const next = isPractice
     ? catchUp({ ...rewarded, hearts: Math.min(MAX_HEARTS, rewarded.hearts + 1) }, now)
-    : completeLesson(rewarded, result.lessonId, course);
-  return { progress: next, reward: { xp, perfect, firstToday: before === 0, streak: streakAt(next, now) } };
+    : isLastPart
+      ? completeLesson(rewarded, lessonId, course)
+      : { ...rewarded, partsDone: { ...current.partsDone, [lessonId]: play.part } };
+  const finishedStep = !isPractice && isLastPart && !wasDone;
+  const reward = { xp, perfect, turnedGold, finishedStep, firstToday: before === 0 };
+  return { progress: next, reward: { ...reward, streak: streakAt(next, now) } };
 }
 
 /** Progress from the first version has no start, only lessons. */
-export const hasStarted = ({ start, lessonsDone }: Progress) =>
-  !!start || Object.keys(lessonsDone).length > 0;
+export const hasStarted = ({ start, lessonsDone, partsDone }: Progress) =>
+  !!start || Object.keys({ ...lessonsDone, ...partsDone }).length > 0;
 
 export const isDone = (progress: Progress, lessonId: string) => !!progress.lessonsDone[lessonId];
+
+export function stepProgress(progress: Progress, { id, parts = 1 }: Lesson): StepProgress {
+  const done = isDone(progress, id);
+  const partsDone = done ? parts : Math.min(progress.partsDone[id] ?? 0, parts - 1);
+  return { partsDone, parts, isDone: done, isGold: !!progress.goldAt[id] };
+}
 
 export function isOpen(progress: Progress, lesson: Lesson, { lessons }: Topic): boolean {
   const position = lessons.findIndex(({ id }) => id === lesson.id);
