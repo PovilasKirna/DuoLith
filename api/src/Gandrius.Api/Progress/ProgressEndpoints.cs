@@ -1,3 +1,4 @@
+using Gandrius.Api.Hosting;
 using Gandrius.Application.Progress;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +16,7 @@ internal static class ProgressEndpoints
     /// <summary>A guest's own progress. See docs/design/guest-progress.md.</summary>
     public static void MapProgress(this IEndpointRouteBuilder routes)
     {
-        var progress = routes.MapGroup("/progress").WithTags("Progress").AddEndpointFilter(NeverCacheAsync);
+        var progress = routes.MapGroup("/progress").WithTags("Progress").AddEndpointFilter(NeverCacheAsync).ReadFromThisSiteOnly();
         progress.MapGet("/", GetProgressAsync)
             .WithName("GetProgress")
             .WithSummary("The progress of the guest that the cookie belongs to, or nothing for someone new.");

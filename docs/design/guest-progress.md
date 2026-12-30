@@ -65,7 +65,7 @@ The answer sets a cookie, `__Host-guest`: `HttpOnly`, `Secure`, `SameSite=Lax`, 
 
 The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. Browsers send the cookie to every address of the app, but only the progress endpoints read or renew it. The course is the same for everyone, and shared caches keep it.
 
-Other sites run under `povilaskirna.com`, and browsers count them as the same site. The prefix `__Host-` keeps them from setting this cookie. `SameSite` doesn't stop their requests, so the API refuses every change that a page of another address asks for.
+Other sites run under `povilaskirna.com`, and browsers count them as the same site. The prefix `__Host-` keeps them from setting this cookie. `SameSite` doesn't stop their requests, so the API refuses every change that a page of another address asks for, and reading progress too.
 
 Without a cookie, or with one that has expired or whose learner is gone, the API answers 401. The browser then sends the same events with its guest key.
 

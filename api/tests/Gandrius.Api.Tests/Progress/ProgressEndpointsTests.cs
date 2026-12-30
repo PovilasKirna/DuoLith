@@ -168,15 +168,17 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     [InlineData("Origin", "https://other.localhost", HttpStatusCode.Forbidden)]
     [InlineData("Origin", "http://localhost", HttpStatusCode.Forbidden)]
     [InlineData("Origin", "null", HttpStatusCode.Forbidden)]
-    public async Task OnlyThisSiteCanChangeSomething(string header, string value, HttpStatusCode expected)
+    public async Task OnlyThisSiteCanReadOrChangeProgress(string header, string value, HttpStatusCode expected)
     {
         _browser.DefaultRequestHeaders.Add(header, value);
 
         using var response = await SendAsync(_browser, NewKey());
-        using var read = await _browser.GetAsync("/api/health");
+        using var progress = await _browser.GetAsync("/api/progress");
+        using var course = await _browser.GetAsync("/api/course");
 
         Assert.Equal(expected, response.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal(expected, progress.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, course.StatusCode);
     }
 
     [PostgresFact]
