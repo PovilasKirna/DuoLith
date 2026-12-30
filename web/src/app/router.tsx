@@ -12,11 +12,11 @@ import {
   useParams,
   useRouter,
 } from '@tanstack/react-router';
-import { useState } from 'react';
+import { createContext, type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { AccountDialogs } from '@/account/AccountDialogs';
 import { AddEmailPage } from '@/account/AddEmailPage';
 import { NotificationsPage } from '@/account/NotificationsPage';
-import { pageFor, readSearch } from '@/account/returnTo';
+import { pageFor, type ReturnTo, readSearch } from '@/account/returnTo';
 import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
 import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
@@ -44,10 +44,18 @@ import { savedLesson } from '@/player/savedLesson';
 import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
+/** The level that was open last. Pages without tabs replace the shell, so it can't remember that itself. */
+const LastLevel = createContext<RefObject<number | null>>({ current: null });
+
 const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({
   component: function Root() {
     useTimeZone();
-    return <Outlet />;
+    const lastLevel = useRef<number | null>(null);
+    return (
+      <LastLevel value={lastLevel}>
+        <Outlet />
+      </LastLevel>
+    );
   },
 });
 
@@ -95,8 +103,12 @@ const shellRoute = createRoute({
       ? findTopic(course, params.topicId)?.level.number
       : course.levels.find((each) => each.number === params.level)?.number;
     // Practise, Words and Settings belong to no level, so Learn goes back to the one that was open.
-    const [level, setLevel] = useState(() => open ?? homeLevel(course, store));
+    const lastLevel = useContext(LastLevel);
+    const [level, setLevel] = useState(() => open ?? lastLevel.current ?? homeLevel(course, store));
     if (open && open !== level) setLevel(open);
+    useEffect(() => {
+      if (open) lastLevel.current = open;
+    }, [open, lastLevel]);
 
     if (asked !== undefined && !open) return <NotFoundPage />;
     return (
@@ -151,12 +163,6 @@ const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/settings',
   component: SettingsPage,
-});
-
-const privacyRoute = createRoute({
-  getParentRoute: () => shellRoute,
-  path: '/privacy',
-  component: PrivacyPage,
 });
 
 const welcomeRoute = createRoute({
@@ -278,16 +284,28 @@ const placementRoute = createRoute({
   },
 });
 
+/** Back to where the link was. Someone who opened the page directly goes to this one. */
+function useBack(page: ReturnTo = '/') {
+  const navigate = useNavigate();
+  const router = useRouter();
+  return () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: page }));
+}
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: function PrivacyPlace() {
+    return <PrivacyPage onBack={useBack()} />;
+  },
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-in',
   validateSearch: readSearch,
   component: function SignInPlace() {
     const page = pageFor(signInRoute.useSearch());
-    const navigate = useNavigate();
-    const router = useRouter();
-    const back = () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: page }));
-    return <SignInPage returnTo={page} onBack={back} />;
+    return <SignInPage returnTo={page} onBack={useBack(page)} />;
   },
 });
 
@@ -350,7 +368,8 @@ const switchOffRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute, privacyRoute]),
+  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
+  privacyRoute,
   lessonRoute,
   practiceRoute,
   placementRoute,
