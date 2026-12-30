@@ -1,4 +1,5 @@
 using Gandrius.Application.Course;
+using Gandrius.Application.Progress;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -14,6 +15,7 @@ public static class ApplicationServices
             .AddScoped<EditCourse>()
             .AddScoped<ImportCourse>()
             .AddScoped<ReleaseCourse>()
-            .AddScoped<MakeReleaseLive>();
+            .AddScoped<MakeReleaseLive>()
+            .AddScoped<FindLearner>();
     }
 }
