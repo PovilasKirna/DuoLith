@@ -1,12 +1,14 @@
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
+using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Grammar;
 using Gandrius.Infrastructure.Progress;
+using Gandrius.Infrastructure.Reminders;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -73,6 +75,7 @@ public static class InfrastructureServices
         .AddScoped<IPasskeyHandler<Account>, PasskeyHandler<Account>>()
         .AddScoped<IGuestJoiner, GuestJoiner>()
         .AddScoped<IEmailCodeStore, EmailCodeStore>()
+        .AddScoped<IReminderStore, ReminderStore>()
         .AddHostedService<ForgetEmailCodes>()
         .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
