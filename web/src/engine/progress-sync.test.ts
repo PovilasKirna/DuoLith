@@ -567,6 +567,62 @@ describe('signing in', () => {
     expect(outbox.isEmpty()).toBe(true);
   });
 
+  test.each([
+    ['nobody answered', undefined],
+    ['the answer got lost', true],
+  ])('a lesson that no account got stays when the sign-in ends and %s', async (_, add) => {
+    online.signIn('ona');
+    online.loseCookie();
+    const guest = open(online.server);
+    guest.now().begin({ reason: 'work', level: 1, dailyGoal: 10 });
+    await guest.sync();
+    online.signIn('ona');
+    const join = online.server.join;
+    vi.spyOn(online.server, 'join').mockImplementation(async (...sent) => {
+      const outcome = await join(...sent);
+      if (sent[2].add) throw new Error('No connection');
+      guest.now().finishLesson(lesson());
+      return outcome;
+    });
+    const { sync, answer } = open(online.server);
+    await sync();
+    if (add) await answer(add);
+    online.loseCookie();
+
+    const later = open(online.server);
+    await later.sync();
+    expect(later.progress().lessonsDone).toEqual({ 'raides-1': 1 });
+    expect(later.outbox.isEmpty()).toBe(true);
+    expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1 });
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual({});
+  });
+
+  test('a sign-in while an event is refused shows nobody else’s progress to the guest', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    online.signIn('ona');
+    online.change('ona', { lessonsDone: { 'labas-1': 3 } });
+    online.loseCookie();
+    const { sync, now, progress, outbox } = open(online.server);
+    now().finishLesson(lesson());
+    online.refusedId = [...outbox.oldest(1).values()][0]?.id ?? '';
+    const read = online.server.read;
+    const send = online.server.send;
+    vi.spyOn(online.server, 'send').mockImplementationOnce(async (...sent) => {
+      const outcome = await send(...sent);
+      vi.spyOn(online.server, 'read').mockImplementationOnce(() => {
+        online.signIn('ona');
+        return read();
+      });
+      return outcome;
+    });
+    await sync();
+    expect(progress().lessonsDone).toEqual({ 'raides-1': 1 });
+    now().finishLesson(lesson('raides-2'));
+    await sync();
+    expect(isAsked(readGuest(localStorage))).toBe(true);
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3 });
+  });
+
   test('what waits does not grow when it moves', async () => {
     const event: ProgressEvent = {
       kind: 'placement',
