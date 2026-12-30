@@ -114,7 +114,7 @@ They come in four new sections, each before the first section that needs it:
 3. **More words,** 300 to begin with, in new sections of levels 1 to 3: at the doctor, in a shop, at a restaurant, on the phone, the weather, clothes.
 4. **The new lines:** about 40 tables, 40 pairs, 30 prices and 30 times.
 
-I write drafts. **A Lithuanian speaker checks every line before it's merged,** also the syllables and the louder part of each word. Then the owner hears the price of the recordings, and only after a yes are they made. As a guide, a sentence costs about 21 credits, so 130 are about 2,700.
+I write drafts. **A Lithuanian speaker checks every line before it's merged,** also the syllables and the louder part of each word. The owner makes the recordings in the [admin panel](admin.md), which shows each line without a clip and what it costs. As a guide, a sentence costs about 21 credits, so 130 are about 2,700.
 
 ## What happens when
 
