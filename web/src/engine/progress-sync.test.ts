@@ -117,12 +117,27 @@ function fakeServer() {
       };
       return 'joined';
     },
+    async signOut(learner) {
+      reached('sign out');
+      if (cookie !== null && current().snapshot.learner !== learner) return 'gone';
+      cookie = null;
+      return 'done';
+    },
+    async deleteAccount(learner) {
+      reached('delete');
+      if (cookie === null || current().snapshot.learner !== learner) return 'gone';
+      if (state.isSignInOld) return 'sign-in-again';
+      guests.delete(cookie);
+      cookie = null;
+      return 'done';
+    },
   };
   const state = {
     server,
     guests,
     log,
     isClosed: false,
+    isSignInOld: false,
     refusedId: '',
     loseCookie: () => {
       cookie = null;
@@ -166,7 +181,7 @@ function loseNextAnswer() {
 function open(server: ProgressServer) {
   const outbox = createOutbox(localStorage);
   const store = createProgressStore({ course, outbox });
-  const { send: sync, answer } = startSync({
+  const { send: sync, ...rest } = startSync({
     store,
     outbox,
     aside: createOutbox(localStorage, ASIDE),
@@ -176,7 +191,7 @@ function open(server: ProgressServer) {
     store,
     outbox,
     sync,
-    answer,
+    ...rest,
     now: () => store.getSnapshot(),
     progress: () => store.getSnapshot().progress,
   };
@@ -884,6 +899,35 @@ describe('signing in', () => {
     expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual({ 'labas-1': 3 });
   });
 
+  test('signing out before answering brings the guest back', async () => {
+    const other = await comeBack();
+    other.now().finishLesson(lesson('raides-2'));
+    const { sync, leave, progress } = open(online.server);
+    await sync();
+    expect(await leave({ learner: online.saved().learner })).toBe('done');
+    expect(progress().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
+    expect(isAsked(readGuest(localStorage))).toBe(false);
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual({ 'labas-1': 3 });
+  });
+
+  test('every tab hears when there is a question, and when it has its answer', async () => {
+    await comeBack();
+    const tab = open(online.server);
+    const heard: boolean[] = [];
+    const stop = tab.subscribe(() => heard.push(tab.isAsked()));
+    await tab.sync();
+    expect(heard.at(-1)).toBe(true);
+    await tab.answer(true);
+    expect(heard.at(-1)).toBe(false);
+
+    const times = heard.length;
+    window.dispatchEvent(new StorageEvent('storage', { key: GUEST_KEY }));
+    expect(heard).toHaveLength(times + 1);
+    stop();
+    window.dispatchEvent(new StorageEvent('storage', { key: GUEST_KEY }));
+    expect(heard).toHaveLength(times + 1);
+  });
+
   test('someone else’s account gets nothing of the one before', async () => {
     await comeBack();
     const first = open(online.server);
@@ -901,6 +945,135 @@ describe('signing in', () => {
     expect(online.saved().lessonsDone).toEqual({});
     expect(outbox.isEmpty()).toBe(true);
   });
+});
+
+describe('leaving', () => {
+  test.each([true, false])(
+    'a sign-in at the last moment is left alone (deleting: %s)',
+    async (isDeleting) => {
+      const tab = await signedIn();
+      const send = online.server.send;
+      vi.spyOn(online.server, 'send').mockImplementationOnce(async (...sent) => {
+        const saved = await send(...sent);
+        online.signIn('jonas');
+        return saved;
+      });
+      expect(await tab.leave({ learner: tab.ona, isDeleting })).toBe('gone');
+      expect(online.keys()).toEqual(['ona', 'jonas']);
+      expect(tab.progress().learner).toBe(online.saved().learner);
+    },
+  );
+
+  /** Ona has signed in here, and has a lesson that isn't sent. */
+  async function signedIn() {
+    online.signIn('ona');
+    const tab = open(online.server);
+    await tab.sync();
+    tab.now().finishLesson(lesson());
+    return { ...tab, ona: online.saved().learner, before: localStorage.getItem(GUEST_KEY) };
+  }
+  const isEmpty = ({ progress, outbox }: ReturnType<typeof open>) =>
+    outbox.isEmpty() && !Object.keys(progress().lessonsDone).length && progress().learner === null;
+
+  test('signing out sends what is waiting, and the browser starts from nothing', async () => {
+    const tab = await signedIn();
+    expect(await tab.leave({ learner: tab.ona })).toBe('done');
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual({ 'raides-1': 1 });
+    expect(isEmpty(tab)).toBe(true);
+    expect(localStorage.getItem(GUEST_KEY)).not.toBe(tab.before);
+    await open(online.server).sync();
+    expect(online.keys()).toEqual(['ona']);
+  });
+
+  test('what can’t be sent is only lost when the learner says so', async () => {
+    const tab = await signedIn();
+    vi.spyOn(online.server, 'send').mockRejectedValue(new Error('500'));
+    expect(await tab.leave({ learner: tab.ona })).toBe('unsent');
+    expect(tab.progress().lessonsDone).toEqual({ 'raides-1': 1 });
+    expect(online.log).not.toContain('sign out');
+    expect(await tab.leave({ learner: tab.ona, isForced: true })).toBe('done');
+    expect(isEmpty(tab)).toBe(true);
+  });
+
+  test('that includes a guest’s progress, when nobody knows if they have joined', async () => {
+    online.signIn('ona');
+    online.change('ona', { lessonsDone: { 'labas-1': 3 } });
+    online.loseCookie();
+    const guest = open(online.server);
+    guest.now().finishLesson(lesson());
+    await guest.sync();
+    online.isClosed = true;
+    guest.now().finishLesson(lesson('raides-2'));
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
+    const tab = open(online.server);
+    await tab.sync();
+
+    const join = online.server.join;
+    vi.spyOn(online.server, 'join').mockImplementation(async (...sent) => {
+      await join(...sent);
+      throw new Error('Connection lost');
+    });
+    await tab.answer(true);
+    const ona = online.saved().learner;
+    expect(await tab.leave({ learner: ona })).toBe('unsent');
+    vi.mocked(online.server.join).mockImplementation(join);
+    expect(await tab.leave({ learner: ona })).toBe('done');
+    const all = { 'labas-1': 3, 'raides-1': 1, 'raides-2': 1 };
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual(all);
+  });
+
+  test('without a connection, nothing changes', async () => {
+    const tab = await signedIn();
+    await tab.sync();
+    online.isClosed = true;
+    expect(await tab.leave({ learner: tab.ona })).toBe('failed');
+    vi.stubGlobal('navigator', { onLine: false, locks: navigator.locks });
+    online.log.length = 0;
+    expect(await tab.leave({ learner: tab.ona, isForced: true })).toBe('failed');
+    expect(online.log).toEqual([]);
+    expect(tab.progress().lessonsDone).toEqual({ 'raides-1': 1 });
+  });
+
+  test('deleting needs a recent sign-in, and then empties the browser too', async () => {
+    const tab = await signedIn();
+    online.isSignInOld = true;
+    expect(await tab.leave({ learner: tab.ona, isDeleting: true })).toBe('sign-in-again');
+    expect(tab.progress().lessonsDone).toEqual({ 'raides-1': 1 });
+    online.isSignInOld = false;
+    expect(await tab.leave({ learner: tab.ona, isDeleting: true })).toBe('done');
+    expect(isEmpty(tab)).toBe(true);
+    expect(online.keys()).toEqual([]);
+  });
+
+  test('someone else who has signed in meanwhile stays, with their account', async () => {
+    const tab = await signedIn();
+    online.signIn('jonas');
+    expect(await tab.leave({ learner: tab.ona, isDeleting: true })).toBe('gone');
+    expect(online.keys()).toEqual(['ona', 'jonas']);
+    expect(tab.progress().learner).toBe(online.saved().learner);
+  });
+});
+
+test('coming back after a while shows what another device has done', async () => {
+  const { sync, now, progress } = open(online.server);
+  now().finishLesson(lesson());
+  await sync();
+  const [key = ''] = online.keys();
+  online.change(key, { lessonsDone: { 'raides-1': 1, 'raides-2': 1 } });
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  const comeBack = () => document.dispatchEvent(new Event('visibilitychange'));
+
+  online.log.length = 0;
+  comeBack();
+  await sync();
+  expect(online.log).toEqual([]);
+
+  vi.setSystemTime(NOW + 6 * 60_000);
+  comeBack();
+  await sync();
+  expect(progress().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
 });
 
 describe('progress from before the server kept it', () => {

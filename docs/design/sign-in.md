@@ -86,7 +86,7 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 
 ### Signing out and deleting
 
-**Signing out** sends the outbox first. Then the API removes the cookie, and only when that has worked does the browser delete what it saved. The next person starts as a new guest. It does this under the lock that sending uses, so no other tab has a request on the way whose answer could bring the cookie back. Without a connection nobody can sign out, because only the API can remove the cookie, and the app says so. If there is a connection but some events can't be sent, the app says what would be lost and lets the learner choose.
+**Signing out** sends the outbox first. Then the API removes the cookie, and only when that has worked does the browser delete what it saved. The next person starts as a new guest. It does this under the lock that sending uses, so no other tab has a request on the way whose answer could bring the cookie back. Signing in doesn't use that lock, so both requests also say whose account was on the screen. If someone else has signed in since, the API answers with a 409 and nothing happens to them. Without a connection nobody can sign out, because only the API can remove the cookie, and the app says so. If there is a connection but some events can't be sent, the app says what would be lost and lets the learner choose.
 
 **Deleting the account** only marks the learner as deleted, after a confirmation. The learner gets a new stamp, so every device is signed out. Everything stays in the database, the ways to sign in too, and signing in again in one of those ways brings the account back. The app says so before the confirmation. Only guests are marked after 12 months without a visit.
 
@@ -98,6 +98,7 @@ All tabs share the cookie, so signing in or out in one of them changes the learn
 
 - **It takes over the new learner's progress whole.** A higher revision only means newer for the same learner, so it isn't compared.
 - **It ignores answers that still arrive for the learner before.**
+- **It asks again after a while.** When a tab comes back into view after five minutes or more, it asks the API for the progress, so what another device did shows up.
 - **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the browser. If the learner joins, those events are sent to the account. If not, the browser drops them, as the learner chose.
 
 The browser keeps the guest key until the question about joining is settled.

@@ -52,4 +52,23 @@ export const progressServer: ProgressServer = {
     if (data) return data.outcome;
     throw failed('Joining the guest', response.status);
   },
+  async signOut(learner) {
+    const { response } = await api.POST('/api/account/sign-out', {
+      params: { query: { learner } },
+      signal: limit(),
+    });
+    if (response.ok) return 'done';
+    if (response.status === 409) return 'gone';
+    throw failed('Signing out', response.status);
+  },
+  async deleteAccount(learner) {
+    const { response } = await api.DELETE('/api/account', {
+      params: { query: { learner } },
+      signal: limit(),
+    });
+    if (response.ok) return 'done';
+    if (response.status === 401 || response.status === 409) return 'gone';
+    if (response.status === 403) return 'sign-in-again';
+    throw failed('Deleting the account', response.status);
+  },
 };
