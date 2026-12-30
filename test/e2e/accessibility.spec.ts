@@ -70,6 +70,7 @@ test('the pages around lessons', async ({ page }) => {
     ['/practise', 'Practise'],
     ['/words', 'My words'],
     ['/settings', 'Settings'],
+    ['/privacy', 'What we save'],
     ['/nowhere', 'Page not found'],
   ] as const) {
     await page.goto(path);

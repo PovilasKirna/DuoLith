@@ -1,7 +1,15 @@
+import type { ReactNode } from 'react';
 import { Button } from '@/ui/Button';
 import { Stork } from '@/ui/Stork';
 
-export function Welcome({ onNew, onKnowsSome }: { onNew: () => void; onKnowsSome: () => void }) {
+type Props = {
+  onNew: () => void;
+  onKnowsSome: () => void;
+  /** Links under the buttons. */
+  footer?: ReactNode;
+};
+
+export function Welcome({ onNew, onKnowsSome, footer }: Props) {
   return (
     <main className="flex h-dvh flex-col overflow-y-auto sm:landscape:flex-row">
       <div className="relative min-h-[120px] flex-1">
@@ -24,6 +32,7 @@ export function Welcome({ onNew, onKnowsSome }: { onNew: () => void; onKnowsSome
           <Button tone="plain" onClick={onKnowsSome}>
             I know some already
           </Button>
+          {footer}
         </div>
       </div>
     </main>
