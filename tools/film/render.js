@@ -53,7 +53,7 @@ async function open(browser, deviceScaleFactor) {
   return tab;
 }
 
-(async () => {
+void (async () => {
   const browser = await chromium.launch();
   const times = process.argv[2]?.split(',');
   if (times) {

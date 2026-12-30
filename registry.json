@@ -143,6 +143,33 @@
       ]
     },
     {
+      "name": "code-input",
+      "type": "registry:ui",
+      "title": "Code input",
+      "description": "Six boxes for a code from an email. It's one field, so pasting works and phones can offer the code.",
+      "dependencies": ["input-otp"],
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/CodeInput.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "row",
+      "type": "registry:ui",
+      "title": "Row",
+      "description": "A card as wide as the page, with an icon, a title and something at the end.",
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/Row.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "progress-bar",
       "type": "registry:ui",
       "title": "Progress bar",
