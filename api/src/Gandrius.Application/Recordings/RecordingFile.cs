@@ -12,8 +12,9 @@ public sealed class RecordingFile
             throw new ArgumentException("There's no sound in it", nameof(content));
         }
 
-        Content = content;
-        Hash = Convert.ToHexStringLower(SHA256.HashData(content.Span));
+        // A copy, because whoever made the array can still change it, and then the hash would be wrong.
+        Content = content.ToArray();
+        Hash = Convert.ToHexStringLower(SHA256.HashData(Content.Span));
     }
 
     public ReadOnlyMemory<byte> Content { get; }

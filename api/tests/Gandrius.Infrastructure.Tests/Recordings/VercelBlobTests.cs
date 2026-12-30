@@ -50,6 +50,16 @@ public sealed class VercelBlobTests : IDisposable
     }
 
     [Fact]
+    public async Task AnUnknownErrorIsTriedAgainWhateverItsStatus()
+    {
+        _store.Answers.Enqueue((HttpStatusCode.BadRequest, """{ "error": { "code": "unknown_error" } }"""));
+
+        await SaveAsync();
+
+        Assert.Equal(2, _store.Requests.Count);
+    }
+
+    [Fact]
     public async Task ItGivesUpAfterThreeAttempts()
     {
         for (var attempt = 0; attempt < 4; attempt++)

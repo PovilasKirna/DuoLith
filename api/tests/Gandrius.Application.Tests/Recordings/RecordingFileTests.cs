@@ -13,6 +13,17 @@ public sealed class RecordingFileTests
     }
 
     [Fact]
+    public void ChangingTheBytesAfterwardsDoesNotChangeTheFile()
+    {
+        var bytes = "abc"u8.ToArray();
+        var file = new RecordingFile(bytes);
+
+        bytes[0] = 0;
+
+        Assert.Equal("abc"u8.ToArray(), file.Content.ToArray());
+    }
+
+    [Fact]
     public void AFileWithoutSoundIsRefused() =>
         Assert.Throws<ArgumentException>(() => new RecordingFile(ReadOnlyMemory<byte>.Empty));
 }

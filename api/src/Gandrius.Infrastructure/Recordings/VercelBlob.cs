@@ -102,7 +102,9 @@ internal sealed class VercelBlob(HttpClient blob, IConfiguration configuration) 
             // Something in between answered, and the status says enough.
         }
 
-        var canPass = response.StatusCode is HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError;
+        // Vercel's package tries an unknown error again too, whatever its status is.
+        var canPass = code == "unknown_error"
+            || response.StatusCode is HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError;
         return new Problem($"{(int)response.StatusCode} {code}".TrimEnd(), canPass);
     }
 
