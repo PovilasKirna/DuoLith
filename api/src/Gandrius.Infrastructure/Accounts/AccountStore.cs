@@ -164,14 +164,22 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
             cancellationToken);
 
     /// <summary>Where to write to them about the account: the address that gets the codes, and the one from Google.</summary>
-    private async Task<IReadOnlyList<EmailAddress>> FindAddressesAsync(Guid learnerId, CancellationToken cancellationToken)
-    {
-        var ways = await FindWaysToSignInAsync(learnerId, cancellationToken);
-        return [.. ways
+    public static IReadOnlyList<EmailAddress> AddressesOf(IReadOnlyList<WayToSignIn> ways) =>
+        [.. ways
             .Select(way => EmailAddress.TryRead(way.Address, out var address) ? address : null)
             .OfType<EmailAddress>()
             .DistinctBy(address => address.Value)];
+
+    public static void Check(IdentityResult result)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(string.Join(' ', result.Errors.Select(error => error.Code)));
+        }
     }
+
+    private async Task<IReadOnlyList<EmailAddress>> FindAddressesAsync(Guid learnerId, CancellationToken cancellationToken) =>
+        AddressesOf(await FindWaysToSignInAsync(learnerId, cancellationToken));
 
     private async Task<Learner> FindLearnerForNewAccountAsync(
         Guid? guest, DateTimeOffset now, CancellationToken cancellationToken)
@@ -217,12 +225,4 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
     /// <summary>Someone who signs in twice at once would otherwise get two accounts, or an error.</summary>
     private static long LockKeyOf(ProvenIdentity person) =>
         BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes($"{person.Way} {person.Id}")));
-
-    private static void Check(IdentityResult result)
-    {
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException(string.Join(' ', result.Errors.Select(error => error.Code)));
-        }
-    }
 }

@@ -126,6 +126,18 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.Contains("o&#39;na@example.org", email.GetProperty("html").GetString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task TheOwnerHearsAboutANewPasskey()
+    {
+        await Emails("re_test", orToLog: false).SendPasskeyAddedAsync(
+            [Read("ona@example.com")], DateTimeOffset.UnixEpoch, "Safari on an iPhone");
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        Assert.Equal("You have a new passkey", email.GetProperty("subject").GetString());
+        Assert.Contains("Safari on an iPhone", email.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("{{", email.GetProperty("html").GetString(), StringComparison.Ordinal);
+    }
+
     private static EmailAddress Ona() => Read("ona@example.com");
 
     private static EmailAddress Read(string text)

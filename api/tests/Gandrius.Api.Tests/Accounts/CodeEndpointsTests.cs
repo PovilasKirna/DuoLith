@@ -161,7 +161,7 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
         using var response = await SendAsync(_address);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("[]", (await ReadAccountAsync(_browser)).GetProperty("offered").GetRawText());
+        Assert.Equal("""["passkey"]""", (await ReadAccountAsync(_browser)).GetProperty("offered").GetRawText());
     }
 
     [PostgresFact]
@@ -230,40 +230,5 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
             "/api/account/code/check", new { email = _address, code = code ?? _emails.Codes[^1], mayCreate });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.Content.ReadAsStringAsync();
-    }
-
-    private sealed class FakeEmails : IAccountEmails
-    {
-        public List<string> Codes { get; } = [];
-
-        public List<(string Address, string Where)> Deleted { get; } = [];
-
-        public List<(string To, string Way, string Where)> Added { get; } = [];
-
-        public bool IsBroken { get; set; }
-
-        public bool CanSend { get; set; } = true;
-
-        public Task<bool> SendCodeAsync(EmailAddress address, string digits, CancellationToken cancellationToken)
-        {
-            if (!IsBroken)
-            {
-                Codes.Add(digits);
-            }
-
-            return Task.FromResult(!IsBroken);
-        }
-
-        public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where)
-        {
-            Deleted.AddRange(addresses.Select(address => (address.Value, where)));
-            return Task.CompletedTask;
-        }
-
-        public Task SendWayAddedAsync(IReadOnlyList<EmailAddress> addresses, string way, DateTimeOffset at, string where)
-        {
-            Added.AddRange(addresses.Select(address => (address.Value, way, where)));
-            return Task.CompletedTask;
-        }
     }
 }
