@@ -645,6 +645,22 @@ describe('signing in', () => {
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1 });
   });
 
+  test('a lesson that another tab saves just before sending waits for the answer, too', async () => {
+    const guest = await comeBack();
+    const { sync, now, answer, outbox } = open(online.server);
+    await sync();
+    now().finishLesson(lesson('labas-2'));
+    const oldest = outbox.oldest;
+    vi.spyOn(outbox, 'oldest').mockImplementationOnce((...most) => {
+      guest.now().finishLesson(lesson('raides-2'));
+      return oldest(...most);
+    });
+    await sync();
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'labas-2': 1 });
+    await answer(true);
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'labas-2': 1, 'raides-1': 1, 'raides-2': 1 });
+  });
+
   test('a guest that the server never knew can be left out', async () => {
     online.isClosed = true;
     const guest = open(online.server);
@@ -886,6 +902,30 @@ describe('progress from before the server kept it', () => {
     expect(progress().lessonsDone).toEqual(online.saved().lessonsDone);
     expect(online.log).not.toContain('import');
     expect(readGuest(localStorage)).toMatchObject({ key: null, import: null });
+  });
+
+  test('does not come back when it went to an account, the answer got lost and the sign-in ended', async () => {
+    online.isClosed = true;
+    const guest = open(online.server);
+    await guest.sync();
+    guest.now().finishLesson(lesson('raides-2'));
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
+    const { sync, answer } = open(online.server);
+    await sync();
+    const join = online.server.join;
+    vi.spyOn(online.server, 'join').mockImplementationOnce(async (...sent) => {
+      await join(...sent);
+      throw new Error('Connection lost');
+    });
+    await answer(true);
+    online.loseCookie();
+
+    await open(online.server).sync();
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual({ 'raides-1': 4 });
+    expect(online.saved().lessonsDone).toEqual({ 'raides-2': 1 }); // No account got this.
+    expect(online.log).not.toContain('import');
   });
 
   test('leaves out what the server would refuse', async () => {
