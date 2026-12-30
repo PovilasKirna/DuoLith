@@ -1,39 +1,49 @@
 import { useEffect, useState } from 'react';
-import { useAccountService } from '@/app/services';
+import { UnsavedAnswers, useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Problem } from './Problem';
 
+const READY = { isBusy: false, problem: null };
+
 /** Goes to Google, which sends the learner back to `returnTo`. */
 export function GoogleButton({ returnTo }: { returnTo: string }) {
-  const { failed, isBusy, signIn } = useSignIn(returnTo);
+  const { problem, isBusy, signIn } = useSignIn(returnTo);
   return (
     <>
       <Button tone="plain" className="px-3" disabled={isBusy} onClick={signIn}>
         <GoogleLogo />
         Continue with Google
       </Button>
-      {failed && <Problem>There’s no connection right now, so you can’t sign in.</Problem>}
+      {problem && <Problem>{problem}</Problem>}
     </>
   );
 }
 
+/** Why signing in didn't work, in words. */
+export const whyNot = (error: unknown, noConnection: string) =>
+  error instanceof UnsavedAnswers
+    ? 'Your last answers aren’t saved yet. Keep this page open and try again in a moment.'
+    : noConnection;
+
 export function useSignIn(returnTo: string) {
   const service = useAccountService();
-  const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const [state, setState] = useState<{ isBusy: boolean; problem: string | null }>(READY);
   useEffect(() => {
     // Going back from Google can show this page as it was, still waiting.
     const reset = (event: PageTransitionEvent) => {
-      if (event.persisted) setState('ready');
+      if (event.persisted) setState(READY);
     };
     addEventListener('pageshow', reset);
     return () => removeEventListener('pageshow', reset);
   }, []);
   return {
-    isBusy: state === 'busy',
-    failed: state === 'failed',
+    ...state,
     signIn: () => {
-      setState('busy');
-      service?.signIn(returnTo).catch(() => setState('failed'));
+      setState({ isBusy: true, problem: null });
+      service?.signIn(returnTo).catch((error: unknown) => {
+        const problem = whyNot(error, 'There’s no connection right now, so you can’t sign in.');
+        setState({ isBusy: false, problem });
+      });
     },
   };
 }

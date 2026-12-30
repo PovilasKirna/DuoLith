@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { UnsavedAnswers } from '@/app/services';
 import type { ProgressSync } from '@/engine/progress-sync';
 import { createAccountService, takeSignInProblem } from './account';
 
@@ -33,7 +34,7 @@ test.each([true, false])('nobody goes to Google when that loses answers: %s', as
   vi.stubGlobal('fetch', async () => Response.json({ learner: null, waysToSignIn: [], offered: [] }));
   const sync = { send: async () => {}, wouldLoseSomething: () => wouldLoseSomething } as ProgressSync;
   const going = createAccountService(sync, null).signIn('/words');
-  if (wouldLoseSomething) await expect(going).rejects.toThrow('only in this page');
+  if (wouldLoseSomething) await expect(going).rejects.toThrow(UnsavedAnswers);
   else await going;
   expect(assign.mock.calls).toEqual(wouldLoseSomething ? [] : [['/api/account/google?returnTo=%2Fwords']]);
 });
