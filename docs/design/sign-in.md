@@ -26,7 +26,7 @@ Three things change:
 
 - **The cookie gets a stamp**, and the learner has the same one. When a guest signs in for the first time, the stamp changes. Anyone who had the old cookie or guest key is then out.
 - **The cookie's path becomes `/api`**, because the account endpoints need it too. The course must stay the same for everyone in shared caches, so only the progress and account endpoints read or renew the cookie.
-- **A guest key that has ended stays known as ended.** A late request with it gets a 401. Without that, it would make a new, empty guest.
+- **A guest key that has ended stays known as ended**, also when its learner is deleted. A late request with it gets a 401. Without that, it would make a new, empty guest.
 
 ## Signing in
 
@@ -53,6 +53,7 @@ sequenceDiagram
 | They answer yes | The guest's history moves to the account, the totals are worked out again, and the guest is deleted |
 | They answer no | The guest is deleted, and the browser shows the account's progress |
 | They close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
+| The answer to joining gets lost | The browser sends the key again. The API sees that this guest has already joined this account, or was left out, and changes nothing |
 | They cancel at Google, or it fails | They're still a guest, with a message |
 | The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
 
@@ -62,18 +63,22 @@ sequenceDiagram
 
 ## Several devices
 
-A phone that was offline can send yesterday's answers after today's from the laptop. XP and finished lessons only add up, so their order doesn't matter. The strength of a word and the hearts do depend on it.
+A phone that was offline can send yesterday's answers after today's from the laptop. Their order matters. A mistake after a right answer leaves a word weaker than the other way round. The first time a lesson is finished earns more XP than the next, and it also completes the lessons before it. Hearts grow back with time.
 
 So the API compares the oldest new event with the newest one it already has:
 
 - **It's newer:** apply it to the totals, as now. This is nearly always the case.
-- **It's older:** work the totals out again. Start from the import, if there is one, and apply the whole history by time. Events with the same time keep the order in which they arrived.
+- **It's older:** work everything out again. Start from the import, if there is one, and apply the whole history by time. Events with the same time keep the order in which they were saved.
+
+Everything means the strength of words, hearts, finished lessons and XP. The XP saved with each lesson is worked out again too, not added up, because an older first time can turn up. Each lesson uses the course version that was saved with it.
 
 Working everything out again is simpler than correcting one word at a time, and it's the same code that joins a guest to an account. It happens while the learner is locked, like any other change. The first step measures how long it takes for a long history.
 
 Settings go by time as well: the newest change wins, also when an older one arrives later.
 
-If both sides have an import, their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts.
+Joining can lower the XP a little: a lesson that was finished for the first time on both sides counts as a first time only once.
+
+If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts.
 
 The app asks for the progress when it opens. With several devices it also asks when a tab is shown again after five minutes or more.
 
@@ -82,7 +87,8 @@ The app asks for the progress when it opens. With several devices it also asks w
 | Table | Change |
 | --- | --- |
 | `sign_ins` | New: learner, provider, the provider's id for the person, email address, when. The provider and its id are unique together |
-| `learners` | The stamp, and when the guest key ended |
+| `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays when the guest or the account is deleted, and then says nothing about anyone |
+| `learners` | The stamp. The hash of the guest key can be empty |
 
 We recognise a person by Google's id, never by their email address, because an address can change hands. The address is only there to show who is signed in. We keep nothing else from Google, and no tokens.
 
@@ -93,13 +99,13 @@ We recognise a person by Google's id, never by their email address, because an a
 | `GET /api/account` | The email address, or 204 for a guest |
 | `GET /api/account/google` | Goes to Google. The page to come back to must be a path on this site |
 | `GET /api/account/google/callback` | Signs in and goes back to that page |
-| `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says whether that guest is already part of the account, or that the app has to ask |
+| `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, or that the app has to ask. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie |
 | `DELETE /api/account` | Deletes everything |
 
 ## Considered instead
 
-- **ASP.NET Core Identity.** [Decision 11](../adr/0011-guest-first.md) names it. It's built around passwords, and brings about seven tables. We need one, plus the Google package and the cookie we already have.
+- **ASP.NET Core Identity.** [Decision 11](../adr/0011-guest-first.md) names it. It's built around passwords, and brings about seven tables. We need two small ones, plus the Google package and the cookie we already have.
 - **Applying events in the order they arrive, also with several devices.** No extra work, but an old mistake that arrives late would undo what the learner has shown since.
 - **Joining the guest to the account without asking.** One step less, but on a shared computer it mixes two people's progress for good.
 
@@ -111,7 +117,7 @@ We recognise a person by Google's id, never by their email address, because an a
 
 ## Steps, one pull request each
 
-1. Work the totals out again when an event arrives late. Tests: the same events in any order give the same progress.
+1. Work the totals out again when an event arrives late. Tests: events with different times give the same progress in whatever order they arrive, events with the same time keep their saved order, and a late first time moves the higher XP to its day.
 2. Sign in with Google, the cookie's stamp, and signing out, in the API. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, and a course response that stays the same for everyone. It needs a client id and secret from Google, kept in Vercel's settings, that allow the live site, the test site and a local one.
 3. Join a guest to an account that already exists.
 4. The website: a button in the settings, an offer after a few lessons, the question about joining, and signing out.
