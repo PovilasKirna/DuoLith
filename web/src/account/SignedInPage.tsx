@@ -62,7 +62,7 @@ function PasskeyOffer({ learner, onDone }: { learner: string; onDone: () => void
     <Screen
       footer={
         isAdded ? (
-          <MainButton key="added" onClick={onDone}>
+          <MainButton key="added" aria-describedby="offer-title offer-text" onClick={onDone}>
             Continue
           </MainButton>
         ) : (

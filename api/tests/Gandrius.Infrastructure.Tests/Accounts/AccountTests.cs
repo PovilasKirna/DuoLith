@@ -364,4 +364,32 @@ public sealed class AccountTests : AccountTest
     }
 
     private Task<string> ReadEmailAsync() => Database.QueryAsync<string>("SELECT email FROM accounts.users");
+
+    [PostgresFact]
+    public async Task AnAnswerToTheOfferWaitsForWhoeverIsChangingTheAccount()
+    {
+        var ona = await SignInAsync(Ona, null);
+        await using var connection = new NpgsqlConnection(Database.ConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var command = connection.CreateCommand();
+
+        // Like a sign-in that saves a new address, it writes the whole account.
+        command.CommandText = $"SELECT 1 FROM progress.learners WHERE id = '{ona.Id}' FOR UPDATE";
+        await command.ExecuteNonQueryAsync();
+
+        var answering = RunAsync<IAccountStore, bool>(async accounts =>
+        {
+            await accounts.AnswerOfferAsync(ona.Id, Now, default);
+            return true;
+        });
+        await Task.Delay(300);
+        Assert.False(answering.IsCompleted);
+        command.CommandText = $"UPDATE accounts.users SET offer_answered_at = NULL WHERE learner_id = '{ona.Id}'";
+        await command.ExecuteNonQueryAsync();
+        await transaction.CommitAsync();
+        await answering;
+
+        Assert.False(await RunAsync<IAccountStore, bool>(accounts => accounts.IsOfferDueAsync(ona.Id, default)));
+    }
 }
