@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
@@ -12,19 +13,20 @@ import {
   useAttempt,
   useEmailCode,
 } from './emailCode';
-import { GoogleButton, useSignIn } from './GoogleButton';
-import { type ReturnTo, waysOffered } from './SignInButtons';
+import { GoogleButton } from './GoogleButton';
+import { PasskeyButton } from './PasskeyButton';
+import { arePasskeysOffered, type ReturnTo, useWays, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
 type Props = { returnTo: ReturnTo; onBack: () => void };
 
-/** Google, or an address that gets a code. Then the code, and for an address without an account a question. */
+/** Google, a passkey, or an address that gets a code. Then the code, and for an address without an account a question. */
 export function SignInPage({ returnTo, onBack }: Props) {
   const service = useAccountService();
   const { sent, step, setStep, code, address, setAddress, send, check, forget } = useEmailCode<
     'new' | 'done'
   >();
-  const { google, ...attempt } = useWays(returnTo);
+  const { google, passkey, ...attempt } = useAllWays(returnTo);
   const account = useAccount();
   useTitle('Sign in');
 
@@ -78,7 +80,7 @@ export function SignInPage({ returnTo, onBack }: Props) {
           onCreate={() => signIn(code, true)}
         />
       ) : (
-        <AddressStep {...{ ...attempt, account, google, address, setAddress }} onSend={send} />
+        <AddressStep {...{ ...attempt, account, google, passkey, address, setAddress }} onSend={send} />
       )}
     </StepPage>
   );
@@ -86,27 +88,31 @@ export function SignInPage({ returnTo, onBack }: Props) {
 
 type AddressProps = Attempt & {
   account: ReturnType<typeof useAccount>;
-  google: ReturnType<typeof useSignIn>;
+  google: ComponentProps<typeof GoogleButton>;
+  passkey: ComponentProps<typeof PasskeyButton>;
   address: string | null;
   setAddress: (typed: string) => void;
   onSend: (email: string) => Promise<string | null>;
 };
 
-function AddressStep({ account, google, address, ...form }: AddressProps) {
+function AddressStep({ account, google, passkey, address, ...form }: AddressProps) {
   const service = useAccountService();
   if (!service || account === 'failed')
     return <Title detail="There’s no connection right now, so you can’t sign in.">Sign in</Title>;
   if (!account) return null;
 
   const ways = waysOffered(account);
-  if (!ways.length) return <Title detail="That isn’t possible right now. Please try later.">Sign in</Title>;
+  const canUsePasskeys = arePasskeysOffered(account, service);
+  if (!ways.length && !canUsePasskeys)
+    return <Title detail="That isn’t possible right now. Please try later.">Sign in</Title>;
   // Someone who has to show again who they are.
   const known = account.waysToSignIn.find(({ way }) => way === 'email')?.address;
   return (
     <>
       <Title detail="Keep your progress, and go on from any device.">Sign in</Title>
       {ways.includes('google') && <GoogleButton {...google} />}
-      {ways.length > 1 && (
+      {canUsePasskeys && <PasskeyButton {...passkey} />}
+      {ways.includes('email') && (ways.length > 1 || canUsePasskeys) && (
         <p className="flex items-center gap-4 text-muted before:h-0.5 before:flex-1 before:bg-line after:h-0.5 after:flex-1 after:bg-line">
           or
         </p>
@@ -146,25 +152,27 @@ function NewStep({ problem, isBusy, run, account, email, google, onCreate }: New
   );
 }
 
-/** Google and the email. While one of them is busy, the other has to wait, and only the last one says what went wrong. */
-function useWays(returnTo: ReturnTo) {
-  const google = useSignIn(returnTo);
+/** The buttons and the email. While one of them is busy, the others have to wait. */
+function useAllWays(returnTo: ReturnTo) {
+  const buttons = useWays(returnTo);
   const email = useAttempt();
-  const isBusy = google.isBusy || email.isBusy;
+  const isBusy = buttons.isBusy || email.isBusy;
+  const oneOf = <Way extends { signIn(): void }>(way: Way) => ({
+    ...way,
+    isBusy,
+    signIn() {
+      email.forget();
+      way.signIn();
+    },
+  });
   return {
     ...email,
     isBusy,
     run(attempt: () => Promise<string | null>) {
-      google.forget();
+      buttons.forget();
       email.run(attempt);
     },
-    google: {
-      ...google,
-      isBusy,
-      signIn() {
-        email.forget();
-        google.signIn();
-      },
-    },
+    google: oneOf(buttons.google),
+    passkey: oneOf(buttons.passkey),
   };
 }

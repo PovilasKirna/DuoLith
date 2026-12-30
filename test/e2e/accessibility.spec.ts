@@ -84,7 +84,7 @@ test('signing in and out', async ({ page }) => {
   let learner: string | null = null;
   await page.route('**/api/account', (route) =>
     route.fulfill({
-      json: { learner, waysToSignIn, hasJustSignedIn: false, offered: ['google', 'email'] },
+      json: { learner, waysToSignIn, hasJustSignedIn: false, offered: ['google', 'email', 'passkey'] },
     }),
   );
   await page.goto('/welcome');
@@ -104,8 +104,12 @@ test('signing in and out', async ({ page }) => {
     const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
     localStorage.setItem('gandrius-progress', JSON.stringify({ ...saved, learner: id }));
   }, learner);
+  await page.route('**/api/account/passkeys', (route) =>
+    route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
+  );
   await page.goto('/settings');
   await expect(page.getByText('ona@example.com')).toBeVisible();
+  await expect(page.getByText('Safari on an iPhone')).toBeVisible();
   await inspect(page, 'settings of an account');
   await press(page, 'Add your email');
   await inspect(page, 'signing in again');
@@ -117,6 +121,9 @@ test('signing in and out', async ({ page }) => {
   await page.goto('/settings');
   await press(page, 'Delete account');
   await inspect(page, 'deleting an account');
+  await press(page, 'Close');
+  await press(page, /^Remove the passkey/);
+  await inspect(page, 'removing a passkey');
 });
 
 test('signing in with a code', async ({ page }) => {
@@ -137,7 +144,12 @@ test('signing in with a code', async ({ page }) => {
 });
 
 test('the offer to sign in', async ({ page }) => {
-  const account = { learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: ['google', 'email'] };
+  const account = {
+    learner: null,
+    waysToSignIn: [],
+    hasJustSignedIn: false,
+    offered: ['google', 'email', 'passkey'],
+  };
   await page.route('**/api/account', (route) => route.fulfill({ json: account }));
   // With an id from the server, this guest's account would be read again.
   await page.route('**/api/progress/**', (route) => route.abort());

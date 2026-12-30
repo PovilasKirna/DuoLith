@@ -135,6 +135,20 @@ export type AddAnswer = {
   triesLeft?: number | null;
 };
 
+export type Passkey = {
+  id: string;
+  /** The browser that made it. */
+  name: string;
+  createdAt: string;
+};
+
+/** With "cancelled", someone closed the window, or has no passkey here: browsers don't say which. */
+export type PasskeySignIn = 'signed-in' | 'cancelled' | 'refused' | 'ended';
+
+/** With "already-there", this device has one for this account. */
+export type AddPasskeyAnswer =
+  'added' | 'cancelled' | 'already-there' | 'refused' | 'too-many' | 'ended' | 'too-long-ago' | 'signed-out';
+
 /** The page can't close now, because the last answers are nowhere else. */
 export class UnsavedAnswers extends Error {}
 
@@ -157,6 +171,16 @@ export interface AccountService {
   checkCode(sent: { email: string; code: string; mayCreate: boolean }): Promise<CodeAnswer>;
   /** Lets the address that got the code sign in to this learner's account too. Throws without a connection. */
   addEmail(sent: { email: string; code: string; learner: string }): Promise<AddAnswer>;
+  /** Whether this browser has what passkeys need. */
+  canUsePasskeys(): boolean;
+  /** The newest first. Throws without a connection. */
+  passkeys(): Promise<Passkey[]>;
+  /** Opens the browser's own window. Throws without a connection, or `UnsavedAnswers`. */
+  signInWithPasskey(): Promise<PasskeySignIn>;
+  /** Opens the browser's own window, to make a passkey for this learner's account. Throws without a connection. */
+  addPasskey(learner: string): Promise<AddPasskeyAnswer>;
+  /** Signs out every other browser too. Throws without a connection. */
+  removePasskey(learner: string, id: string): Promise<'removed' | 'too-long-ago' | 'signed-out'>;
   /** Loads the app again on this page, with whoever is signed in now. */
   open(page: string): void;
   leave(options: LeaveOptions): Promise<LeaveResult>;

@@ -15,7 +15,9 @@ import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
 import { TextLink } from '@/ui/TextLink';
 import { GoogleButton, useSignIn } from './GoogleButton';
-import { SignInButtons, waysOffered } from './SignInButtons';
+import { Passkeys, usePasskeys } from './Passkeys';
+import { SignInAgain } from './SignInAgain';
+import { arePasskeysOffered, SignInButtons, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
 const NAMES: Record<string, string> = { google: 'Google', email: 'Email' };
@@ -24,12 +26,16 @@ const NAMES: Record<string, string> = { google: 'Google', email: 'Email' };
 export function AccountSettings() {
   const service = useAccountService();
   const account = useAccount();
+  const isSignedIn = account && account !== 'failed' && account.waysToSignIn.length > 0;
+  const { passkeys, read } = usePasskeys(isSignedIn ? account.learner : null);
   if (!service || !account) return null;
   if (account === 'failed')
     return <p className="text-center text-muted">Your account can’t be shown without a connection.</p>;
   const ways = waysOffered(account);
-  if (!account.waysToSignIn.length)
-    return ways.length ? (
+  const canUsePasskeys = arePasskeysOffered(account, service);
+  if (!account.waysToSignIn.length) {
+    const all = canUsePasskeys ? [...ways, 'passkey'] : ways;
+    return all.length ? (
       <Section>
         <Row>
           <RowIcon colour="bg-baltic">
@@ -37,11 +43,13 @@ export function AccountSettings() {
           </RowIcon>
           <RowText title="Keep your progress" detail="Sign in, and go on from any device" />
         </Row>
-        <SignInButtons ways={ways} returnTo="/settings" />
+        <SignInButtons ways={all} returnTo="/settings" />
       </Section>
     ) : null;
+  }
   const isOwn = (way: string) => account.waysToSignIn.some((each) => each.way === way);
   const own = ways.filter(isOwn);
+  if (canUsePasskeys && passkeys?.length && passkeys !== 'failed') own.push('passkey');
   const missing = ways.find((way) => !isOwn(way));
   return (
     <Section>
@@ -55,6 +63,15 @@ export function AccountSettings() {
       ))}
       {account.learner && missing && (
         <AddWay key={missing} way={missing} learner={account.learner} own={own} />
+      )}
+      {account.learner && (
+        <Passkeys
+          learner={account.learner}
+          own={own}
+          passkeys={passkeys}
+          canAdd={canUsePasskeys}
+          onChange={read}
+        />
       )}
       <SignOut />
       <DeleteAccount own={own} />
@@ -115,21 +132,6 @@ function AddWay({ way, learner, own }: AddWayProps) {
           <SignInAgain ways={own} to="add another way to sign in" />
         </DialogContent>
       </Dialog>
-    </>
-  );
-}
-
-/** @param to What needs it. */
-function SignInAgain({ ways, to }: { ways: string[]; to: string }) {
-  return (
-    <>
-      <DialogTitle>Is it you?</DialogTitle>
-      <DialogDescription>
-        {ways.length
-          ? `Sign in again first. After that, you have ten minutes to ${to}.`
-          : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
-      </DialogDescription>
-      <SignInButtons ways={ways} returnTo="/settings" />
     </>
   );
 }

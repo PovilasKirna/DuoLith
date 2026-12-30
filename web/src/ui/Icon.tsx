@@ -46,6 +46,12 @@ const paths = {
       <path d="M12 6.5C9.5 4.8 6.5 4.5 4 5v13c2.5-.5 5.5-.2 8 1.5 2.5-1.7 5.5-2 8-1.5V5c-2.5-.5-5.5-.2-8 1.5zM12 6.5v13" />
     </>
   ),
+  key: (
+    <>
+      <circle cx="8" cy="12" r="4" />
+      <path d="M12 12h9v3.5M17 12v3" />
+    </>
+  ),
   person: (
     <>
       <circle cx="12" cy="8" r="4" fill="currentColor" />

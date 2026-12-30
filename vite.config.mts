@@ -5,8 +5,10 @@ import { defineConfig } from 'vitest/config';
 import hosting from './vercel.json' with { type: 'json' };
 
 const root = resolve(import.meta.dirname, 'web');
-// Vercel sends /api/ to the API. Here it goes to the one from `npm run api`, or to the one in API_URL.
-const proxy = { '/api': { target: process.env.API_URL ?? 'http://localhost:5104', changeOrigin: true } };
+// Vercel sends /api/ to the API. Here it goes to the one from `npm run api`, or to the one in API_URL. Our own has to know
+// the address in the browser, because a passkey belongs to it.
+const { API_URL } = process.env;
+const proxy = { '/api': { target: API_URL ?? 'http://localhost:5104', changeOrigin: !!API_URL } };
 
 const everyPage = hosting.headers.filter(({ source }) => source === '/(.*)');
 

@@ -12,6 +12,7 @@ app/voice/
 
 dist/
 test-results/
+e2e-api.log
 playwright-report/
 web/src/content/
 web/public/voice/
