@@ -1,6 +1,6 @@
 # Steps with several lessons, and gold
 
-Agreed, 30 December 2026.
+Being changed, 30 December 2026: the owner wants kinds of steps (new, practice, reminder, test), each with its own number of lessons. Don't build this version.
 
 ## Why
 
