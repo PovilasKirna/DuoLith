@@ -33,9 +33,7 @@ internal sealed class EmailCodeStore(GandriusDbContext database) : IEmailCodeSto
                 // Always after the visitor's, so that two requests never wait for each other.
                 var addressKey = LockKeyOf(addressHash);
                 await database.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({addressKey})", cancellation);
-                var yesterday = now - Day;
-                await database.EmailCodes.Where(code => code.CreatedAt <= yesterday).ExecuteDeleteAsync(cancellation);
-
+                await ForgetOldAsync(now, cancellation);
                 var forAddress = await TimesOf(code => code.AddressHash == addressHash).ToListAsync(cancellation);
                 var forVisitor = await TimesOf(code => code.VisitorHash == visitorHash).ToListAsync(cancellation);
                 TimeSpan[] waits =
@@ -101,11 +99,28 @@ internal sealed class EmailCodeStore(GandriusDbContext database) : IEmailCodeSto
             cancellationToken);
     }
 
-    public async Task<bool> EndAsync(BrowserSecret browser, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task<T?> UseAsync<T>(
+        BrowserSecret browser,
+        DateTimeOffset now,
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken)
+        where T : class
     {
         var (hash, at) = (browser.Hash, now.ToUniversalTime());
-        return await database.EmailCodes.Where(code => code.BrowserHash == hash && code.EndedAt == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(code => code.EndedAt, at), cancellationToken) > 0;
+        return database.InTransactionAsync(
+            async cancellation =>
+            {
+                var isUsable = await database.EmailCodes.Where(code => code.BrowserHash == hash && code.EndedAt == null)
+                    .ExecuteUpdateAsync(set => set.SetProperty(code => code.EndedAt, at), cancellation) > 0;
+                return isUsable ? await work(cancellation) : null;
+            },
+            cancellationToken);
+    }
+
+    public Task ForgetOldAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var yesterday = now.ToUniversalTime() - Day;
+        return database.EmailCodes.Where(code => code.CreatedAt <= yesterday).ExecuteDeleteAsync(cancellationToken);
     }
 
     /// <summary>When the codes of the last day were made, the newest first.</summary>

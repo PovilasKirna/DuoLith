@@ -49,7 +49,20 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.Empty(_log.Lines);
     }
 
+    [Fact]
+    public async Task AnEmailThatIsStillBeingSentIsAskedAboutAgain()
+    {
+        _resend.Answers.Enqueue(null);
+        _resend.Answers.Enqueue((HttpStatusCode.Conflict, """{ "name": "concurrent_idempotent_requests" }"""));
+
+        Assert.True(await SendAsync());
+
+        Assert.Equal(3, _resend.Requests.Count);
+    }
+
     [Theory]
+    [InlineData(HttpStatusCode.Conflict, """{ "name": "invalid_idempotent_request" }""", 1, "409 invalid_idempotent_request")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, """{ "name": 422 }""", 1, "422 ")]
     [InlineData(HttpStatusCode.Forbidden, """{ "name": "validation_error", "message": "ona@example.com" }""", 1, "403 validation_error")]
     [InlineData(HttpStatusCode.TooManyRequests, """{ "name": "daily_quota_exceeded" }""", 1, "429 daily_quota_exceeded")]
     [InlineData(HttpStatusCode.BadGateway, "<html>", 3, "502 ")]

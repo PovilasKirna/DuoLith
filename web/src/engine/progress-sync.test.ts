@@ -171,12 +171,9 @@ function fakeServer() {
 function open(server: ProgressServer) {
   const outbox = createOutbox(localStorage);
   const store = createProgressStore({ course, outbox });
-  const { send: sync, ...rest } = startSync({
-    store,
-    outbox,
-    aside: createOutbox(localStorage, ASIDE),
-    server,
-  });
+  const started = startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server });
+  if (!started) throw new Error('Storage is full');
+  const { send: sync, ...rest } = started;
   return {
     store,
     outbox,
@@ -660,6 +657,22 @@ describe('signing in', () => {
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1 });
   });
 
+  test('a lesson that another tab saves just before sending waits for the answer, too', async () => {
+    const guest = await comeBack();
+    const { sync, now, answer, outbox } = open(online.server);
+    await sync();
+    now().finishLesson(lesson('labas-2'));
+    const oldest = outbox.oldest;
+    vi.spyOn(outbox, 'oldest').mockImplementationOnce((...most) => {
+      guest.now().finishLesson(lesson('raides-2'));
+      return oldest(...most);
+    });
+    await sync();
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'labas-2': 1 });
+    await answer(true);
+    expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'labas-2': 1, 'raides-1': 1, 'raides-2': 1 });
+  });
+
   test('a guest that the server never knew can be left out', async () => {
     online.isClosed = true;
     const guest = open(online.server);
@@ -1011,14 +1024,17 @@ describe('progress from before the server kept it', () => {
       if (key === GUEST_KEY) throw new DOMException('Full', 'QuotaExceededError');
       setItem.call(this, key, value);
     });
-    open(online.server).now().finishLesson(lesson());
+    const outbox = createOutbox(localStorage);
+    const store = createProgressStore({ course, outbox });
+    startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server: online.server });
+    store.getSnapshot().finishLesson(lesson());
     full.mockRestore();
 
-    const { sync, progress, outbox } = open(online.server);
+    const { sync, progress, ...later } = open(online.server);
     await sync();
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 5 });
     expect(progress().lessonsDone).toEqual({ 'raides-1': 5 });
-    expect(outbox.isEmpty()).toBe(true);
+    expect(later.outbox.isEmpty()).toBe(true);
   });
 
   test('counts once, also when the answer got lost', async () => {
@@ -1059,6 +1075,30 @@ describe('progress from before the server kept it', () => {
     expect(progress().lessonsDone).toEqual(online.saved().lessonsDone);
     expect(online.log).not.toContain('import');
     expect(readGuest(localStorage)).toMatchObject({ key: null, import: null });
+  });
+
+  test('does not come back when it went to an account, the answer got lost and the sign-in ended', async () => {
+    online.isClosed = true;
+    const guest = open(online.server);
+    await guest.sync();
+    guest.now().finishLesson(lesson('raides-2'));
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
+    const { sync, answer } = open(online.server);
+    await sync();
+    const join = online.server.join;
+    vi.spyOn(online.server, 'join').mockImplementationOnce(async (...sent) => {
+      await join(...sent);
+      throw new Error('Connection lost');
+    });
+    await answer(true);
+    online.loseCookie();
+
+    await open(online.server).sync();
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual({ 'raides-1': 4 });
+    expect(online.saved().lessonsDone).toEqual({ 'raides-2': 1 }); // No account got this.
+    expect(online.log).not.toContain('import');
   });
 
   test('leaves out what the server would refuse', async () => {
@@ -1242,14 +1282,18 @@ test('without storage or a safe address, progress stays in the browser', () => {
   });
 });
 
-test('when storage is full, nothing is sent and the app works', async () => {
+test('when storage is full, nobody can sign in, nothing is sent and the app works', () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new DOMException('Full', 'QuotaExceededError');
   });
-  const { sync, now } = open(online.server);
-  now().finishLesson(lesson());
-  await sync();
-  expect(now().xpToday).toBe(15);
+  const outbox = createOutbox(localStorage);
+  const store = createProgressStore({ course, outbox });
+  // Without this, the page doesn't offer to sign in, which could lose the guest's progress.
+  expect(
+    startSync({ store, outbox, aside: createOutbox(localStorage, ASIDE), server: online.server }),
+  ).toBeNull();
+  store.getSnapshot().finishLesson(lesson());
+  expect(store.getSnapshot().xpToday).toBe(15);
   expect(online.log).toEqual([]);
   expect(localStorage.getItem(GUEST_KEY)).toBeNull();
 });
