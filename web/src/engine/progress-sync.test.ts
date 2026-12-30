@@ -749,6 +749,22 @@ describe('signing in', () => {
     expect(progress().lessonsDone).toEqual({});
   });
 
+  test.each([undefined, false])('nor do they see the account before, after the answer %s', async (add) => {
+    await comeBack();
+    const { sync, answer, progress } = open(online.server);
+    const { join } = online.server;
+    const joinAndSwitch = async (...sent: Parameters<typeof join>) => {
+      const outcome = await join(...sent);
+      online.signIn('jonas');
+      return outcome;
+    };
+    if (add !== undefined) await sync();
+    vi.spyOn(online.server, 'join').mockImplementationOnce(joinAndSwitch);
+    await (add === undefined ? sync() : answer(add));
+    expect(progress().learner).toBe(online.saved().learner);
+    expect(progress().lessonsDone).toEqual({});
+  });
+
   test('a tab that has missed two sign-ins gives nobody what someone else did', async () => {
     online.signIn('ona');
     const first = open(online.server);
@@ -1082,6 +1098,23 @@ describe('progress from before the server kept it', () => {
     expect(online.log.slice(0, 4)).toEqual(['read', 'identify', 'import', 'send 1']);
     expect(online.saved().lessonsDone).toEqual({ 'raides-1': 5 });
     expect(later.progress().lessonsDone).toEqual({ 'raides-1': 5 });
+  });
+
+  test('reaches a new account, also when it had not arrived before the sign-in', async () => {
+    vi.spyOn(online.server, 'import').mockRejectedValueOnce(new Error('Connection lost'));
+    online.isClosed = true;
+    const guest = open(online.server);
+    guest.now().finishLesson(lesson());
+    await guest.sync();
+    online.isClosed = false;
+    await guest.sync();
+    online.signIn('ona');
+
+    const { sync, progress } = open(online.server);
+    await sync();
+    expect(isAsked(readGuest(localStorage))).toBe(false);
+    expect(online.saved().lessonsDone).toEqual({ 'raides-1': 5 });
+    expect(progress().lessonsDone).toEqual({ 'raides-1': 5 });
   });
 
   test('is not forgotten when there was no room to note it at first', async () => {

@@ -183,13 +183,16 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   const hasEventsOf = (isTheirs: (by: string | null) => boolean) =>
     outbox.some(({ kind }, by) => (kind === 'lesson' || kind === 'answer') && isTheirs(by));
 
-  /** What the guest of this browser did stays with them until it's clear whether it goes to this account. */
-  async function settleGuest(account: string): Promise<'joined' | 'settled' | 'no-account'> {
+  /**
+   * What the guest of this browser did stays with them until it's clear whether it goes to this account. Says "known" when
+   * there was nothing to ask the server.
+   */
+  async function settleGuest(account: string): Promise<'known' | 'settled' | 'no-account'> {
     const before = guest().account;
     if (before !== undefined && before !== account) forget();
     noteGuest(progress().learner);
     const { key, add, import: old, learners } = guest();
-    if (key === null || isAsked(guest())) return 'settled';
+    if (key === null || isAsked(guest())) return 'known';
     if (add !== undefined) sortOut(account);
     const added = add && old ? { id: old.id, progress: old.progress } : undefined;
     const outcome = await server.join(key, account, { add, hasUnsent: hasUnsent(), import: added });
@@ -206,7 +209,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     if (old && added) aside.removeUpTo(old.upTo);
     // Without a question, it's their own account, which can still be empty.
     save({ key: null, import: isJoined && !added ? old : null, account, isJoined, learners });
-    return isJoined ? outcome : 'settled';
+    return 'settled';
   }
 
   function keepNewer(found: Snapshot): Snapshot {
@@ -224,11 +227,14 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     const known = await server.read();
     if (known) {
       store.look();
-      if (known.learner === progress().learner && !isAnswered(guest())) return keepNewer(known);
+      const { account, learners } = guest();
+      // The guest, or someone new who has kept what they did as a guest. This page may not have shown it yet.
+      const isGuest = account === undefined && learners?.includes(known.learner);
+      if ((isGuest || known.learner === progress().learner) && !isAnswered(guest())) return keepNewer(known);
       const outcome = await settleGuest(known.learner);
       if (outcome === 'no-account') return keepNewer(known);
       // Joining has changed their progress. By now, another tab can even have signed in someone else.
-      return outcome === 'joined' ? find() : known;
+      return outcome === 'settled' ? find() : known;
     }
     if (guest().account !== undefined) {
       if (await server.read()) return find(); // Another tab has just signed someone in.
