@@ -40,8 +40,8 @@ export function PrivacyPage() {
         </p>
         <p>
           If you sign in with a code, we keep the address that gets it, because it’s how we know you. We also
-          keep a scrambled form of the address and of your IP address for a day, so that nobody can have codes
-          sent without end.
+          keep a scrambled form of the address and of your IP address for about a day, so that nobody can have
+          codes sent without end.
         </p>
       </Part>
 
