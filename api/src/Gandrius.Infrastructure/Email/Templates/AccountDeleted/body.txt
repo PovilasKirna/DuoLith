@@ -1,0 +1,18 @@
+Gandrius
+
+
+Your account is deleted
+
+Your progress is gone too, and we can’t bring it back.
+
+When
+{{when}}
+
+Where
+{{where}}
+
+Wasn’t you? Someone could sign in as you. Change the password of your email account, and of Google if you use it here.
+
+You can start again at any time, with the same address.
+
+You got this email because your Gandrius account was deleted.

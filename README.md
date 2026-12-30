@@ -85,7 +85,7 @@ Tests that need Postgres each make a database of their own on the server in `TES
 
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
 
-The emails are generated too. After changing one in `emails/`, `npm run emails` writes its subject, HTML and text to `api/src/Gandrius.Infrastructure/Email/Templates/`. Commit both. The API puts the values in the place of `{{code}}`, `{{when}}` and `{{where}}`; in HTML they have to be escaped first. Open `body.html` in a browser to see one.
+The emails are generated too. After changing one in `emails/`, `npm run emails` writes its subject, HTML and text to `api/src/Gandrius.Infrastructure/Email/Templates/`. Commit both. The API puts the values in the place of `{{code}}`, `{{when}}`, `{{where}}` and `{{left}}`; in HTML they have to be escaped first. Open `body.html` in a browser to see one.
 
 Mail apps load the stork and the font from `web/public/email/`. The stork is `web/src/ui/Stork.tsx` as a PNG at three times its size, because many mail apps don't show SVG. Emails that were sent long ago still use these files, so don't move or remove them.
 
