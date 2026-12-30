@@ -233,6 +233,22 @@ test('a guest whom the server has lost keeps what the browser has', async () => 
   expect(progress()).toMatchObject({ lessonsDone: { 'raides-1': 3 }, revision: online.saved().revision });
 });
 
+test('answers of the placement test are not in an import, so they are sent after it', async () => {
+  const first = open(online.server);
+  first.now().finishLesson(lesson());
+  await first.sync();
+  online.guests.clear();
+
+  const { sync, now, outbox } = open(online.server);
+  now().recordPlacementAnswer(answered('w-kate', true));
+  now().finishLesson(lesson('raides-2'));
+  const send = vi.spyOn(online.server, 'send');
+  await sync();
+  expect(send.mock.calls.flatMap(([events]) => events.map(({ kind }) => kind))).toEqual(['placement']);
+  expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
+  expect(outbox.isEmpty()).toBe(true);
+});
+
 test('a guest who was made again gets their progress back, also when the answer got lost', async () => {
   const first = open(online.server);
   first.now().finishLesson(lesson());
@@ -407,6 +423,23 @@ test('more than 200 events go in batches', async () => {
   online.isClosed = false;
   await sync();
   expect(online.log.filter((what) => what.startsWith('send'))).toEqual(['send 200', 'send 200', 'send 50']);
+  expect(outbox.isEmpty()).toBe(true);
+});
+
+test('long answers go in requests that the browser still sends when the page closes', async () => {
+  online.isClosed = true;
+  const { sync, now, outbox } = open(online.server);
+  await sync();
+  const long = { ...answered('w-kate', false), attempt: { exercise: 'typing', given: 'š'.repeat(200) } };
+  for (let n = 0; n < 200; n++) now().recordAnswer(long, 'new');
+  const ids = [...outbox.oldest(200).values()].map(({ id }) => id);
+  online.isClosed = false;
+  const send = vi.spyOn(online.server, 'send');
+  await sync();
+  const batches = send.mock.calls.map(([events]) => events);
+  expect(batches.flat().map(({ id }) => id)).toEqual(ids);
+  for (const events of batches)
+    expect(new TextEncoder().encode(JSON.stringify({ events })).length).toBeLessThan(64 * 1024);
   expect(outbox.isEmpty()).toBe(true);
 });
 

@@ -9,7 +9,11 @@ function exerciseOf(step: Step): string {
 }
 
 /** The server refuses longer text, and control characters or half an emoji, which cutting can leave. */
-const clean = (text: string) => text.slice(0, MAX_LENGTH).replace(/\p{C}/gu, ' ').trim();
+const clean = (text: string) =>
+  text
+    .slice(0, MAX_LENGTH)
+    .replace(/[\p{Cc}\p{Cs}]/gu, ' ')
+    .trim();
 
 /** What is saved about an answer, to see what people try. */
 export const attemptOf = (step: Step, given: string | null): Attempt => ({
