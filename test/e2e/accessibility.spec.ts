@@ -92,43 +92,84 @@ test('the path of every level, each in its own colour', async ({ page, isMobile 
   }
 });
 
-for (const lesson of ['raides-1', 'labas-1', 'valgykla-2'])
+/** Lessons choose between some exercises at random. This makes every run choose the same ones. */
+const alwaysTheSame = (page: Page) =>
+  page.addInitScript(() => {
+    let state = 1;
+    Math.random = () => {
+      state = (state * 48271) % 2147483647;
+      return state / 2147483647;
+    };
+  });
+
+/** Words to build a sentence from look different from options, but can have the same title. */
+async function kindOf(page: Page) {
+  const main = page.getByRole('main');
+  const title = await main.getByRole('heading', { level: 1 }).innerText();
+  const hasTiles = (await main.getByRole('group', { name: 'Words to use' }).count()) > 0;
+  return title.replace(/“.+”/, '…') + (hasTiles ? ' (tiles)' : '');
+}
+
+/** What each lesson asks. If this changes, another lesson may be needed to see every kind. */
+const exercises = {
+  'raides-1': ['Match the pairs', 'What does it mean?', 'Which letter do you hear?', 'Which one is …?'],
+  'labas-1': [
+    'Choose the word',
+    'Say it in Lithuanian (tiles)',
+    'Type it in Lithuanian',
+    'Type what you hear',
+    'What does it mean? (tiles)',
+  ],
+  'valgykla-2': [
+    'Choose the ending',
+    'Say it in Lithuanian (tiles)',
+    'Tap what you hear (tiles)',
+    'What does it mean? (tiles)',
+    'Which one is …?',
+  ],
+};
+for (const [lesson, kinds] of Object.entries(exercises))
   test(`the exercises of ${lesson}`, async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'They look the same on wide screens');
+    await alwaysTheSame(page);
     const met = new Set<string>();
     await page.goto(`/lesson/${lesson}`);
     await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
     while (await inLesson(page)) {
-      const title = await page.getByRole('main').getByRole('heading', { level: 1 }).innerText();
-      const kind = title.replace(/“.+”/, '…');
+      const kind = await kindOf(page);
       const isNew = !met.has(kind);
       met.add(kind);
       if (isNew) await inspect(page, kind);
       await answer(page);
-      if (isNew) await inspect(page, `${kind}, answered`);
+      // Computers show which keys to use before the answer. After it, both look the same.
+      if (isNew && isMobile) await inspect(page, `${kind}, answered`);
       await press(page, 'Continue');
     }
-    expect(met.size).toBeGreaterThan(2);
+    expect([...met].sort()).toEqual(kinds);
   });
 
-test('a wrong answer, leaving a lesson, and running out of hearts', async ({ page }) => {
+test('a wrong answer, leaving a lesson, and going over what was missed', async ({ page }) => {
+  await page.goto('/lesson/raides-1');
+  await answerWrongly(page);
+  await inspect(page, 'wrong answer');
+  await press(page, 'Quit lesson');
+  await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible();
+  await inspect(page, 'quit?');
+  await page.keyboard.press('Escape');
+  await press(page, 'Continue');
+  const goingOver = page.getByText('Let’s go over');
+  while (!(await goingOver.isVisible())) {
+    await answer(page);
+    await press(page, 'Continue');
+  }
+  await inspect(page, 'going over mistakes');
+});
+
+test('out of hearts', async ({ page }) => {
   await page.goto('/lesson/raides-1');
   const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });
-  for (let n = 0; n < 12 && !(await outOfHearts.isVisible()); n++) {
+  while (!(await outOfHearts.isVisible())) {
     await answerWrongly(page);
-    if (n === 0) {
-      await inspect(page, 'wrong answer');
-      await press(page, 'Quit lesson');
-      await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible();
-      await inspect(page, 'quit?');
-      await page.keyboard.press('Escape');
-    }
     await press(page, 'Continue');
-    if (!(await outOfHearts.isVisible()) && (await page.getByText('Let’s go over').isVisible())) {
-      await inspect(page, 'going over mistakes');
-      await press(page, 'Continue');
-    }
   }
-  await expect(outOfHearts).toBeVisible();
   await inspect(page, 'out of hearts');
 });
