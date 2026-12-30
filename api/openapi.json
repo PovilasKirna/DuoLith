@@ -1555,6 +1555,49 @@
           }
         }
       }
+    },
+    "/api/emails/off/{key}/{kind}": {
+      "post": {
+        "tags": [
+          "Emails"
+        ],
+        "summary": "Switches one kind of email off, or all, with the key from an email. Safe to repeat.",
+        "description": "An unknown key gets the same answer as a real one.",
+        "operationId": "SwitchEmailOff",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2848,6 +2891,9 @@
     },
     {
       "name": "Account"
+    },
+    {
+      "name": "Emails"
     }
   ]
 }
