@@ -80,11 +80,11 @@ About 1,000 lines still need a Lithuanian speaker, and 615 clips haven't been he
 | Hear a clip | Wherever its line is shown, with the name of the voice | 1 |
 | Lines without sound | A list, and a warning before a release | 1 |
 | Order the missing clips | Which lines, and how many credits | 2 |
-| Make clips in the editor | One button instead of the tool. Needs the ElevenLabs key on the server, a place for the files, and a way to cut single words apart | 3 |
+| Make clips in the editor | One button instead of the tool. Needs the ElevenLabs key on the server and a way to cut single words apart | 3 |
 
 A clip belongs to the **text** of a line, not to its id. So a changed line loses its sound at once, and most devices have no Lithuanian voice to replace it. The editor says so while the text is being changed.
 
-It also means that a clip can go online before its text does. So the usual order is: correct the lines, make the clips from the list, then release. For that, the tools that make and pack the clips (`tools/voice.js` and `tools/pack.js`) have to take the texts from the editor's list too. Today they only know the course in git, which gets a correction after its release. Only the sound goes online early, never the draft. Something urgent can go out without sound.
+It also means that a clip can go online before its text does. So the usual order is: correct the lines, make the clips from the list, then release. For that, the tool that makes the clips (`tools/voice.js`) has to take the texts from the editor's list too. Today it only knows the course in git, which gets a correction after its release. The clips themselves [move out of git](admin-build.md#where-the-recordings-live). Only the sound goes online early, never the draft. Something urgent can go out without sound.
 
 ### Write something new
 
