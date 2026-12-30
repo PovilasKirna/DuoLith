@@ -59,6 +59,7 @@ public sealed class CheckedEventsTests
     [Theory]
     [InlineData("tap-hear", "Laba diena, „žąsie“! 🦢")]
     [InlineData("an-exercise-from-next-year", "")]
+    [InlineData("typing", "ka\ufffdva")]
     [InlineData("match", null)]
     public void WhatALearnerAnsweredCanBeAnyText(string exercise, string? given) =>
         Assert.True(CheckedEvents.TryCheck(
