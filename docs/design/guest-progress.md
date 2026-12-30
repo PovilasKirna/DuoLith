@@ -26,7 +26,7 @@ sequenceDiagram
     B->>B: Take those events out of the outbox
 ```
 
-**The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson, the first questions or the placement test ends, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
+**The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson, the first questions or the placement test ends or is left early, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
 
 **Settings go through the outbox too**: the daily goal, sound, vibration, and the first-visit answers (reason for learning and starting level). Each event holds all of them, so the last one counts. An answer from the API can't undo a change that hasn't been sent.
 
@@ -56,7 +56,7 @@ sequenceDiagram
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
 | The storage is gone, but not the cookie | The app gets the progress from the server when it opens |
-| The server has lost the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it. It keeps those events until the server has the import |
+| The server has lost the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it. It keeps those events until the server has the import, and then drops them. So the progress is kept, but not what the learner answered in the last few exercises. That is only for statistics, and a server never forgets a guest by itself |
 | Storage and cookie are both gone | The learner starts again. Only an account can prevent that |
 
 ## Who the guest is

@@ -46,6 +46,7 @@ export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore =>
   recordAnswer: vi.fn(),
   recordPlacementAnswer: vi.fn(),
   finishLesson: vi.fn(() => ({ xp: 10, firstToday: true, perfect: true, streak: 1 })),
+  leaveEarly: vi.fn(),
   begin: vi.fn(),
   setDailyGoal: vi.fn(),
   setSoundEffects: vi.fn(),

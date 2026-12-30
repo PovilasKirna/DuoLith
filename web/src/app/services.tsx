@@ -77,6 +77,8 @@ export interface ProgressStore {
   /** For seeing what people try. It costs no heart and isn’t practice. */
   recordPlacementAnswer(answer: GivenAnswer): void;
   finishLesson(result: LessonResult): LessonReward;
+  /** Left before the end of a lesson or of the placement test. What was answered so far counts. */
+  leaveEarly(): void;
   /** Keeps the answers from the first visit. */
   begin(answers: { reason: LearningReason; level: number; dailyGoal: number }): void;
   setDailyGoal(xp: number): void;
