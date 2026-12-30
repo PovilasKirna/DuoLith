@@ -67,6 +67,25 @@ public sealed partial class AdminAccessTests : IClassFixture<ReleasedCourse>, ID
     }
 
     [PostgresFact]
+    public async Task AWrongMethodTellsOnlyMembersThatThereIsSomething()
+    {
+        using var nobody = _panel!.NewBrowser();
+        var learner = await _panel.NewPersonAsync();
+        var admin = await _panel.NewMemberAsync(Role.Admin);
+
+        foreach (var browser in (HttpClient[])[nobody, learner.Browser])
+        {
+            using var wrong = await browser.PostAsync("/api/admin/me", content: null);
+            using var missing = await browser.GetAsync("/api/admin/something");
+            Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (wrong.StatusCode, missing.StatusCode));
+            Assert.Empty(wrong.Content.Headers.Allow);
+        }
+
+        using var refused = await admin.Browser.PostAsync("/api/admin/me", content: null);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, refused.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task ARoleNeedsAStrongSignInOfTheLastTwelveHours()
     {
         var admin = await _panel!.NewMemberAsync(Role.Admin);

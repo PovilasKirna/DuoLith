@@ -10,11 +10,14 @@ internal static class AdminAccess
     /// <summary>Someone who gets in can change what every learner sees, so an old cookie isn't enough.</summary>
     private static readonly TimeSpan Limit = TimeSpan.FromHours(12);
 
-    /// <summary>Before anything reads the request, so that a wrong one doesn't tell others that there's something here.</summary>
+    /// <summary>
+    /// Everyone without a role gets a 404 for everything there, also for a wrong method or a request that can't be read. So
+    /// nobody finds out what exists.
+    /// </summary>
     public static void UseAdminAccess(this WebApplication app) =>
         app.Use(async (context, next) =>
         {
-            if (context.GetEndpoint()?.Metadata.GetMetadata<AdminOnly>() is null)
+            if (!context.Request.Path.StartsWithSegments("/api/admin"))
             {
                 await next(context);
                 return;
@@ -30,9 +33,6 @@ internal static class AdminAccess
             await next(context);
         });
 
-    /// <summary>Everyone without a role gets a 404 for all of the group. Each endpoint has to say who may use it.</summary>
-    public static RouteGroupBuilder OnlyForMembers(this RouteGroupBuilder group) => group.WithMetadata(new AdminOnly());
-
     public static TBuilder Needs<TBuilder>(this TBuilder endpoint, Right right)
         where TBuilder : IEndpointConventionBuilder => endpoint.WithMetadata(new Needed(right));
 
@@ -44,8 +44,12 @@ internal static class AdminAccess
 
     private static async Task<int?> FindRefusalAsync(HttpContext context)
     {
-        var needed = context.GetEndpoint()!.Metadata.GetMetadata<Needed>()
-            ?? throw new InvalidOperationException($"{context.Request.Path} doesn't say who may use it");
+        var needed = context.GetEndpoint()?.Metadata.GetMetadata<Needed>();
+        if (needed is null && context.GetEndpoint() is RouteEndpoint)
+        {
+            throw new InvalidOperationException($"{context.Request.Path} doesn't say who may use it");
+        }
+
         var services = context.RequestServices;
         if (await context.ReadLearnerAsync() is not { } learner
             || await services.GetRequiredService<IMemberStore>().FindAsync(learner.Id, context.RequestAborted)
@@ -61,10 +65,8 @@ internal static class AdminAccess
         }
 
         context.Features.Set(member);
-        return needed.Right is not { } right || member.May(right) ? null : StatusCodes.Status403Forbidden;
+        return needed?.Right is not { } right || member.May(right) ? null : StatusCodes.Status403Forbidden;
     }
-
-    private sealed record AdminOnly;
 }
 
 /// <param name="Right">Null when any role is enough.</param>
