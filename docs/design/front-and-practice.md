@@ -146,7 +146,7 @@ Everything is added, nothing is changed or removed.
 | --- | --- |
 | `progress.known_changes` | An event id, its position in the history, learner, line, known or not, and when. Part of the history |
 | `progress.item_memory` | `known_at`, empty when it isn't marked. `strength` can be up to 9, from the second release on |
-| `progress.reports` | An id from the browser, the line, the exercise, the id of the answer, what's wrong, the version of the course, and when. Erasing someone's data empties the id of the answer |
+| `progress.reports` | An id from the browser, the line, the exercise, the id of the answer, what's wrong, the version of the course, and when. Erasing someone's data empties the id of the answer. The query for reports finds the answer by its id and the line together, and never shows whose it is |
 | `course.lines` | The new kinds `table`, `pair` and `number`. For a word its syllables, and which one is louder |
 
 ## Two releases
