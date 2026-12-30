@@ -12,9 +12,9 @@ public interface ILearnerStore
     /// <summary>False when the learner is gone, or has another stamp by now.</summary>
     Task<bool> IsStillValidAsync(RememberedLearner learner, CancellationToken cancellationToken);
 
-    /// <summary>Deletes learners with everything saved for them.</summary>
+    /// <summary>Marks learners as deleted. Everything saved for them stays, and a visit takes the mark away.</summary>
     /// <returns>How many.</returns>
-    Task<int> DeleteNotSeenSinceAsync(DateTimeOffset time, CancellationToken cancellationToken);
+    Task<int> MarkNotSeenSinceAsync(DateTimeOffset time, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Notes that the learner was here, at most once a day.</summary>
     Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);

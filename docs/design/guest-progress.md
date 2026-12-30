@@ -56,7 +56,7 @@ sequenceDiagram
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
 | The storage is gone, but not the cookie | The app gets the progress from the server when it opens |
-| The server has deleted the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it. It keeps those events until the server has the import |
+| The server has lost the guest, but the browser still has the progress | The key makes a new learner, whose revision is lower than the browser's. The browser sends what it has as an import, with the events that were waiting already in it. It keeps those events until the server has the import |
 | Storage and cookie are both gone | The learner starts again. Only an account can prevent that |
 
 ## Who the guest is
@@ -79,7 +79,7 @@ The app asks for its progress each time it opens. That's how a browser whose sto
 
 | Table | Holds |
 | --- | --- |
-| `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes, how many events the history has, and when the last one happened |
+| `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, when they were marked as deleted, hearts, when the next heart comes, how many events the history has, and when the last one happened |
 | `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too |
 | `finished_lessons` | Event id, position in the history, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
 | `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
@@ -114,7 +114,7 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 ## Settled
 
 - **The API trusts the browser on whether an answer was right.** Exercises are put together in the browser, so checking again would mean moving that to C# too. Cheating only fools the cheater while there are no leaderboards.
-- **A guest who doesn't come back for 12 months is deleted**, with everything saved for them. That happens when a new guest is made, so nothing has to run on a schedule.
+- **Nobody's progress is ever removed.** A guest who doesn't come back for 12 months is only marked as deleted. That happens when a new guest is made, so nothing has to run on a schedule. Coming back takes the mark away, and everything is still there. The database refuses to remove a learner with anything saved for them. The one exception is a person who asks us to [erase their data](sign-in.md#signing-out-and-deleting).
 - **Every answer is kept**, not only the totals. They show which lines people get wrong, and allow better review timing later.
 
 ## Steps, one pull request each
@@ -126,4 +126,4 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 5. Settings, as an event of their own. *Built.*
 6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
-8. Deleting guests who haven't come back for 12 months. *Built.*
+8. Marking guests who haven't come back for 12 months as deleted. *Built.*

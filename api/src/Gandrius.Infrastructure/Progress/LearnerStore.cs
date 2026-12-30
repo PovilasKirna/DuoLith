@@ -48,10 +48,12 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
     public Task<bool> IsStillValidAsync(RememberedLearner learner, CancellationToken cancellationToken) =>
         database.Learners.AnyAsync(row => row.Id == learner.Id && row.Stamp == learner.Stamp, cancellationToken);
 
-    public Task<int> DeleteNotSeenSinceAsync(DateTimeOffset time, CancellationToken cancellationToken)
+    public Task<int> MarkNotSeenSinceAsync(DateTimeOffset time, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var limit = time.ToUniversalTime();
-        return database.Learners.Where(learner => learner.LastSeenAt < limit).ExecuteDeleteAsync(cancellationToken);
+        var (limit, at) = (time.ToUniversalTime(), now.ToUniversalTime());
+        return database.Learners
+            .Where(learner => learner.LastSeenAt < limit && learner.DeletedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(learner => learner.DeletedAt, at), cancellationToken);
     }
 
     public Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -59,7 +61,10 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
         var (visit, yesterday) = (now.ToUniversalTime(), now.ToUniversalTime().AddDays(-1));
         return database.Learners
             .Where(learner => learner.Id == learnerId && learner.LastSeenAt < yesterday)
-            .ExecuteUpdateAsync(set => set.SetProperty(learner => learner.LastSeenAt, visit), cancellationToken);
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(learner => learner.LastSeenAt, visit)
+                    .SetProperty(learner => learner.DeletedAt, (DateTimeOffset?)null),
+                cancellationToken);
     }
 
     public Task<SavedProgress?> FindProgressAsync(Guid learnerId, CancellationToken cancellationToken) =>
@@ -141,6 +146,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
     {
         var visit = at.ToUniversalTime();
         learner.LastSeenAt = visit > learner.LastSeenAt ? visit : learner.LastSeenAt;
+        learner.DeletedAt = null;
     }
 
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)

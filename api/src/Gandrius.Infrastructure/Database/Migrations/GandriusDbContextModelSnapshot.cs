@@ -228,6 +228,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("daily_goal");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<int>("EventCount")
                         .HasColumnType("integer")
                         .HasColumnName("event_count");
@@ -285,7 +289,8 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_learners_guest_key_hash");
 
                     b.HasIndex("LastSeenAt")
-                        .HasDatabaseName("ix_learners_last_seen_at");
+                        .HasDatabaseName("ix_learners_last_seen_at")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("learners", "progress");
                 });
@@ -551,7 +556,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_daily_xp_learners_learner_id");
                 });
@@ -561,7 +566,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_lessons_done_learners_learner_id");
                 });
@@ -571,7 +576,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_answers_learners_learner_id");
                 });
@@ -581,7 +586,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_imports_learners_learner_id");
                 });
@@ -591,7 +596,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_finished_lessons_learners_learner_id");
                 });
@@ -601,7 +606,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_item_memory_learners_learner_id");
                 });
@@ -611,7 +616,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_settings_changes_learners_learner_id");
                 });

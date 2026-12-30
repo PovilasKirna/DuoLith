@@ -18,9 +18,9 @@ The cookie from [guest progress](guest-progress.md#who-the-guest-is) already say
 
 Four things change:
 
-- **The cookie gets a stamp**, and the learner has the same one. A cookie with another stamp is worth nothing. The stamp changes when a guest signs in for the first time, when two-step sign-in is switched on or off, and when a passkey is removed. The browser that did it gets a new cookie, and all others have to sign in again.
+- **The cookie gets a stamp**, and the learner has the same one. A cookie with another stamp is worth nothing. The stamp changes when a guest signs in for the first time, when two-step sign-in is switched on or off, when a passkey is removed, and when the account is deleted. The browser that did it gets a new cookie, and all others have to sign in again.
 - **The account endpoints read the cookie too.** The course must stay the same for everyone in shared caches, so no other endpoint reads or renews it.
-- **A guest key that has ended stays known as ended**, also when its learner is deleted. A late request with it gets a 401. Without that, it would make a new, empty guest.
+- **A guest key that has ended stays known as ended**, also when its learner was deleted or erased. A late request with it gets a 401. Without that, it would make a new, empty guest.
 - **The browser says whose events it sends.** The API's progress comes with the learner's id. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409.
 
 ## The ways to sign in
@@ -45,7 +45,7 @@ After the first sign-in, one page offers a passkey and then two steps, or "Not n
 
 ## Emails about the account
 
-People get an email when a passkey was added, two-step sign-in was switched off, a recovery code was used, or the account was deleted. It says when and from which browser, and what to do if it wasn't them. These emails can't be switched off. The one about a deleted account goes out once the deletion is saved.
+People get an email when a passkey or another way to sign in was added, two-step sign-in was switched off, a recovery code was used, or the account was deleted. It says when and from which browser, and what to do if it wasn't them. These emails can't be switched off. The one about a deleted account goes out once the deletion is saved.
 
 They go to the address that gets the codes and to the one from Google. If an account has both, both get it, so nobody can hide a warning by adding an address of their own. We save the address from Google only for this, only if Google says it's verified, and take over a new one at each sign-in. It never says who someone is.
 
@@ -76,16 +76,20 @@ From `POST /api/account/guest` on, it's the same for every way to sign in:
 | A guest with progress, and a new account | The account is attached to the guest's learner. Nothing moves |
 | No progress, and an existing account | The browser gets the account's progress |
 | A guest with progress, and an existing account | The app asks: "Add the progress from this browser to your account?" It could be someone else's, and adding can't be undone |
-| They answer yes | The guest's history moves to the account, the totals are worked out again, and the guest is deleted |
-| They answer no | The guest is deleted, and the browser shows the account's progress |
+| They answer yes | The guest's history is copied to the account, the totals are worked out again, and the guest is marked as deleted |
+| They answer no | The guest is marked as deleted, and the browser shows the account's progress |
 | They choose "Not now", or close the page before answering | The browser still has the guest key, so it asks the next time. It sends no events until then |
 | The answer to joining gets lost | The browser sends the key again. The API sees that this guest has already joined this account, or was left out, and changes nothing |
 | They cancel at Google, or it fails | They're still a guest, with a message |
 | The outbox can't be sent | There's no connection, so signing in can't work either. The button says so |
 
+### Signing out and deleting
+
 **Signing out** sends the outbox first. Then the API removes the cookie, and only when that has worked does the browser delete what it saved. The next person starts as a new guest. It does this under the lock that sending uses, so no other tab has a request on the way whose answer could bring the cookie back. Without a connection nobody can sign out, because only the API can remove the cookie, and the app says so. If there is a connection but some events can't be sent, the app says what would be lost and lets the learner choose.
 
-**Deleting the account** deletes the learner with everything saved for them, after a confirmation. The 12-month clean-up is only for guests.
+**Deleting the account** only marks the learner as deleted, after a confirmation. The learner gets a new stamp, so every device is signed out. Everything stays in the database, the ways to sign in too, and signing in again in one of those ways brings the account back. The app says so before the confirmation. Only guests are marked after 12 months without a visit.
+
+**Erasing for good** is only for people who ask us for it. The law in the EU gives them that right, and a mark isn't enough for it. We do it with a command, never the app by itself. It removes the learner, their history and totals, and their ways to sign in. Of a guest key only the hash stays, as ended, so that a browser that still has the progress can't bring the person back. The page about what we save says how to ask.
 
 ## Several tabs
 
@@ -93,7 +97,7 @@ All tabs share the cookie, so signing in or out in one of them changes the learn
 
 - **It takes over the new learner's progress whole.** A higher revision only means newer for the same learner, so it isn't compared.
 - **It ignores answers that still arrive for the learner before.**
-- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the outbox. If the learner joins, those events are sent to the account. If not, they're deleted together with the guest.
+- **Events stay with the learner they were made for.** What another tab adds as a guest while Google is open is refused with a 409, and waits in the outbox. If the learner joins, those events are sent to the account. If not, the browser drops them, as the learner chose.
 
 The browser keeps the guest key until the question about joining is settled.
 
@@ -129,7 +133,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, and the address from Google. A login is Google's id for the person, or an email address that got a code |
 | `email_codes` | New: the hash of the address and of the code, the browser that asked, wrong tries, when |
 | `imports` | Several for each learner |
-| `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays when the guest or the account is deleted, and then says nothing about anyone |
+| `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |
 | `learners` | The stamp. The hash of the guest key can be empty |
 
 We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. From Google we keep only the id and the address, and no tokens.
@@ -149,7 +153,7 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, or that the app has to ask. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie. Other devices stay signed in |
 | `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |
-| `DELETE /api/account` | Deletes everything |
+| `DELETE /api/account` | Marks the account as deleted, and ends the cookies of all devices |
 
 The API refuses changes that a page of another address asks for. That protects signing out and deleting as well, because browsers count other sites under `povilaskirna.com` as the same site.
 
@@ -166,9 +170,10 @@ The API refuses changes that a page of another address asks for. That protects s
 3. In the API, three pull requests:
    - The cookie's stamp, and whose events the browser sends. Tests: a new stamp, and events for another learner.
    - Identity, Google, signing out and deleting the account. Tests: a new account, an existing one, a cancelled sign-in, an ended guest key, and a course response that stays the same for everyone. It needs a client id and secret from Google in Vercel's settings.
+     Also that a deleted account comes back with the next sign-in, and that erasing leaves nothing but the ended key.
    - Encrypting the keys that protect the cookies. It needs a certificate in Vercel's settings, and comes before the first account.
 4. Join a guest to an account that already exists. Tests: an answer that got lost, events of both sides with the same time, and events from before the other side's import.
 5. The website: signing in and out, an offer after a few lessons, the question about joining, deleting the account, and a page that says what we save, the address from Google too. Tests: another tab that goes on as a guest during the sign-in, and signing out without a connection.
-6. The emailed code, and the emails about the account. Tests: every limit above, and that the deletion email only goes out once the account is gone. It needs a key from Resend that can only send.
+6. The emailed code, and the emails about the account. Tests: every limit above, and that the deletion email only goes out once the account is marked. It needs a key from Resend that can only send.
 7. Passkeys, and the page after the first sign-in.
 8. The second step.

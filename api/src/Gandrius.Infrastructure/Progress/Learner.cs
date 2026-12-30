@@ -17,6 +17,9 @@ internal sealed class Learner
 
     public required DateTimeOffset LastSeenAt { get; set; }
 
+    /// <summary>Learners are never removed, only marked. Null for someone who is still here.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
+
     public int Revision { get; set; }
 
     /// <summary>How many events the history has. The next one gets this number.</summary>

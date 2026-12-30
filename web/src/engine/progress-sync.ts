@@ -94,7 +94,7 @@ export function startSync({ store, outbox, server, storage = localStorage }: Opt
     if (!found) return false;
     store.look();
     if (found.revision < progress().revision) {
-      // The server has deleted this guest, and made a new one. What is here becomes the new one's progress.
+      // The server had lost this guest, and made a new one. What is here becomes the new one's progress.
       if (found.revision === 0) saveGuest({ ...guest(), import: newImport() });
       store.forgetRevision();
     }
