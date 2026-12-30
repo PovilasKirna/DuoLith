@@ -36,15 +36,17 @@ async function signInWithCode(page: Page, address: string) {
   await expect.poll(() => lastCodeFor(address)).toBeTruthy();
   await digits.fill(lastCodeFor(address) ?? '');
   await press(page, 'Make a new account');
-  await expect(page.getByText(address)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
 }
 
 test('someone adds a passkey, signs in with it, and removes it', async ({ page }) => {
   const address = `ona-${crypto.randomUUID()}@example.org`;
   const device = await addDevice(page);
   await signInWithCode(page, address);
-
   await press(page, 'Add a passkey');
+  await expect(page.getByRole('heading', { name: 'Your passkey is ready' })).toBeVisible();
+  await press(page, 'Continue');
+
   await expect(passkeys(page)).toHaveCount(1);
   await press(page, 'Add a passkey');
   await expect(page.getByRole('alert')).toHaveText('This device already has a passkey for your account.');
@@ -71,4 +73,16 @@ test('someone adds a passkey, signs in with it, and removes it', async ({ page }
   await page.goto('/sign-in');
   await press(page, 'Use a passkey');
   await expect(page.getByRole('alert')).toHaveText(/doesn’t work any more/);
+});
+
+test('someone who wants no passkey isn’t asked again, and can add one in the settings', async ({ page }) => {
+  await addDevice(page);
+  await signInWithCode(page, `jonas-${crypto.randomUUID()}@example.org`);
+  await press(page, 'Not now');
+  await expect(page).toHaveURL(/\/settings$/);
+
+  await page.goto('/signed-in?from=settings');
+  await expect(page).toHaveURL(/\/settings$/);
+  await press(page, 'Add a passkey');
+  await expect(passkeys(page)).toHaveCount(1);
 });

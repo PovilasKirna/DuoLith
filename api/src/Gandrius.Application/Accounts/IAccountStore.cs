@@ -25,6 +25,12 @@ public interface IAccountStore
     /// <summary>Empty for a guest.</summary>
     Task<IReadOnlyList<WayToSignIn>> FindWaysToSignInAsync(Guid learnerId, CancellationToken cancellationToken);
 
+    /// <summary>Whether to offer the owner a passkey. That's once for each account, and not when it has one.</summary>
+    Task<bool> IsOfferDueAsync(Guid learnerId, CancellationToken cancellationToken);
+
+    /// <summary>They have said what they want, so nobody asks again.</summary>
+    Task AnswerOfferAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>
     /// Marks the account's learner as deleted and ends all cookies. Everything stays, so that signing in brings it back. For
     /// a guest, it does nothing.

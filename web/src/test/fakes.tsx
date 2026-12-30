@@ -86,6 +86,7 @@ export function fakeAccount(account: Account | null, options: Partial<AccountSer
     passkeys: vi.fn(async () => []),
     signInWithPasskey: vi.fn(async () => 'signed-in' as const),
     addPasskey: vi.fn(async () => 'added' as const),
+    answerOffer: vi.fn(async () => {}),
     removePasskey: vi.fn(async () => 'removed' as const),
     open: vi.fn(),
     leave: vi.fn(async (): Promise<LeaveResult> => 'done'),

@@ -10,6 +10,7 @@ const GUEST: Account = {
   learner: null,
   waysToSignIn: [],
   hasJustSignedIn: false,
+  isOfferDue: false,
   offered: ['google', 'email', 'passkey'],
 };
 const ACCOUNT: Account = {

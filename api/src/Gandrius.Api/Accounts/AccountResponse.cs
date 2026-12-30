@@ -12,6 +12,8 @@ internal sealed record AccountResponse(
     IReadOnlyList<WayToSignInResponse> WaysToSignIn,
     [property: Description("Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that.")]
     bool HasJustSignedIn,
+    [property: Description("Whether to offer them a passkey now. That’s once for each account, and not when it has one.")]
+    bool IsOfferDue,
     [property: Description("The ways that are set up here, for anyone.")] IReadOnlyList<string> Offered);
 
 internal sealed record WayToSignInResponse(

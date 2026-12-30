@@ -82,9 +82,16 @@ test('the pages around lessons', async ({ page }) => {
 test('signing in and out', async ({ page }) => {
   let waysToSignIn: object[] = [];
   let learner: string | null = null;
+  let isNew = false;
   await page.route('**/api/account', (route) =>
     route.fulfill({
-      json: { learner, waysToSignIn, hasJustSignedIn: false, offered: ['google', 'email', 'passkey'] },
+      json: {
+        learner,
+        waysToSignIn,
+        hasJustSignedIn: isNew,
+        isOfferDue: isNew,
+        offered: ['google', 'email', 'passkey'],
+      },
     }),
   );
   await page.goto('/welcome');
@@ -124,6 +131,10 @@ test('signing in and out', async ({ page }) => {
   await press(page, 'Close');
   await press(page, /^Remove the passkey/);
   await inspect(page, 'removing a passkey');
+  isNew = true;
+  await page.goto('/signed-in');
+  await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
+  await inspect(page, 'offering a passkey');
 });
 
 test('signing in with a code', async ({ page }) => {
@@ -148,6 +159,7 @@ test('the offer to sign in', async ({ page }) => {
     learner: null,
     waysToSignIn: [],
     hasJustSignedIn: false,
+    isOfferDue: false,
     offered: ['google', 'email', 'passkey'],
   };
   await page.route('**/api/account', (route) => route.fulfill({ json: account }));

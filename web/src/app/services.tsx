@@ -102,6 +102,8 @@ export type Account = {
   waysToSignIn: { way: string; address: string | null }[];
   /** Changing the account needs a sign-in from the last ten minutes. */
   hasJustSignedIn: boolean;
+  /** Whether to offer a passkey now. Once for each account, and not when it has one. */
+  isOfferDue: boolean;
   /** The ways that work here. */
   offered: string[];
 };
@@ -179,6 +181,8 @@ export interface AccountService {
   signInWithPasskey(): Promise<PasskeySignIn>;
   /** Opens the browser's own window, to make a passkey for this learner's account. Throws without a connection. */
   addPasskey(learner: string): Promise<AddPasskeyAnswer>;
+  /** Nobody asks this learner again. Throws without a connection. */
+  answerOffer(learner: string): Promise<void>;
   /** Signs out every other browser too. Throws without a connection. */
   removePasskey(learner: string, id: string): Promise<'removed' | 'too-long-ago' | 'signed-out'>;
   /** Loads the app again on this page, with whoever is signed in now. */

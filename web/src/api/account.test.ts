@@ -17,7 +17,13 @@ test('reading the account waits until signing out is done', async () => {
     return work();
   });
   const fetched = vi.fn(async () =>
-    Response.json({ learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: [] }),
+    Response.json({
+      learner: null,
+      waysToSignIn: [],
+      hasJustSignedIn: false,
+      isOfferDue: false,
+      offered: [],
+    }),
   );
   vi.stubGlobal('navigator', { locks: { request } });
   vi.stubGlobal('fetch', fetched);
@@ -34,7 +40,13 @@ test.each([true, false])('nobody goes to Google when that loses answers: %s', as
   vi.stubGlobal('location', { assign });
   vi.stubGlobal('navigator', { locks: { request: async (_: string, work: () => unknown) => work() } });
   vi.stubGlobal('fetch', async () =>
-    Response.json({ learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: [] }),
+    Response.json({
+      learner: null,
+      waysToSignIn: [],
+      hasJustSignedIn: false,
+      isOfferDue: false,
+      offered: [],
+    }),
   );
   const sync = { send: async () => {}, wouldLoseSomething: () => wouldLoseSomething } as ProgressSync;
   const going = createAccountService(sync, null).signIn('/words');

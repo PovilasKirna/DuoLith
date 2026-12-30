@@ -85,6 +85,18 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                    login.LoginProvider,
                    login.LoginProvider == WayToSignIn.Email ? login.ProviderKey : account.Email)).ToListAsync(cancellationToken);
 
+    public Task<bool> IsOfferDueAsync(Guid learnerId, CancellationToken cancellationToken) => database.Users.AnyAsync(
+        account => account.LearnerId == learnerId && account.OfferAnsweredAt == null
+            && !database.UserPasskeys.Any(passkey => passkey.UserId == account.Id),
+        cancellationToken);
+
+    public Task AnswerOfferAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var at = now.ToUniversalTime();
+        return database.Users.Where(account => account.LearnerId == learnerId && account.OfferAnsweredAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(account => account.OfferAnsweredAt, at), cancellationToken);
+    }
+
     public Task<IReadOnlyList<EmailAddress>?> DeleteAsync(
         RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken) =>
         database.InTransactionAsync<IReadOnlyList<EmailAddress>?>(

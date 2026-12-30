@@ -194,6 +194,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("normalized_user_name");
 
+                    b.Property<DateTimeOffset?>("OfferAnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("offer_answered_at");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text")
                         .HasColumnName("password_hash");

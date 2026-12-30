@@ -15,7 +15,8 @@ import {
 } from './emailCode';
 import { GoogleButton } from './GoogleButton';
 import { PasskeyButton } from './PasskeyButton';
-import { arePasskeysOffered, type ReturnTo, useWays, waysOffered } from './SignInButtons';
+import { OnTheWay } from './SignedInPage';
+import { arePasskeysOffered, pageAfter, type ReturnTo, useWays, waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
 type Props = { returnTo: ReturnTo; onBack: () => void };
@@ -40,7 +41,7 @@ export function SignInPage({ returnTo, onBack }: Props) {
         else {
           forget();
           setStep('done');
-          service.open(returnTo);
+          service.open(pageAfter(returnTo));
         }
         return null;
       },
@@ -52,12 +53,7 @@ export function SignInPage({ returnTo, onBack }: Props) {
     attempt.forget();
     setStep('address');
   }
-  if (step === 'done')
-    return (
-      <main className="grid min-h-dvh place-content-center px-5">
-        <Title detail="Your progress is on its way.">You’re signed in</Title>
-      </main>
-    );
+  if (step === 'done') return <OnTheWay />;
   return (
     // The answer to a code would come too late for the page before.
     <StepPage canGoBack={!attempt.isBusy || step === 'address'} onBack={back}>

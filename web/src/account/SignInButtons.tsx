@@ -8,6 +8,13 @@ import { PasskeyButton, usePasskey } from './PasskeyButton';
 /** Where signing in brings the learner back to. */
 export type ReturnTo = '/' | '/settings';
 
+/**
+ * The page that signing in opens first, and that goes on to this one. Someone with a passkey has nothing to hear there, so
+ * they skip it.
+ */
+export const pageAfter = (page: ReturnTo) =>
+  page === '/settings' ? '/signed-in?from=settings' : '/signed-in';
+
 const WAYS = ['google', 'email'];
 
 /** The ways to get an account that work here, as far as this app knows them. */
@@ -22,7 +29,7 @@ export const arePasskeysOffered = (account: Account, service: AccountService | n
  * Google and a passkey. While one of them is busy, the other has to wait, and only the last one says what went wrong.
  */
 export function useWays(returnTo: ReturnTo) {
-  const google = useSignIn(returnTo);
+  const google = useSignIn(pageAfter(returnTo));
   const passkey = usePasskey(returnTo);
   const isBusy = google.isBusy || passkey.isBusy;
   const forget = () => {

@@ -254,6 +254,32 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task APasskeyIsOfferedUntilTheOwnerAnswers()
+    {
+        Assert.False(await IsOfferDueAsync(_browser));
+        var learner = await SignInWithGoogleAsync(_browser);
+        Assert.True(await IsOfferDueAsync(_browser));
+        using var guest = NewBrowser(_api!);
+        using var nobody = await guest.PostAsync($"/api/account/offer?learner={learner}", content: null);
+        using var someoneElse = await _browser.PostAsync($"/api/account/offer?learner={Guid.NewGuid()}", content: null);
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Conflict), (nobody.StatusCode, someoneElse.StatusCode));
+        Assert.True(await IsOfferDueAsync(_browser));
+
+        using var answered = await _browser.PostAsync($"/api/account/offer?learner={learner}", content: null);
+
+        Assert.Equal(HttpStatusCode.NoContent, answered.StatusCode);
+        Assert.False(await IsOfferDueAsync(_browser));
+    }
+
+    [PostgresFact]
+    public async Task NobodyWhoHasAPasskeyIsOfferedOne()
+    {
+        await AddAsync(_browser, await SignInWithGoogleAsync(_browser), _phone);
+
+        Assert.False(await IsOfferDueAsync(_browser));
+    }
+
+    [PostgresFact]
     public async Task ItBringsBackADeletedAccount()
     {
         var learner = await SignInWithGoogleAsync(_browser);
@@ -329,6 +355,9 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
 
     private static Task<JsonElement> ReadAccountAsync(HttpClient browser) =>
         browser.GetFromJsonAsync<JsonElement>("/api/account");
+
+    private static async Task<bool> IsOfferDueAsync(HttpClient browser) =>
+        (await ReadAccountAsync(browser)).GetProperty("isOfferDue").GetBoolean();
 
     private static async Task<string> SignInWithGoogleAsync(HttpClient browser)
     {
