@@ -48,7 +48,7 @@ export function SignInButtons({ ways, returnTo }: { ways: string[]; returnTo: Re
   );
   return (
     <>
-      {ways.includes('google') && <GoogleButton {...google} />}
+      {ways.includes('passkey') && <PasskeyButton {...passkey} />}
       {ways.includes('email') &&
         // Google would open over the page that the link goes to.
         (isBusy ? (
@@ -62,7 +62,7 @@ export function SignInButtons({ ways, returnTo }: { ways: string[]; returnTo: Re
             </Link>
           </Button>
         ))}
-      {ways.includes('passkey') && <PasskeyButton {...passkey} />}
+      {ways.includes('google') && <GoogleButton {...google} />}
     </>
   );
 }

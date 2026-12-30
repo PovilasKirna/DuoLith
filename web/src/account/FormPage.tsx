@@ -166,10 +166,10 @@ export function FieldPage({
       }}
       footer={
         <>
+          {more}
           <Button type="submit" disabled={isBusy || !typed}>
             {action}
           </Button>
-          {more}
         </>
       }
     >
@@ -242,10 +242,10 @@ export function DigitsPage({
       }}
       footer={
         <>
+          {more}
           <Button type="submit" disabled={isBusy || !isWholeCode(digits)}>
             {action}
           </Button>
-          {more}
         </>
       }
     >

@@ -189,7 +189,7 @@ const welcomeRoute = createRoute({
     }
     return (
       <>
-        <Onboarding onDone={done} footer={<WelcomeLinks />} />
+        <Onboarding onDone={done} links={<WelcomeLinks />} />
         <AccountDialogs />
       </>
     );

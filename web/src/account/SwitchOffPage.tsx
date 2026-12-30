@@ -66,20 +66,6 @@ export function SwitchOffPage({ offKey, kind }: Props) {
       footer={
         <>
           {problem && <Problem>{problem}</Problem>}
-          {off ? (
-            <Button asChild>
-              <Link to="/">Go to Learn</Link>
-            </Button>
-          ) : (
-            <Button disabled={isBusy} onClick={() => switchOff(kind)}>
-              Switch them off
-            </Button>
-          )}
-          {off && off !== 'all' && (
-            <Button variant="secondary" disabled={isBusy} onClick={() => switchOff('all')}>
-              Switch off all reminders
-            </Button>
-          )}
           {off && (
             <Button asChild variant="link">
               <Link to="/settings/notifications">Choose your emails</Link>
@@ -96,6 +82,20 @@ export function SwitchOffPage({ offKey, kind }: Props) {
                 <Link to="/">Keep them</Link>
               </Button>
             ))}
+          {off && off !== 'all' && (
+            <Button variant="secondary" disabled={isBusy} onClick={() => switchOff('all')}>
+              Switch off all reminders
+            </Button>
+          )}
+          {off ? (
+            <Button asChild>
+              <Link to="/">Go to Learn</Link>
+            </Button>
+          ) : (
+            <Button disabled={isBusy} onClick={() => switchOff(kind)}>
+              Switch them off
+            </Button>
+          )}
         </>
       }
     />

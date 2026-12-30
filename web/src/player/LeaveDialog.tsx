@@ -31,12 +31,12 @@ export function LeaveDialog({ onLeave, children }: Props) {
         <DialogTitle>Leave now?</DialogTitle>
         <DialogDescription>You’ll lose the progress in this lesson.</DialogDescription>
         <Buttons>
-          <DialogClose asChild>
-            <Button>Keep learning</Button>
-          </DialogClose>
           <Button variant="secondary" onClick={leave}>
             Leave
           </Button>
+          <DialogClose asChild>
+            <Button>Keep learning</Button>
+          </DialogClose>
         </Buttons>
       </DialogContent>
     </Dialog>

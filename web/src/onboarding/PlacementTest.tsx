@@ -75,12 +75,12 @@ function Placed({
     <Screen
       footer={
         <>
-          <MainButton aria-describedby="placed-title placed-help" onClick={onStart}>
-            Start the first lesson
-          </MainButton>
           <Button variant="secondary" onClick={onSeePath}>
             Look around first
           </Button>
+          <MainButton aria-describedby="placed-title placed-help" onClick={onStart}>
+            Start the first lesson
+          </MainButton>
         </>
       }
     >
