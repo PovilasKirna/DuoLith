@@ -20,6 +20,7 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 | Connection loss | A lesson that has started can be finished. Starting one needs a connection | Avoids a service worker, downloads and harder syncing |
 | Accounts | Start as a guest. Save progress later with Google or an emailed link | Anyone can try a lesson at once, and we store no passwords |
 | Course content | Lives in Postgres, edited online as drafts and released as numbered versions | A release can be undone, and nobody's lesson changes halfway through |
+| Licences | AGPL-3.0 for the code, CC BY-NC-SA 4.0 for the lessons. The name and the stork are reserved | Anyone can read, run and learn from it, but not turn it into a closed or paid copy |
 | Grammar rules | Move from `rules/lt.js` to C#. The JavaScript is then deleted | The API can refuse to release a line with a wrong ending |
 
 ## Who does what
@@ -54,7 +55,6 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 - **Vercel containers are in beta.** They run on the free plan (tested on 29 December 2026). If that changes, the image can go to Azure Container Apps.
 - **First request after a quiet period:** the container took about 0.7 seconds to start. It stops about half a minute after its last request, so this will be common. The database's wake-up time comes on top.
 - **Email service** for sign-in links: not chosen yet.
-- **Public or private repository:** it's private now, so employers can't read the code.
 
 ## Ideas for later
 

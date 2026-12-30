@@ -15,7 +15,7 @@
     "lint": "biome check web",
     "api-client": "npm ci --prefix tools/api-client && npm run generate --prefix tools/api-client && biome check --write web/src/api"
   },
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.12",
