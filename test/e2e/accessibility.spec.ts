@@ -80,12 +80,17 @@ test('the pages around lessons', async ({ page }) => {
     ['/words', 'My words'],
     ['/settings', 'Settings'],
     ['/privacy', 'What we save'],
+    ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
     ['/nowhere', 'Page not found'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
     await inspect(page, path);
   }
+  await page.goto('/emails/off/AAAA/away');
+  await press(page, 'Switch them off');
+  await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();
+  await inspect(page, 'an email switched off');
 });
 
 test('without a connection', async ({ page }) => {

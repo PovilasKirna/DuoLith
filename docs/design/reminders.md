@@ -56,7 +56,7 @@ sequenceDiagram
 
 ## Switching off
 
-The link in the email opens a page of the site that says what will be switched off, with one button. Opening the link alone changes nothing, because some mail programs open every link to check it. Nobody has to sign in. The page then offers to switch it on again, or to switch off the others too.
+The link in the email opens a page of the site that says what will be switched off, with one button. Opening the link alone changes nothing, because some mail programs open every link to check it. Nobody has to sign in. The page then offers to switch off the others too. Switching on again is on the Notifications page and needs a sign-in, so that the key from an email can only ever switch something off.
 
 Gmail, Yahoo and others also show their own unsubscribe button. For that, each of the three emails has the headers `List-Unsubscribe` and `List-Unsubscribe-Post`, and [the mail service sends a POST](https://resend.com/docs/dashboard/emails/add-unsubscribe-to-transactional-emails) to the API. It has no `Origin`, so the check against other sites lets it through.
 
@@ -122,4 +122,4 @@ Schedules on `dev` start switched off, so the test site sends nothing by itself.
 2. The two tables and the choices. Tests: a new account has everything off, an unknown time zone, and a deleted account.
 3. The streak reminder, with the headers and the endpoints for switching off. Tests: 18:59 and 19:00, both changes of the clock, New York and Vilnius in the same run, a lesson finished today, two runs at once, a no from Resend, no answer from Resend, an answer that says 50, and a POST without `Origin`.
 4. The weekly summary, "been away" and the welcome. Tests: a week without lessons, an import, and one email for each break.
-5. The Notifications page and the page for switching off. It comes last, so nobody can switch on something that doesn't work yet. The page that says what we save gets the time zone and the choices. Click tracking goes off before this is released.
+5. The page for switching off, and then the Notifications page. That one comes last, so nobody can switch on something that doesn't work yet. The page that says what we save gets the time zone and the choices. Click tracking goes off before this is released.

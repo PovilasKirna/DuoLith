@@ -128,6 +128,7 @@ export function renderWith(ui: ReactElement, services: Partial<Services> = {}, o
     progress: fakeProgress(),
     judge: fakeJudge,
     account: null,
+    switchEmailOff: vi.fn(async () => {}),
     ...services,
   };
   return { services: all, ...render(<ServicesProvider services={all}>{ui}</ServicesProvider>, options) };
