@@ -75,7 +75,14 @@ public abstract class ProgressTest : DatabaseTest
         WHERE table_schema = 'progress' AND table_name <> 'learners'
         """);
 
-    protected Task<SavedProgress?> SendAsync(Guid learner, params ProgressEvent[] events)
+    /// <summary>What a cookie made at this moment says.</summary>
+    protected async Task<RememberedLearner> RememberAsync(Guid learner) => new(learner, await Database.QueryAsync<Guid>(
+        $"SELECT coalesce((SELECT stamp FROM progress.learners WHERE id = '{learner}'), '{Guid.Empty}')"));
+
+    protected async Task<SavedProgress?> SendAsync(Guid learner, params ProgressEvent[] events) =>
+        await SendAsync(await RememberAsync(learner), events);
+
+    protected Task<SavedProgress?> SendAsync(RememberedLearner learner, params ProgressEvent[] events)
     {
         Assert.True(CheckedEvents.TryCheck(events, out var checkedEvents, out var problem), problem);
         return RunAsync<SaveEvents, SavedProgress?>(save => save.ExecuteAsync(learner, checkedEvents, default));
@@ -102,8 +109,9 @@ public abstract class ProgressTest : DatabaseTest
     protected async Task<ImportResult> ImportAsync(Guid learner, LearnerProgress progress, Guid? id = null)
     {
         var import = Check(progress, id ?? Guid.NewGuid());
+        var remembered = await RememberAsync(learner);
         var result = await RunAsync<ILearnerStore, ImportResult?>(learners =>
-            learners.ImportAsync(learner, import, Now, default));
+            learners.ImportAsync(remembered, import, Now, default));
         Assert.NotNull(result);
         return result;
     }

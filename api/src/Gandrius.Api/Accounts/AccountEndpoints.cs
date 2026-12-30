@@ -37,7 +37,7 @@ internal static class AccountEndpoints
     private static async Task<Results<Ok<AccountResponse>, NoContent>> GetAccountAsync(
         HttpContext context, IAccountStore accounts, CancellationToken cancellationToken) =>
         await context.ReadLearnerAsync() is { } learner
-        && await accounts.FindWaysToSignInAsync(learner, cancellationToken) is { Count: > 0 } ways
+        && await accounts.FindWaysToSignInAsync(learner.Id, cancellationToken) is { Count: > 0 } ways
             ? TypedResults.Ok(new AccountResponse([.. ways.Select(way => new WayToSignInResponse(way.Way, way.Address))]))
             : TypedResults.NoContent();
 
@@ -77,7 +77,7 @@ internal static class AccountEndpoints
             return Problem(StatusCodes.Status403Forbidden, "Sign in again first.");
         }
 
-        await accounts.DeleteAsync(learner, now, cancellationToken);
+        await accounts.DeleteAsync(learner.Id, now, cancellationToken);
         await context.ForgetLearnerAsync();
         return TypedResults.NoContent();
     }
