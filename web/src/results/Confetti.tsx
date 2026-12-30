@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 
 const colours = ['bg-white', 'bg-brick', 'bg-meadow', 'bg-baltic'];
 
@@ -24,7 +24,7 @@ export function Confetti() {
       {pieces.map(({ id, colour, left, drift, spin, delay, seconds }) => (
         <motion.span
           key={id}
-          className={cx('absolute -top-5 h-4 w-2.5 rounded-[3px]', colour)}
+          className={cn('absolute -top-5 h-4 w-2.5 rounded-[3px]', colour)}
           style={{ left: `${left}%` }}
           initial={{ transform: 'translate(0px, 0vh) rotate(0deg)' }}
           animate={{ transform: `translate(${drift}px, 105vh) rotate(${spin}deg)` }}

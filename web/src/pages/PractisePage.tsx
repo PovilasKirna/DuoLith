@@ -1,15 +1,15 @@
 import { Link } from '@tanstack/react-router';
-import { Switch } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { MAX_HEARTS } from '@/engine/progress';
 import { count } from '@/layout/count';
 import { useTitle } from '@/layout/useTitle';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import { hasHaptics } from '@/lib/haptics';
-import { buttonClass } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Heart, Icon, type IconName } from '@/ui/Icon';
 import { Stork } from '@/ui/Stork';
+import { Switch } from '@/ui/Switch';
 import { type PracticeKind, practiceItems } from './practiceKinds';
 
 export function PractisePage() {
@@ -21,7 +21,7 @@ export function PractisePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[620px] flex-col gap-[18px] px-[20px] pt-[26px] pb-8 lg:px-0">
-      <h1 className="text-[2.1rem] leading-[1.1] font-extrabold wrap-anywhere">Practise</h1>
+      <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">Practise</h1>
       <Review />
       <Kind
         kind="weak"
@@ -37,7 +37,7 @@ export function PractisePage() {
         detail="Cases and verb forms"
         lines={linesFor('endings')}
         icon={
-          <b lang="lt" className="text-[23px]">
+          <b lang="lt" className="text-2xl">
             -ą
           </b>
         }
@@ -89,7 +89,7 @@ function Review() {
       ? ['Nothing to review yet', 'What you learn in lessons comes back here.']
       : ['All reviewed', 'Nothing is due right now. Well done!'];
   return (
-    <section className="relative flex min-h-[252px] flex-none flex-col overflow-hidden rounded-[26px] bg-amber p-[22px] text-on-amber">
+    <section className="relative flex min-h-[252px] flex-none flex-col overflow-hidden rounded-4xl bg-amber p-[22px] text-on-amber">
       <div
         aria-hidden="true"
         className="absolute -top-[30px] -right-[52px] size-[230px] rounded-full bg-amber-shine"
@@ -102,19 +102,18 @@ function Review() {
         <p className="mt-2 leading-snug">{detail}</p>
       </div>
       {(due > 0 || isNew) && (
-        <Link
-          {...(isNew ? { to: '/' } : { to: '/practice/$kind', params: { kind: 'review' } })}
-          className={buttonClass('dark', 'relative mt-auto')}
-        >
-          {isNew ? 'Go to lessons' : 'Review now'}
-        </Link>
+        <Button asChild variant="dark" className="mt-auto">
+          <Link {...(isNew ? { to: '/' } : { to: '/practice/$kind', params: { kind: 'review' } })}>
+            {isNew ? 'Go to lessons' : 'Review now'}
+          </Link>
+        </Button>
       )}
     </section>
   );
 }
 
 const row =
-  'flex min-h-[84px] items-center gap-[14px] rounded-[20px] border-2 border-line py-3 pr-[16px] pl-[12px] text-left leading-snug wrap-anywhere';
+  'flex min-h-[84px] items-center gap-[14px] rounded-3xl border-2 border-line py-3 pr-[16px] pl-[12px] text-left leading-snug wrap-anywhere';
 
 type KindProps = {
   kind: PracticeKind;
@@ -130,7 +129,7 @@ function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
     <>
       <RowIcon colour={colour}>{icon}</RowIcon>
       <span className="min-w-0 flex-1">
-        <b className="block text-[1.1875rem]">{title}</b>
+        <b className="block text-lg">{title}</b>
         <span className="text-muted">{detail}</span>
       </span>
       <b className="text-xl">
@@ -138,12 +137,12 @@ function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
       </b>
     </>
   );
-  if (!lines) return <div className={cx(row, 'bg-soft')}>{inside}</div>;
+  if (!lines) return <div className={cn(row, 'bg-soft')}>{inside}</div>;
   return (
     <Link
       to="/practice/$kind"
       params={{ kind }}
-      className={cx(row, 'key bg-panel [--key-edge:var(--color-edge)]')}
+      className={cn(row, 'key bg-panel [--key-edge:var(--color-edge)]')}
     >
       {inside}
     </Link>
@@ -154,7 +153,7 @@ function RowIcon({ colour, children }: { colour: string; children: ReactNode }) 
   return (
     <span
       aria-hidden="true"
-      className={cx(
+      className={cn(
         'grid size-[56px] flex-none place-items-center rounded-2xl text-white shadow-[inset_0_-5px_0_rgb(0_0_0/.28)]',
         colour,
       )}
@@ -176,21 +175,15 @@ type SettingProps = {
 function Setting({ title, detail, icon, colour, on, onChange }: SettingProps) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is a button, which a label can name
-    <label className={cx(row, 'cursor-pointer bg-panel')}>
+    <label className={cn(row, 'cursor-pointer bg-panel')}>
       <RowIcon colour={colour}>
         <Icon name={icon} size={30} />
       </RowIcon>
       <span className="min-w-0 flex-1">
-        <b className="block text-[1.1875rem]">{title}</b>
+        <b className="block text-lg">{title}</b>
         <span className="text-muted">{detail}</span>
       </span>
-      <Switch.Root
-        checked={on}
-        onCheckedChange={onChange}
-        className="h-[32px] w-[56px] flex-none rounded-full border-2 border-muted bg-used p-[2px] transition-colors data-[state=checked]:border-baltic data-[state=checked]:bg-baltic"
-      >
-        <Switch.Thumb className="block size-[24px] rounded-full bg-muted transition-transform data-[state=checked]:translate-x-[24px] data-[state=checked]:bg-white motion-reduce:transition-none" />
-      </Switch.Root>
+      <Switch checked={on} onCheckedChange={onChange} />
     </label>
   );
 }

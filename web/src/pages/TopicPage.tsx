@@ -6,9 +6,9 @@ import { currentLesson } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Drill, Phrase, Topic } from '@/types';
-import { buttonClass } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { groupTips, splitTip, type TipGroup } from './tipGroups';
 
@@ -26,19 +26,15 @@ export function TopicPage({ topic, level }: { topic: Topic; level: number }) {
   useTitle(topic.translation);
 
   return (
-    <div className={cx(levelColour(level), 'flex flex-1 flex-col')}>
-      <header className="bg-(--level) text-white lg:mt-7 lg:rounded-[26px]">
+    <div className={cn(levelColour(level), 'flex flex-1 flex-col')}>
+      <header className="bg-(--level) text-white lg:mt-7 lg:rounded-4xl">
         <div className="mx-auto flex max-w-[620px] flex-col gap-2 px-[20px] pt-5 pb-[22px]">
-          <Link
-            to="/learn/$level"
-            params={{ level }}
-            hash={topic.id}
-            aria-label="Back to the lessons"
-            className="-ml-2.5 grid size-11 place-items-center rounded-xl outline-white"
-          >
-            <Icon name="x" weight={3} />
-          </Link>
-          <h1 lang="lt" className="text-[1.94rem] leading-[1.15] font-extrabold wrap-break-word">
+          <Button asChild variant="ghost" size="icon" className="-ml-2.5 text-white outline-white">
+            <Link to="/learn/$level" params={{ level }} hash={topic.id} aria-label="Back to the lessons">
+              <Icon name="x" weight={3} />
+            </Link>
+          </Button>
+          <h1 lang="lt" className="text-3xl leading-[1.15] font-extrabold wrap-break-word">
             {topic.name}
           </h1>
           <p className="text-lg">{topic.translation}</p>
@@ -48,7 +44,7 @@ export function TopicPage({ topic, level }: { topic: Topic; level: number }) {
       <div className="mx-auto flex w-full max-w-[620px] flex-1 flex-col gap-7 px-[20px] pt-[26px] lg:px-0">
         {phrases.length > 0 && (
           <section className="flex flex-col items-start gap-3">
-            <h2 className="mb-1 text-[1.3125rem] font-bold">Phrases</h2>
+            <h2 className="mb-1 text-xl font-bold">Phrases</h2>
             {phrases.map((phrase) => (
               <PhraseCard key={phrase.id} phrase={phrase} />
             ))}
@@ -57,8 +53,8 @@ export function TopicPage({ topic, level }: { topic: Topic; level: number }) {
         {tips.length > 0 && (
           <section className="flex flex-col gap-4">
             <div>
-              <h2 className="text-[1.3125rem] font-bold">Grammar</h2>
-              <p className="mt-1 text-[1.0625rem] leading-normal text-muted">{topic.grammar}</p>
+              <h2 className="text-xl font-bold">Grammar</h2>
+              <p className="mt-1 text-base leading-normal text-muted">{topic.grammar}</p>
             </div>
             {tips.map((group) => (
               <TipCard key={group.heading} group={group} />
@@ -69,9 +65,11 @@ export function TopicPage({ topic, level }: { topic: Topic; level: number }) {
 
       {lesson && (
         <div className="sticky bottom-0 mx-auto mt-6 w-full max-w-[620px] bg-ground px-[20px] pt-3 pb-[max(24px,env(safe-area-inset-bottom))] [@media(max-height:419px)]:static lg:px-0">
-          <Link to="/lesson/$lessonId" params={{ lessonId: lesson.id }} className={buttonClass()}>
-            {next ? 'Start lesson' : 'Practise again'}
-          </Link>
+          <Button asChild>
+            <Link to="/lesson/$lessonId" params={{ lessonId: lesson.id }}>
+              {next ? 'Start lesson' : 'Practise again'}
+            </Link>
+          </Button>
         </div>
       )}
     </div>
@@ -80,7 +78,7 @@ export function TopicPage({ topic, level }: { topic: Topic; level: number }) {
 
 function PhraseCard({ phrase }: { phrase: Phrase }) {
   return (
-    <div className="flex max-w-full items-center gap-[12px] rounded-[20px] border-2 border-line bg-panel py-3 pr-[16px] pl-[12px] text-lg leading-[1.3]">
+    <div className="flex max-w-full items-center gap-3 rounded-3xl border-2 border-line bg-panel py-3 pr-4 pl-3 text-lg leading-[1.3]">
       <Speaker itemId={phrase.id} text={phrase.lt} />
       <div className="min-w-0 wrap-anywhere">
         <p lang="lt" className="font-semibold">
@@ -95,7 +93,7 @@ function PhraseCard({ phrase }: { phrase: Phrase }) {
 function TipCard({ group }: { group: TipGroup }) {
   return (
     <section className="flex flex-col gap-4 wrap-anywhere rounded-3xl bg-(--level-tint) px-[18px] py-[22px]">
-      <h3 className="text-[1.3125rem] leading-tight font-bold">{group.heading}</h3>
+      <h3 className="text-xl leading-tight font-bold">{group.heading}</h3>
       <ul className="flex flex-col gap-4">
         {group.drills.map((drill) => (
           <li
@@ -111,7 +109,7 @@ function TipCard({ group }: { group: TipGroup }) {
                 <p className="text-base text-muted">{drill.en}</p>
               </div>
             </div>
-            <p className="text-[1.0625rem] leading-normal wrap-anywhere">
+            <p className="text-base leading-normal wrap-anywhere">
               {splitTip(drill.tip, plain(drill.lt)).map(({ at, text, lithuanian }) => (
                 <span key={at} lang={lithuanian ? 'lt' : undefined}>
                   {text}

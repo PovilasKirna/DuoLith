@@ -12,7 +12,7 @@ export function MessagePage({ mood, title, text, children }: Props) {
       <div className="grid size-[260px] max-w-full place-items-center rounded-full bg-soft">
         <Stork mood={mood} size={190} />
       </div>
-      <h1 className="text-[2.1rem] leading-[1.15] font-extrabold">{title}</h1>
+      <h1 className="text-3xl leading-[1.15] font-extrabold">{title}</h1>
       <p className="text-lg leading-snug text-muted">{text}</p>
       {children}
     </main>

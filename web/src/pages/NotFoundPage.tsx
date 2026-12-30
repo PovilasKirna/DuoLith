@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { buttonClass } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { MessagePage } from './MessagePage';
 
 export function NotFoundPage() {
@@ -9,9 +9,9 @@ export function NotFoundPage() {
       title="Page not found"
       text="The link may be old, or the address has a mistake in it."
     >
-      <Link to="/" className={buttonClass()}>
-        Go to Learn
-      </Link>
+      <Button asChild>
+        <Link to="/">Go to Learn</Link>
+      </Button>
     </MessagePage>
   );
 }

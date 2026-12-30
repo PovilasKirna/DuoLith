@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Verdict } from '@/types';
 import { Choice, type ChoiceState } from '@/ui/Choice';
 import { Icon } from '@/ui/Icon';
@@ -17,8 +17,8 @@ export function KeyBadge({ index, className }: { index: number; className?: stri
   return (
     <span
       aria-hidden="true"
-      className={cx(
-        'hidden size-8 place-items-center rounded-[9px] border-2 border-current/25 text-[0.9375rem] font-semibold leading-none md:pointer-fine:grid',
+      className={cn(
+        'hidden size-8 place-items-center rounded-lg border-2 border-current/25 text-sm font-semibold leading-none md:pointer-fine:grid',
         className,
       )}
     >
@@ -63,7 +63,7 @@ export function Option({
         disabled={disabled}
         aria-disabled={spent || undefined}
         onClick={onPick}
-        className={cx('relative min-w-0', className)}
+        className={cn('relative min-w-0', className)}
       >
         <span lang={lang} className="contents">
           {children}
@@ -74,7 +74,7 @@ export function Option({
             <span className="sr-only">{state === 'right' ? ', right' : ', wrong'}</span>
           </span>
         ) : (
-          <KeyBadge index={index} className={cx('absolute', badge ?? 'right-3 bottom-3')} />
+          <KeyBadge index={index} className={cn('absolute', badge ?? 'right-3 bottom-3')} />
         )}
       </Choice>
     </Reaction>

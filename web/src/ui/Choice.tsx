@@ -1,29 +1,40 @@
+import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import { TapTick } from './TapTick';
 
-export type ChoiceState = 'open' | 'picked' | 'right' | 'wrong';
+export const choiceVariants = cva(
+  'key relative select-none rounded-3xl border-3 font-semibold [--key-depth:6px]',
+  {
+    variants: {
+      state: {
+        open: 'border-line bg-panel text-ink [--key-edge:var(--color-edge)]',
+        picked: 'border-pick-line bg-pick text-pick-ink [--key-edge:var(--color-baltic)]',
+        right: 'border-meadow bg-right text-right-ink [--key-edge:var(--color-meadow)]',
+        wrong: 'border-brick bg-wrong text-wrong-ink [--key-edge:var(--color-brick)]',
+      },
+      size: {
+        /** No size of its own, for tiles in a grid. */
+        default: '',
+        /** A full-width row, with a detail at the end. */
+        row: 'flex min-h-16 items-center justify-between gap-3 px-4.5 py-2 text-left text-lg leading-tight',
+      },
+    },
+    defaultVariants: { state: 'open', size: 'default' },
+  },
+);
 
-const states: Record<ChoiceState, string> = {
-  open: 'border-line bg-panel text-ink [--key-edge:var(--color-edge)]',
-  picked: 'border-pick-line bg-pick text-pick-ink [--key-edge:var(--color-baltic)]',
-  right: 'border-meadow bg-right text-right-ink [--key-edge:var(--color-meadow)]',
-  wrong: 'border-brick bg-wrong text-wrong-ink [--key-edge:var(--color-brick)]',
-};
+export type ChoiceState = NonNullable<VariantProps<typeof choiceVariants>['state']>;
 
-type Props = ComponentProps<'button'> & { state?: ChoiceState };
+type Props = ComponentProps<'button'> & VariantProps<typeof choiceVariants>;
 
 /** A large answer tile: letters, pictures, endings and meanings all use it. */
-export function Choice({ state = 'open', className, children, ...rest }: Props) {
+export function Choice({ state = 'open', size, className, children, ...rest }: Props) {
   return (
     <button
       type="button"
-      aria-pressed={state === 'picked' || state === 'wrong' || state === 'right'}
-      className={cx(
-        'key relative select-none rounded-[20px] border-[3px] font-semibold [--key-depth:6px]',
-        states[state],
-        className,
-      )}
+      aria-pressed={state !== 'open'}
+      className={cn(choiceVariants({ state, size }), className)}
       {...rest}
     >
       {children}

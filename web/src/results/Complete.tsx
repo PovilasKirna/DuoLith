@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LessonReward } from '@/app/services';
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 import type { Lesson } from '@/types';
 import { Bolt, Flame, Icon } from '@/ui/Icon';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -32,7 +32,7 @@ export function Complete(props: Props) {
     <Screen
       className="bg-amber text-on-amber"
       footer={
-        <MainButton tone="dark" aria-describedby="complete-praise complete-lesson" onClick={onContinue}>
+        <MainButton variant="dark" aria-describedby="complete-praise complete-lesson" onClick={onContinue}>
           Continue
         </MainButton>
       }
@@ -56,7 +56,7 @@ export function Complete(props: Props) {
             value={Math.min(xpToday, dailyGoal)}
             max={dailyGoal}
             label="Today’s goal"
-            tone="dark"
+            variant="dark"
           />
           <p className="mt-2 font-semibold">
             {left > 0 ? `${number(left)} XP to today’s goal` : 'Today’s goal reached'}
@@ -89,10 +89,10 @@ function WhatYouFinished({ lesson, topicName }: Pick<Props, 'lesson' | 'topicNam
 
 function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
   return (
-    <li className="flex min-w-0 flex-col items-center gap-1.5 rounded-[20px] bg-panel px-1.5 py-4 text-ink">
+    <li className="flex min-w-0 flex-col items-center gap-1.5 rounded-3xl bg-panel px-1.5 py-4 text-ink">
       {icon}
       <b
-        className={cx(
+        className={cn(
           'grid min-h-6 place-items-center text-center leading-none',
           value.length > 7 ? 'text-lg' : 'text-[clamp(1.125rem,6vw,1.5rem)]',
         )}

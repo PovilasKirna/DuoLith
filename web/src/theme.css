@@ -1,0 +1,143 @@
+/* The look shared by everything in ui/: colours in light and dark, sizes, corners and the raised key. */
+
+/* A phone whose browser bars leave little height, which is most of them. Exercises should fit without scrolling. */
+@custom-variant short (@media (width < 48rem) and (height < 47rem));
+/* The smallest phones, such as the iPhone SE. */
+@custom-variant tiny (@media (width < 48rem) and (height < 38rem));
+
+/* The palette from the design canvas. Components use the names, so dark mode only changes this block. */
+:root {
+  color-scheme: light dark;
+  --radius: 1rem;
+  --ground: #ffffff;
+  --panel: #ffffff;
+  --soft: #f6f4f8;
+  --ink: #26242b;
+  --muted: #66636d;
+  --line: #e3e0e6;
+  --edge: #d3cfd8;
+  --used: #e3e0e6;
+  --sun: #fff1d1;
+  --sun-ink: #7a4d00;
+  --pick: #e4f1fd;
+  --pick-line: #1272c2;
+  --pick-ink: #0c5492;
+  --pick-text: #1272c2;
+  --right-ground: #ddf5e0;
+  --right-ink: #17602c;
+  --wrong-ground: #ffe3df;
+  --wrong-ink: #9c2317;
+  --wing: #26252b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #1b1922;
+    --panel: #26232f;
+    --soft: #26232f;
+    --ink: #f4f1f8;
+    --muted: #b4aec0;
+    --line: #3b3746;
+    --edge: #2f2b39;
+    --used: #3b3746;
+    --sun: #40331a;
+    --sun-ink: #ffd98a;
+    --pick: #143552;
+    --pick-line: #6fb6f2;
+    --pick-ink: #a9d6fb;
+    --pick-text: #6fb6f2;
+    --right-ground: #16361f;
+    --right-ink: #a5e3b5;
+    --wrong-ground: #45201d;
+    --wrong-ink: #ffb9ae;
+    --wing: #585369;
+  }
+}
+
+/*
+ * Tailwind's own sizes, with a few changed to ours. Use these names rather than a size of your own, except for lettering
+ * that is part of a picture or has to fill a tile.
+ */
+@theme {
+  --font-sans: "Lexend Variable", "Trebuchet MS", sans-serif;
+  --text-sm: 0.9375rem;
+  --text-3xl: 2.125rem;
+  --color-amber: #ffb81c;
+  --color-amber-edge: #d98e00;
+  --color-amber-shine: #ffd36b;
+  --color-on-amber: #27242b;
+  --color-baltic: #1272c2;
+  --color-baltic-edge: #0c5492;
+  --color-meadow: #1d7f3d;
+  --color-meadow-edge: #135a2a;
+  --color-brick: #cf3728;
+  --color-brick-edge: #98241a;
+  --color-night: #26242b;
+  --color-night-edge: #000000;
+  --color-heart: #e5402f;
+  --color-flame: #f0642d;
+  --color-level-1: #7440b0;
+  --color-level-2: #0e7a80;
+  --color-level-3: #b52c6b;
+  --color-level-4: #66660f;
+  --color-level-5: #4550b8;
+  --color-level-6: #80492a;
+  --color-level-7: #4b4a5c;
+}
+@theme inline {
+  /* Every corner follows from --radius: badges, small controls, buttons, cards, sheets. */
+  --radius-lg: calc(var(--radius) * 0.5);
+  --radius-xl: calc(var(--radius) * 0.875);
+  --radius-2xl: var(--radius);
+  --radius-3xl: calc(var(--radius) * 1.25);
+  --radius-4xl: calc(var(--radius) * 1.625);
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-used: var(--used);
+  --color-sun: var(--sun);
+  --color-sun-ink: var(--sun-ink);
+  --color-pick: var(--pick);
+  --color-pick-line: var(--pick-line);
+  --color-pick-ink: var(--pick-ink);
+  --color-pick-text: var(--pick-text);
+  --color-right: var(--right-ground);
+  --color-right-ink: var(--right-ink);
+  --color-wrong: var(--wrong-ground);
+  --color-wrong-ink: var(--wrong-ink);
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-baltic);
+    outline-offset: 3px;
+  }
+}
+
+[data-no-haptics] .tap-tick {
+  display: none;
+}
+
+/* A solid key with a coloured lower edge that sinks when pressed. Set --key-edge and --key-depth. */
+@utility key {
+  --key-depth: 5px;
+  box-shadow: 0 var(--key-depth) 0 var(--key-edge);
+  transition:
+    transform 80ms,
+    box-shadow 80ms;
+  &:active:not(:disabled) {
+    transform: translateY(var(--key-depth));
+    box-shadow: 0 0 0 var(--key-edge);
+  }
+}

@@ -12,6 +12,7 @@ Gandrius is a portfolio piece that should show product engineering, front-end de
 | --- | --- | --- |
 | Front end | React single-page app, Vite, strict TypeScript | Lessons run in the browser, so server rendering adds little |
 | Styling | Tailwind theme with our own colours and sizes, Motion, Radix | Matches the design canvas, with accessible dialogs and menus |
+| Components | Our own set in `web/src/ui`, built like shadcn/ui: `cva` variants, `cn`, Radix, and a `registry.json` | One place decides how a button looks. shadcn's own components would need most of their styles replaced |
 | Backend | C# on ASP.NET Core, EF Core | It's the stack the portfolio needs to show |
 | Backend structure | Clean Architecture: Domain, Application, Infrastructure, Api | Many .NET teams expect it. The cost is that small changes touch several projects |
 | API | REST. TypeScript types and calls are generated from the OpenAPI file | The build fails when the app and the API don't match |

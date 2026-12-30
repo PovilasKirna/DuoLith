@@ -1,4 +1,4 @@
-import { cx } from '@/lib/cx';
+import { cn } from '@/lib/cn';
 
 // Written out in full so that Tailwind finds them.
 const hues = [
@@ -16,7 +16,7 @@ const hues = [
  * on the page in light and dark, and a pale --level-tint with its --level-line.
  */
 export const levelColour = (level: number) =>
-  cx(
+  cn(
     hues[level - 1],
     '[--level-edge:color-mix(in_srgb,var(--level),black_28%)]',
     '[--level-ink:light-dark(color-mix(in_srgb,var(--level),black_12%),color-mix(in_srgb,var(--level)_45%,var(--ink)))]',
