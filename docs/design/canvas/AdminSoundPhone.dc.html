@@ -26,8 +26,8 @@ class Component extends DCLogic {
 state = {
   at: 0, live: 2, making: false,
   tries: [
-    { name: 'Alice', how: 'A minute ago' },
-    { name: 'Jessica', how: '3 minutes ago' },
+    { name: 'Rima', how: 'A minute ago' },
+    { name: 'Žilvinas', how: '3 minutes ago' },
     { name: 'Jessica, the first one', how: '12 December, sounds wrong' },
   ],
 };
@@ -37,7 +37,7 @@ make = () => {
   this.setState({ making: true });
   this.timer = setTimeout(() => {
     const { tries, live } = this.state;
-    this.setState({ making: false, at: 0, live: live + 1, tries: [{ name: 'Jessica', how: 'Just now' }, ...tries] });
+    this.setState({ making: false, at: 0, live: live + 1, tries: [{ name: 'Rima', how: 'Just now' }, ...tries] });
   }, 1500);
 };
 renderVals() {

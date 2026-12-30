@@ -119,7 +119,7 @@ The people and the numbers are made up. The ones of the course are in [its own d
 
 **Making a new recording:** listen to all of them, and choose the one for the course. If trying again doesn't help, change how it's made.
 
-<img src="admin/sound.webp" width="100%" alt="The word tortas. On the left are three recordings, each with a button to hear it. One is in the course, and the others have a button that says use this one. On the right is how to make a new one: alone, with words before it or in a sentence, the words that the voice reads, and four voices. The button at the top says make a new one, 23 credits.">
+<img src="admin/sound.webp" width="100%" alt="The word tortas. On the left are three recordings, each with a button to hear it. One is in the course, and the others have a button that says use this one. On the right is how to make a new one: alone, with words before it or in a sentence, the words that the voice reads, and six voices. The button at the top says make a new one, 23 credits.">
 
 The same on a phone, light and dark:
 
