@@ -29,9 +29,9 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
   Field, picture, codes  This part scrolls when there's no room.
 
 
-[     Main button     ]  Always in view at the bottom*,
-[    Other button     ]  in this order.
         A link
+[    Other button     ]  Always in view at the bottom*, in this order.
+[     Main button     ]  The main one is the lowest.
 ```
 
 \* In a low window (`low:`), the whole page scrolls and the buttons come after the rest. That is a phone on its side, a page that is zoomed in, or very large letters.
@@ -50,9 +50,26 @@ The drawings of the words are in `app/art.js`. They're flat, in clear colours, a
 
 ### Order
 
-1. **One main button,** in amber, for what most people want. It comes first.
-2. **Other ways to go on** are white (`secondary`), under it.
-3. **Not now, or another way to do the same,** is a link, last.
+**The next step is always in the same place: the lowest button.** Someone who keeps pressing there gets through the app in the way we think is best, without looking for it. That only works if it's true on every page, card and dialog.
+
+From top to bottom:
+
+1. **Not now, or another way to do the same,** is a link.
+2. **Other ways to go on** are white (`secondary`).
+3. **One main button,** in amber. When there's only one button, it's this one.
+
+**Which one is the main button?** The one that keeps people learning:
+
+| Where | Main button | Above it |
+|---|---|---|
+| Leaving a lesson | Keep learning | Leave |
+| No hearts left | Practise for a heart | Leave lesson |
+| After the placement test | Start the first lesson | Look around first |
+| Deleting an account | Keep my account | Delete account, in red |
+
+- **It's easy to stay, and never hard to leave.** The other choice is always there, has the full size and says plainly what it does.
+- **On a page that people opened to stop something,** such as the one behind "unsubscribe" in an email, stopping is the main button. They have decided already.
+- **When all the choices are equal,** such as ways to sign in, all are white, and the one that most people use is the lowest.
 
 ### Size and space
 
@@ -60,9 +77,9 @@ The drawings of the words are in `app/art.js`. They're flat, in clear colours, a
 
 ```tsx
 <Buttons>
-  <Button>Add it</Button>
-  <Button variant="secondary">Leave it out</Button>
   <Button variant="link">Not now</Button>
+  <Button variant="secondary">Leave it out</Button>
+  <Button>Add it</Button>
 </Buttons>
 ```
 
@@ -77,8 +94,8 @@ The drawings of the words are in `app/art.js`. They're flat, in clear colours, a
 - Only if no shorter words say the same, use `size="sm"` for all the buttons of that group.
 
 - The label says what happens: "Email me a code", not "Submit". "OK" is only for a message with nothing to decide.
-- While something is on its way, all the buttons wait. The page says what went wrong right under the field, or above the main button if there is no field.
-- **When it can't be undone,** the way back comes first and the red button (`destructive`) second. Say what will be gone.
+- While something is on its way, all the buttons wait. The page says what went wrong right under the field, or above the buttons if there is no field.
+- **When something will be gone,** the button for it is red (`destructive`), and the way back is the main button under it. Then nobody deletes anything by pressing where they always press. Say what will be gone.
 - Green and red are also for right and wrong answers, blue is for anything that makes a sound, and `dark` is for amber backgrounds.
 - **One outline, never two.** Something chosen already has a coloured border, so the focus makes that border thicker instead of drawing a ring around it (`ui/Choice`).
 - **A setting has one place.** The daily goal opens from the XP at the top, so it isn't in the settings too.
@@ -100,7 +117,7 @@ The drawings of the words are in `app/art.js`. They're flat, in clear colours, a
 Editors work here for an hour, mostly on a computer, with many lines at once. So it's denser than the pages for learners, and a few things differ. What isn't here stays the same.
 
 - **On a computer** the menu is on the left, and the page's own buttons are at the top right, next to its title. They're 46 pixels high and stand side by side, with the main one last. In a list, each row has its buttons at its end.
-- **On a phone** it follows the rules above: large buttons at the bottom, the main one first.
+- **On a phone** it follows the rules above: large buttons at the bottom, the main one last.
 - **One amber button on a page** here too. If every row has the same button, it's white.
 - Lines and people are real tables, with a heading for each column.
 - A chart has one colour and starts at 0. Its first and last values are written out, and it says so if there's too little data.
@@ -126,6 +143,7 @@ Editors work here for an hour, mostly on a computer, with many lines at once. So
 - `test/web/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields, or change a button's size, padding or letters.
 - `test/e2e/accessibility.spec.ts` opens every page and dialog. Add new ones there. On each it checks:
   - contrast, names and roles, in light and dark;
-  - with `test/e2e/buttons.ts`, that every button has one line of text, that buttons are 54 pixels high, and that there are 16 between them, also next to rows. On a phone, on the smallest phone (320 × 568) and on a computer.
+  - with `test/e2e/buttons.ts`, that a group has one main button at most, that it's the lowest, and that links are the highest;
+  - with the same file, that every button has one line of text, that buttons are 54 pixels high, and that there are 16 between them, also next to rows. On a phone, on the smallest phone (320 × 568) and on a computer.
 
 Look at the rest yourself, on a phone (390 × 844), the smallest phone (320 × 568) and a computer.

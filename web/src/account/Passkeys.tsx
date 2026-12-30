@@ -96,13 +96,13 @@ function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
                 or computer may still show it, so delete it there too.
               </DialogDescription>
               <Buttons>
-                <DialogClose asChild>
-                  <Button variant="secondary">Keep it</Button>
-                </DialogClose>
+                {state === 'failed' && <Problem>{NO_CONNECTION}</Problem>}
                 <Button variant="destructive" disabled={state === 'busy'} onClick={() => void remove()}>
                   Remove it
                 </Button>
-                {state === 'failed' && <Problem>{NO_CONNECTION}</Problem>}
+                <DialogClose asChild>
+                  <Button>Keep it</Button>
+                </DialogClose>
               </Buttons>
             </>
           )}

@@ -17,8 +17,8 @@ export function ErrorPage({ as, onRetry, children }: Props) {
       title="Something went wrong"
       text="Your progress is safe. Check your connection and try again."
     >
-      <Button onClick={onRetry}>Try again</Button>
       {children}
+      <Button onClick={onRetry}>Try again</Button>
     </MessagePage>
   );
 }

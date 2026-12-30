@@ -44,6 +44,22 @@ export const checkButtons = (page: Page) =>
         found.push(`${name} is too wide for its button`);
     }
 
+    // The main button is the lowest of its group, links are the highest, and the others are between them.
+    const MAIN = 2;
+    const RANKS: Record<string, number> = { link: 0, ghost: 0, secondary: 1, outline: 1, destructive: 1 };
+    const rank = (button: HTMLElement) => RANKS[button.dataset.variant ?? ''] ?? MAIN;
+    for (const group of document.querySelectorAll('[data-slot=buttons]')) {
+      const inside = buttons.filter(({ button }) => group.contains(button));
+      for (const [n, below] of inside.entries()) {
+        const above = inside[n - 1];
+        if (!above) continue;
+        if (rank(above.button) > rank(below.button))
+          found.push(`${above.name} should be below ${below.name}`);
+        if (rank(above.button) === MAIN && rank(below.button) === MAIN)
+          found.push(`${above.name} and ${below.name} are both the main button`);
+      }
+    }
+
     const full = buttons.filter((one) => one.isFull || one.isRow);
     for (const { button, name, top, bottom } of buttons)
       if (/^(default|fit)$/.test(button.dataset.size ?? '') && isOff(bottom - top, HEIGHT))

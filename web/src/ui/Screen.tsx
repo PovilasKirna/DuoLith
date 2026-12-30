@@ -9,7 +9,7 @@ type Props = {
   /** A header with margins of its own, over the full width. */
   bar?: ReactNode;
   header?: ReactNode;
-  /** Buttons, in view unless the window is very low: the main one first, then the others, then links. */
+  /** Buttons, in view unless the window is very low: links first, then other buttons, and the main one last. */
   footer?: ReactNode;
   /** Makes it a form. Its main button has `type="submit"`. */
   onSubmit?: () => void;

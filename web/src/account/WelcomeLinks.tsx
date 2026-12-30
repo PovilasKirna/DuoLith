@@ -3,7 +3,7 @@ import { Button } from '@/ui/Button';
 import { waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
-/** Under the buttons of the first page. */
+/** Above the buttons of the first page. */
 export function WelcomeLinks() {
   const account = useAccount();
   const isGuest = account && account !== 'failed' && !account.waysToSignIn.length;

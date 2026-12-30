@@ -61,16 +61,6 @@ export function SecondStep({ returnTo, canUsePasskeys, onDone }: Props) {
     onBack: back,
     more: (
       <>
-        {canUsePasskeys && (
-          <PasskeyButton
-            {...passkey}
-            isBusy={isBusy}
-            signIn={() => {
-              attempt.forget();
-              passkey.signIn();
-            }}
-          />
-        )}
         <Button
           variant="link"
           disabled={isBusy}
@@ -81,6 +71,16 @@ export function SecondStep({ returnTo, canUsePasskeys, onDone }: Props) {
         >
           {hasApp ? 'Use a recovery code' : 'Use the app'}
         </Button>
+        {canUsePasskeys && (
+          <PasskeyButton
+            {...passkey}
+            isBusy={isBusy}
+            signIn={() => {
+              attempt.forget();
+              passkey.signIn();
+            }}
+          />
+        )}
       </>
     ),
   };

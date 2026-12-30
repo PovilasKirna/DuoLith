@@ -49,13 +49,13 @@ function JoinQuestion({ service }: { service: AccountService }) {
           <Problem>This browser has no space left to save your answer. Make some room and try again.</Problem>
         )}
         <Buttons>
-          <Button onClick={() => void answer(true)}>Add it</Button>
-          <Button variant="secondary" onClick={() => void answer(false)}>
-            Leave it out
-          </Button>
           <Button variant="link" onClick={notNow}>
             Not now
           </Button>
+          <Button variant="secondary" onClick={() => void answer(false)}>
+            Leave it out
+          </Button>
+          <Button onClick={() => void answer(true)}>Add it</Button>
         </Buttons>
       </DialogContent>
     </Dialog>

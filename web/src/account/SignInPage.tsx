@@ -111,8 +111,8 @@ function AddressPage({
   const detail = 'Keep your progress, and go on from any device.';
   const others = (
     <>
-      {ways.includes('google') && <GoogleButton {...google} />}
       {canUsePasskeys && <PasskeyButton {...passkey} />}
+      {ways.includes('google') && <GoogleButton {...google} />}
     </>
   );
   if (!ways.includes('email')) return <StepPage {...page} detail={detail} footer={others} />;
@@ -151,10 +151,10 @@ function NewPage({ attempt, onBack, account, email, google, onCreate }: NewProps
       footer={
         <>
           {problem && <Problem>{problem}</Problem>}
+          {ways.includes('google') && <GoogleButton {...google} />}
           <Button disabled={isBusy || !account} onClick={() => run(onCreate)}>
             Make a new account
           </Button>
-          {ways.includes('google') && <GoogleButton {...google} />}
         </>
       }
     />

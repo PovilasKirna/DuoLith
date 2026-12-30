@@ -165,10 +165,10 @@ function SignOut() {
           <DialogTitle>Your last answers aren’t saved yet</DialogTitle>
           <DialogDescription>We can’t save them right now. If you sign out, they’re lost.</DialogDescription>
           <Buttons>
-            <Button onClick={stay}>Stay signed in</Button>
             <Button variant="secondary" onClick={() => void leave({ isForced: true })}>
               Sign out anyway
             </Button>
+            <Button onClick={stay}>Stay signed in</Button>
           </Buttons>
         </DialogContent>
       </Dialog>
@@ -204,9 +204,9 @@ function DeleteAccount({ own }: { own: string[] }) {
               .
             </p>
             <Buttons>
-              <DialogClose asChild>
-                <Button variant="secondary">Keep my account</Button>
-              </DialogClose>
+              {state === 'failed' && (
+                <Problem>That didn’t work. Check your connection and try again.</Problem>
+              )}
               <Button
                 variant="destructive"
                 disabled={state === 'busy'}
@@ -214,9 +214,9 @@ function DeleteAccount({ own }: { own: string[] }) {
               >
                 Delete account
               </Button>
-              {state === 'failed' && (
-                <Problem>That didn’t work. Check your connection and try again.</Problem>
-              )}
+              <DialogClose asChild>
+                <Button>Keep my account</Button>
+              </DialogClose>
             </Buttons>
           </>
         )}

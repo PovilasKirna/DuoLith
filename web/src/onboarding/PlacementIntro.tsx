@@ -14,10 +14,10 @@ export function PlacementIntro({ onBack, onTest, onBeginning }: Props) {
       header={<StepHeader progress={90} onBack={onBack} />}
       footer={
         <>
-          <Button onClick={onTest}>Start the test</Button>
           <Button variant="secondary" onClick={onBeginning}>
             Begin at level 1
           </Button>
+          <Button onClick={onTest}>Start the test</Button>
         </>
       }
     >
