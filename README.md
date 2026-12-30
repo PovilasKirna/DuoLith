@@ -50,7 +50,7 @@ Four voices speak the lessons. Listen, slow it down, then tap or type what you h
 
 ## From first letter to full sentences
 
-<img src="docs/media/levels.webp" width="100%" alt="A path climbs through seven numbered levels to the stork’s nest. Seven levels, 85 topics, 265 short lessons.">
+<img src="docs/media/levels.webp" width="100%" alt="A path climbs through seven numbered levels to the stork’s nest. Seven levels, 85 topics, over 1,000 short lessons.">
 
 - **Start where you are.** Begin from zero, or take a short test and skip ahead.
 - **Remember it.** Words come back for review just before you'd forget them.
