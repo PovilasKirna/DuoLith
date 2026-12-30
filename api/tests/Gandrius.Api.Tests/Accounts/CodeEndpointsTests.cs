@@ -71,6 +71,20 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
     }
 
     [PostgresFact]
+    public async Task OnlyANewAccountIsWelcomed()
+    {
+        using var sent = await SendAsync(_address);
+        await CheckAsync(_browser);
+        Assert.Empty(_emails.Welcomes);
+
+        // When the email can't be sent, they are signed in all the same.
+        _emails.IsBroken = true;
+        Assert.Equal("""{"result":"signed-in","triesLeft":null}""", await CheckAsync(_browser, mayCreate: true));
+        Assert.NotNull((await ReadAccountAsync(_browser)).GetProperty("learner").GetString());
+        Assert.Equal(_address, Assert.Single(_emails.Welcomes));
+    }
+
+    [PostgresFact]
     public async Task AnAccountGetsAnAddressToo()
     {
         using var google = FakeGoogle.AddTo(_api!);

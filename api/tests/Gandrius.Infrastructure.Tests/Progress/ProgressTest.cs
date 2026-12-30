@@ -33,6 +33,7 @@ public abstract class ProgressTest : DatabaseTest
     }
 
     protected override void ConfigureServices(IServiceCollection services) => services
+        .AddLogging()
         .AddSingleton<TimeProvider>(new StoppedClock())
         .ConfigureDbContext<GandriusDbContext>(options => options.AddInterceptors(Watch));
 

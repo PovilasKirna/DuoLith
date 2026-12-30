@@ -233,6 +233,22 @@ public sealed class ResendEmailsTests : IDisposable
     }
 
     [Fact]
+    public async Task TheWelcomeSaysWhereToChooseEmails()
+    {
+        await Emails("re_test", orToLog: false).SendWelcomeAsync(Ona(), default);
+
+        var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
+        Assert.Equal("Labas! Your account is ready", email.GetProperty("subject").GetString());
+        foreach (var body in (string[])["html", "text"])
+        {
+            var text = email.GetProperty(body).GetString();
+            Assert.Contains(
+                "https://gandrius.povilaskirna.com/settings/notifications", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task ACodeCannotBeSwitchedOff()
     {
         await SendAsync();
