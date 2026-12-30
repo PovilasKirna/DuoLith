@@ -74,7 +74,7 @@ Today they're files in git, and each deployment packs them into one file for eac
 - **The database says which recording a text has.** The app asks for that list when it opens, `GET /api/recordings`, instead of having it built in. If the list doesn't load, the lessons work without sound.
 - **One store for both sites.** A file alone changes nothing, because each site's database decides what is played.
 - **Moving the 1,040:** a deployment uploads them and fills the tables, as it already does for the course. It skips what's there, so it can run again. The hashes are compared afterwards. Files in the old place stay for one more release, for pages that are still open. Then `voice/` leaves the repository, apart from what the tools need.
-- **A new computer, the test site and the tests** get the list from `course/recordings.yaml`: only which text has which hash. Importing it only adds texts that have no recording yet, so a deployment never takes back a choice. The tests use short made-up sounds and don't need the store.
+- **A new computer, the test site and the tests** get the list from `course/recordings.yaml`: for each text the hash of its recording, the voice, how it was made, and what it says if that's more than the text. The file name alone can't tell any of that, and the exercises depend on it. Importing it only adds texts that have no recording yet, so a deployment never takes back a choice. The tests use short made-up sounds and don't need the store.
 
 ### What it costs
 
@@ -130,7 +130,7 @@ In `course`, which has the draft and the releases:
 | `spoken` | New: which recording a text has now. Choosing another one changes this row, and is in the history |
 | `recording_orders` | New, one row for each press of the button: its id, the text, the voice, the way, who, when, the credits, and the recording or what went wrong |
 | `lines` | `is_held` for "not ready yet", and `removed_at` for a line that was taken out |
-| `release_sources` | New: for each release, the draft it was made from, the note, and who released it. `releases` stays as it is |
+| `release_sources` | New: for each release, the draft it was made from, with the dictionary, the note, and who released it. `releases` stays as it is |
 | `line_changes` | New: line and release, for each line that a release changed. The insights count from there |
 | `source` | New, one row: whether the course comes from git or from the panel |
 | `answer_decisions` | New: line, exercise, the answer, accepted or wrong, who and when |
@@ -166,7 +166,13 @@ All under `/api/admin`, never cached, and only from this site.
 | `POST /people/{account}/sign-out` | Gives the learner a new stamp, which ends every cookie | `ManagePeople` |
 | `GET /history` | The changes and the marks, with pages. Many marks by one person in one topic are one row | `SeeHistory` |
 
-`GET /api/recordings` is outside `/api/admin`, because every learner needs it.
+Three are outside `/api/admin`, for everyone, and only for reading:
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /api/recordings` | For each text the recording it has now, with everything in `course/recordings.yaml`. Learners and the backup use it |
+| `GET /api/course/releases` | The numbers of all releases, in order, and which one is live. For the backup |
+| `GET /api/course/releases/{number}/source` | What a release was made from: the lines as they're written, and the dictionary. Without lines that were held back, notes or names. For the backup |
 
 ## What happens when
 
@@ -197,7 +203,7 @@ This gets a decision record of its own, before its code. The proposal:
 - **`source` decides, not a setting at Vercel.** As long as it says git, each deployment imports the course as today. On the live site, a command changes it to the panel, once. From then on, `import` refuses. A setting could get lost, and the next deployment would then wipe out every correction.
 - **A deployment releases again** from the `release_sources` of the live version, never from the draft. So new grammar rules reach the drills, and nothing half done goes out.
 - **Editing on the live site is off** until then. The API answers with a 409 and the page says why. On the test site it's on, and says that the next deployment replaces everything.
-- **Back to git:** a job at GitHub asks once a day which releases git doesn't have yet. It writes `course/`, with the list of recordings, and `rules/lexicon.yaml` for each of them, in order, one commit for each, and opens a pull request. So a release that was live for an hour is there too. After going back to an earlier version, one more commit makes the files the same as what is live. The course is public anyway, so this needs no key.
+- **Back to git:** a job at GitHub asks once a day which releases git doesn't have yet. It writes `course/` and `rules/lexicon.yaml` for each of them, in order, one commit for each, and opens a pull request. So a release that was live for an hour is there too. After going back to an earlier version, one more commit makes the files the same as what is live. It compares the list of recordings every time, also without a new release, because choosing a recording doesn't make one. The course is public anyway, so this needs no key.
 - **The backup comes before the change.** The live site only changes to the panel once the job has written a release to git, and that copy was imported into an empty database and gave the same course.
 
 ## Order of work, one pull request each
