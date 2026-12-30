@@ -2,13 +2,15 @@
 
 Draft, 30 December 2026. **What it has to do, before any screens.** The screens come next, then the tables, the endpoints and the steps. Nothing is built until the owner agrees.
 
+This is one part of the [admin panel](admin.md), which has the rights, the people and the history.
+
 ## Why
 
 Correcting one line today means editing a YAML file, a pull request and a deployment. What learners get wrong can only be read with SQL. So a mistake that ten people hit stays there until someone goes looking for it.
 
 The editor closes that circle: see what goes wrong, fix it, release it, see if it helped.
 
-**Who it's for:** the owner, who knows Lithuanian and shouldn't need git for it. On a computer for real work, on a phone to check lines and fix a small mistake.
+**Who it's for:** people who know Lithuanian and shouldn't need git for it: the owner first, other editors later. On a computer for real work, on a phone to check lines and fix a small mistake.
 
 A **clip** is the sound of one line: a short file with one of the four ElevenLabs voices, made ahead of time.
 
@@ -45,7 +47,7 @@ A **clip** is the sound of one line: a short file with one of the four ElevenLab
 | Try it | The line as a learner gets it, in each kind of exercise. Nothing is counted | 1 |
 | Problems while typing | Not in the dictionary, a wrong tile that is already in the sentence, a drill the rules can't make | 1 |
 | Other right translations | Today only the Lithuanian can have several right answers. In "What does it mean?" one English sentence is right | 2 |
-| Undo | Who changed what and when, old next to new, and a way back for one line | 2 |
+| History of a line | Who changed what and when, old next to new, and a way back | 1 |
 
 - **Letters:** ą č ę ė į š ų ū ž are buttons too, because not every keyboard has them.
 - **Another meaning is another line.** Learners' reviews are stored under the line's id. When the English changes a lot, the editor asks whether this should be a new line.
@@ -102,23 +104,16 @@ It also means that a clip can go online before its text does. So the usual order
 
 | | What | When |
 | --- | --- | --- |
-| What changed | Every line, old next to new, since the live version. One can be put back to how it is live | 1 |
+| What changed | Every line, old next to new, since the live version. One can be put back to how it is live, or [wait](admin.md#several-editors-one-draft) for the next release | 1 |
 | Problems | They stop a release, and each links to its line. No sound, or not checked, is only a warning | 1 |
 | Release | Learners get it the next time they open the app. A lesson that has started isn't touched | 1 |
 | Versions | When, what changed, a short note, and **make this one live again** | 1 |
 | Start again from a version | Puts the draft back too, not only the live version | 2 |
-| Release later, or approval by a second person | | 3 |
+| Release at a set time | | 3 |
 
 ### Who gets in
 
-| | What | When |
-| --- | --- | --- |
-| Editors | An account is made an editor with a command, not on a page. Others get the page for an unknown address | 1 |
-| A strong sign-in | Only with a passkey, or with two steps. Someone who gets in can change what every learner sees | 1 |
-| New keys for editors | Adding a passkey or changing the two steps also needs a passkey or the second step that the editor already has. A code by email isn't enough, or whoever reads the emails could make themselves a key. The first one is added before the account is made an editor. Someone who loses all of them is made an ordinary learner with the command, signs in, and starts again | 1 |
-| A page for people and rights | | 3 |
-
-Everything is saved with who did it and when.
+Editors and admins, see the [admin panel](admin.md#who-may-do-what). Everything is saved with who did it and when.
 
 ## When things go wrong
 
@@ -152,4 +147,3 @@ Everything is saved with who did it and when.
 2. **Can learners report a line?** Suggested: yes, in part 2. It finds what numbers can't, such as a wrong stress. Somebody has to read them, and `/privacy` has to mention them.
 3. **Several right English translations?** Suggested: yes, in part 2. Without them, "accept this answer" only works for answers in Lithuanian.
 4. **Who makes the clips?** Suggested: the tool, as now, but from the list in the editor. The clips then need a deployment before the release. A button would be quicker, but needs a place for the files and a key on the server.
-5. **Will anyone else edit?** Suggested: build for one, but save who did what, so that a second person needs no new tables.
