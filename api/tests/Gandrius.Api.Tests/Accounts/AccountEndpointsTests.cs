@@ -499,11 +499,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     private async Task<string> CopyCookieAsync(string person)
     {
         using var browser = NewBrowser();
-        var state = await FakeGoogle.AskAsync(browser, "/");
-        using var response = await browser.GetAsync(
-            $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
-        return response.Headers.GetValues("Set-Cookie")
-            .Single(cookie => cookie.StartsWith("__Host-learner=", StringComparison.Ordinal)).Split(';')[0];
+        return await FakeGoogle.SignInAndCopyCookieAsync(browser, person);
     }
 
     private Task<bool> IsDeletedAsync(string? learner) => _released.Database.QueryAsync<bool>(
