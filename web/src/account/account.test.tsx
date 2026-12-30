@@ -162,6 +162,18 @@ describe('the question about a guest’s progress', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  test('an answer that can’t be saved says so and can be given again', async () => {
+    const { service, ask } = fakeAccount(ACCOUNT);
+    vi.mocked(service.answer).mockRejectedValueOnce(new DOMException('', 'QuotaExceededError'));
+    await settings(service);
+    act(() => ask(true));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add it' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('no space left');
+    await press('Add it');
+    expect(service.answer).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   test('afterwards the keyboard goes on where it was, or on the page', async () => {
     const { service, ask } = fakeAccount(ACCOUNT);
     await settings(service);
