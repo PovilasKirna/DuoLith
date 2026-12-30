@@ -118,12 +118,15 @@ export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed
 
 export type SignInProblem = 'cancelled' | 'failed';
 
+/** The page can't close now, because the last answers are nowhere else. */
+export class UnsavedAnswers extends Error {}
+
 export interface AccountService {
   /** Why the learner came back from Google without having signed in. */
   problem: SignInProblem | null;
   /** Throws without a connection. */
   read(): Promise<Account>;
-  /** Leaves the app, and comes back to this page. Throws without a connection. */
+  /** Leaves the app, and comes back to this page. Throws without a connection, or `UnsavedAnswers`. */
   signIn(returnTo: string): Promise<void>;
   leave(options: LeaveOptions): Promise<LeaveResult>;
   /** Whether someone has to say if a guest's progress goes to the account that they signed in to. */
