@@ -6,10 +6,11 @@ import { renderAt } from '@/pages/renderAt';
 import { fakeAccount } from '@/test/fakes';
 
 const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
-const GUEST: Account = { learner: null, waysToSignIn: [], offered: ['google'] };
+const GUEST: Account = { learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: ['google'] };
 const ACCOUNT: Account = {
   learner: ONA,
   waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
+  hasJustSignedIn: true,
   offered: ['google'],
 };
 
@@ -22,7 +23,7 @@ describe('in the settings', () => {
     const { service } = fakeAccount(GUEST);
     await settings(service);
     await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
-    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings');
+    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings', undefined);
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
   });
 
@@ -94,7 +95,7 @@ describe('in the settings', () => {
     expect(leave).toHaveBeenCalledExactlyOnceWith({ learner: ONA, isDeleting: true });
     const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     await userEvent.click(again.getByRole('button', { name: 'Continue with Google' }));
-    expect(service.signIn).toHaveBeenCalledWith('/settings');
+    expect(service.signIn).toHaveBeenCalledWith('/settings', undefined);
   });
 
   test('signing in again is offered in the way that this account has', async () => {
@@ -105,7 +106,7 @@ describe('in the settings', () => {
       offered: ['google', 'email'],
     };
     await settings(fakeAccount(byEmail, { leave }).service);
-    expect(await screen.findByText('Signed in with email')).toBeInTheDocument();
+    expect(await screen.findByText('Email')).toBeInTheDocument();
     await press('Delete account');
     await press('Delete account');
     const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
@@ -156,6 +157,107 @@ describe('in the settings', () => {
   test('without a connection, it says that the account can’t be shown', async () => {
     await settings(fakeAccount(null).service);
     expect(await screen.findByText(/can’t be shown without a connection/)).toBeInTheDocument();
+  });
+});
+
+describe('adding another way to sign in', () => {
+  const BOTH = ['google', 'email'];
+  const byGoogle: Account = { ...ACCOUNT, offered: BOTH };
+  const byEmail: Account = { ...byGoogle, waysToSignIn: [{ way: 'email', address: 'ona@example.org' }] };
+
+  test('Google goes to the account that is on the screen', async () => {
+    const { service } = fakeAccount(byEmail);
+    await settings(service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Google' }));
+    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings', ONA);
+    expect(screen.queryByRole('button', { name: 'Add your email' })).not.toBeInTheDocument();
+  });
+
+  test('an address gets a code, and then the settings show it', async () => {
+    const { service } = fakeAccount(byGoogle);
+    const { path } = await settings(service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add your email' }));
+    expect(path()).toBe('/settings/email');
+    await userEvent.type(await screen.findByLabelText('Your email address'), 'ona@example.org{Enter}');
+    vi.mocked(service.read).mockResolvedValue({
+      ...byGoogle,
+      waysToSignIn: [...byEmail.waysToSignIn, ...byGoogle.waysToSignIn],
+    });
+    await userEvent.type(await screen.findByLabelText('The six digits'), '012345');
+    expect(service.addEmail).toHaveBeenCalledExactlyOnceWith({
+      email: 'ona@example.org',
+      code: '012345',
+      learner: ONA,
+    });
+    await waitFor(() => expect(path()).toBe('/settings'));
+    expect(await screen.findByText('ona@example.org')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument();
+    expect(service.checkCode).not.toHaveBeenCalled();
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  test.each([
+    ['taken', 'an account of its own', 0],
+    ['too-long-ago', 'sign in again first', 1],
+  ] as const)('when it’s %s, the page says so', async (result, words, codesLeft) => {
+    sessionStorage.clear();
+    const { service } = fakeAccount(byGoogle, { addEmail: vi.fn(async () => ({ result })) });
+    await renderAt('/settings/email', { progress: { learner: ONA }, account: service });
+    await userEvent.type(await screen.findByLabelText('Your email address'), 'ona@example.org{Enter}');
+    await userEvent.type(await screen.findByLabelText('The six digits'), '012345');
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    expect(screen.getByLabelText('Your email address')).toHaveValue('ona@example.org');
+    expect(sessionStorage).toHaveLength(codesLeft);
+    sessionStorage.clear();
+  });
+
+  test('it needs a recent sign-in', async () => {
+    const { service } = fakeAccount({ ...byEmail, hasJustSignedIn: false });
+    await settings(service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Google' }));
+    const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
+    expect(again.getByRole('link', { name: 'Continue with email' })).toBeInTheDocument();
+    expect(again.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+    expect(service.signIn).not.toHaveBeenCalled();
+  });
+
+  test('without a connection, the button says so and works again', async () => {
+    const { service } = fakeAccount(byGoogle);
+    await settings(service);
+    const button = await screen.findByRole('button', { name: 'Add your email' });
+    vi.mocked(service.read).mockRejectedValueOnce(new Error('No connection'));
+    await userEvent.click(button);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
+    expect(button).toBeEnabled();
+  });
+
+  test('only ways that work here are offered', async () => {
+    await settings(fakeAccount(ACCOUNT).service);
+    await screen.findByText('ona@example.com');
+    expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument();
+  });
+
+  test('a guest who opens the page for the address gets to the settings', async () => {
+    const { path } = await renderAt('/settings/email', {
+      done: ['raides-1'],
+      account: fakeAccount(GUEST).service,
+    });
+    await waitFor(() => expect(path()).toBe('/settings'));
+  });
+
+  test.each([
+    ['taken', byEmail, 'This one has its own account'],
+    ['too-long-ago', byEmail, 'Google wasn’t added'],
+    ['not-added', byEmail, 'Google wasn’t added'],
+    // Going back in the browser, after it had worked.
+    ['not-added', byGoogle, null],
+    ['cancelled', byEmail, null],
+  ] as const)('coming back from Google with "%s"', async (problem, account, title) => {
+    const { service } = fakeAccount(account, { problem });
+    await settings(service);
+    await screen.findByText(account.waysToSignIn[0]?.address ?? '');
+    if (title) expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
+    else expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

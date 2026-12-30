@@ -1,5 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { type AccountService, useAccountService } from '@/app/services';
+import {
+  type Account,
+  type AccountService,
+  type SignInProblem as Reason,
+  useAccountService,
+} from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { Problem } from '@/ui/Problem';
@@ -57,19 +62,44 @@ function JoinQuestion({ service }: { service: AccountService }) {
 
 const told = new WeakSet<AccountService>();
 
+const PROBLEMS: Record<Reason, [title: string, detail: string]> = {
+  cancelled: ['You’re not signed in', 'You stopped at Google. Your progress is still in this browser.'],
+  failed: [
+    'Signing in didn’t work',
+    'Something went wrong between Google and us. Your progress is still in this browser. Please try again.',
+  ],
+  'not-added': ['Google wasn’t added', 'Something went wrong between Google and us. Please try again.'],
+  taken: [
+    'This one has its own account',
+    'Someone has already signed in to Gandrius with this Google account, so it can’t be added to yours.',
+  ],
+  'has-another': ['You already have one', 'Your account can only have one Google account.'],
+  'too-long-ago': [
+    'Google wasn’t added',
+    'It’s been more than ten minutes since you signed in. Sign in again, and then add it.',
+  ],
+};
+
+/** Going back in the browser repeats the last step at Google. That fails, although it had worked. */
+function isStillTrue(problem: Reason, ways: Account['waysToSignIn']) {
+  if (problem === 'cancelled' || problem === 'failed') return !ways.length;
+  return problem !== 'not-added' || !ways.some(({ way }) => way === 'google');
+}
+
 function SignInProblem({ service }: { service: AccountService }) {
+  const [title, detail] = PROBLEMS[service.problem ?? 'failed'];
   const [isOpen, setOpen] = useState(false);
   useEffect(() => {
-    if (!service.problem || told.has(service)) return;
+    const { problem } = service;
+    if (!problem || told.has(service)) return;
     let isHere = true;
     const tell = (isProblem: boolean) => {
       if (!isHere) return; // The next page tells it.
       told.add(service);
       setOpen(isProblem);
     };
-    // Going back in the browser repeats the last step at Google. That fails, although it had worked.
     service.read().then(
-      ({ waysToSignIn }) => tell(!waysToSignIn.length),
+      ({ waysToSignIn }) => tell(isStillTrue(problem, waysToSignIn)),
       () => tell(true),
     );
     return () => {
@@ -79,14 +109,8 @@ function SignInProblem({ service }: { service: AccountService }) {
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogContent uninvited>
-        <DialogTitle>
-          {service.problem === 'cancelled' ? 'You’re not signed in' : 'Signing in didn’t work'}
-        </DialogTitle>
-        <DialogDescription>
-          {service.problem === 'cancelled'
-            ? 'You stopped at Google. Your progress is still in this browser.'
-            : 'Something went wrong between Google and us. Your progress is still in this browser. Please try again.'}
-        </DialogDescription>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{detail}</DialogDescription>
         <Button onClick={() => setOpen(false)}>OK</Button>
       </DialogContent>
     </Dialog>

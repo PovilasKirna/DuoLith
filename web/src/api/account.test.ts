@@ -16,7 +16,9 @@ test('reading the account waits until signing out is done', async () => {
     });
     return work();
   });
-  const fetched = vi.fn(async () => Response.json({ learner: null, waysToSignIn: [], offered: [] }));
+  const fetched = vi.fn(async () =>
+    Response.json({ learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: [] }),
+  );
   vi.stubGlobal('navigator', { locks: { request } });
   vi.stubGlobal('fetch', fetched);
   const reading = createAccountService({} as ProgressSync, null).read();
@@ -31,7 +33,9 @@ test.each([true, false])('nobody goes to Google when that loses answers: %s', as
   const assign = vi.fn();
   vi.stubGlobal('location', { assign });
   vi.stubGlobal('navigator', { locks: { request: async (_: string, work: () => unknown) => work() } });
-  vi.stubGlobal('fetch', async () => Response.json({ learner: null, waysToSignIn: [], offered: [] }));
+  vi.stubGlobal('fetch', async () =>
+    Response.json({ learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: [] }),
+  );
   const sync = { send: async () => {}, wouldLoseSomething: () => wouldLoseSomething } as ProgressSync;
   const going = createAccountService(sync, null).signIn('/words');
   if (wouldLoseSomething) await expect(going).rejects.toThrow(UnsavedAnswers);
@@ -105,8 +109,42 @@ test('nobody signs in with a code when that loses answers', async () => {
 });
 
 test.each([
+  [200, { result: 'added' }, { result: 'added' }, null],
+  [200, { result: 'wrong', triesLeft: 4 }, { result: 'wrong', triesLeft: 4 }, '1'],
+  [403, {}, { result: 'too-long-ago' }, '1'],
+  [401, {}, { result: 'signed-out' }, '1'],
+  [409, {}, { result: 'signed-out' }, '1'],
+])('adding an address, and the API says %i %o', async (status, body, answer, code) => {
+  vi.stubGlobal('navigator', { locks: { request: async (_: string, work: () => unknown) => work() } });
+  vi.stubGlobal('localStorage', fakeStorage({ 'gandrius-code-id': '1' }));
+  vi.stubGlobal('sessionStorage', fakeStorage({ 'gandrius-code-id': '1' }));
+  const fetched = vi.fn(async (_: Request) => Response.json(body, { status }));
+  vi.stubGlobal('fetch', fetched);
+  const service = createAccountService({} as ProgressSync, null);
+  expect(await service.addEmail({ email: 'ona@example.com', code: '012345', learner: 'ona' })).toEqual(
+    answer,
+  );
+  const [request] = fetched.mock.calls[0] ?? [];
+  expect(request?.url).toMatch(/\/api\/account\/code\/add\?learner=ona$/);
+  expect(await request?.json()).toEqual({ email: 'ona@example.com', code: '012345' });
+  expect(sessionStorage.getItem('gandrius-code-id')).toBe(code);
+});
+
+test('Google hears whose account it goes to', async () => {
+  const assign = vi.fn();
+  vi.stubGlobal('navigator', { locks: { request: async (_: string, work: () => unknown) => work() } });
+  vi.stubGlobal('location', { assign });
+  vi.stubGlobal('fetch', async () => Response.json({}));
+  const sync = { send: async () => {}, wouldLoseSomething: () => false } as ProgressSync;
+  await createAccountService(sync, null).signIn('/settings', 'ona');
+  expect(assign).toHaveBeenCalledExactlyOnceWith('/api/account/google?returnTo=%2Fsettings&addTo=ona');
+});
+
+test.each([
   ['/words?sign-in=cancelled', 'cancelled', '/words'],
   ['/?a=1&sign-in=failed#level-2', 'failed', '/?a=1#level-2'],
+  ['/settings?sign-in=taken', 'taken', '/settings'],
+  ['/words?sign-in=made-up', 'failed', '/words'],
   ['/words', null, '/words'],
 ])('%s', (address, problem, left) => {
   history.replaceState({ kept: true }, '', address);

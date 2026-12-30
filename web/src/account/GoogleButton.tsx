@@ -5,13 +5,15 @@ import { Problem } from '@/ui/Problem';
 
 const READY = { isBusy: false, problem: null };
 
+type Props = Pick<ReturnType<typeof useSignIn>, 'problem' | 'isBusy' | 'signIn'> & { children?: string };
+
 /** Goes to Google. The page around it has `useSignIn`, so that its other ways to sign in wait meanwhile. */
-export function GoogleButton({ problem, isBusy, signIn }: ReturnType<typeof useSignIn>) {
+export function GoogleButton({ problem, isBusy, signIn, children = 'Continue with Google' }: Props) {
   return (
     <>
       <Button variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
         <GoogleLogo />
-        Continue with Google
+        {children}
       </Button>
       {problem && <Problem>{problem}</Problem>}
     </>
@@ -24,8 +26,11 @@ export const whyNot = (error: unknown, noConnection: string) =>
     ? 'Your last answers aren’t saved yet. Keep this page open and try again in a moment.'
     : noConnection;
 
-/** Google sends the learner back to `returnTo`. */
-export function useSignIn(returnTo: string) {
+/**
+ * @param returnTo Where Google sends the learner back to.
+ * @param addTo Whose account gets Google as another way to sign in. Without it, someone signs in.
+ */
+export function useSignIn(returnTo: string, addTo?: string) {
   const service = useAccountService();
   const [state, setState] = useState<{ isBusy: boolean; problem: string | null }>(READY);
   useEffect(() => {
@@ -41,8 +46,11 @@ export function useSignIn(returnTo: string) {
     forget: () => setState(READY),
     signIn: () => {
       setState({ isBusy: true, problem: null });
-      service?.signIn(returnTo).catch((error: unknown) => {
-        const problem = whyNot(error, 'There’s no connection right now, so you can’t sign in.');
+      service?.signIn(returnTo, addTo).catch((error: unknown) => {
+        const problem = whyNot(
+          error,
+          `There’s no connection right now, so you can’t ${addTo ? 'add Google' : 'sign in'}.`,
+        );
         setState({ isBusy: false, problem });
       });
     },

@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-router';
 import { useState } from 'react';
 import { AccountDialogs } from '@/account/AccountDialogs';
+import { AddEmailPage } from '@/account/AddEmailPage';
 import { SignInPage } from '@/account/SignInPage';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { hasStarted } from '@/engine/progress';
@@ -280,6 +281,15 @@ const signInRoute = createRoute({
   },
 });
 
+const addEmailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/email',
+  component: function AddEmailPlace() {
+    const navigate = useNavigate();
+    return <AddEmailPage onDone={() => void navigate({ to: '/settings', replace: true })} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute, privacyRoute]),
@@ -288,6 +298,7 @@ const routeTree = rootRoute.addChildren([
   placementRoute,
   welcomeRoute,
   signInRoute,
+  addEmailRoute,
 ]);
 
 type Options = { load: CourseLoader; history?: RouterHistory };

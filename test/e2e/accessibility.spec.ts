@@ -82,7 +82,9 @@ test('the pages around lessons', async ({ page }) => {
 test('signing in and out', async ({ page }) => {
   let waysToSignIn: object[] = [];
   await page.route('**/api/account', (route) =>
-    route.fulfill({ json: { learner: null, waysToSignIn, offered: ['google', 'email'] } }),
+    route.fulfill({
+      json: { learner: null, waysToSignIn, hasJustSignedIn: false, offered: ['google', 'email'] },
+    }),
   );
   await page.goto('/welcome');
   await expect(page.getByRole('link', { name: 'I have an account' })).toBeVisible();
@@ -98,6 +100,10 @@ test('signing in and out', async ({ page }) => {
   await page.goto('/settings');
   await expect(page.getByText('ona@example.com')).toBeVisible();
   await inspect(page, 'settings of an account');
+  await page.goto('/settings/email');
+  await expect(page.getByLabel('Your email address')).toBeVisible();
+  await inspect(page, 'adding an address');
+  await page.goto('/settings');
   await press(page, 'Delete account');
   await inspect(page, 'deleting an account');
 });
@@ -120,7 +126,7 @@ test('signing in with a code', async ({ page }) => {
 });
 
 test('the offer to sign in', async ({ page }) => {
-  const account = { learner: null, waysToSignIn: [], offered: ['google', 'email'] };
+  const account = { learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: ['google', 'email'] };
   await page.route('**/api/account', (route) => route.fulfill({ json: account }));
   // With an id from the server, this guest's account would be read again.
   await page.route('**/api/progress/**', (route) => route.abort());
