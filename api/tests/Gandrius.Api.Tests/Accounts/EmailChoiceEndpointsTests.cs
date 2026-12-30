@@ -21,12 +21,12 @@ public sealed class EmailChoiceEndpointsTests(ReleasedCourse released) : IClassF
         var url = await SignInAsync(browser);
         Assert.Equal(AllOff, await browser.GetStringAsync(url));
 
-        Assert.Equal(HttpStatusCode.NoContent, await SaveAsync(browser, url, streak: true, "Europe/Vilnius"));
+        Assert.Equal(HttpStatusCode.OK, await SaveAsync(browser, url, streak: true, "Europe/Vilnius"));
         Assert.Equal(
             """{"address":"ona@example.com","streakReminder":true,"weeklySummary":false,"beenAway":false,"timeZone":"Europe/Vilnius"}""",
             await browser.GetStringAsync(url));
 
-        Assert.Equal(HttpStatusCode.NoContent, await SaveAsync(browser, url, streak: false, "Europe/Vilnius"));
+        Assert.Equal(HttpStatusCode.OK, await SaveAsync(browser, url, streak: false, "Europe/Vilnius"));
         Assert.Equal(AllOff, await browser.GetStringAsync(url));
     }
 
@@ -42,7 +42,7 @@ public sealed class EmailChoiceEndpointsTests(ReleasedCourse released) : IClassF
         using var browser = NewBrowser(api);
         var url = await SignInAsync(browser);
 
-        Assert.Equal(HttpStatusCode.NoContent, await SaveAsync(browser, url, streak: true, zone));
+        Assert.Equal(HttpStatusCode.OK, await SaveAsync(browser, url, streak: true, zone));
         var saved = await browser.GetFromJsonAsync<JsonElement>(url);
         Assert.True(saved.GetProperty("streakReminder").GetBoolean());
         Assert.Null(saved.GetProperty("timeZone").GetString());
@@ -153,8 +153,13 @@ public sealed class EmailChoiceEndpointsTests(ReleasedCourse released) : IClassF
 
     private static async Task<HttpStatusCode> SaveAsync(HttpClient browser, string url, bool streak, string? zone)
     {
-        using var response = await browser.PutAsJsonAsync(
-            url, new { streakReminder = streak, weeklySummary = false, beenAway = false, timeZone = zone });
+        using var response = await browser.PatchAsJsonAsync(url, new { streakReminder = streak, timeZone = zone });
+        if (response.IsSuccessStatusCode)
+        {
+            // It says how things are now.
+            Assert.Equal(await browser.GetStringAsync(url), await response.Content.ReadAsStringAsync());
+        }
+
         return response.StatusCode;
     }
 }

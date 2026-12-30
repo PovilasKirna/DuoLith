@@ -1537,11 +1537,11 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "tags": [
           "Account"
         ],
-        "summary": "Switches emails on and off. Safe to repeat.",
+        "summary": "Switches emails on and off, and says which are on then. The ones that aren't sent stay as they are.",
         "operationId": "SaveEmailChoices",
         "parameters": [
           {
@@ -1558,7 +1558,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SentEmailChoices"
+                "$ref": "#/components/schemas/SentEmailChange"
               }
             }
           },
@@ -1595,8 +1595,15 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailChoicesResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2438,23 +2445,27 @@
           }
         }
       },
-      "SentEmailChoices": {
-        "required": [
-          "streakReminder",
-          "weeklySummary",
-          "beenAway",
-          "timeZone"
-        ],
+      "SentEmailChange": {
         "type": "object",
         "properties": {
           "streakReminder": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Null, or left out, when it stays as it is. Like the other two."
           },
           "weeklySummary": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "beenAway": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "timeZone": {
             "type": [

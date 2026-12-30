@@ -34,7 +34,10 @@ public abstract class ReminderTest : AccountTest
     }
 
     protected Task ChooseAsync(RememberedLearner learner, EmailChoices choices) =>
-        RunAsync<IEmailChoiceStore>(emails => emails.SaveAsync(learner, choices, Now, default));
+        RunAsync<IEmailChoiceStore>(emails => emails.SaveAsync(learner, ChangeTo(choices), Now, default));
+
+    internal static EmailChange ChangeTo(EmailChoices choices) =>
+        new(choices.StreakReminder, choices.WeeklySummary, choices.BeenAway, choices.TimeZone);
 
     /// <returns>How many emails it says were sent.</returns>
     protected Task<int> RunAsync(string now)

@@ -18,9 +18,9 @@ internal static class EmailChoiceEndpoints
         emails.MapGet("/", GetAsync)
             .WithName("GetEmailChoices")
             .WithSummary("Which emails the owner of the account wants, and where they go.");
-        emails.MapPut("/", SaveAsync)
+        emails.MapPatch("/", SaveAsync)
             .WithName("SaveEmailChoices")
-            .WithSummary("Switches emails on and off. Safe to repeat.");
+            .WithSummary("Switches emails on and off, and says which are on then. The ones that aren't sent stay as they are.");
         account.MapPut("/emails/time-zone", MoveAsync)
             .WithName("SaveTimeZone")
             .WithSummary("Where the learner is now. Kept only when they have an email switched on. Safe to repeat.");
@@ -40,20 +40,14 @@ internal static class EmailChoiceEndpoints
             return refusal!;
         }
 
-        var ways = await accounts.FindWaysToSignInAsync(current.Id, cancellationToken);
-        var choices = await emails.FindAsync(current.Id, cancellationToken);
-        return TypedResults.Ok(new EmailChoicesResponse(
-            ReminderAddress.Of(ways)?.Value,
-            choices.StreakReminder,
-            choices.WeeklySummary,
-            choices.BeenAway,
-            choices.TimeZone));
+        return TypedResults.Ok(await FindAsync(current.Id, accounts, emails, cancellationToken));
     }
 
     /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
-    private static async Task<Results<NoContent, ProblemHttpResult>> SaveAsync(
-        SentEmailChoices sent,
+    private static async Task<Results<Ok<EmailChoicesResponse>, ProblemHttpResult>> SaveAsync(
+        SentEmailChange sent,
         HttpContext context,
+        IAccountStore accounts,
         IEmailChoiceStore emails,
         TimeProvider clock,
         Guid learner,
@@ -66,10 +60,23 @@ internal static class EmailChoiceEndpoints
         }
 
         var zone = LocalTime.IsKnown(sent.TimeZone) ? sent.TimeZone : null;
-        var choices = new EmailChoices(sent.StreakReminder, sent.WeeklySummary, sent.BeenAway, zone);
-        return await emails.SaveAsync(current, choices, clock.GetUtcNow(), cancellationToken)
-            ? TypedResults.NoContent()
+        var change = new EmailChange(sent.StreakReminder, sent.WeeklySummary, sent.BeenAway, zone);
+        return await emails.SaveAsync(current, change, clock.GetUtcNow(), cancellationToken)
+            ? TypedResults.Ok(await FindAsync(current.Id, accounts, emails, cancellationToken))
             : RecentSignIn.NobodySignedIn();
+    }
+
+    private static async Task<EmailChoicesResponse> FindAsync(
+        Guid learnerId, IAccountStore accounts, IEmailChoiceStore emails, CancellationToken cancellationToken)
+    {
+        var ways = await accounts.FindWaysToSignInAsync(learnerId, cancellationToken);
+        var choices = await emails.FindAsync(learnerId, cancellationToken);
+        return new EmailChoicesResponse(
+            ReminderAddress.Of(ways)?.Value,
+            choices.StreakReminder,
+            choices.WeeklySummary,
+            choices.BeenAway,
+            choices.TimeZone);
     }
 
     /// <summary>The app doesn't know who has an account, so it also calls this for guests. For them it does nothing.</summary>
@@ -113,9 +120,9 @@ internal sealed record EmailChoicesResponse(
 internal sealed record SentTimeZone(
     [property: Description("As the browser names it, such as “Europe/Vilnius”.")] string TimeZone);
 
-internal sealed record SentEmailChoices(
-    bool StreakReminder,
-    bool WeeklySummary,
-    bool BeenAway,
+internal sealed record SentEmailChange(
+    [property: Description("Null, or left out, when it stays as it is. Like the other two.")] bool? StreakReminder = null,
+    bool? WeeklySummary = null,
+    bool? BeenAway = null,
     [property: Description("As the browser names it, such as “Europe/Vilnius”. Null when the browser doesn’t know.")]
-    string? TimeZone);
+    string? TimeZone = null);

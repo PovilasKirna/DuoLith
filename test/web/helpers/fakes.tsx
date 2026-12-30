@@ -8,6 +8,7 @@ import type {
   Judge,
   LeaveResult,
   ProgressStore,
+  ReminderEmails,
   Services,
   Sound,
 } from '@/app/services';
@@ -67,6 +68,10 @@ export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore =>
 /** Null is an account that can't be read. */
 export function fakeAccount(account: Account | null, options: Partial<AccountService> = {}) {
   let isAsked = false;
+  let emails: ReminderEmails = {
+    address: 'ona@example.com',
+    choices: { streakReminder: false, weeklySummary: false, beenAway: false },
+  };
   const listeners = new Set<() => void>();
   const ask = (is: boolean) => {
     isAsked = is;
@@ -95,11 +100,11 @@ export function fakeAccount(account: Account | null, options: Partial<AccountSer
     })),
     switchOnTwoSteps: vi.fn(async () => ({ recoveryCodes: ['2FBQC-9XKDP', 'R7H2M-4WJTN'] })),
     switchOffTwoSteps: vi.fn(async () => 'off' as const),
-    readEmails: vi.fn(async () => ({
-      address: 'ona@example.com',
-      choices: { streakReminder: false, weeklySummary: false, beenAway: false },
-    })),
-    saveEmails: vi.fn(async () => 'saved' as const),
+    readEmails: vi.fn(async () => emails),
+    saveEmails: vi.fn(async (_, changed) => {
+      emails = { ...emails, choices: { ...emails.choices, ...changed } };
+      return emails;
+    }),
     tellTimeZone: vi.fn(async () => {}),
     open: vi.fn(),
     leave: vi.fn(async (): Promise<LeaveResult> => 'done'),

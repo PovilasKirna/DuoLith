@@ -9,7 +9,7 @@ public interface IEmailChoiceStore
     /// <summary>An email that was on already keeps the time when it was switched on.</summary>
     /// <returns>False when the learner has no account, or this cookie has ended.</returns>
     Task<bool> SaveAsync(
-        RememberedLearner learner, EmailChoices choices, DateTimeOffset now, CancellationToken cancellationToken);
+        RememberedLearner learner, EmailChange change, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>For someone who travels. Does nothing when they have no email switched on.</summary>
     Task MoveAsync(Guid learnerId, string timeZone, CancellationToken cancellationToken);

@@ -40,21 +40,21 @@ test('from the settings, each change is saved at once', async () => {
 
   await userEvent.click(await theSwitch('Streak reminder'));
   expect(await theSwitch('Streak reminder')).toBeChecked();
-  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { ...OFF, streakReminder: true });
+  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { streakReminder: true });
   await userEvent.click(await theSwitch('After a break'));
-  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { ...OFF, streakReminder: true, beenAway: true });
+  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { beenAway: true });
   await userEvent.click(await theSwitch('Streak reminder'));
-  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { ...OFF, beenAway: true });
+  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { streakReminder: false });
+  expect(await theSwitch('After a break')).toBeChecked();
 
   await userEvent.click(screen.getByRole('button', { name: 'Back' }));
   await waitFor(() => expect(path()).toBe('/settings'));
 });
 
 test('a change that can’t be saved goes back, and says so', async () => {
-  const saveEmails = vi.fn<AccountService['saveEmails']>(async () => 'saved');
-  await open({ saveEmails });
+  const { service } = await open();
   await userEvent.click(await theSwitch('Weekly summary'));
-  saveEmails.mockRejectedValueOnce(new Error());
+  vi.mocked(service.saveEmails).mockRejectedValueOnce(new Error());
   await userEvent.click(await theSwitch('Streak reminder'));
   expect(await screen.findByRole('alert')).toHaveTextContent(/connection/);
   expect(await theSwitch('Streak reminder')).not.toBeChecked();
@@ -67,16 +67,19 @@ test('a change that can’t be saved goes back, and says so', async () => {
 
 test('two quick changes, and only the first can’t be saved', async () => {
   let fail = () => {};
-  const saveEmails = vi.fn<AccountService['saveEmails']>(async () => 'saved');
-  saveEmails.mockReturnValueOnce(new Promise((_, reject) => (fail = () => reject(new Error()))));
-  await open({ saveEmails });
+  let save = (_: ReminderEmails) => {};
+  const { service } = await open();
+  vi.mocked(service.saveEmails)
+    .mockReturnValueOnce(new Promise((_, reject) => (fail = () => reject(new Error()))))
+    .mockReturnValueOnce(new Promise((done) => (save = done)));
   await userEvent.click(await theSwitch('Streak reminder'));
   await userEvent.click(await theSwitch('Weekly summary'));
   await act(async () => fail());
-  // The second one has both.
-  expect(saveEmails).toHaveBeenLastCalledWith(ONA, { ...OFF, streakReminder: true, weeklySummary: true });
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(await theSwitch('Streak reminder')).toBeChecked();
+  expect(screen.getByRole('alert')).toHaveTextContent(/connection/);
+  await act(async () => save({ address: 'ona@example.com', choices: { ...OFF, weeklySummary: true } }));
+  expect(await theSwitch('Streak reminder')).not.toBeChecked();
+  expect(await theSwitch('Weekly summary')).toBeChecked();
+  expect(screen.getByRole('alert')).toBeInTheDocument();
 });
 
 test('one that a link has switched off meanwhile stays off', async () => {
@@ -84,13 +87,11 @@ test('one that a link has switched off meanwhile stays off', async () => {
   const readEmails = vi.fn<AccountService['readEmails']>(async () =>
     emails({ ...OFF, streakReminder: true }),
   );
-  const { service } = await open({ readEmails });
+  await open({ readEmails });
   expect(await theSwitch('Streak reminder')).toBeChecked();
   readEmails.mockResolvedValue(emails(OFF));
   await comeBack();
   await waitFor(async () => expect(await theSwitch('Streak reminder')).not.toBeChecked());
-  await userEvent.click(await theSwitch('Weekly summary'));
-  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { ...OFF, weeklySummary: true });
 
   // What was read before a change is old.
   let answer = (_: ReminderEmails) => {};
@@ -99,6 +100,18 @@ test('one that a link has switched off meanwhile stays off', async () => {
   await userEvent.click(await theSwitch('After a break'));
   await act(async () => answer(emails(OFF)));
   expect(await theSwitch('After a break')).toBeChecked();
+});
+
+test('also when someone changes another one before the page knows', async () => {
+  const { service } = await open({
+    readEmails: async () => ({ address: 'ona@example.com', choices: { ...OFF, streakReminder: true } }),
+  });
+  expect(await theSwitch('Streak reminder')).toBeChecked();
+  // The answer comes from the server, where the link has switched it off.
+  await userEvent.click(await theSwitch('Weekly summary'));
+  expect(service.saveEmails).toHaveBeenLastCalledWith(ONA, { weeklySummary: true });
+  await waitFor(async () => expect(await theSwitch('Streak reminder')).not.toBeChecked());
+  expect(await theSwitch('Weekly summary')).toBeChecked();
 });
 
 test('someone who comes from an email signs in first, and comes back here', async () => {

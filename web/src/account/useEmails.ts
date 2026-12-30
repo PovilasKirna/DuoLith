@@ -27,7 +27,7 @@ export function useEmails(learner: string) {
       }
     }
     void look();
-    // A link in an email can have switched one off in another tab. Saving the old choices would switch it on again.
+    // A link in an email can have switched one off in another tab.
     document.addEventListener('visibilitychange', look);
     return () => {
       isCurrent = false;
@@ -37,20 +37,18 @@ export function useEmails(learner: string) {
 
   async function change(changed: Partial<EmailChoices>) {
     if (!service || !emails || emails === 'failed') return;
-    const next = { ...emails, choices: { ...emails.choices, ...changed } };
     const mine = ++changes.current;
-    setEmails(next);
+    setEmails({ ...emails, choices: { ...emails.choices, ...changed } });
     setProblem(null);
     try {
-      if ((await service.saveEmails(learner, next.choices)) === 'signed-out')
-        return service.open('/settings');
-      saved.current = next;
+      const found = await service.saveEmails(learner, changed);
+      if (found === 'signed-out') return service.open('/settings');
+      saved.current = found;
     } catch {
-      // A later change contains this one, and says itself whether it worked.
-      if (mine !== changes.current) return;
-      setEmails(saved.current);
       setProblem(NO_CONNECTION);
     }
+    // While a later change is on its way, that one says how things are.
+    if (mine === changes.current) setEmails(saved.current);
   }
   return { emails, problem, change: (changed: Partial<EmailChoices>) => void change(changed) };
 }

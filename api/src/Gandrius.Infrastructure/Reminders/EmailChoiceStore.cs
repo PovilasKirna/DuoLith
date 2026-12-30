@@ -16,7 +16,7 @@ internal sealed class EmailChoiceStore(GandriusDbContext database) : IEmailChoic
             .SingleOrDefaultAsync(cancellationToken) ?? EmailChoices.AllOff;
 
     public Task<bool> SaveAsync(
-        RememberedLearner learner, EmailChoices choices, DateTimeOffset now, CancellationToken cancellationToken) =>
+        RememberedLearner learner, EmailChange change, DateTimeOffset now, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
             {
@@ -30,6 +30,7 @@ internal sealed class EmailChoiceStore(GandriusDbContext database) : IEmailChoic
                 }
 
                 var row = await database.EmailChoices.SingleOrDefaultAsync(row => row.UserId == id, cancellation);
+                var choices = change.ApplyTo(row is null ? EmailChoices.AllOff : Read(row));
                 if (row is null)
                 {
                     if (!choices.IsAnyOn)
@@ -83,16 +84,17 @@ internal sealed class EmailChoiceStore(GandriusDbContext database) : IEmailChoic
                     return false;
                 }
 
-                var left = new EmailChoices(
-                    choices.StreakReminderSince is not null && !kinds.Contains(EmailKind.StreakReminder),
-                    choices.WeeklySummarySince is not null && !kinds.Contains(EmailKind.WeeklySummary),
-                    choices.BeenAwaySince is not null && !kinds.Contains(EmailKind.BeenAway),
-                    choices.TimeZone);
-                Change(choices, left, now: default);
+                bool? Left(EmailKind kind) => kinds.Contains(kind) ? false : null;
+                var off = new EmailChange(
+                    Left(EmailKind.StreakReminder), Left(EmailKind.WeeklySummary), Left(EmailKind.BeenAway), choices.TimeZone);
+                Change(choices, off.ApplyTo(Read(choices)), now: default);
                 await database.SaveChangesAsync(cancellation);
                 return true;
             },
             cancellationToken);
+
+    private static EmailChoices Read(StoredEmailChoices row) => new(
+        row.StreakReminderSince is not null, row.WeeklySummarySince is not null, row.BeenAwaySince is not null, row.TimeZone);
 
     /// <param name="now">For the ones that weren't on yet.</param>
     private static void Change(StoredEmailChoices row, EmailChoices choices, DateTimeOffset now)

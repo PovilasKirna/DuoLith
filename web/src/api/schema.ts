@@ -454,13 +454,13 @@ export interface paths {
     };
     /** Which emails the owner of the account wants, and where they go. */
     get: operations['GetEmailChoices'];
-    /** Switches emails on and off. Safe to repeat. */
-    put: operations['SaveEmailChoices'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /** Switches emails on and off, and says which are on then. The ones that aren't sent stay as they are. */
+    patch: operations['SaveEmailChoices'];
     trace?: never;
   };
   '/api/emails/off/{key}/{kind}': {
@@ -740,12 +740,13 @@ export interface components {
       email: string;
       code: string;
     };
-    SentEmailChoices: {
-      streakReminder: boolean;
-      weeklySummary: boolean;
-      beenAway: boolean;
+    SentEmailChange: {
+      /** @description Null, or left out, when it stays as it is. Like the other two. */
+      streakReminder?: null | boolean;
+      weeklySummary?: null | boolean;
+      beenAway?: null | boolean;
       /** @description As the browser names it, such as “Europe/Vilnius”. Null when the browser doesn’t know. */
-      timeZone: null | string;
+      timeZone?: null | string;
     };
     SentEvent:
       | components['schemas']['SentEventSentAnswer']
@@ -2188,16 +2189,18 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['SentEmailChoices'];
+        'application/json': components['schemas']['SentEmailChange'];
       };
     };
     responses: {
-      /** @description No Content */
-      204: {
+      /** @description OK */
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['EmailChoicesResponse'];
+        };
       };
       /** @description Unauthorized */
       401: {
