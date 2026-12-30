@@ -173,6 +173,91 @@
           }
         }
       }
+    },
+    "/api/progress": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "The progress of the guest that the cookie belongs to, or nothing for someone new.",
+        "operationId": "GetProgress",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSnapshot"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/progress/events": {
+      "post": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Saves what a guest did, and returns their progress. Sending the same events again changes nothing.",
+        "operationId": "SaveEvents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentEvents"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -355,6 +440,23 @@
           }
         }
       },
+      "ItemStrength": {
+        "required": [
+          "strength",
+          "dueAt"
+        ],
+        "type": "object",
+        "properties": {
+          "strength": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ItemWord": {
         "required": [
           "id",
@@ -474,6 +576,211 @@
           }
         }
       },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProgressSnapshot": {
+        "required": [
+          "revision",
+          "hearts",
+          "nextHeartAt",
+          "lessonsDone",
+          "xpByDay",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hearts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextHeartAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lessonsDone": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "xpByDay": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ItemStrength"
+            }
+          }
+        }
+      },
+      "SentEvent": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SentEventSentAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/SentEventSentLesson"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "answer": "#/components/schemas/SentEventSentAnswer",
+            "lesson": "#/components/schemas/SentEventSentLesson"
+          }
+        }
+      },
+      "SentEvents": {
+        "required": [
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentEvent"
+            }
+          },
+          "guestKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SentEventSentAnswer": {
+        "required": [
+          "itemId",
+          "isRight",
+          "isPractice",
+          "isRepeat",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "answer"
+            ],
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "isRepeat": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentLesson": {
+        "required": [
+          "lessonId",
+          "isPractice",
+          "mistakes",
+          "day",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "lesson"
+            ],
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "mistakes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Topic": {
         "required": [
           "id",
@@ -535,6 +842,9 @@
     },
     {
       "name": "Course"
+    },
+    {
+      "name": "Progress"
     }
   ]
 }

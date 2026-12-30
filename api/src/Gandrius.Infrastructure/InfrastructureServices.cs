@@ -4,6 +4,7 @@ using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Grammar;
 using Gandrius.Infrastructure.Progress;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,7 +17,14 @@ public static class InfrastructureServices
     /// through a connection pooler. DATABASE_URL_UNPOOLED, when set, leads straight to the database.
     /// </summary>
     /// <param name="direct">Go round the pooler, for commands that change the whole database.</param>
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, bool direct = false) => services
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, bool direct = false)
+    {
+        // The container keeps no files, so these keys would be lost with it, and every guest's cookie with them.
+        services.AddDataProtection().SetApplicationName("Gandrius").PersistKeysToDbContext<GandriusDbContext>();
+        return services.AddStores(direct);
+    }
+
+    private static IServiceCollection AddStores(this IServiceCollection services, bool direct) => services
         .AddDbContext<GandriusDbContext>((provider, options) =>
             GandriusDbContext.Configure(options, ConnectionFrom(provider.GetRequiredService<IConfiguration>(), direct)))
         .AddScoped(provider => new DatabaseMigrator(provider.GetRequiredService<GandriusDbContext>()))

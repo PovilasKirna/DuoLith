@@ -5,14 +5,13 @@ namespace Gandrius.Api.Course;
 internal static class CourseSchemas
 {
     /// <summary>
-    /// Says that every item has its "kind". The generated description leaves that out, and then the web client's types
-    /// can't tell a word from a drill.
+    /// Says that "kind" is always there. The generated description leaves that out for types that come in several kinds,
+    /// and then the web client's types can't tell a word from a drill.
     /// </summary>
-    public static OpenApiOptions RequireItemKind(this OpenApiOptions options) =>
-        options.AddSchemaTransformer((schema, context, _) =>
+    public static OpenApiOptions RequireKind(this OpenApiOptions options) =>
+        options.AddSchemaTransformer((schema, _, _) =>
         {
-            if (context.JsonTypeInfo.Type.IsAssignableTo(typeof(Item))
-                && schema.Properties?.ContainsKey("kind") == true)
+            if (schema.Properties?.ContainsKey("kind") == true)
             {
                 schema.Required = new HashSet<string>(schema.Required ?? new HashSet<string>()) { "kind" };
             }

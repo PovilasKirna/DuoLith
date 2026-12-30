@@ -10,13 +10,14 @@ namespace Gandrius.Infrastructure.Progress;
 
 internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
 {
-    public async Task<Guid> FindOrCreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        if (await FindAsync(key, cancellationToken) is { } known)
-        {
-            return known;
-        }
+    public Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
+        database.Learners
+            .Where(learner => learner.GuestKeyHash == key.Hash)
+            .Select(learner => (Guid?)learner.Id)
+            .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<Guid> CreateAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         var learner = new Learner
         {
             Id = Guid.CreateVersion7(now),
@@ -38,6 +39,14 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             database.ChangeTracker.Clear();
             return await FindAsync(key, cancellationToken) ?? throw new InvalidOperationException("The learner is gone again", error);
         }
+    }
+
+    public Task NoteVisitAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var (visit, yesterday) = (now.ToUniversalTime(), now.ToUniversalTime().AddDays(-1));
+        return database.Learners
+            .Where(learner => learner.Id == learnerId && learner.LastSeenAt < yesterday)
+            .ExecuteUpdateAsync(set => set.SetProperty(learner => learner.LastSeenAt, visit), cancellationToken);
     }
 
     public Task<SavedProgress?> FindProgressAsync(Guid learnerId, CancellationToken cancellationToken) =>
@@ -82,12 +91,6 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                 return new SavedProgress(progress, learner.Revision);
             },
             cancellationToken);
-
-    private Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
-        database.Learners
-            .Where(learner => learner.GuestKeyHash == key.Hash)
-            .Select(learner => (Guid?)learner.Id)
-            .SingleOrDefaultAsync(cancellationToken);
 
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {
