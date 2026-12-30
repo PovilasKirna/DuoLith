@@ -1,0 +1,103 @@
+using Gandrius.Application.Reminders;
+using Gandrius.Infrastructure.Tests.Accounts;
+using Gandrius.Tests.Support;
+
+namespace Gandrius.Infrastructure.Tests.Reminders;
+
+public sealed class EmailChoiceTests : AccountTest
+{
+    private static readonly EmailChoices StreakOnly = new(true, false, false, "Europe/Vilnius");
+
+    [PostgresFact]
+    public async Task ANewAccountGetsNoEmails()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
+
+        Assert.True(await SaveAsync(ona.Id, EmailChoices.AllOff));
+        Assert.Equal(0, await CountAsync("email_choices"));
+    }
+
+    [PostgresFact]
+    public async Task ChoicesBelongToOneAccount()
+    {
+        var (ona, jonas) = (await SignInAsync(Ona, guest: null), await SignInAsync(Jonas, guest: null));
+        Assert.True(await SaveAsync(ona.Id, StreakOnly));
+        Assert.True(await SaveAsync(jonas.Id, new EmailChoices(false, true, true, "America/New_York")));
+
+        Assert.Equal(StreakOnly, await FindAsync(ona.Id));
+        Assert.Equal(new EmailChoices(false, true, true, "America/New_York"), await FindAsync(jonas.Id));
+    }
+
+    [PostgresFact]
+    public async Task AGuestHasNoChoices()
+    {
+        var guest = await FindLearnerAsync();
+        Assert.False(await SaveAsync(guest, StreakOnly));
+        Assert.Equal(EmailChoices.AllOff, await FindAsync(guest));
+    }
+
+    [PostgresFact]
+    public async Task AnEmailThatIsOnKeepsTheTimeWhenItWasSwitchedOn()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona.Id, StreakOnly);
+        await SaveAsync(ona.Id, new EmailChoices(true, true, false, "Asia/Tokyo"), Now.AddDays(1));
+
+        Assert.Equal(Now.UtcDateTime, await ReadAsync<DateTime>("streak_reminder_since"));
+        Assert.Equal(Now.AddDays(1).UtcDateTime, await ReadAsync<DateTime>("weekly_summary_since"));
+        Assert.Equal("Asia/Tokyo", (await FindAsync(ona.Id)).TimeZone);
+    }
+
+    [PostgresFact]
+    public async Task SwitchingEverythingOffForgetsTheTimeZoneButKeepsTheKeyOfOldLinks()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona.Id, StreakOnly);
+        var key = await ReadAsync<byte[]>("off_key");
+
+        await SaveAsync(ona.Id, StreakOnly with { StreakReminder = false });
+        Assert.Equal(EmailChoices.AllOff, await FindAsync(ona.Id));
+
+        await SaveAsync(ona.Id, StreakOnly);
+        Assert.Equal(key, await ReadAsync<byte[]>("off_key"));
+    }
+
+    [PostgresFact]
+    public async Task TwoFirstChoicesAtOnceBothWork()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        var saved = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => SaveAsync(ona.Id, StreakOnly)));
+
+        Assert.All(saved, Assert.True);
+        Assert.Equal(1, await CountAsync("email_choices"));
+    }
+
+    [PostgresFact]
+    public async Task ADeletedAccountComesBackWithItsChoicesAndAnErasedOneLeavesNothing()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona.Id, StreakOnly);
+        await Database.ExecuteAsync(
+            "INSERT INTO accounts.sent_emails (user_id, kind, day, noted_at) "
+            + "SELECT id, 'StreakReminder', '2026-12-30', now() FROM accounts.users");
+
+        await Database.ExecuteAsync("UPDATE progress.learners SET deleted_at = now()");
+        await SignInAsync(Ona, guest: null);
+        Assert.Equal(StreakOnly, await FindAsync(ona.Id));
+
+        Assert.True((await EraseAsync(ona.Id)).IsErased);
+        Assert.Equal(0, await CountAsync("email_choices"));
+        Assert.Equal(0, await CountAsync("sent_emails"));
+    }
+
+    private Task<EmailChoices> FindAsync(Guid learner) =>
+        RunAsync<IEmailChoiceStore, EmailChoices>(emails => emails.FindAsync(learner, default));
+
+    private Task<bool> SaveAsync(Guid learner, EmailChoices choices, DateTimeOffset? at = null) =>
+        RunAsync<IEmailChoiceStore, bool>(emails => emails.SaveAsync(learner, choices, at ?? Now, default));
+
+    private Task<long> CountAsync(string table) => Database.QueryAsync<long>($"SELECT count(*) FROM accounts.{table}");
+
+    private Task<T> ReadAsync<T>(string column) => Database.QueryAsync<T>($"SELECT {column} FROM accounts.email_choices");
+}
