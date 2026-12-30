@@ -21,9 +21,13 @@ internal sealed class TaughtWords(ICourseGrammar grammar, IEnumerable<PrincipalP
     /// </summary>
     private readonly List<HashSet<string>> _families =
     [
-        .. from verb in verbs
-           from inFront in (Func<string, string>[])[form => form, Verb.Negate]
-           select FamilyOf(verb, inFront, grammar),
+        .. verbs.SelectMany(verb => new[]
+        {
+            FamilyOf(verb, form => form, grammar),
+            verb.WithoutReflexive is { } plain
+                ? FamilyOf(plain, Verb.NegateReflexive, grammar)
+                : FamilyOf(verb, Verb.Negate, grammar),
+        }),
         .. Noun.Irregular.Select(noun => noun.AllForms.ToHashSet()),
     ];
 
@@ -39,10 +43,10 @@ internal sealed class TaughtWords(ICourseGrammar grammar, IEnumerable<PrincipalP
 
     public bool Has(string word) => _taught.Overlaps(NamesOf(word));
 
-    private static HashSet<string> FamilyOf(PrincipalParts parts, Func<string, string> inFront, ICourseGrammar grammar)
+    private static HashSet<string> FamilyOf(PrincipalParts parts, Func<string, string> change, ICourseGrammar grammar)
     {
-        var principal = new[] { parts.Infinitive, parts.Present, parts.Past }.Select(inFront).ToList();
-        var forms = Verb.Conjugate(parts).Value?.AllForms.Select(inFront) ?? [];
+        var principal = new[] { parts.Infinitive, parts.Present, parts.Past }.Select(change).ToList();
+        var forms = Verb.Conjugate(parts).Value?.AllForms.Select(change) ?? [];
         return [.. principal, .. principal.SelectMany(grammar.EntriesOf), .. forms];
     }
 

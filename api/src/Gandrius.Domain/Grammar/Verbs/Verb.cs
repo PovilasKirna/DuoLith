@@ -31,6 +31,11 @@ public sealed record Verb(
         _ => "ne" + form,
     };
 
+    /// <summary>
+    /// The negative of a reflexive verb, from a form without its -si. That moves to the front: moko, mokosi, nesimoko.
+    /// </summary>
+    public static string NegateReflexive(string plainForm) => "nesi" + plainForm;
+
     public static GrammarResult<Verb> Conjugate(PrincipalParts parts)
     {
         var composed = new PrincipalParts(
