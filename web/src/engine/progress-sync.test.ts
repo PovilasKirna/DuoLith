@@ -798,6 +798,35 @@ describe('leaving', () => {
     expect(isEmpty(tab)).toBe(true);
   });
 
+  test('that includes a guest’s progress, when nobody knows if they have joined', async () => {
+    online.signIn('ona');
+    online.change('ona', { lessonsDone: { 'labas-1': 3 } });
+    online.loseCookie();
+    const guest = open(online.server);
+    guest.now().finishLesson(lesson());
+    await guest.sync();
+    online.isClosed = true;
+    guest.now().finishLesson(lesson('raides-2'));
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
+    const tab = open(online.server);
+    await tab.sync();
+
+    const join = online.server.join;
+    vi.spyOn(online.server, 'join').mockImplementation(async (...sent) => {
+      await join(...sent);
+      throw new Error('Connection lost');
+    });
+    await tab.answer(true);
+    const ona = online.saved().learner;
+    expect(await tab.leave({ learner: ona })).toBe('unsent');
+    vi.mocked(online.server.join).mockImplementation(join);
+    expect(await tab.leave({ learner: ona })).toBe('done');
+    const all = { 'labas-1': 3, 'raides-1': 1, 'raides-2': 1 };
+    expect(online.guests.get('ona')?.snapshot.lessonsDone).toEqual(all);
+  });
+
   test('without a connection, nothing changes', async () => {
     const tab = await signedIn();
     await tab.sync();
