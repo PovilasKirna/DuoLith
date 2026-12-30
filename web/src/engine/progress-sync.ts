@@ -128,7 +128,12 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   const isGuestWaiting = () => guest().key !== null && guest().account !== undefined;
 
   /** Something that `forget` would lose. */
-  const isAnythingUnsent = () => !outbox.isEmpty() || (guest().import !== null && !isGuestWaiting());
+  function isAnythingUnsent(): boolean {
+    const { add, import: old } = guest();
+    if (!outbox.isEmpty()) return true;
+    // After a yes, the guest can have joined without us hearing so. Then they can't come back with what is left here.
+    return (!isGuestWaiting() || add === true) && (old !== null || !aside.isEmpty());
+  }
 
   /**
    * Whoever uses this browser next starts from nothing. But a guest whose progress never went to the account that someone
