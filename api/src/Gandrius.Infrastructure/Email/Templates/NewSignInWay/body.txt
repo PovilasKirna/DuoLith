@@ -14,6 +14,6 @@ When
 Where
 {{where}}
 
-Wasn’t you? Open Gandrius, go to your settings and remove it. That signs out every other browser.
+Wasn’t you? Open Gandrius, go to your settings and switch on two-step sign-in. If it’s on already, switch it off and on again. That signs out every other browser, and the new way then needs a code from your authenticator app.
 
 You got this email because a way to sign in was added to your Gandrius account.
