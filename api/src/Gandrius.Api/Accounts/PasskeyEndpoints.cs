@@ -140,7 +140,14 @@ internal static class PasskeyEndpoints
 
     /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
     private static async Task<Results<Ok<AddPasskeyResponse>, ProblemHttpResult>> AddPasskeyAsync(
-        SentPasskey sent, HttpContext context, AddPasskey add, PasskeyCookie cookie, TimeProvider clock, Guid learner)
+        SentPasskey sent,
+        HttpContext context,
+        AddPasskey add,
+        PasskeyCookie cookie,
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        TimeProvider clock,
+        Guid learner)
     {
         var (owner, refusal) = await context.ReadOwnerAsync(learner, clock.GetUtcNow());
         if (owner is null)
@@ -148,7 +155,8 @@ internal static class PasskeyEndpoints
             return refusal!;
         }
 
-        if (cookie.Take(context, PasskeyCookie.ToAdd) is not { } state)
+        // Without the certificate, a copy of the database would be enough to make both cookies. The passkey would stay.
+        if (cookie.Take(context, PasskeyCookie.ToAdd) is not { } state || !AreOffered(configuration, environment))
         {
             return TypedResults.Ok(new AddPasskeyResponse(AddPasskeyResult.Ended));
         }
