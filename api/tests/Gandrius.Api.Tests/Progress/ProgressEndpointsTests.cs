@@ -92,6 +92,19 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
+    public async Task TheKindOfAnEventCanComeLast()
+    {
+        const string kind = "\"kind\": \"lesson\"";
+        var lesson = New(Lesson)
+            .Replace($"{kind}, ", "", StringComparison.Ordinal)
+            .Replace(" }", $", {kind} }}", StringComparison.Ordinal);
+
+        using var response = await SendAsync(_browser, NewKey(), lesson);
+
+        Assert.Equal(1, await ReadRevisionAsync(response));
+    }
+
+    [PostgresFact]
     public async Task TheKeyBringsBackAGuestWhoseCookieIsGone()
     {
         var key = NewKey();
