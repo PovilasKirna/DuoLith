@@ -129,6 +129,20 @@ test.each([
   expect(screen.queryByText(/^Gold is gone/)).toBeNull();
 });
 
+test('the sound of every line in it is loaded first, also of older ones', () => {
+  const course = fakeCourse();
+  const topics = course.levels.flatMap((level) => level.topics);
+  const lesson = topics[5]?.lessons.find(({ kind }) => kind === 'reminder') as Lesson;
+  const older = topics[2]?.lessons[0]?.itemIds.slice(0, 2) ?? [];
+  const { sound } = renderWith(<LessonRun lesson={lesson} onQuit={vi.fn()} renderPhase={() => null} />, {
+    judge,
+    course,
+    progress: { ...fakeProgress(), dueItems: older },
+  }).services;
+  expect(older).toHaveLength(2);
+  expect(sound.preload).toHaveBeenCalledExactlyOnceWith(expect.arrayContaining(older));
+});
+
 test('practice has no hearts', () => {
   start('practice');
   expect(screen.queryByText('hearts left')).toBeNull();

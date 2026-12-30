@@ -37,7 +37,7 @@ export function LessonNode({ lesson, topic, state, progress, comesFirst }: Props
         ref={trigger}
         aria-label={label(lesson, topic, state, progress)}
         aria-current={state === 'current' ? 'step' : undefined}
-        className="group flex flex-col items-center gap-2 rounded-[40px]"
+        className="group flex scroll-mt-20 flex-col items-center gap-2 rounded-[40px]"
       >
         {state === 'current' && <Tag className="text-ink">Start</Tag>}
         {state === 'jump' && <Tag className="text-(--level-ink)">Jump here?</Tag>}
@@ -61,11 +61,12 @@ export function LessonNode({ lesson, topic, state, progress, comesFirst }: Props
 /** What the highest card needs on the smallest phone. */
 const CARD_HEIGHT = 420;
 
-/** Moves the path up when the card doesn't fit under the button, but never the button out of view. */
+/** Moves the path up when the card doesn't fit under the button, but never the button under the bar at the top. */
 function makeRoom(button: HTMLElement) {
   const { top, bottom } = button.getBoundingClientRect();
   const missing = CARD_HEIGHT - (innerHeight - bottom);
-  if (missing > 0) scrollBy(0, Math.min(missing, top));
+  const room = top - (Number.parseFloat(getComputedStyle(button).scrollMarginTop) || 0);
+  if (missing > 0 && room > 0) scrollBy(0, Math.min(missing, room));
 }
 
 function label({ kind }: Lesson, topic: Topic, state: StepState, { partsDone, parts }: StepProgress) {

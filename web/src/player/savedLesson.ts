@@ -1,6 +1,6 @@
 import type { Course, LessonReward } from '@/app/services';
 import { type Session, type SessionPhase, sessionReducer } from '@/engine/session';
-import type { ItemId, Step } from '@/types';
+import { itemsIn } from '@/engine/steps';
 
 /*
  * The lesson that is open in this tab, so that a refresh goes on where it stopped. Phones also reload a tab that was
@@ -35,13 +35,6 @@ export function forgetLesson(key: string) {
   try {
     sessionStorage.removeItem(key);
   } catch {}
-}
-
-/** Every line that an exercise looks up. The other options can come from outside the lesson. */
-function itemsIn(step: Step): ItemId[] {
-  if (step.type === 'match') return step.itemIds;
-  if (step.type === 'picture' || step.type === 'word') return [step.itemId, ...step.options];
-  return [step.itemId];
 }
 
 /** What the lines of the exercises say. Throws when the course has dropped one. */

@@ -1,4 +1,4 @@
-import { devices, expect, type Page, test } from '@playwright/test';
+import { devices, expect, type Locator, type Page, test } from '@playwright/test';
 import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
 
 let problems: string[];
@@ -62,8 +62,11 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
   await playLesson(page);
   await results('Lesson 2 of 3 is done.');
   await open('Start: Letters, new, lesson 3 of 3', 'Start +10 XP');
+  const account = page.waitForResponse('**/api/account');
   await playLesson(page);
+  await (await account).finished();
   await results('This step is done.');
+  await press(page, 'Not now'); // They don't sign in.
 
   // With one mistake, the lesson goes on and the step stays green.
   await open('Letters, new, done', 'Go for gold +20 XP');
@@ -377,6 +380,21 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   expect(met.size).toBeGreaterThan(7);
 });
 
+test('on a small phone, a card leaves its step in view', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  await press(page, /^Start: /);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const box = async (part: Locator) => (await part.boundingBox()) ?? { y: Number.NaN, height: Number.NaN };
+  const step = await box(page.getByRole('button', { name: /^Start: / }));
+  const bar = await box(page.locator('header').filter({ hasText: 'Level 1' }));
+  const card = await box(page.getByRole('dialog'));
+  expect(step.y).toBeGreaterThan(bar.y + bar.height);
+  expect(card.y + card.height).toBeLessThanOrEqual(568);
+});
+
 test('the mark on a letter never covers it', async ({ page }) => {
   /** How far the closest mark is from the ink of its letter, or below 0 when they touch. */
   const room = () =>
@@ -405,7 +423,8 @@ test('the mark on a letter never covers it', async ({ page }) => {
         ),
       );
 
-  await page.goto('/lesson/raides-1');
+  // The test has every letter. A short lesson can go without this exercise.
+  await page.goto('/lesson/raides-r');
   const title = page.getByRole('main').getByRole('heading', { level: 1 });
   await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
   while ((await title.innerText()) !== 'Which letter do you hear?') {

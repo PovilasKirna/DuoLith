@@ -46,9 +46,15 @@ export function nextPlay(
 
 const linesOf = (steps: Lesson[]) => [...new Set(steps.flatMap(({ itemIds }) => itemIds))];
 
-/** The steps of the same section, in order. */
-const sectionOf = ({ topicId }: Lesson, course: Course): Lesson[] =>
-  course.levels.flatMap(({ topics }) => topics).find(({ id }) => id === topicId)?.lessons ?? [];
+/** The steps of the same section, and those of all sections before it, in order. */
+function sectionsOf({ topicId }: Lesson, course: Course) {
+  const topics = course.levels.flatMap((level) => level.topics);
+  const own = topics.findIndex(({ id }) => id === topicId);
+  return {
+    section: topics[own]?.lessons ?? [],
+    sectionsBefore: topics.slice(0, Math.max(own, 0)).flatMap(({ lessons }) => lessons),
+  };
+}
 
 export function planLesson(
   lesson: Lesson,
@@ -60,7 +66,7 @@ export function planLesson(
     return { lines: shuffle(itemIds, random).slice(0, PRACTICE), help: 'build', count: 0 };
 
   const { part, parts, isHard } = play;
-  const section = sectionOf(lesson, course);
+  const { section, sectionsBefore } = sectionsOf(lesson, course);
   const before = section.slice(
     0,
     section.findIndex(({ id }) => id === lesson.id),
@@ -97,8 +103,8 @@ export function planLesson(
       return { lines: itemIds, help: part === 3 ? 'build' : 'write', count };
     }
     case 'reminder': {
-      const newer = new Set([...itemIds, ...linesOf(section)]);
-      const others = dueItems.filter((id) => !newer.has(id)).slice(0, OTHERS);
+      const older = new Set(linesOf(sectionsBefore));
+      const others = dueItems.filter((id) => older.has(id) && !itemIds.includes(id)).slice(0, OTHERS);
       if (isHard) others.push(...fromEarlierSteps(itemIds, OTHERS));
       return {
         lines: [...mostNeeded(itemIds).slice(0, count - others.length), ...others],

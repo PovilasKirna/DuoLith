@@ -206,3 +206,10 @@ export function withoutListening(step: Step): Step {
   if (step.type === 'typing') return { ...step, heard: false };
   return step;
 }
+
+/** Every line that an exercise looks up. The other options can come from outside the lesson. */
+export function itemsIn(step: Step): ItemId[] {
+  if (step.type === 'match') return step.itemIds;
+  if (step.type === 'picture' || step.type === 'word') return [step.itemId, ...step.options];
+  return [step.itemId];
+}

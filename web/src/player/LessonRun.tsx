@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useReducer } from 'react';
+import { type ReactNode, useEffect, useReducer, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { nextPlay } from '@/engine/plan';
 import {
@@ -10,7 +10,7 @@ import {
   spoiltGold,
   startSession,
 } from '@/engine/session';
-import { buildSteps, stepContext } from '@/engine/steps';
+import { buildSteps, itemsIn, stepContext } from '@/engine/steps';
 import { SpeechMemory } from '@/exercises/speech';
 import type { Attempt, Item, Lesson, Verdict } from '@/types';
 import { LessonPlayer } from './LessonPlayer';
@@ -56,7 +56,9 @@ export function LessonRun({
     return startSession(lesson, play, buildSteps(lesson, play, context), hearts, Date.now());
   });
 
-  useEffect(() => sound.preload(lesson.itemIds), [sound, lesson]);
+  // Not the lesson's own list: a reminder has older lines too, and a long practice leaves some out.
+  const [lines] = useState(() => [...new Set(session.queue.flatMap(({ step }) => itemsIn(step)))]);
+  useEffect(() => sound.preload(lines), [sound, lines]);
   useEffect(() => dispatch({ type: 'hearts', hearts }), [hearts]);
   useEffect(() => onChange?.(session), [onChange, session]);
 

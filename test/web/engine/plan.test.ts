@@ -32,6 +32,7 @@ const kinds: [string, number, (id: ItemId) => Item][] = [
   ['two-d', 2, drill],
   ['two-s', 10, phrase],
   ['old-w', 5, word],
+  ['later-w', 4, word],
 ];
 const items = kinds.flatMap(([name, count, make]) => many(count, name).map(make));
 const lines = (...names: string[]) =>
@@ -57,8 +58,10 @@ const course = createCourse({
       number: 1,
       name: 'One',
       topics: [
+        topic('old', [step('old-1', 'new', 3, lines('old'))]),
         topic('before', [step('before-1', 'new', 3, lines('before'))]),
         topic('now', Object.values(steps)),
+        topic('later', [step('later-1', 'new', 3, lines('later'))]),
       ],
     },
   ],
@@ -125,7 +128,7 @@ describe('Reminder', () => {
   });
 
   test('has up to three older lines that are due, and none that are newer', () => {
-    const chosen = plan(steps.reminder, play(1, 2), { dueItems: lines('one', 'before', 'old') });
+    const chosen = plan(steps.reminder, play(1, 2), { dueItems: lines('one', 'later', 'before', 'old') });
     expect(chosen).toHaveLength(8);
     expect(from(chosen, 'old')).toEqual(['old-w1', 'old-w2', 'old-w3']);
     expect(from(chosen, 'one')).toEqual([]);
