@@ -33,6 +33,9 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
         }
     }
 
+    public Task<bool> IsGoneAsync(GuestKey key, CancellationToken cancellationToken) =>
+        database.EndedGuestKeys.AnyAsync(ended => ended.Hash == key.Hash && ended.LearnerId == null, cancellationToken);
+
     public Task<bool> IsStillValidAsync(RememberedLearner learner, CancellationToken cancellationToken) =>
         database.Learners.AnyAsync(row => row.Id == learner.Id && row.Stamp == learner.Stamp, cancellationToken);
 
