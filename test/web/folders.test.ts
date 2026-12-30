@@ -2,8 +2,9 @@ import { readdirSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { expect, test } from 'vitest';
 
-const testsIn = (folder: string) =>
-  readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((path) => /\.(test|spec)\./.test(path));
+/** The names that Vitest runs. Snapshots and data can have a similar name. */
+const isTest = (path: string) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(path);
+const testsIn = (folder: string) => readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(isTest);
 
 test('no test hides in web/src, where nothing runs it', () => {
   expect(testsIn('web/src')).toEqual([]);
