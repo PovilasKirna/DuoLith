@@ -4,7 +4,7 @@ import { createOutbox, type ProgressEvent } from './outbox';
 import { blankProgress, dayOf } from './progress';
 import type { Snapshot } from './progress-sent';
 import { createProgressStore, PROGRESS_KEY } from './progress-store';
-import { GUEST_KEY, type ProgressServer, startSync } from './progress-sync';
+import { canSync, GUEST_KEY, type ProgressServer, startSync } from './progress-sync';
 import { course } from './test-helpers';
 
 const NOW = new Date(2026, 11, 29, 18, 30).getTime();
@@ -102,7 +102,7 @@ function fakeServer() {
 function open(server: ProgressServer) {
   const outbox = createOutbox(localStorage);
   const store = createProgressStore({ course, outbox });
-  const sync = startSync({ store, outbox, server, storage: localStorage });
+  const sync = startSync({ store, outbox, server });
   return {
     store,
     outbox,
@@ -330,6 +330,26 @@ describe('progress from before the server kept it', () => {
     expect(later.progress().lessonsDone).toEqual({ 'raides-1': 5 });
   });
 
+  test('is not forgotten when there was no room to note it at first', async () => {
+    const setItem = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key,
+      value,
+    ) {
+      if (key === GUEST_KEY) throw new DOMException('Full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    open(online.server).now().finishLesson(lesson());
+    full.mockRestore();
+
+    const { sync, progress, outbox } = open(online.server);
+    await sync();
+    expect(online.saved().lessonsDone).toEqual({ 'raides-1': 5 });
+    expect(progress().lessonsDone).toEqual({ 'raides-1': 5 });
+    expect(outbox.isEmpty()).toBe(true);
+  });
+
   test('counts once, also when the answer got lost', async () => {
     const importing = online.server.import;
     vi.spyOn(online.server, 'import').mockImplementationOnce(async (sent) => {
@@ -490,23 +510,22 @@ test('nothing is asked without a connection', async () => {
   expect(online.log).toEqual([]);
 });
 
-test('nothing is sent from an address without locks', async () => {
+test('without storage or a safe address, progress stays in the browser', () => {
+  expect(canSync(localStorage)).toBe(true);
+  expect(canSync(null)).toBe(false);
+  // What browsers leave out on an address without https.
   vi.stubGlobal('navigator', { onLine: true });
-  const { sync, now } = open(online.server);
-  now().finishLesson(lesson());
-  await sync();
-  expect(now().xpToday).toBe(15);
-  expect(online.log).toEqual([]);
-});
+  vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  expect(canSync(localStorage)).toBe(false);
 
-test('when the browser blocks storage, no guests are made', async () => {
-  const outbox = createOutbox(null);
-  const store = createProgressStore({ course, outbox, storage: null });
-  const sync = startSync({ store, outbox, server: online.server, storage: null });
-  store.getSnapshot().finishLesson(lesson());
-  await sync();
-  expect(store.getSnapshot().xpToday).toBe(15);
-  expect(online.log).toEqual([]);
+  const { getSnapshot } = createProgressStore({ course });
+  getSnapshot().begin({ reason: 'family', level: 1, dailyGoal: 30 });
+  getSnapshot().recordAnswer('w-kate', false, 'new');
+  getSnapshot().finishLesson(lesson());
+  expect(createProgressStore({ course }).getSnapshot()).toMatchObject({
+    xpToday: 15,
+    progress: { hearts: 4 },
+  });
 });
 
 test('when storage is full, nothing is sent and the app works', async () => {

@@ -33,7 +33,7 @@ sequenceDiagram
 **Order matters.** A wrong answer and then a right one leaves a word stronger than the other way round. So:
 
 - A browser numbers its events, so they stay in order when its clock is set back. The time and day of an event are what the clock says, the same as the app itself counts with.
-- One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more. Browsers without Web Locks are too old to show the app; on an address without https, where they are off, progress stays in the browser.
+- One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more. Every browser that can show the app has Web Locks, but not on an address without https. There, nothing goes into the outbox and progress stays in the browser.
 - The API applies events by time. Nearly always, the new ones are later than those it has, and it only adds them. If one is earlier, because it comes from a second device or a clock was wrong, the API works everything out again from the whole history. After 50,000 answers that takes about 0.3 seconds.
 
 **The streak is counted in the browser**, as it is now, from the XP of each day that the API returns. Only the browser knows which day it is for the learner, so the API never needs their time zone.

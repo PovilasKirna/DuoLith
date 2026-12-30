@@ -18,20 +18,20 @@ const PREFIX = 'gandrius-event-';
 const ORDER_LENGTH = 15;
 
 /** Events that the server doesn't have yet. Each has its own place in storage, so tabs can't overwrite each other's. */
-export function createOutbox(storage: Storage | null): Outbox {
+export function createOutbox(storage: Storage): Outbox {
   /** What didn't fit in storage. It lasts until the page is closed, like the progress itself. */
   const unsaved = new Map<string, ProgressEvent>();
 
   /** The order comes first in a name, so sorting by name puts them in order. */
   const nameOf = (order: number, id: string) => `${PREFIX}${String(order).padStart(ORDER_LENGTH, '0')}-${id}`;
   const names = () =>
-    [...Object.keys(storage ?? {}).filter((name) => name.startsWith(PREFIX)), ...unsaved.keys()].sort();
+    [...Object.keys(storage).filter((name) => name.startsWith(PREFIX)), ...unsaved.keys()].sort();
 
   function read(name: string): ProgressEvent | null {
     const event = unsaved.get(name);
     if (event) return event;
     try {
-      return JSON.parse(storage?.getItem(name) ?? 'null');
+      return JSON.parse(storage.getItem(name) ?? 'null');
     } catch {
       return null;
     }
@@ -40,7 +40,7 @@ export function createOutbox(storage: Storage | null): Outbox {
   function remove(these: Iterable<string>) {
     for (const name of these) {
       unsaved.delete(name);
-      storage?.removeItem(name);
+      storage.removeItem(name);
     }
   }
 
@@ -48,7 +48,6 @@ export function createOutbox(storage: Storage | null): Outbox {
     add(event, order) {
       const name = nameOf(order, event.id);
       try {
-        if (!storage) throw new Error('No storage');
         storage.setItem(name, JSON.stringify(event));
       } catch {
         unsaved.set(name, event);
