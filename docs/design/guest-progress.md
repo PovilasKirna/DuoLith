@@ -46,6 +46,7 @@ sequenceDiagram
 | --- | --- |
 | The connection drops during a lesson | The lesson goes on. The outbox is sent later |
 | The same events arrive twice | Every event has an id made by the browser. The second one is skipped |
+| The answer to an import gets lost | The browser sends it again with the same id, and gets the progress |
 | Two tabs want to send | The Web Lock lets one send, and it sends the events of both |
 | A request seemed lost, but arrives after its retry | Its events are already known, so they're skipped |
 | More than 200 events are waiting | They go in batches. Each batch leaves the outbox when the API has it |
@@ -70,12 +71,13 @@ The container stops when nobody uses it, so the keys that protect the cookie are
 | `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes |
 | `answers` | Event id, learner, item, kind of lesson, right or wrong, first try in that lesson or not, when. The kind matters because a mistake in practice costs no heart, and answers from unfinished lessons count too |
 | `finished_lessons` | Event id, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
+| `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
 | `item_memory` | Learner, item, strength 0 to 5, when it's due |
 | `lessons_done` | Learner, lesson, how many times |
 | `daily_xp` | Learner, calendar day, XP |
-| `imports` | Learner, the progress from before this existed exactly as the browser had it, when |
+| `imports` | Import id, learner, the progress from before this existed exactly as the browser had it, when |
 
-`answers` and `finished_lessons` are the history. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
+`answers`, `finished_lessons` and `settings_changes` are the history. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
 
 Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order.
 
@@ -85,7 +87,7 @@ Progress from before this existed has totals but no events. The import fills the
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new |
 | `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key. Returns the new progress and its revision |
-| `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history |
+| `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress |
 
 Creating guests is rate limited, so nobody can fill the free database with them.
 
