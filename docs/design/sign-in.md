@@ -37,7 +37,7 @@ Four things change:
 
 The email is a React Email template. A command turns it into HTML that is committed, and the API fills in the code.
 
-**A passkey.** It's added by someone who is signed in, and there can be several. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own.
+**A passkey.** It's added by someone who is signed in, and there can be several. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own. When one is added, the account's address gets an email that says when, from which browser, and how to remove it. An account that only uses Google has no saved address, so it gets none.
 
 **Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Switching it on shows 10 recovery codes, once. Too many wrong codes lock the second step for a while. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
 

@@ -27,7 +27,6 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 
 - **Vercel containers are in beta.** They run on the free plan (tested on 29 December 2026). If that changes, the image can go to Azure Container Apps.
 - **First request after a quiet period:** the container took about 0.7 seconds to start. It stops about half a minute after its last request, so this will be common. The database's wake-up time comes on top.
-- **Public or private repository:** it's private now, so employers can't read the code.
 
 ## Ideas for later
 
@@ -36,4 +35,4 @@ Not part of the first public version.
 - **Request tracing:** follow one tap from the browser through the API to the database with OpenTelemetry.
 - **Pronunciation scoring:** learners speak and get a score. Needs a paid speech service, and Lithuanian quality has to be tested first.
 - **Public case study page:** the architecture, the main decisions and what we'd do differently.
-- **Reminder emails:** a daily job for streaks about to end. Needs consent and an unsubscribe link.
+- **Reminder emails:** a daily job for streaks about to end. Off until people switch them on in the settings, with an unsubscribe link in each.

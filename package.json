@@ -15,6 +15,7 @@
     "test:unit": "vitest run",
     "lint": "biome check .",
     "api-client": "npm ci --prefix tools/api-client && npm run generate --prefix tools/api-client && biome check --write web/src/api",
+    "emails": "npm ci --prefix emails && npm test --prefix emails && npm run generate --prefix emails",
     "format": "biome check --write .",
     "prepare": "husky"
   },
