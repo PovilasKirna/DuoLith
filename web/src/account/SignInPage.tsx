@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
-import { cx } from '@/lib/cx';
 import { Button } from '@/ui/Button';
+import { CodeInput, isWholeCode } from '@/ui/CodeInput';
 import { Icon } from '@/ui/Icon';
 import { GoogleButton } from './GoogleButton';
 import { Problem } from './Problem';
@@ -121,9 +121,6 @@ function Title({ children, detail }: { children: ReactNode; detail: ReactNode })
   );
 }
 
-const field =
-  'h-16 w-full rounded-[18px] border-3 border-line bg-soft px-[18px] font-medium text-ink focus:border-baltic aria-invalid:border-brick';
-
 type AddressProps = Attempt & {
   returnTo: ReturnTo;
   last: string | undefined;
@@ -176,7 +173,7 @@ function AddressStep({ problem, isBusy, run, returnTo, last, onSend }: AddressPr
             aria-invalid={!!problem}
             aria-describedby={problem ? `${id}-problem` : undefined}
             onChange={(event) => setTyped(event.target.value)}
-            className={cx(field, 'text-[1.1875rem]')}
+            className="h-16 w-full rounded-[18px] border-3 border-line bg-soft px-[18px] font-medium text-ink focus:border-baltic aria-invalid:border-brick text-[1.1875rem]"
           />
           {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
           <Button type="submit" disabled={isBusy || !email}>
@@ -187,8 +184,6 @@ function AddressStep({ problem, isBusy, run, returnTo, last, onSend }: AddressPr
     </>
   );
 }
-
-const DIGITS = 6;
 
 type CodeProps = Attempt & {
   sent: SentCode;
@@ -215,36 +210,31 @@ function CodeStep({ problem, isBusy, run, sent, first, onCheck, onSend }: CodePr
       <header className="flex flex-col gap-3 text-center">
         <h1 className="font-extrabold text-[2.1rem] leading-[1.15]">Check your email</h1>
         <p id={`${id}-where`} className="text-balance text-lg text-muted leading-snug wrap-anywhere">
-          We sent six digits to <b className="text-ink">{sent.email}</b>. They work for 10 minutes, in this
-          browser.
+          We sent you six digits. They work for 10 minutes, in this browser.
+          <b className="block text-ink">{sent.email}</b>
         </p>
       </header>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (digits.length === DIGITS && !isBusy) check(digits);
+          if (isWholeCode(digits) && !isBusy) check(digits);
         }}
       >
-        <input
+        <CodeInput
           ref={input}
-          aria-label="The six digits"
-          aria-describedby={`${id}-where${problem ? ` ${id}-problem` : ''}`}
-          aria-invalid={!!problem}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          enterKeyHint="go"
+          label="The six digits"
+          describedBy={`${id}-where${problem ? ` ${id}-problem` : ''}`}
+          isWrong={!!problem}
+          isBusy={isBusy}
           value={digits}
-          readOnly={isBusy}
-          onChange={(event) => {
-            const typed = event.target.value.replace(/\D/g, '').slice(0, DIGITS);
+          onChange={(typed) => {
             setDigits(typed);
-            if (typed.length === DIGITS && typed !== digits) check(typed);
+            if (isWholeCode(typed) && typed !== digits) check(typed);
           }}
-          className={cx(field, 'text-center text-[2rem] tracking-[.3em]')}
         />
         {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
-        <Button type="submit" disabled={isBusy || digits.length < DIGITS}>
+        <Button type="submit" disabled={isBusy || !isWholeCode(digits)}>
           Sign in
         </Button>
       </form>

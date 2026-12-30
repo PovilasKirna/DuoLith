@@ -74,8 +74,8 @@ test('a wrong code can be typed again, until it has ended', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('That’s not the code. 1 try left.');
   expect(code()).toHaveAccessibleDescription(/That’s not the code/);
 
-  await userEvent.clear(code());
-  await userEvent.type(code(), '222222');
+  // It's selected, so the next one can be typed or pasted over it.
+  await userEvent.paste('222 222');
   expect(await screen.findByRole('alert')).toHaveTextContent('doesn’t work any more');
 });
 
