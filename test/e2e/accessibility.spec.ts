@@ -375,11 +375,8 @@ test('the offer to sign in', async ({ page }) => {
   await page.route('**/api/progress/**', (route) => route.abort());
   // The results don't wait for the account. Someone who is quicker than it goes on without the offer.
   const loaded = page.waitForResponse('**/api/account');
-  await saveProgress(page, {
-    lessonsDone: { 'raides-1': 1, 'raides-p1': 1 },
-    partsDone: { 'raides-2': 2 },
-  });
-  await page.goto('/lesson/raides-2');
+  await saveProgress(page, { partsDone: { 'raides-1': 2 } });
+  await page.goto('/lesson/raides-1');
   await playLesson(page);
   await loaded;
   await press(page, 'Continue');
