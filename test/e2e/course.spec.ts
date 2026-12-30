@@ -17,6 +17,9 @@ test('the API serves every lesson and topic that the site has', async ({ request
     })),
   );
 
+  const everything = await request.get(`/api/course/${overview.version}/items`);
+  expect(((await everything.json()) as Schema<'CourseItems'>).items).toEqual(course.items);
+
   const topics = overview.levels.flatMap((level) => level.topics);
   await Promise.all(
     topics.map(async (topic) => {
