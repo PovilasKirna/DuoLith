@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Gandrius.Api;
 using Gandrius.Api.Course;
 using Gandrius.Api.Health;
 using Gandrius.Api.Hosting;
@@ -26,6 +27,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
     // The fields of an object have no order. By default the kind of an event would have to come first.
     options.SerializerOptions.AllowOutOfOrderMetadataProperties = true;
+    options.SerializerOptions.RefuseMissingKind();
 });
 builder.Services.AddProblemDetails();
 
