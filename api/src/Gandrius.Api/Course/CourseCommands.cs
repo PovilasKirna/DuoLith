@@ -60,17 +60,6 @@ internal static class CourseCommands
     {
         await services.GetRequiredService<DatabaseMigrator>().MigrateAsync(CancellationToken.None);
         await output.WriteLineAsync("The database is up to date.");
-        if (string.IsNullOrEmpty(services.GetRequiredService<IConfiguration>()[CookieKeySettings.Certificate]))
-        {
-            return 0;
-        }
-
-        var removed = await services.GetRequiredService<CookieKeys>().RemoveUnencryptedAsync(CancellationToken.None);
-        if (removed > 0)
-        {
-            await output.WriteLineAsync($"Removed {removed} cookie keys that weren't encrypted.");
-        }
-
         return 0;
     }
 

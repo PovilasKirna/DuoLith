@@ -27,7 +27,7 @@ public static class InfrastructureServices
         var keys = services.AddDataProtection().SetApplicationName("Gandrius").PersistKeysToDbContext<GandriusDbContext>();
         if (!string.IsNullOrEmpty(keyCertificate))
         {
-            keys.ProtectKeysWithCertificate(CookieKeys.ReadCertificate(keyCertificate));
+            keys.EncryptWith(keyCertificate);
         }
 
         services.AddIdentityCore<Account>(options => AccountTables.Configure(options.Stores))
@@ -39,7 +39,6 @@ public static class InfrastructureServices
         .AddDbContext<GandriusDbContext>((provider, options) =>
             GandriusDbContext.Configure(options, ConnectionFrom(provider.GetRequiredService<IConfiguration>(), direct)))
         .AddScoped(provider => new DatabaseMigrator(provider.GetRequiredService<GandriusDbContext>()))
-        .AddScoped(provider => new CookieKeys(provider.GetRequiredService<GandriusDbContext>()))
         .AddScoped(provider => new DeploymentTurn(provider.GetRequiredService<GandriusDbContext>()))
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
         .AddScoped<IReleaseStore, ReleaseStore>()

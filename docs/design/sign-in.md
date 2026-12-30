@@ -138,7 +138,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 
 We recognise a person by Google's id, never by the email address that Google gives us, because an address can change hands. So someone who used Google before and now signs in with a code gets another account, even with the same address. Once the code is right, the app says so before it makes the account. While signed in, people can add the other way in the settings. From Google we keep only the id and the address, and no tokens.
 
-The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone. That only counts for new keys, so the first deployment with the certificate deletes the old ones. Online, signing in is off until the certificate is there. Cookies from before then stop working, and the guest key brings those guests back.
+The keys that protect the cookies are in Postgres. From now on they're encrypted with a certificate from Vercel's settings, so a copy of the database isn't enough to sign in as someone. From the first deployment with the certificate, keys that aren't encrypted no longer count, even if a container of the deployment before still makes one. Cookies from before then stop working, and the guest key brings those guests back. Online, signing in is off until the certificate is there.
 
 ## Endpoints
 
