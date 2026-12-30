@@ -85,11 +85,17 @@ export function SwitchOffPage({ offKey, kind }: Props) {
               <Link to="/settings/notifications">Choose your emails</Link>
             </Button>
           )}
-          {!off && (
-            <Button asChild variant="link">
-              <Link to="/">Keep them</Link>
-            </Button>
-          )}
+          {!off &&
+            // Leaving wouldn't stop what is on its way.
+            (isBusy ? (
+              <Button disabled variant="link">
+                Keep them
+              </Button>
+            ) : (
+              <Button asChild variant="link">
+                <Link to="/">Keep them</Link>
+              </Button>
+            ))}
         </>
       }
     />

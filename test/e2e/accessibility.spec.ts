@@ -301,7 +301,16 @@ test('in a very low window, everything can be reached', async ({ page }) => {
       await expect(part).toBeInViewport({ ratio: 0.99 });
     }
     const { width } = size;
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+    expect(await pageWidth()).toBe(width);
+
+    await page.goto('/welcome');
+    for (const name of ['Sign in', 'What we save']) {
+      const link = page.getByRole('link', { name });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport({ ratio: 0.99 });
+    }
+    expect(await pageWidth()).toBe(width);
   }
   await browser.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
   await page.setViewportSize({ width: 320, height: 256 });
