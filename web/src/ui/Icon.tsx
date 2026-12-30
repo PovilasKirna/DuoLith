@@ -70,6 +70,12 @@ const paths = {
       <path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor" />
     </>
   ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M4 7.5l8 6 8-6" />
+    </>
+  ),
   back: (
     <>
       <path d="M15 6l-6 6 6 6" />

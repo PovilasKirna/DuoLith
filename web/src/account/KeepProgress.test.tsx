@@ -11,7 +11,7 @@ import {
   useProgressStore,
 } from '@/engine/progress-store';
 import { LessonFlow } from '@/player/LessonFlow';
-import { fakeCourse, fakeSound } from '@/test/fakes';
+import { fakeAccount, fakeCourse, fakeSound } from '@/test/fakes';
 import type { Lesson } from '@/types';
 
 const sound = fakeSound();
@@ -58,18 +58,7 @@ async function finishLesson({
     JSON.stringify({ ...blankProgress(), lessonsDone: Object.fromEntries(done), updatedAt: 1 }),
   );
   const store = createProgressStore({ course });
-  const service: AccountService = {
-    problem: null,
-    read: vi.fn(async () => {
-      if (!account) throw new Error('No connection');
-      return account;
-    }),
-    signIn: vi.fn(async () => {}),
-    leave: vi.fn(),
-    isAsked: () => false,
-    subscribe: () => () => {},
-    answer: vi.fn(),
-  };
+  const { service } = fakeAccount(account);
   const onDone = vi.fn();
   render(<App course={course} source={store} account={service} lesson={lesson} onDone={onDone} />);
   for (const name of ['š', 'Check', 'Continue', 'Continue']) await press(name);

@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useSignIn } from './GoogleButton';
-import { Problem } from './Problem';
+import { waysOffered } from './SignInButtons';
 import { useAccount } from './useAccount';
 
 const link = 'grid min-h-11 place-items-center px-3 font-semibold text-pick-text';
@@ -8,22 +7,17 @@ const link = 'grid min-h-11 place-items-center px-3 font-semibold text-pick-text
 /** Under the buttons of the first page. */
 export function WelcomeLinks() {
   const account = useAccount();
-  const { problem, isBusy, signIn } = useSignIn('/');
-  const canSignIn =
-    account && account !== 'failed' && !account.waysToSignIn.length && account.offered.includes('google');
+  const isGuest = account && account !== 'failed' && !account.waysToSignIn.length;
   return (
-    <>
-      <div className="-my-2 flex flex-wrap justify-center">
-        {canSignIn && (
-          <button type="button" className={link} disabled={isBusy} onClick={signIn}>
-            I have an account
-          </button>
-        )}
-        <Link to="/privacy" className={link}>
-          What we save
+    <div className="-my-2 flex flex-wrap justify-center">
+      {isGuest && waysOffered(account).length > 0 && (
+        <Link to="/sign-in" className={link}>
+          I have an account
         </Link>
-      </div>
-      {problem && <Problem>{problem}</Problem>}
-    </>
+      )}
+      <Link to="/privacy" className={link}>
+        What we save
+      </Link>
+    </div>
   );
 }

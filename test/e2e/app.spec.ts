@@ -97,6 +97,22 @@ test('a browser that lost its storage gets the progress back', async ({ page }) 
   await expect.poll(waiting).toBe(0);
 });
 
+test('a code from an email only works when it is right', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The API sends one visitor only 30 codes a day.');
+  await page.goto('/sign-in');
+  await page.getByLabel('Your email address').fill(`${crypto.randomUUID()}@example.com`);
+  await press(page, 'Email me a code');
+  const problem = page.getByRole('alert');
+  for (const digits of ['000000', '111111']) {
+    await page.getByLabel('The six digits').fill(digits);
+    await expect(problem.or(page.getByText('Are you new here?'))).toBeVisible();
+    if (await problem.isVisible()) break;
+    // By chance, it was the code. Then the other one isn't, and the page asks for it again.
+    await page.reload();
+  }
+  await expect(problem).toContainText('That’s not the code');
+});
+
 test('a lesson that has started can be finished without a connection', async ({ page, context }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();

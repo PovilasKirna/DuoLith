@@ -1,6 +1,7 @@
 import { type AccountService, type SignInProblem, UnsavedAnswers } from '@/app/services';
 import { inTurn, type ProgressSync } from '@/engine/progress-sync';
 import { api } from './client';
+import { forgetCode, markCodeSent, wasReplaced } from './latest-code';
 
 /**
  * Coming back from Google without success, the address says why. Takes it out, so that a refresh doesn't say it again.
@@ -14,25 +15,58 @@ export function takeSignInProblem(): SignInProblem | null {
   return problem === 'cancelled' ? 'cancelled' : 'failed';
 }
 
+const timeout = () => AbortSignal.timeout(30_000);
+
 export function createAccountService(sync: ProgressSync, problem: SignInProblem | null): AccountService {
   async function read() {
-    const { data, response } = await inTurn(() =>
-      api.GET('/api/account', { signal: AbortSignal.timeout(30_000) }),
-    );
+    const { data, response } = await inTurn(() => api.GET('/api/account', { signal: timeout() }));
     if (!data) throw new Error(`Reading the account: ${response.status}`);
     return data;
+  }
+
+  /** What the guest did last goes with them. The page closes after signing in, so nothing can be left only in it. */
+  async function sendLastAnswers() {
+    await sync.send();
+    if (sync.wouldLoseSomething()) throw new UnsavedAnswers();
   }
 
   return {
     problem,
     read,
     async signIn(returnTo) {
-      // What the guest did last goes with them. If we can't be reached now, the browser would only show an error page.
-      await sync.send();
+      // If we can't be reached now, the browser would only show an error page.
       await read();
-      if (sync.wouldLoseSomething()) throw new UnsavedAnswers();
+      await sendLastAnswers();
       location.assign(`/api/account/google?returnTo=${encodeURIComponent(returnTo)}`);
     },
+    async sendCode(email) {
+      // In turn, because the answer to an older check can remove the cookie that a new code needs.
+      const response = await inTurn(async () => {
+        const answer = await api.POST('/api/account/code', { body: { email }, signal: timeout() });
+        if (answer.response.ok) markCodeSent();
+        return answer.response;
+      });
+      if (response.ok) return 'sent';
+      if (response.status === 400) return 'no-address';
+      return response.status === 429
+        ? { wait: Number(response.headers.get('Retry-After')) || 60 }
+        : 'not-sent';
+    },
+    async checkCode(sent) {
+      await sendLastAnswers();
+      return inTurn(async () => {
+        // Otherwise these digits would use up the tries of the new code.
+        if (wasReplaced()) return { result: 'ended' };
+        const { data, response } = await api.POST('/api/account/code/check', {
+          body: sent,
+          signal: timeout(),
+        });
+        if (!data) throw new Error(`Checking the code: ${response.status}`);
+        if (data.result === 'signed-in' || data.result === 'ended') forgetCode();
+        return data;
+      });
+    },
+    open: (page) => location.assign(page),
     leave: sync.leave,
     isAsked: sync.isAsked,
     subscribe: sync.subscribe,

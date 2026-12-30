@@ -1,7 +1,16 @@
 import { type RenderOptions, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
-import type { Course, Judge, ProgressStore, Services, Sound } from '@/app/services';
+import type {
+  Account,
+  AccountService,
+  Course,
+  Judge,
+  LeaveResult,
+  ProgressStore,
+  Services,
+  Sound,
+} from '@/app/services';
 import { ServicesProvider } from '@/app/services';
 import data from '@/content/course.json';
 import { createCourse } from '@/engine/course';
@@ -54,6 +63,36 @@ export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore =>
   setHaptics: vi.fn(),
   pauseListening: vi.fn(),
 });
+
+/** Null is an account that can't be read. */
+export function fakeAccount(account: Account | null, options: Partial<AccountService> = {}) {
+  let isAsked = false;
+  const listeners = new Set<() => void>();
+  const ask = (is: boolean) => {
+    isAsked = is;
+    for (const listener of listeners) listener();
+  };
+  const service: AccountService = {
+    problem: null,
+    read: vi.fn(async () => {
+      if (!account) throw new Error('No connection');
+      return account;
+    }),
+    signIn: vi.fn(async () => {}),
+    sendCode: vi.fn(async () => 'sent' as const),
+    checkCode: vi.fn(async () => ({ result: 'signed-in' as const })),
+    open: vi.fn(),
+    leave: vi.fn(async (): Promise<LeaveResult> => 'done'),
+    isAsked: () => isAsked,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    answer: vi.fn(async () => ask(false)),
+    ...options,
+  };
+  return { service, ask };
+}
 
 const same = (a: string, b: string) => {
   const words = (s: string) =>

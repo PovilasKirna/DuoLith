@@ -7,7 +7,11 @@ const READY = { isBusy: false, problem: null };
 
 /** Goes to Google, which sends the learner back to `returnTo`. */
 export function GoogleButton({ returnTo }: { returnTo: string }) {
-  const { problem, isBusy, signIn } = useSignIn(returnTo);
+  return <GoogleChoice {...useSignIn(returnTo)} />;
+}
+
+/** The same, for a page that has other ways to sign in and lets only one go on at a time. */
+export function GoogleChoice({ problem, isBusy, signIn }: ReturnType<typeof useSignIn>) {
   return (
     <>
       <Button tone="plain" className="px-3" disabled={isBusy} onClick={signIn}>
@@ -38,6 +42,7 @@ export function useSignIn(returnTo: string) {
   }, []);
   return {
     ...state,
+    forget: () => setState(READY),
     signIn: () => {
       setState({ isBusy: true, problem: null });
       service?.signIn(returnTo).catch((error: unknown) => {
