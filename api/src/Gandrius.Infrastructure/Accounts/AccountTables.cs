@@ -14,7 +14,7 @@ internal sealed class AccountTables :
     IEntityTypeConfiguration<IdentityUserClaim<Guid>>,
     IEntityTypeConfiguration<EndedGuestKey>,
     IEntityTypeConfiguration<EmailCode>,
-    IEntityTypeConfiguration<UsedPasskeyQuestion>
+    IEntityTypeConfiguration<UsedAnswer>
 {
     private const string Schema = "accounts";
 
@@ -56,9 +56,10 @@ internal sealed class AccountTables :
         builder.HasIndex(code => code.CreatedAt);
     }
 
-    public void Configure(EntityTypeBuilder<UsedPasskeyQuestion> builder)
+    public void Configure(EntityTypeBuilder<UsedAnswer> builder)
     {
+        // It began with only passkeys. The API before a release still reads it by this name, see ADR 0013.
         builder.ToTable("used_passkey_questions", Schema);
-        builder.HasKey(question => question.Hash);
+        builder.HasKey(answer => answer.Hash);
     }
 }

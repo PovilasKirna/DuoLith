@@ -73,7 +73,7 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
           signal: timeout(),
         });
         if (!data) throw new Error(`Checking the code: ${response.status}`);
-        if (data.result === 'signed-in' || data.result === 'ended') forgetCode();
+        if (data.result !== 'wrong' && data.result !== 'no-account') forgetCode();
         return data;
       });
     },

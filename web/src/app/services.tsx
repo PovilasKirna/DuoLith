@@ -124,8 +124,11 @@ export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed
 export type SignInProblem = 'cancelled' | 'failed' | 'not-added' | 'taken' | 'has-another' | 'too-long-ago';
 
 export type CodeAnswer = {
-  /** With "no-account", the code still works. With "ended", only a new one helps. */
-  result: 'signed-in' | 'no-account' | 'wrong' | 'ended';
+  /**
+   * With "second-step", the account wants a code from an app too. With "no-account", the code still works. With "ended",
+   * only a new one helps.
+   */
+  result: 'signed-in' | 'second-step' | 'no-account' | 'wrong' | 'ended';
   /** After a wrong code. */
   triesLeft?: number | null;
 };

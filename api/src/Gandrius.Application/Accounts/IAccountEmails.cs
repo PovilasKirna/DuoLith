@@ -26,4 +26,13 @@ public interface IAccountEmails
     /// <summary>The same for a new passkey.</summary>
     /// <param name="where">The browser it came from, in words.</param>
     Task SendPasskeyAddedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where);
+
+    /// <summary>The same when nobody asks for the second step any more.</summary>
+    /// <param name="where">The browser it came from, in words.</param>
+    Task SendTwoStepOffAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where);
+
+    /// <summary>The same when someone signed in with a recovery code.</summary>
+    /// <param name="left">How many the account still has.</param>
+    /// <param name="where">The browser it came from, in words.</param>
+    Task SendRecoveryCodeUsedAsync(IReadOnlyList<EmailAddress> addresses, int left, DateTimeOffset at, string where);
 }

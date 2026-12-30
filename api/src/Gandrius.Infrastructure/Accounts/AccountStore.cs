@@ -10,34 +10,57 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gandrius.Infrastructure.Accounts;
 
-internal sealed class AccountStore(GandriusDbContext database, UserManager<Account> accounts) : IAccountStore
+internal sealed class AccountStore(
+    GandriusDbContext database, UserManager<Account> accounts, SecondStepCheck secondStep) : IAccountStore
 {
-    public Task<RememberedLearner> SignInAsync(
+    public Task<RememberedLearner?> SignInAsync(
         ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             LockKeyOf(person),
             async cancellation =>
             {
-                var account = await accounts.FindByLoginAsync(person.Way, person.Id);
-                var learner = account is null
-                    ? await FindLearnerForNewAccountAsync(guest, now, cancellation)
-                    : await database.LockLearnerAsync(account.LearnerId, cancellation)
-                        ?? throw new InvalidOperationException("The account has no learner");
-                learner.NoteVisit(now);
-                learner.DeletedAt = null;
-                if (account is null)
+                if (await LockAccountAsync(person, cancellation) is not var (account, learner))
                 {
+                    learner = await FindLearnerForNewAccountAsync(guest, now, cancellation);
                     account = await CreateAsync(person, learner);
                 }
-                else
+                else if (account.TwoFactorEnabled)
                 {
-                    // Another request can have changed it while this one waited for the learner.
-                    await database.Entry(account).ReloadAsync(cancellation);
+                    return null;
                 }
 
-                await KeepAddressAsync(account, person);
-                await database.SaveChangesAsync(cancellation);
-                return new RememberedLearner(learner.Id, learner.Stamp);
+                return await WelcomeAsync(person, account, learner, now, cancellation);
+            },
+            cancellationToken);
+
+    public Task<SecondStep> FinishSignInAsync(
+        ProvenIdentity person, string code, DateTimeOffset now, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync(
+            LockKeyOf(person),
+            async cancellation =>
+            {
+                if (await LockAccountAsync(person, cancellation) is not var (account, learner))
+                {
+                    return new SecondStep(SecondStepOutcome.Ended);
+                }
+
+                // The owner can have switched it off meanwhile, on another device.
+                int? codesLeft = null;
+                if (account.TwoFactorEnabled)
+                {
+                    (var outcome, codesLeft) = await secondStep.CheckAsync(account, code, now, cancellation);
+                    if (outcome is not SecondStepOutcome.SignedIn)
+                    {
+                        return new SecondStep(outcome);
+                    }
+                }
+
+                return new SecondStep(
+                    SecondStepOutcome.SignedIn,
+                    await WelcomeAsync(person, account, learner, now, cancellation),
+                    codesLeft is { } left
+                        ? new UsedRecoveryCode(left, await FindAddressesAsync(learner.Id, cancellation))
+                        : null);
             },
             cancellationToken);
 
@@ -194,6 +217,37 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
         {
             throw new InvalidOperationException(string.Join(' ', result.Errors.Select(error => error.Code)));
         }
+    }
+
+    /// <returns>Null when nobody has signed in like this before, or the account was erased while this waited.</returns>
+    private async Task<(Account Account, Learner Learner)?> LockAccountAsync(
+        ProvenIdentity person, CancellationToken cancellationToken)
+    {
+        if (await accounts.FindByLoginAsync(person.Way, person.Id) is not { } account)
+        {
+            return null;
+        }
+
+        if (await database.LockLearnerAsync(account.LearnerId, cancellationToken) is not { } learner)
+        {
+            // Otherwise the erased login would be in the way of a new one.
+            database.ChangeTracker.Clear();
+            return null;
+        }
+
+        // Another request can have changed it while this one waited for the learner.
+        await database.Entry(account).ReloadAsync(cancellationToken);
+        return (account, learner);
+    }
+
+    private async Task<RememberedLearner> WelcomeAsync(
+        ProvenIdentity person, Account account, Learner learner, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        learner.NoteVisit(now);
+        learner.DeletedAt = null;
+        await KeepAddressAsync(account, person);
+        await database.SaveChangesAsync(cancellationToken);
+        return new RememberedLearner(learner.Id, learner.Stamp);
     }
 
     private async Task<IReadOnlyList<EmailAddress>> FindAddressesAsync(Guid learnerId, CancellationToken cancellationToken) =>

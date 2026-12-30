@@ -312,7 +312,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("ended_guest_keys", "accounts");
                 });
 
-            modelBuilder.Entity("Gandrius.Infrastructure.Accounts.UsedPasskeyQuestion", b =>
+            modelBuilder.Entity("Gandrius.Infrastructure.Accounts.UsedAnswer", b =>
                 {
                     b.Property<byte[]>("Hash")
                         .HasColumnType("bytea")

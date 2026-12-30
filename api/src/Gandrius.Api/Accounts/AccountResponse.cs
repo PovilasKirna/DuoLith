@@ -14,6 +14,9 @@ internal sealed record AccountResponse(
     bool HasJustSignedIn,
     [property: Description("Whether to offer them a passkey now. That’s once for each account, and not when it has one.")]
     bool IsOfferDue,
+    [property: Description("Whether Google or an emailed code isn’t enough for this account.")] bool HasTwoSteps,
+    [property: Description("Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before.")]
+    bool NeedsSecondStep,
     [property: Description("The ways that are set up here, for anyone.")] IReadOnlyList<string> Offered);
 
 internal sealed record WayToSignInResponse(

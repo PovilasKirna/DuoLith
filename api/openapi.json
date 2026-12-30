@@ -836,6 +836,47 @@
         }
       }
     },
+    "/api/account/second-step": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Finishes signing in with a code from the authenticator app, or a recovery code.",
+        "operationId": "FinishSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentSecondStep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondStepResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/account/passkeys": {
       "get": {
         "tags": [
@@ -1169,6 +1210,226 @@
           }
         }
       }
+    },
+    "/api/account/two-step/new": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Makes a secret for an authenticator app. Nothing changes until the app has shown a code.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 409 can also mean that it’s on already.",
+        "operationId": "StartTwoStep",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/two-step": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Asks for the second step from now on, and signs out every other browser.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 409 can also mean that it’s on already.",
+        "operationId": "SwitchOnTwoStep",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentAppCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoStepResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Stops asking for the second step, and signs out every other browser. Safe to repeat.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "SwitchOffTwoStep",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1179,6 +1440,8 @@
           "waysToSignIn",
           "hasJustSignedIn",
           "isOfferDue",
+          "hasTwoSteps",
+          "needsSecondStep",
           "offered"
         ],
         "type": "object",
@@ -1205,6 +1468,14 @@
           "isOfferDue": {
             "type": "boolean",
             "description": "Whether to offer them a passkey now. That’s once for each account, and not when it has one."
+          },
+          "hasTwoSteps": {
+            "type": "boolean",
+            "description": "Whether Google or an emailed code isn’t enough for this account."
+          },
+          "needsSecondStep": {
+            "type": "boolean",
+            "description": "Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before."
           },
           "offered": {
             "type": "array",
@@ -1264,6 +1535,23 @@
         ],
         "description": "With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps."
       },
+      "AuthenticatorResponse": {
+        "required": [
+          "secret",
+          "uri"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "For an app that can’t scan the picture, in base32."
+          },
+          "uri": {
+            "type": "string",
+            "description": "What the QR code says."
+          }
+        }
+      },
       "CodeResponse": {
         "required": [
           "result"
@@ -1286,11 +1574,12 @@
       "CodeResult": {
         "enum": [
           "signed-in",
+          "second-step",
           "no-account",
           "wrong",
           "ended"
         ],
-        "description": "With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser."
+        "description": "With “second-step”, the account also wants a code from an authenticator app. With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser."
       },
       "CourseItems": {
         "required": [
@@ -1773,6 +2062,26 @@
           }
         }
       },
+      "SecondStepResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/SecondStepResult"
+          }
+        }
+      },
+      "SecondStepResult": {
+        "enum": [
+          "signed-in",
+          "wrong",
+          "locked",
+          "ended"
+        ],
+        "description": "With “locked”, there were too many wrong codes, and for an hour only a passkey helps. With “ended”, they have to start again."
+      },
       "SentAddress": {
         "required": [
           "email"
@@ -1781,6 +2090,18 @@
         "properties": {
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "SentAppCode": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Six digits from the authenticator app."
           }
         }
       },
@@ -2157,6 +2478,18 @@
           }
         }
       },
+      "SentSecondStep": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter."
+          }
+        }
+      },
       "Settings": {
         "required": [
           "dailyGoal",
@@ -2256,6 +2589,33 @@
             }
           }
         }
+      },
+      "TwoStepResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/TwoStepResult"
+          },
+          "recoveryCodes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Once it’s on. Each works once instead of the app, and nobody can see them again."
+          }
+        }
+      },
+      "TwoStepResult": {
+        "enum": [
+          "on",
+          "wrong"
+        ]
       },
       "WayToSignInResponse": {
         "required": [

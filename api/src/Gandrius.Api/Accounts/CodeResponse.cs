@@ -57,6 +57,7 @@ internal sealed record CodeResponse(
     public static CodeResponse From(CodeSignIn signIn) => signIn.Outcome switch
     {
         CodeOutcome.SignedIn => new(CodeResult.SignedIn),
+        CodeOutcome.NeedsSecondStep => new(CodeResult.SecondStep),
         CodeOutcome.NoAccount => new(CodeResult.NoAccount),
         CodeOutcome.Wrong => new(CodeResult.Wrong, signIn.TriesLeft),
         _ => new(CodeResult.Ended),
@@ -64,11 +65,14 @@ internal sealed record CodeResponse(
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<CodeResult>))]
-[Description("With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser.")]
+[Description("With “second-step”, the account also wants a code from an authenticator app. With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser.")]
 internal enum CodeResult
 {
     [JsonStringEnumMemberName("signed-in")]
     SignedIn,
+
+    [JsonStringEnumMemberName("second-step")]
+    SecondStep,
 
     [JsonStringEnumMemberName("no-account")]
     NoAccount,

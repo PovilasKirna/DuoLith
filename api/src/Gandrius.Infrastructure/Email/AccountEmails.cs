@@ -19,6 +19,21 @@ internal sealed class AccountEmails(IEmailSender sender) : IAccountEmails
     public Task SendPasskeyAddedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
         SendToAllAsync(addresses, "NewPasskey", new() { ["when"] = InWords(at), ["where"] = where });
 
+    public Task SendTwoStepOffAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
+        SendToAllAsync(addresses, "TwoStepOff", new() { ["when"] = InWords(at), ["where"] = where });
+
+    public Task SendRecoveryCodeUsedAsync(IReadOnlyList<EmailAddress> addresses, int left, DateTimeOffset at, string where)
+    {
+        var count = left switch
+        {
+            0 => "No recovery codes",
+            1 => "1 recovery code",
+            _ => string.Create(CultureInfo.InvariantCulture, $"{left} recovery codes"),
+        };
+        return SendToAllAsync(
+            addresses, "RecoveryCodeUsed", new() { ["left"] = count, ["when"] = InWords(at), ["where"] = where });
+    }
+
     private async Task SendToAllAsync(
         IReadOnlyList<EmailAddress> addresses, string template, Dictionary<string, string> values) =>
         await Task.WhenAll(addresses.Select(address => sender.SendAsync(address, template, values, CancellationToken.None)));

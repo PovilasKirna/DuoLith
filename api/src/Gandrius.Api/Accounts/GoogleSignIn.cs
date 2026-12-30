@@ -92,9 +92,19 @@ internal static partial class GoogleSignIn
                 return;
             }
 
-            var learner = await services.GetRequiredService<IAccountStore>().SignInAsync(
-                WhoIs(context.Principal!), (await http.ReadLearnerAsync())?.Id, now, http.RequestAborted);
-            await http.RememberLearnerAsync(learner, signedInAt: now);
+            var (person, secondStep) = (WhoIs(context.Principal!), services.GetRequiredService<SecondStepCookie>());
+            if (await services.GetRequiredService<IAccountStore>().SignInAsync(
+                person, (await http.ReadLearnerAsync())?.Id, now, http.RequestAborted) is { } learner)
+            {
+                await http.RememberLearnerAsync(learner, signedInAt: now);
+                secondStep.Forget(http);
+            }
+            else
+            {
+                // The page they come back to reads from the account that there's a second step.
+                secondStep.Keep(http, person);
+            }
+
             context.Response.Redirect(context.ReturnUri ?? "/");
             context.HandleResponse();
         }

@@ -48,6 +48,7 @@ internal static class AccountEndpoints
 
         account.MapCodes();
         account.MapPasskeys();
+        account.MapTwoSteps();
 
         // A page that the browser goes to, not a request of the website's code.
         account.MapGet("/google", GoToGoogleAsync).ExcludeFromDescription();
@@ -56,6 +57,8 @@ internal static class AccountEndpoints
     private static async Task<Ok<AccountResponse>> GetAccountAsync(
         HttpContext context,
         IAccountStore accounts,
+        ITwoStepStore twoSteps,
+        SecondStepCookie secondStep,
         IAuthenticationSchemeProvider schemes,
         IAccountEmails emails,
         IConfiguration configuration,
@@ -87,6 +90,8 @@ internal static class AccountEndpoints
             [.. ways.Select(way => new WayToSignInResponse(way.Way, way.Address))],
             await context.HasJustSignedInAsync(clock.GetUtcNow()),
             arePasskeysOffered && ways.Count > 0 && await accounts.IsOfferDueAsync(learner!.Value, cancellationToken),
+            ways.Count > 0 && await twoSteps.IsOnAsync(learner!.Value, cancellationToken),
+            secondStep.Read(context) is not null,
             offered));
     }
 
@@ -153,13 +158,15 @@ internal static class AccountEndpoints
     }
 
     /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
-    private static async Task<Results<NoContent, ProblemHttpResult>> SignOutAsync(HttpContext context, Guid learner)
+    private static async Task<Results<NoContent, ProblemHttpResult>> SignOutAsync(
+        HttpContext context, SecondStepCookie secondStep, Guid learner)
     {
         if (await context.ReadLearnerAsync() is { } current && current.Id != learner)
         {
             return RecentSignIn.SomeoneElse();
         }
 
+        secondStep.Forget(context);
         await context.ForgetLearnerAsync();
         return TypedResults.NoContent();
     }

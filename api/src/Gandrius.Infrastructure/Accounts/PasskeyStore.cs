@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
 using Gandrius.Infrastructure.Database;
@@ -16,6 +14,7 @@ internal sealed partial class PasskeyStore(
     UserManager<Account> accounts,
     IPasskeyHandler<Account> handler,
     IAccountStore store,
+    UsedAnswers used,
     ILogger<PasskeyStore> logger) : IPasskeyStore
 {
     public static void Configure(IdentityPasskeyOptions options)
@@ -91,7 +90,7 @@ internal sealed partial class PasskeyStore(
                     return new AddedPasskey(AddPasskeyOutcome.Refused, []);
                 }
 
-                if (!await UseUpAsync(answer, now, cancellation))
+                if (!await used.UseUpAsync(answer.State, now, cancellation))
                 {
                     return new AddedPasskey(AddPasskeyOutcome.Refused, []);
                 }
@@ -125,11 +124,11 @@ internal sealed partial class PasskeyStore(
             {
                 var learner = await database.LockLearnerAsync(learnerId, cancellation);
 
-                // While this request waited, the passkey can have been removed, or used by someone who has a copy. It counts
-                // how often it was used, which gives a copy away.
+                // While this request waited, the passkey can have been removed, or used by someone who has a copy. Some count
+                // how often they were used, which gives a copy away. For the others, each question has only one answer.
                 if (learner is null
                     || await CheckAsync(answer, site) is not { } shown
-                    || !await UseUpAsync(answer, now, cancellation))
+                    || !await used.UseUpAsync(answer.State, now, cancellation))
                 {
                     return null;
                 }
@@ -183,21 +182,6 @@ internal sealed partial class PasskeyStore(
 
         LogRefused(shown.Failure.Message);
         return null;
-    }
-
-    /// <summary>
-    /// Many passkeys don't count how often they were used, so nothing else would refuse the same answer a second time.
-    /// </summary>
-    /// <returns>False when the question had an answer before.</returns>
-    private async Task<bool> UseUpAsync(PasskeyAnswer answer, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        now = now.ToUniversalTime();
-        var ended = now - IPasskeyStore.Lifetime;
-        await database.UsedPasskeyQuestions.Where(question => question.UsedAt < ended).ExecuteDeleteAsync(cancellationToken);
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(answer.State));
-        return await database.Database.ExecuteSqlAsync(
-            $"INSERT INTO accounts.used_passkey_questions (hash, used_at) VALUES ({hash}, {now}) ON CONFLICT DO NOTHING",
-            cancellationToken) > 0;
     }
 
     /// <summary>

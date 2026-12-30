@@ -11,9 +11,6 @@ public interface IPasskeyStore
     /// <summary>More than anyone needs. Without a limit, one account could fill the database.</summary>
     const int Limit = 20;
 
-    /// <summary>How long a question can be answered.</summary>
-    static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
-
     /// <summary>The newest first. Empty for a guest.</summary>
     Task<IReadOnlyList<Passkey>> FindAsync(Guid learnerId, CancellationToken cancellationToken);
 

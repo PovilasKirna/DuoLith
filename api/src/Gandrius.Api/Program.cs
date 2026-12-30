@@ -36,6 +36,7 @@ builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddLearnerCookie();
 builder.Services.AddSingleton<PasskeyCookie>();
+builder.Services.AddSingleton<SecondStepCookie>();
 builder.Services.AddGoogleSignIn(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<NewGuestLimit>();
 builder.Services.AddApplication();

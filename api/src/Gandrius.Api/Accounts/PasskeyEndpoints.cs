@@ -85,6 +85,7 @@ internal static class PasskeyEndpoints
         HttpContext context,
         IPasskeyStore passkeys,
         PasskeyCookie cookie,
+        SecondStepCookie secondStep,
         IConfiguration configuration,
         IHostEnvironment environment,
         TimeProvider clock,
@@ -103,7 +104,9 @@ internal static class PasskeyEndpoints
             return TypedResults.Ok(new PasskeySignInResponse(PasskeySignInResult.Refused));
         }
 
+        // It checks the face, finger or PIN on a device that they have. Those are two steps already.
         await context.RememberLearnerAsync(learner, signedInAt: now);
+        secondStep.Forget(context);
         return TypedResults.Ok(new PasskeySignInResponse(PasskeySignInResult.SignedIn));
     }
 
