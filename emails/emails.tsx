@@ -1,16 +1,31 @@
 import type { ReactElement } from 'react';
 import { pretty, render } from 'react-email';
+import { AccountDeleted, subject as accountDeletedSubject } from './templates/AccountDeleted';
 import { NewPasskey, subject as newPasskeySubject } from './templates/NewPasskey';
+import { RecoveryCodeUsed, subject as recoveryCodeUsedSubject } from './templates/RecoveryCodeUsed';
 import { SignInCode, subject as signInCodeSubject } from './templates/SignInCode';
+import { TwoStepOff, subject as twoStepOffSubject } from './templates/TwoStepOff';
 
 /** The API puts the real values in the place of these. */
 const code = '{{code}}';
 const when = '{{when}}';
 const where = '{{where}}';
+const left = '{{left}}';
 
 const emails = [
   { name: 'SignInCode', subject: signInCodeSubject({ code }), body: <SignInCode code={code} /> },
   { name: 'NewPasskey', subject: newPasskeySubject(), body: <NewPasskey when={when} where={where} /> },
+  { name: 'TwoStepOff', subject: twoStepOffSubject(), body: <TwoStepOff when={when} where={where} /> },
+  {
+    name: 'RecoveryCodeUsed',
+    subject: recoveryCodeUsedSubject(),
+    body: <RecoveryCodeUsed when={when} where={where} left={left} />,
+  },
+  {
+    name: 'AccountDeleted',
+    subject: accountDeletedSubject(),
+    body: <AccountDeleted when={when} where={where} />,
+  },
 ];
 
 /** The text version writes titles in capitals otherwise. */

@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import { renderEmails } from './emails';
 
 /** What the API fills in, in each email. */
-const values: Record<string, string[]> = { SignInCode: ['{{code}}'], NewPasskey: ['{{when}}', '{{where}}'] };
+const values: Record<string, string[]> = {
+  SignInCode: ['{{code}}'],
+  NewPasskey: ['{{when}}', '{{where}}'],
+  TwoStepOff: ['{{when}}', '{{where}}'],
+  RecoveryCodeUsed: ['{{left}}', '{{when}}', '{{where}}'],
+  AccountDeleted: ['{{when}}', '{{where}}'],
+};
 
 for (const { name, files } of await renderEmails()) {
   const html = files['body.html'];
