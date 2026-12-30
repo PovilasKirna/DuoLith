@@ -94,10 +94,14 @@ internal static partial class GoogleSignIn
 
             var (person, secondStep) = (WhoIs(context.Principal!), services.GetRequiredService<SecondStepCookie>());
             if (await services.GetRequiredService<IAccountStore>().SignInAsync(
-                person, (await http.ReadLearnerAsync())?.Id, now, http.RequestAborted) is { } learner)
+                person, (await http.ReadLearnerAsync())?.Id, now, http.RequestAborted) is { } signedIn)
             {
-                await http.RememberLearnerAsync(learner, signedInAt: now);
+                await http.RememberLearnerAsync(signedIn.Learner, signedInAt: now);
                 secondStep.Forget(http);
+                if (signedIn.IsNew)
+                {
+                    await services.GetRequiredService<WelcomeNewcomer>().ExecuteAsync(person);
+                }
             }
             else
             {

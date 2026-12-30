@@ -15,6 +15,12 @@ internal sealed class AccountEmails(IEmailSender sender) : IAccountEmails
         return answer.Outcome is EmailOutcome.Sent;
     }
 
+    public Task SendWelcomeAsync(EmailAddress address, CancellationToken cancellationToken)
+    {
+        var values = new Dictionary<string, string> { ["emailSettings"] = $"{IEmailSender.Site}/settings/notifications" };
+        return sender.SendAsync(address, "Welcome", values, unsubscribe: null, cancellationToken);
+    }
+
     public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
         SendToAllAsync(addresses, "AccountDeleted", new() { ["when"] = InWords(at), ["where"] = where });
 

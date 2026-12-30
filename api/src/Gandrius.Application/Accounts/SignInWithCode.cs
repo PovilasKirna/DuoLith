@@ -3,7 +3,8 @@ using Gandrius.Application.Progress;
 namespace Gandrius.Application.Accounts;
 
 /// <summary>Signs someone in who has typed the code from their email.</summary>
-public sealed class SignInWithCode(IEmailCodeStore codes, IAccountStore accounts, TimeProvider clock)
+public sealed class SignInWithCode(
+    IEmailCodeStore codes, IAccountStore accounts, WelcomeNewcomer welcome, TimeProvider clock)
 {
     /// <param name="guest">Who the browser's cookie belongs to.</param>
     /// <param name="mayCreate">
@@ -33,13 +34,25 @@ public sealed class SignInWithCode(IEmailCodeStore codes, IAccountStore accounts
             return new CodeSignIn(CodeOutcome.NoAccount);
         }
 
-        return await codes.UseAsync(
+        var isNew = false;
+        var result = await codes.UseAsync(
             browser,
             now,
-            async cancellation => await accounts.SignInAsync(person, guest, now, cancellation) is { } learner
-                ? new CodeSignIn(CodeOutcome.SignedIn, Learner: learner)
-                : new CodeSignIn(CodeOutcome.NeedsSecondStep, Person: person),
-            cancellationToken) ?? new CodeSignIn(CodeOutcome.Ended);
+            async cancellation =>
+            {
+                var signedIn = await accounts.SignInAsync(person, guest, now, cancellation);
+                isNew = signedIn?.IsNew is true;
+                return signedIn is null
+                    ? new CodeSignIn(CodeOutcome.NeedsSecondStep, Person: person)
+                    : new CodeSignIn(CodeOutcome.SignedIn, Learner: signedIn.Learner);
+            },
+            cancellationToken);
+        if (isNew)
+        {
+            await welcome.ExecuteAsync(person);
+        }
+
+        return result ?? new CodeSignIn(CodeOutcome.Ended);
     }
 }
 

@@ -20,6 +20,7 @@ public static class ApplicationServices
             .AddScoped<MakeReleaseLive>()
             .AddScoped<SaveEvents>()
             .AddScoped<CreateGuest>()
+            .AddScoped<WelcomeNewcomer>()
             .AddScoped<SignInWithCode>()
             .AddScoped<AddWayToSignIn>()
             .AddScoped<AddPasskey>()

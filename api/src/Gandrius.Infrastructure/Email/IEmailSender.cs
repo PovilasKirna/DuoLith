@@ -5,6 +5,9 @@ namespace Gandrius.Infrastructure.Email;
 
 internal interface IEmailSender
 {
+    /// <summary>For links. It's always the live site, like the links and pictures in the templates.</summary>
+    const string Site = "https://gandrius.povilaskirna.com";
+
     bool CanSend { get; }
 
     /// <param name="template">The name of its folder in Templates.</param>

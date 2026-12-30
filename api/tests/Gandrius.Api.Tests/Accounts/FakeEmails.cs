@@ -7,6 +7,8 @@ internal sealed class FakeEmails : IAccountEmails
 {
     public List<string> Codes { get; } = [];
 
+    public List<string> Welcomes { get; } = [];
+
     public List<(string Address, string Where)> Deleted { get; } = [];
 
     public List<(string To, string Way, string Where)> Added { get; } = [];
@@ -29,6 +31,12 @@ internal sealed class FakeEmails : IAccountEmails
         }
 
         return Task.FromResult(!IsBroken);
+    }
+
+    public Task SendWelcomeAsync(EmailAddress address, CancellationToken cancellationToken)
+    {
+        Welcomes.Add(address.Value);
+        return IsBroken ? throw new InvalidOperationException("Something broke") : Task.CompletedTask;
     }
 
     public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where)
