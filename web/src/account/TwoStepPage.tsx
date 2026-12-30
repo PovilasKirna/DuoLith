@@ -140,9 +140,12 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       detail="Two-step sign-in is on. If you lose the app, each of these lets you in once. We can’t show them again."
       footer={<Button onClick={onDone}>I’ve saved them</Button>}
     >
-      <ul className="grid grid-cols-2 gap-x-2 gap-y-2 whitespace-nowrap rounded-3xl border-2 border-line px-2 py-4 text-center font-mono text-lg">
+      {/* Two columns, or one when the letters are so large that a code needs all the room. */}
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(11ch,40%)),1fr))] gap-2 rounded-3xl border-2 border-line px-2 py-4 text-center font-mono text-lg">
         {codes.map((code) => (
-          <li key={code}>{code}</li>
+          <li key={code} className="wrap-anywhere">
+            {code}
+          </li>
         ))}
       </ul>
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">

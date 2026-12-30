@@ -49,8 +49,11 @@ export const checkButtons = (page: Page) =>
       const [ours, theirs] = [below, above].map(({ button }) => button.closest('[role=dialog]'));
       if (ours !== theirs) continue; // One lies over the other.
       const gap = below.top - above.bottom - above.edge;
-      // With more room, something else is between them.
-      if (gap < 2 * GAP && isOff(gap, GAP)) found.push(`${gap} between ${above.name} and ${below.name}`);
+      const isStack = below.button.parentElement?.dataset.slot === 'buttons';
+      const isNext = isStack && below.button.previousElementSibling === above.button;
+      // Elsewhere, more room means that something else is between them.
+      if ((isNext || gap < 2 * GAP) && isOff(gap, GAP))
+        found.push(`${gap} between ${above.name} and ${below.name}`);
     }
     return found;
   });

@@ -88,6 +88,23 @@ test('the pages around lessons', async ({ page }) => {
   }
 });
 
+test('without a connection', async ({ page }) => {
+  let hasCourse = true;
+  await page.route(/\/api\/course/, (route) => {
+    const isPart = /\/(lessons|topics)\//.test(route.request().url());
+    return isPart || !hasCourse ? route.abort() : route.fallback();
+  });
+  for (const path of ['/lesson/raides-1', '/topic/raides']) {
+    await page.goto(path);
+    await expect(page.getByRole('link', { name: 'Go to Learn' })).toBeVisible();
+    await inspect(page, `${path} can’t load`);
+  }
+  hasCourse = false;
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await inspect(page, 'nothing can load');
+});
+
 test('signing in and out', async ({ page }) => {
   let waysToSignIn: object[] = [];
   let learner: string | null = null;
@@ -172,6 +189,19 @@ test('signing in and out', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
   await inspect(page, 'recovery codes');
   const usual = page.viewportSize();
+  // Nobody can see them again, so no letter may be cut off when the text is twice as large.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  for (const code of await page.getByRole('listitem').all()) {
+    const isWhole = await code.evaluate((one) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      const { left, right } = range.getBoundingClientRect();
+      return one.scrollWidth <= one.clientWidth && left >= 0 && right <= innerWidth;
+    });
+    expect(isWhole).toBe(true);
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
   await page.setViewportSize({ width: 480, height: 320 });
   // Nobody can see them again, so the way out is after all of them.
   await expect(page.getByRole('button', { name: 'I’ve saved them' })).not.toBeInViewport();
