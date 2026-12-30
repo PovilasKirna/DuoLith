@@ -42,7 +42,7 @@ type Options = {
   storage?: Storage | null;
   /** Gets everything that the server has to know. Without one, progress stays in the browser. */
   outbox?: Outbox | undefined;
-  /** Called after a lesson, after the questions of the first visit and after the placement test. */
+  /** Called after a lesson, the questions of the first visit and the placement test, also when they were left early. */
   onStageEnd?: () => void;
   clock?: () => number;
 };
@@ -120,6 +120,7 @@ export function createProgressStore({
       }
       return rewards.get(result) as LessonReward;
     },
+    leaveEarly: () => onStageEnd?.(),
     begin({ reason, level, dailyGoal }: { reason: LearningReason; level: number; dailyGoal: number }) {
       changeSettings({ dailyGoal, start: { reason, level } });
       onStageEnd?.();

@@ -49,7 +49,7 @@ type Calls = ReturnType<typeof watched>;
 function show(step: Step, props: Partial<LessonPlayerProps> = {}, services: Partial<Services> = {}) {
   const calls = watched();
   const { services: all } = renderWith(<Host step={step} calls={calls} {...props} />, { judge, ...services });
-  return { ...calls, sound: all.sound };
+  return { ...calls, sound: all.sound, progress: all.progress };
 }
 const button = (name: string) => screen.getByRole('button', { name });
 const { keyboard, click } = userEvent;
@@ -155,7 +155,7 @@ test('Type it instead swaps the tiles for a text field', async () => {
 });
 
 test('quitting asks first', async () => {
-  const { onQuit, onCheck } = show(letter);
+  const { onQuit, onCheck, progress } = show(letter);
   await click(button('š'));
   await click(button('Quit lesson'));
   expect(screen.getByRole('dialog', { name: 'Leave now?' })).toBeInTheDocument();
@@ -163,9 +163,11 @@ test('quitting asks first', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   await waitFor(() => expect(button('Quit lesson')).toHaveFocus());
   expect(onQuit).not.toHaveBeenCalled();
+  expect(progress.leaveEarly).not.toHaveBeenCalled();
   await click(button('Quit lesson'));
   await click(button('Leave'));
   expect(onQuit).toHaveBeenCalledOnce();
+  expect(progress.leaveEarly).toHaveBeenCalledOnce();
   expect(onCheck).not.toHaveBeenCalled();
 });
 
