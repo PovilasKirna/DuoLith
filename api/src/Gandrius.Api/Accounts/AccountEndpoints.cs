@@ -26,10 +26,12 @@ internal static class AccountEndpoints
             .WithName("DeleteAccount")
             .WithSummary("Marks the account as deleted and signs out every device. Signing in again brings it back.")
             .WithDescription("A 403 means that the last time someone signed in here is more than 10 minutes ago.")
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
-        account.MapPost("/sign-out", (Delegate)SignOutAsync)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        account.MapPost("/sign-out", SignOutAsync)
             .WithName("SignOut")
-            .WithSummary("Removes the cookie. Other devices stay signed in.");
+            .WithSummary("Removes the cookie. Other devices stay signed in.")
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         account.MapPost("/guest", JoinGuestAsync)
             .WithName("JoinGuest")
@@ -84,28 +86,41 @@ internal static class AccountEndpoints
         if (learner is not null && learner.Id != sent.Learner)
         {
             // The answer was meant for the account of someone who was signed in before.
-            return Problem(StatusCodes.Status409Conflict, "The cookie belongs to another learner. Read the progress again.");
+            return SomeoneElse();
         }
 
         return learner is not null
-            && await guests.JoinAsync(learner, key, sent.Add, clock.GetUtcNow(), cancellationToken) is { } outcome
+            && await guests.JoinAsync(
+                learner, key, sent.Add, sent.HasUnsent, clock.GetUtcNow(), cancellationToken) is { } outcome
                 ? TypedResults.Ok(JoinResponse.From(outcome))
                 : Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
     }
 
-    private static async Task<NoContent> SignOutAsync(HttpContext context)
+    /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
+    private static async Task<Results<NoContent, ProblemHttpResult>> SignOutAsync(HttpContext context, Guid learner)
     {
+        if (await context.ReadLearnerAsync() is { } current && current.Id != learner)
+        {
+            return SomeoneElse();
+        }
+
         await context.ForgetLearnerAsync();
         return TypedResults.NoContent();
     }
 
+    /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAccountAsync(
-        HttpContext context, IAccountStore accounts, TimeProvider clock, CancellationToken cancellationToken)
+        HttpContext context, IAccountStore accounts, TimeProvider clock, Guid learner, CancellationToken cancellationToken)
     {
-        if (await context.ReadLearnerAsync() is not { } learner
+        if (await context.ReadLearnerAsync() is not { } current
             || await context.ReadSignInTimeAsync() is not { } signedInAt)
         {
             return Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
+        }
+
+        if (current.Id != learner)
+        {
+            return SomeoneElse();
         }
 
         var now = clock.GetUtcNow();
@@ -114,7 +129,7 @@ internal static class AccountEndpoints
             return Problem(StatusCodes.Status403Forbidden, "Sign in again first.");
         }
 
-        if (!await accounts.DeleteAsync(learner, now, cancellationToken))
+        if (!await accounts.DeleteAsync(current, now, cancellationToken))
         {
             return Problem(StatusCodes.Status401Unauthorized, "Nobody is signed in.");
         }
@@ -122,6 +137,9 @@ internal static class AccountEndpoints
         await context.ForgetLearnerAsync();
         return TypedResults.NoContent();
     }
+
+    private static ProblemHttpResult SomeoneElse() =>
+        Problem(StatusCodes.Status409Conflict, "The cookie belongs to another learner. Read the progress again.");
 
     private static ProblemHttpResult Problem(int status, string detail) =>
         TypedResults.Problem(detail, statusCode: status);

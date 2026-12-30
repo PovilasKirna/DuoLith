@@ -397,6 +397,17 @@
         "summary": "Marks the account as deleted and signs out every device. Signing in again brings it back.",
         "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
         "operationId": "DeleteAccount",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "403": {
             "description": "Forbidden",
@@ -420,6 +431,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -431,6 +452,17 @@
         ],
         "summary": "Removes the cookie. Other devices stay signed in.",
         "operationId": "SignOut",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "403": {
             "description": "Forbidden",
@@ -444,6 +476,16 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -1219,6 +1261,11 @@
               "boolean"
             ],
             "description": "Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked."
+          },
+          "hasUnsent": {
+            "type": "boolean",
+            "description": "Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.",
+            "default": false
           }
         }
       },

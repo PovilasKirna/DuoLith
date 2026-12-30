@@ -7,8 +7,9 @@ export type Outbox = {
   /**
    * @param order A number that goes up with each event, also when the clock is set back and their times don't.
    * @param by The learner whose progress was on the screen. Null for a guest that the server doesn't know yet.
+   * @returns False when it didn't fit in storage, and only lasts until the page is closed.
    */
-  add(event: ProgressEvent, order: number, by: string | null): void;
+  add(event: ProgressEvent, order: number, by: string | null): boolean;
   /** The first events first, by the names that `remove` takes. As many as fit in `maxBytes` of JSON, but at least one. */
   oldest(max: number, maxBytes?: number): Map<string, ProgressEvent>;
   remove(names: Iterable<string>): void;
@@ -18,6 +19,7 @@ export type Outbox = {
    */
   removeUpTo(order: number): void;
   isEmpty(): boolean;
+  some(isWanted: (event: ProgressEvent, by: string | null) => boolean): boolean;
   clear(): void;
   /** Puts each event in the outbox that `place` says, which can be this one, and forgets it when there is none. */
   sort(place: (event: ProgressEvent, by: string | null) => Outbox | null): void;
@@ -63,8 +65,11 @@ export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
     const saved = { ...event, by };
     try {
       storage.setItem(name, JSON.stringify(saved));
+      unsaved.delete(name);
+      return true;
     } catch {
       unsaved.set(name, saved);
+      return false;
     }
   }
 
@@ -91,6 +96,11 @@ export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
     removeUpTo: (order) =>
       remove(names().filter((name) => name < nameOf(order + 1, '') && read(name)?.kind !== 'placement')),
     isEmpty: () => names().length === 0,
+    some: (isWanted) =>
+      names().some((name) => {
+        const { by = null, ...event } = read(name) ?? {};
+        return 'id' in event && isWanted(event, by);
+      }),
     clear: () => remove(names()),
     sort(place) {
       for (const name of names()) {
@@ -99,9 +109,12 @@ export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
         const { by = null, ...event } = saved;
         const to = place(event, by);
         if (to === outbox) continue;
-        // Added there first, so that it isn't lost when the page is closed in between.
-        to?.add(event, Number(name.slice(prefix.length, prefix.length + ORDER_LENGTH)), by);
+        const move = () =>
+          to?.add(event, Number(name.slice(prefix.length, prefix.length + ORDER_LENGTH)), by);
+        // Added there first, so that it isn't lost when the page is closed in between. Storage can be too full for both.
+        const isSaved = move();
         remove([name]);
+        if (isSaved === false) move();
       }
     },
   };

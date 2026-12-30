@@ -43,11 +43,16 @@ test('a guest key that has ended is no reason to try again', async () => {
 
 test('joining tells the API who is signed in, and what the learner said', async () => {
   const asked = serve(Response.json({ outcome: 'left-out' }));
-  expect(await progressServer.join('secret', 'me', false)).toBe('left-out');
-  expect(asked).toEqual(['POST /api/account/guest', '{"guestKey":"secret","learner":"me","add":false}']);
+  expect(await progressServer.join('secret', 'me', { add: false, hasUnsent: true })).toBe('left-out');
+  expect(asked).toEqual([
+    'POST /api/account/guest',
+    '{"guestKey":"secret","learner":"me","add":false,"hasUnsent":true}',
+  ]);
   for (const status of [401, 409]) {
     serve(problem(status));
-    await expect(progressServer.join('secret', 'me')).rejects.toThrow(String(status));
+    await expect(progressServer.join('secret', 'me', { add: undefined, hasUnsent: false })).rejects.toThrow(
+      String(status),
+    );
   }
 });
 
