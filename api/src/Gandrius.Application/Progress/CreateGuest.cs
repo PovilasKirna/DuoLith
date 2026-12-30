@@ -12,7 +12,9 @@ public sealed class CreateGuest(ILearnerStore learners, TimeProvider clock)
     {
         var now = clock.GetUtcNow();
         var learner = await learners.CreateAsync(key, now, cancellationToken);
-        await learners.DeleteNotSeenSinceAsync(now.AddMonths(-MonthsKept), cancellationToken);
+
+        // A visit is noted at most once a day, so the last one can have been a day later than it says.
+        await learners.DeleteNotSeenSinceAsync(now.AddMonths(-MonthsKept).AddDays(-1), cancellationToken);
         return learner;
     }
 }

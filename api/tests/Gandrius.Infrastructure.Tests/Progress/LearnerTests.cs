@@ -91,8 +91,8 @@ public sealed class LearnerTests : ProgressTest
     {
         var (gone, stays) = (await FindLearnerAsync(), await FindLearnerAsync());
         await FillAsync(gone);
-        await NoteLastVisitAsync(gone, "2025-12-29 18:29Z");
-        await NoteLastVisitAsync(stays, "2025-12-29 18:31Z");
+        await NoteLastVisitAsync(gone, "2025-12-28 18:29Z");
+        await NoteLastVisitAsync(stays, "2025-12-28 18:31Z");
 
         var created = await RunAsync<CreateGuest, Guid>(create => create.ExecuteAsync(NewKey(), default));
 
