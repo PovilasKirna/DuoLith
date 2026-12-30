@@ -15,8 +15,10 @@ export type Guest = {
   account?: string;
   /** Whether to add the guest's progress to that account, once the learner has said so. */
   add?: boolean;
-  /** The server has this guest, although nothing of theirs is here. */
-  isKnown?: boolean;
+  /** Whether it was added. */
+  isJoined?: boolean;
+  /** The ids that the server has given this guest. More than one when it had lost them. */
+  learners?: string[];
 };
 
 /** Someone signed in, and has to say what happens to the progress that this browser had. */
