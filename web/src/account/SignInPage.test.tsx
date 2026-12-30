@@ -199,6 +199,37 @@ test('nobody makes a new account before we know the other ways to sign in', asyn
   expect(screen.getByText(/If you used Google the last time/)).toBeInTheDocument();
 });
 
+test('Google and the email don’t get in each other’s way', async () => {
+  let fail = () => {};
+  const signIn = vi.fn(
+    () =>
+      new Promise<void>((_, failed) => {
+        fail = () => failed(new Error());
+      }),
+  );
+  const checkCode = vi
+    .fn<AccountService['checkCode']>()
+    .mockResolvedValueOnce({ result: 'no-account' })
+    .mockReturnValueOnce(new Promise(() => {}));
+  await open({ signIn, checkCode });
+  await userEvent.type(await screen.findByLabelText('Your email address'), 'ona@example.com');
+  await press('Continue with Google');
+  expect(screen.getByRole('button', { name: 'Email me a code' })).toBeDisabled();
+  await act(async () => fail());
+  expect(screen.getByRole('alert')).toHaveTextContent('no connection');
+
+  await press('Email me a code');
+  await userEvent.type(code(), '012345');
+  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await press('Continue with Google');
+  expect(screen.getByRole('button', { name: 'Make a new account' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+  await act(async () => fail());
+  await press('Make a new account');
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+});
+
 test('without a connection nothing is lost', async () => {
   const sendCode = vi
     .fn<AccountService['sendCode']>()

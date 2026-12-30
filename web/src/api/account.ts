@@ -1,6 +1,7 @@
 import { type AccountService, type SignInProblem, UnsavedAnswers } from '@/app/services';
 import { inTurn, type ProgressSync } from '@/engine/progress-sync';
 import { api } from './client';
+import { forgetCode, markCodeSent, wasReplaced } from './latest-code';
 
 /**
  * Coming back from Google without success, the address says why. Takes it out, so that a refresh doesn't say it again.
@@ -40,9 +41,11 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
     },
     async sendCode(email) {
       // In turn, because the answer to an older check can remove the cookie that a new code needs.
-      const { response } = await inTurn(() =>
-        api.POST('/api/account/code', { body: { email }, signal: timeout() }),
-      );
+      const response = await inTurn(async () => {
+        const answer = await api.POST('/api/account/code', { body: { email }, signal: timeout() });
+        if (answer.response.ok) markCodeSent();
+        return answer.response;
+      });
       if (response.ok) return 'sent';
       if (response.status === 400) return 'no-address';
       return response.status === 429
@@ -51,11 +54,17 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
     },
     async checkCode(sent) {
       await sendLastAnswers();
-      const { data, response } = await inTurn(() =>
-        api.POST('/api/account/code/check', { body: sent, signal: timeout() }),
-      );
-      if (!data) throw new Error(`Checking the code: ${response.status}`);
-      return data;
+      return inTurn(async () => {
+        // Otherwise these digits would use up the tries of the new code.
+        if (wasReplaced()) return { result: 'ended' };
+        const { data, response } = await api.POST('/api/account/code/check', {
+          body: sent,
+          signal: timeout(),
+        });
+        if (!data) throw new Error(`Checking the code: ${response.status}`);
+        if (data.result === 'signed-in' || data.result === 'ended') forgetCode();
+        return data;
+      });
     },
     open: (page) => location.assign(page),
     leave: sync.leave,
