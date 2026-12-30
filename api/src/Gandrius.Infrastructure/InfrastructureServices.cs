@@ -4,6 +4,7 @@ using Gandrius.Application.Progress;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
+using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Grammar;
 using Gandrius.Infrastructure.Progress;
 using Microsoft.AspNetCore.DataProtection;
@@ -33,6 +34,19 @@ public static class InfrastructureServices
         services.AddIdentityCore<Account>(options => AccountTables.Configure(options.Stores))
             .AddEntityFrameworkStores<GandriusDbContext>();
         return services.AddStores(direct);
+    }
+
+    /// <param name="orToLog">Without a key, write emails to the log. Only for a developer's computer.</param>
+    public static IServiceCollection AddEmails(this IServiceCollection services, bool orToLog)
+    {
+        services.AddHttpClient<ResendEmails>(ResendEmails.Configure);
+        return services
+            .AddScoped<IAccountEmails, AccountEmails>()
+            .AddScoped<IEmailSender>(provider =>
+            {
+                var resend = provider.GetRequiredService<ResendEmails>();
+                return resend.CanSend || !orToLog ? resend : ActivatorUtilities.CreateInstance<LoggedEmails>(provider);
+            });
     }
 
     private static IServiceCollection AddStores(this IServiceCollection services, bool direct) => services
