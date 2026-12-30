@@ -37,7 +37,10 @@ type Props = {
   onPick: () => void;
   lang?: 'lt' | 'en';
   className?: string;
+  /** Where the number key is. */
   badge?: string;
+  /** Where the mark is. A low, wide tile has it at the end of the line, where the number was. */
+  mark?: string;
   children: ReactNode;
 };
 
@@ -52,6 +55,7 @@ export function Option({
   lang,
   className,
   badge,
+  mark,
   children,
 }: Props) {
   const reaction = picked && state === 'right' ? 'right' : state === 'wrong' ? 'wrong' : 'none';
@@ -69,7 +73,12 @@ export function Option({
           {children}
         </span>
         {state === 'right' || state === 'wrong' ? (
-          <span className="absolute top-1.5 right-1.5">
+          <span
+            className={cn(
+              'absolute grid size-8 place-items-center',
+              mark ?? 'top-1 right-1 md:top-1.5 md:right-1.5',
+            )}
+          >
             <Icon name={state === 'right' ? 'check' : 'x'} size={20} weight={3.4} />
             <span className="sr-only">{state === 'right' ? ', right' : ', wrong'}</span>
           </span>

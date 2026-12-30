@@ -33,18 +33,6 @@ export function Row({ variant, asChild, className, ...rest }: Props) {
   return <Tag data-slot="row" className={cn(rowVariants({ variant }), className)} {...rest} />;
 }
 
-/** A row that is one button, for a DialogTrigger. */
-export function RowButton({ className, ...rest }: ComponentProps<'button'>) {
-  return (
-    <button
-      type="button"
-      data-slot="row"
-      className={cn(rowVariants({ variant: 'button' }), className)}
-      {...rest}
-    />
-  );
-}
-
 export function RowIcon({ colour, children }: { colour: string; children: ReactNode }) {
   return (
     <span

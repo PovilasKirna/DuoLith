@@ -31,6 +31,7 @@ export function AnswerFeedback({ step, verdict, comesBack, praise, speech }: Pro
     <Bar
       icon={verdict.ok ? 'check' : 'x'}
       className={verdict.ok ? 'text-right-ink' : 'text-wrong-ink'}
+      mark={verdict.ok ? 'bg-meadow text-white' : 'bg-brick text-white'}
       title={verdict.ok ? <span lang="lt">{praises[praise % praises.length]}</span> : 'Not quite'}
       aside={
         canHear &&
@@ -62,12 +63,15 @@ export function PausedFeedback() {
 function Bar({
   icon,
   className,
+  mark = 'bg-panel',
   title,
   aside,
   children,
 }: {
   icon: IconName;
   className: string;
+  /** The colours of the icon and the circle around it. */
+  mark?: string;
   title: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
@@ -79,7 +83,7 @@ function Bar({
         className,
       )}
     >
-      <span className="hidden size-[76px] shrink-0 place-items-center rounded-full bg-panel md:grid">
+      <span className={cn('hidden size-[76px] shrink-0 place-items-center rounded-full md:grid', mark)}>
         <Icon name={icon} size={40} weight={3.4} />
       </span>
       <div className="min-w-0 grow basis-40 text-base leading-snug wrap-break-word md:text-lg">

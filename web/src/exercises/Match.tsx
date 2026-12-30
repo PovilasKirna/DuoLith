@@ -89,6 +89,7 @@ export function Match({ step, verdict, onFinish }: ExerciseProps<'match'>) {
             spent={isFound(card)}
             onPick={() => tap(card)}
             badge="top-1/2 right-3 -translate-y-1/2"
+            mark="top-0.5 right-0.5 md:pointer-fine:top-1/2 md:pointer-fine:right-3 md:pointer-fine:-translate-y-1/2"
             className="min-h-[clamp(3.25rem,10.4dvh,5.5rem)] md:min-h-[clamp(3.25rem,8.5dvh,5.5rem)] px-[8px] py-1 text-xl leading-tight wrap-anywhere md:pointer-fine:px-12"
           >
             {text(card)}
