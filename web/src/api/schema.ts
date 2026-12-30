@@ -198,6 +198,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/offer': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Notes that the owner has answered the offer of a passkey, so that nobody asks again. */
+    post: operations['AnswerOffer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/account/code': {
     parameters: {
       query?: never;
@@ -364,6 +381,8 @@ export interface components {
       waysToSignIn: components['schemas']['WayToSignInResponse'][];
       /** @description Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that. */
       hasJustSignedIn: boolean;
+      /** @description Whether to offer them a passkey now. That’s once for each account, and not when it has one. */
+      isOfferDue: boolean;
       /** @description The ways that are set up here, for anyone. */
       offered: string[];
     };
@@ -1156,6 +1175,53 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AnswerOffer: {
+    parameters: {
+      query: {
+        learner: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Unauthorized */
       401: {

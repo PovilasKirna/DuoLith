@@ -12,8 +12,9 @@ import {
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
-import { NO_CONNECTION, useAttempt } from './emailCode';
+import { NO_CONNECTION } from './emailCode';
 import { SignInAgain } from './SignInAgain';
+import { useAddPasskey } from './useAddPasskey';
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -109,33 +110,18 @@ function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
   );
 }
 
-const PROBLEMS = {
-  cancelled: 'No passkey was added.',
-  'already-there': 'This device already has a passkey for your account.',
-  refused: 'That didn’t work. Please try again.',
-  ended: 'That took too long. Please try again.',
-  'too-many': 'You have 20 passkeys, and that’s the most. Remove one first.',
-};
-
 function AddPasskey({ learner, own, onChange }: Pick<Props, 'learner' | 'own' | 'onChange'>) {
   const service = useAccountService();
   const button = useRef<HTMLButtonElement>(null);
-  const { problem, isBusy, run } = useAttempt();
   const [mustSignIn, setMustSignIn] = useState(false);
-  const add = () =>
-    run(async () => {
-      if (!service) return NO_CONNECTION;
-      try {
-        const result = await service.addPasskey(learner);
-        if (result === 'added') await onChange();
-        else if (result === 'too-long-ago') setMustSignIn(true);
-        else if (result === 'signed-out') service.open('/settings');
-        else return PROBLEMS[result];
-        return null;
-      } catch {
-        return NO_CONNECTION;
-      }
-    });
+  const { problem, isBusy, add } = useAddPasskey(learner, {
+    onAdded: onChange,
+    onTooLate() {
+      setMustSignIn(true);
+      return null;
+    },
+    onSignedOut: () => service?.open('/settings'),
+  });
   return (
     <>
       <Button ref={button} variant="secondary" disabled={isBusy} onClick={add}>

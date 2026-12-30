@@ -10,6 +10,7 @@ const GUEST: Account = {
   learner: null,
   waysToSignIn: [],
   hasJustSignedIn: false,
+  isOfferDue: false,
   offered: ['google', 'email'],
 };
 
@@ -49,7 +50,7 @@ test('the last digit signs in, and the app opens again where they were', async (
     mayCreate: false,
   });
   expect(await screen.findByRole('heading', { name: 'You’re signed in' })).toBeInTheDocument();
-  expect(service.open).toHaveBeenCalledExactlyOnceWith('/settings');
+  expect(service.open).toHaveBeenCalledExactlyOnceWith('/signed-in?from=settings');
   expect(sessionStorage).toHaveLength(0);
 });
 
@@ -66,7 +67,7 @@ test('someone new says so before there is an account', async () => {
 
   await press('Make a new account');
   expect(checkCode).toHaveBeenLastCalledWith({ email: 'ona@example.com', code: '012345', mayCreate: true });
-  expect(service.open).toHaveBeenCalledExactlyOnceWith('/');
+  expect(service.open).toHaveBeenCalledExactlyOnceWith('/signed-in');
 });
 
 test('a wrong code can be typed again, until it has ended', async () => {

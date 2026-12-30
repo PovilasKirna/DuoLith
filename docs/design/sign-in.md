@@ -43,7 +43,7 @@ Signing in with one starts with a question that is different each time, and the 
 
 **Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Switching it on shows 10 recovery codes, once. Too many wrong codes lock the second step for a while. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
 
-After the first sign-in, one page offers a passkey and then two steps, or "Not now". It comes after the question about joining, and once for each account. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
+After the first sign-in, one page offers a passkey and then two steps, or "Not now". It comes after the question about joining, and once for each account. Google and the emailed code always lead to `/signed-in`, which goes straight on when there is nothing to offer. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
 
 ## Emails about the account
 
@@ -134,7 +134,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 
 | Table | Change |
 | --- | --- |
-| Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, and the address from Google. A login is Google's id for the person, or an email address that got a code |
+| Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, the address from Google, and when the offer after the first sign-in was answered. A login is Google's id for the person, or an email address that got a code |
 | `email_codes` | New: hashes of the address, the code, the browser's secret and where the request came from, wrong tries, when it was made and when it ended. The API removes rows that are older than a day, every hour while it runs. It sleeps when nobody uses it, so a row can stay until the next visit |
 | `used_passkey_questions` | New: a hash of each answered question and when that was. The next answer removes those from more than 10 minutes ago |
 | `imports` | Several for each learner: their own, and those of guests who joined |
@@ -158,6 +158,7 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 | `POST /api/account/second-step` | Finishes signing in with a code from the authenticator app, or a recovery code |
 | `POST /api/account/passkeys/question`, `POST /api/account/passkeys/sign-in` | Asks for a passkey, and signs in with the answer |
 | `GET /api/account/passkeys`, `POST /api/account/passkeys/new`, `POST /api/account/passkeys`, `DELETE /api/account/passkeys/{id}` | Lists them, asks for a new one, adds it and removes one |
+| `POST /api/account/offer` | Notes that someone has answered the offer. `GET /api/account` says whether it's due |
 | `/api/account/two-step` | Switches the second step on and off |
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, that the app has to ask, or that nobody has signed in. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie. Other devices stay signed in |

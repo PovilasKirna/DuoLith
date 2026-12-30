@@ -572,6 +572,61 @@
         }
       }
     },
+    "/api/account/offer": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Notes that the owner has answered the offer of a passkey, so that nobody asks again.",
+        "operationId": "AnswerOffer",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/account/code": {
       "post": {
         "tags": [
@@ -1123,6 +1178,7 @@
           "learner",
           "waysToSignIn",
           "hasJustSignedIn",
+          "isOfferDue",
           "offered"
         ],
         "type": "object",
@@ -1145,6 +1201,10 @@
           "hasJustSignedIn": {
             "type": "boolean",
             "description": "Whether they signed in here in the last 10 minutes. Changing or deleting the account needs that."
+          },
+          "isOfferDue": {
+            "type": "boolean",
+            "description": "Whether to offer them a passkey now. That’s once for each account, and not when it has one."
           },
           "offered": {
             "type": "array",

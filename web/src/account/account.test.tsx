@@ -7,11 +7,18 @@ import { renderAt } from '@/pages/renderAt';
 import { fakeAccount } from '@/test/fakes';
 
 const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
-const GUEST: Account = { learner: null, waysToSignIn: [], hasJustSignedIn: false, offered: ['google'] };
+const GUEST: Account = {
+  learner: null,
+  waysToSignIn: [],
+  hasJustSignedIn: false,
+  isOfferDue: false,
+  offered: ['google'],
+};
 const ACCOUNT: Account = {
   learner: ONA,
   waysToSignIn: [{ way: 'google', address: 'ona@example.com' }],
   hasJustSignedIn: true,
+  isOfferDue: false,
   offered: ['google'],
 };
 
@@ -24,7 +31,7 @@ describe('in the settings', () => {
     const { service } = fakeAccount(GUEST);
     await settings(service);
     await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
-    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings', undefined);
+    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/signed-in?from=settings', undefined);
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
   });
 
@@ -96,7 +103,7 @@ describe('in the settings', () => {
     expect(leave).toHaveBeenCalledExactlyOnceWith({ learner: ONA, isDeleting: true });
     const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     await userEvent.click(again.getByRole('button', { name: 'Continue with Google' }));
-    expect(service.signIn).toHaveBeenCalledWith('/settings', undefined);
+    expect(service.signIn).toHaveBeenCalledWith('/signed-in?from=settings', undefined);
   });
 
   test('signing in again is offered in the way that this account has', async () => {

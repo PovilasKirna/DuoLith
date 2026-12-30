@@ -9,6 +9,9 @@ namespace Gandrius.Infrastructure.Accounts;
 internal sealed class Account : IdentityUser<Guid>
 {
     public required Guid LearnerId { get; init; }
+
+    /// <summary>When its owner answered the page that offers a passkey, whatever they said.</summary>
+    public DateTimeOffset? OfferAnsweredAt { get; init; }
 }
 
 /// <summary>

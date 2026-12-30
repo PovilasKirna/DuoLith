@@ -2,7 +2,14 @@ import { type AccountService, type SignInProblem, UnsavedAnswers } from '@/app/s
 import { inTurn, type ProgressSync } from '@/engine/progress-sync';
 import { api } from './client';
 import { forgetCode, markCodeSent, wasReplaced } from './latest-code';
-import { addPasskey, canUsePasskeys, readPasskeys, removePasskey, signInWithPasskey } from './passkeys';
+import {
+  addPasskey,
+  answerOffer,
+  canUsePasskeys,
+  readPasskeys,
+  removePasskey,
+  signInWithPasskey,
+} from './passkeys';
 
 const PROBLEMS = ['cancelled', 'not-added', 'taken', 'has-another', 'too-long-ago'] as const;
 
@@ -91,6 +98,7 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
       return signInWithPasskey();
     },
     addPasskey,
+    answerOffer,
     removePasskey,
     open: (page) => location.assign(page),
     leave: sync.leave,

@@ -40,6 +40,12 @@ internal static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        account.MapPost("/offer", AnswerOfferAsync)
+            .WithName("AnswerOffer")
+            .WithSummary("Notes that the owner has answered the offer of a passkey, so that nobody asks again.")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         account.MapCodes();
         account.MapPasskeys();
 
@@ -68,7 +74,8 @@ internal static class AccountEndpoints
             offered.Add(WayToSignIn.Email);
         }
 
-        if (PasskeyEndpoints.AreOffered(configuration, environment))
+        var arePasskeysOffered = PasskeyEndpoints.AreOffered(configuration, environment);
+        if (arePasskeysOffered)
         {
             offered.Add(PasskeyEndpoints.Way);
         }
@@ -79,7 +86,26 @@ internal static class AccountEndpoints
             learner,
             [.. ways.Select(way => new WayToSignInResponse(way.Way, way.Address))],
             await context.HasJustSignedInAsync(clock.GetUtcNow()),
+            arePasskeysOffered && ways.Count > 0 && await accounts.IsOfferDueAsync(learner!.Value, cancellationToken),
             offered));
+    }
+
+    /// <param name="learner">Whose account was on the screen. Another tab can have signed in someone else.</param>
+    private static async Task<Results<NoContent, ProblemHttpResult>> AnswerOfferAsync(
+        HttpContext context, IAccountStore accounts, TimeProvider clock, Guid learner, CancellationToken cancellationToken)
+    {
+        if (await context.ReadLearnerAsync() is not { } current || await context.ReadSignInTimeAsync() is null)
+        {
+            return RecentSignIn.NobodySignedIn();
+        }
+
+        if (current.Id != learner)
+        {
+            return RecentSignIn.SomeoneElse();
+        }
+
+        await accounts.AnswerOfferAsync(current.Id, clock.GetUtcNow(), cancellationToken);
+        return TypedResults.NoContent();
     }
 
     /// <param name="returnTo">The page to come back to, as a path on this site.</param>

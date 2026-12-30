@@ -15,6 +15,7 @@ import {
 import { useState } from 'react';
 import { AccountDialogs } from '@/account/AccountDialogs';
 import { AddEmailPage } from '@/account/AddEmailPage';
+import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { hasStarted } from '@/engine/progress';
@@ -267,17 +268,32 @@ const placementRoute = createRoute({
   },
 });
 
+// Where to go after signing in. Only pages from here, so that no link can lead somewhere else.
+const validateSearch = ({ from }: Record<string, unknown>): { from?: 'settings' } =>
+  from === 'settings' ? { from } : {};
+const pageFor = ({ from }: { from?: 'settings' }) => (from === 'settings' ? '/settings' : '/');
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-in',
-  // Where to go afterwards. Only pages from here, so that no link can lead somewhere else.
-  validateSearch: ({ from }): { from?: 'settings' } => (from === 'settings' ? { from } : {}),
+  validateSearch,
   component: function SignInPlace() {
-    const page = signInRoute.useSearch().from === 'settings' ? '/settings' : '/';
+    const page = pageFor(signInRoute.useSearch());
     const navigate = useNavigate();
     const router = useRouter();
     const back = () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: page }));
     return <SignInPage returnTo={page} onBack={back} />;
+  },
+});
+
+const signedInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/signed-in',
+  validateSearch,
+  component: function SignedInPlace() {
+    const page = pageFor(signedInRoute.useSearch());
+    const navigate = useNavigate();
+    return <SignedInPage onDone={() => void navigate({ to: page, replace: true })} />;
   },
 });
 
@@ -298,6 +314,7 @@ const routeTree = rootRoute.addChildren([
   placementRoute,
   welcomeRoute,
   signInRoute,
+  signedInRoute,
   addEmailRoute,
 ]);
 

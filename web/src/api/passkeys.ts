@@ -93,6 +93,12 @@ async function add(learner: string, signal: AbortSignal): Promise<AddPasskeyAnsw
   return data.result;
 }
 
+export async function answerOffer(learner: string) {
+  const params = { query: { learner } };
+  const { response } = await inTurn(() => api.POST('/api/account/offer', { params, signal: timeout() }));
+  if (!response.ok) throw new Error(`Answering the offer: ${response.status}`);
+}
+
 export async function readPasskeys() {
   const { data, response } = await inTurn(() => api.GET('/api/account/passkeys', { signal: timeout() }));
   if (response.status === 401) return [];
