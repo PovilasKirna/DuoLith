@@ -622,7 +622,7 @@ export interface components {
       id: string;
       topicId: string;
       kind: components['schemas']['AdminLineKind'];
-      /** @description With the answer in brackets when it's a drill. */
+      /** @description With the right ending when it's a drill. */
       lt: string;
       en: string;
       /** @description Changes with either side of the line. A check of the text names it. */

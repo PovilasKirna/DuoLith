@@ -36,7 +36,7 @@ public sealed partial class AdminAccessTests : IClassFixture<ReleasedCourse>, ID
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("no-store, private", $"{response.Headers.CacheControl}");
         Assert.Equal(
-            """{"name":"Jonas","role":"editor","rights":["check-lines","edit-course","decide-answers","see-insights"]}""",
+            $$"""{"learner":"{{editor.Learner}}","name":"Jonas","role":"editor","rights":["check-lines","edit-course","decide-answers","see-insights"]}""",
             await response.Content.ReadAsStringAsync());
         Assert.True(await _released.Database.QueryAsync<bool>(
             $"SELECT last_here_at IS NOT NULL FROM admin.members WHERE learner_id = '{editor.Learner}'"));

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Gandrius.Api.Accounts;
 using Gandrius.Application.Admin;
 using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
@@ -29,7 +30,8 @@ internal static partial class CheckEndpoints
             .Needs(Right.CheckLines)
             .WithName("SaveChecks")
             .WithSummary($"Saves up to {MostAtOnce} checks. Sending one again changes nothing.")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<Ok<AdminLines>> GetLinesAsync(
@@ -95,6 +97,12 @@ internal static partial class CheckEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> SaveChecksAsync(
         ChecksRequest request, HttpContext context, ICheckStore checks, TimeProvider clock, CancellationToken cancellationToken)
     {
+        var me = context.ReadMember().LearnerId;
+        if (request.By != me)
+        {
+            return RecentSignIn.SomeoneElse();
+        }
+
         if (request.Checks.Count + request.TakenBack.Count > MostAtOnce)
         {
             return Refuse($"At most {MostAtOnce} at once.");
@@ -116,8 +124,7 @@ internal static partial class CheckEndpoints
             read.Add(new Check(sent.Id, sent.LineId, sent.Subject, sent.Hash, sent.IsRight, note));
         }
 
-        await checks.SaveAsync(
-            context.ReadMember().LearnerId, read, request.TakenBack, clock.GetUtcNow(), cancellationToken);
+        await checks.SaveAsync(me, read, request.TakenBack, clock.GetUtcNow(), cancellationToken);
         return TypedResults.NoContent();
 
         static ProblemHttpResult Refuse(string detail) =>
@@ -161,6 +168,7 @@ internal sealed record CheckResponse(
     DateTimeOffset At);
 
 internal sealed record ChecksRequest(
+    [property: Description("Whose they are. Another tab can have signed in someone else since, and a 409 says so.")] Guid By,
     [property: Description("In the order in which they were made.")] IReadOnlyList<CheckRequest> Checks,
     [property: Description("The ids of earlier checks to take back. Someone else's stays.")] IReadOnlyList<Guid> TakenBack);
 

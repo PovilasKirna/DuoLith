@@ -1925,6 +1925,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -2240,11 +2250,17 @@
       },
       "ChecksRequest": {
         "required": [
+          "by",
           "checks",
           "takenBack"
         ],
         "type": "object",
         "properties": {
+          "by": {
+            "type": "string",
+            "description": "Whose they are. Another tab can have signed in someone else since, and a 409 says so.",
+            "format": "uuid"
+          },
           "checks": {
             "type": "array",
             "items": {
@@ -2679,12 +2695,17 @@
       },
       "MemberResponse": {
         "required": [
+          "learner",
           "name",
           "role",
           "rights"
         ],
         "type": "object",
         "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
           "name": {
             "type": "string",
             "description": "What the others see."

@@ -123,6 +123,23 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
     }
 
     [PostgresFact]
+    public async Task TheChecksOfSomeoneElseAreNotSaved()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var jonas = await _panel.NewMemberAsync(Role.Editor);
+
+        using var response = await jonas.Browser.PostAsJsonAsync("/api/admin/checks", new
+        {
+            by = ona.Learner,
+            checks = new[] { Sound("w-kate", isRight: true) },
+            takenBack = Array.Empty<Guid>(),
+        });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Empty(await ReadAsync(ona));
+    }
+
+    [PostgresFact]
     public async Task WhatCannotBeACheckIsRefused()
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin);
@@ -150,7 +167,7 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         new(Guid.NewGuid(), lineId, "text", _otherHash, isRight, Note: null);
 
     private static Task<HttpResponseMessage> SendAsync(Panel.Person person, CheckToSend[] checks, Guid[] takenBack) =>
-        person.Browser.PostAsJsonAsync("/api/admin/checks", new { checks, takenBack });
+        person.Browser.PostAsJsonAsync("/api/admin/checks", new { by = person.Learner, checks, takenBack });
 
     private static async Task SaveAsync(Panel.Person person, params CheckToSend[] checks)
     {

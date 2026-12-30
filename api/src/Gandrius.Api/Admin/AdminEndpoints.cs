@@ -44,10 +44,11 @@ internal static class AdminEndpoints
 }
 
 internal sealed record MemberResponse(
+    Guid Learner,
     [property: Description("What the others see.")] string Name,
     Role Role,
     IReadOnlyList<Right> Rights)
 {
     public static MemberResponse From(Member member) =>
-        new(member.Name.Value, member.Role, Application.Admin.Rights.Of(member.Role));
+        new(member.LearnerId, member.Name.Value, member.Role, Application.Admin.Rights.Of(member.Role));
 }
