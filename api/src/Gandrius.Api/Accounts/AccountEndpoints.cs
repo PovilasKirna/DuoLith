@@ -41,6 +41,7 @@ internal static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         account.MapCodes();
+        account.MapPasskeys();
 
         // A page that the browser goes to, not a request of the website's code.
         account.MapGet("/google", GoToGoogleAsync).ExcludeFromDescription();
@@ -65,6 +66,11 @@ internal static class AccountEndpoints
         if (CodeEndpoints.IsOffered(emails, configuration, environment))
         {
             offered.Add(WayToSignIn.Email);
+        }
+
+        if (PasskeyEndpoints.AreOffered(configuration, environment))
+        {
+            offered.Add(PasskeyEndpoints.Way);
         }
 
         var learner = (await context.ReadLearnerAsync())?.Id;

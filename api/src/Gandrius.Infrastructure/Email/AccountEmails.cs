@@ -16,6 +16,9 @@ internal sealed class AccountEmails(IEmailSender sender) : IAccountEmails
     public Task SendWayAddedAsync(IReadOnlyList<EmailAddress> addresses, string way, DateTimeOffset at, string where) =>
         SendToAllAsync(addresses, "NewSignInWay", new() { ["way"] = way, ["when"] = InWords(at), ["where"] = where });
 
+    public Task SendPasskeyAddedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
+        SendToAllAsync(addresses, "NewPasskey", new() { ["when"] = InWords(at), ["where"] = where });
+
     private async Task SendToAllAsync(
         IReadOnlyList<EmailAddress> addresses, string template, Dictionary<string, string> values) =>
         await Task.WhenAll(addresses.Select(address => sender.SendAsync(address, template, values, CancellationToken.None)));

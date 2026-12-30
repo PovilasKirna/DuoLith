@@ -308,6 +308,22 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("ended_guest_keys", "accounts");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Accounts.UsedPasskeyQuestion", b =>
+                {
+                    b.Property<byte[]>("Hash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("hash");
+
+                    b.Property<DateTimeOffset>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.HasKey("Hash")
+                        .HasName("pk_used_passkey_questions");
+
+                    b.ToTable("used_passkey_questions", "accounts");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Course.DraftLexicon", b =>
                 {
                     b.Property<int>("Id")

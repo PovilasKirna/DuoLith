@@ -780,6 +780,340 @@
           }
         }
       }
+    },
+    "/api/account/passkeys": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "The passkeys of whoever is signed in, the newest first.",
+        "operationId": "GetPasskeys",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Adds the passkey that the browser made. The owner gets an email.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "AddPasskey",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddPasskeyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/question": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Starts signing in with a passkey. The answer has to come from the same browser, within 10 minutes.",
+        "operationId": "AskForPasskey",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/sign-in": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Signs in with the answer to the question.",
+        "operationId": "SignInWithPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeySignInResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/new": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Starts adding a passkey to the account.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "AskForNewPasskey",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/passkeys/{id}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Removes a passkey and signs out every other browser. Safe to repeat.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "operationId": "RemovePasskey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "learner",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -820,6 +1154,26 @@
             "description": "The ways that are set up here, for anyone."
           }
         }
+      },
+      "AddPasskeyResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/AddPasskeyResult"
+          }
+        }
+      },
+      "AddPasskeyResult": {
+        "enum": [
+          "added",
+          "refused",
+          "too-many",
+          "ended"
+        ],
+        "description": "With “ended”, it took more than 10 minutes, or the question was asked in another browser."
       },
       "AddResponse": {
         "required": [
@@ -1118,6 +1472,7 @@
           }
         }
       },
+      "JsonElement": { },
       "Lesson": {
         "required": [
           "id",
@@ -1211,6 +1566,59 @@
             }
           }
         }
+      },
+      "PasskeyOptions": {
+        "required": [
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "options": {
+            "description": "For PublicKeyCredential.parseCreationOptionsFromJSON or parseRequestOptionsFromJSON.",
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "PasskeyResponse": {
+        "required": [
+          "id",
+          "name",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "In base64url."
+          },
+          "name": {
+            "type": "string",
+            "description": "The browser that made it, such as “Chrome on Windows”."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PasskeySignInResponse": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/PasskeySignInResult"
+          }
+        }
+      },
+      "PasskeySignInResult": {
+        "enum": [
+          "signed-in",
+          "refused",
+          "ended"
+        ],
+        "description": "With “refused”, the passkey doesn’t work here, for example because it was removed. With “ended”, it took more than 10 minutes, or the question was asked in another browser."
       },
       "ProblemDetails": {
         "type": "object",
@@ -1627,6 +2035,18 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "SentPasskey": {
+        "required": [
+          "credential"
+        ],
+        "type": "object",
+        "properties": {
+          "credential": {
+            "description": "The credential that navigator.credentials gave back, from its toJSON.",
+            "$ref": "#/components/schemas/JsonElement"
           }
         }
       },

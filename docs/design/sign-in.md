@@ -37,7 +37,9 @@ Four things change:
 
 The email is a React Email template. A command turns it into HTML that is committed, and the API fills in the code.
 
-**A passkey.** It's added by someone who is signed in, and there can be several. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own.
+**A passkey.** It's added by someone who is signed in, and there can be up to 20. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own. In the settings, it has the name of the browser that made it.
+
+Signing in with one starts with a question that is different each time, and the device signs it. Until the answer comes, the question is in an encrypted cookie, for 10 minutes at most. So the page can ask before it knows who someone is, and unanswered questions leave nothing in the database. A question that was answered is noted there until the 10 minutes are over, so that nobody can use the same cookie and answer again.
 
 **Two steps.** An authenticator app gives a second code, which is asked after Google and after an emailed code. A passkey already is something you have plus something you are or know, so Identity skips the second step after it. Switching it on shows 10 recovery codes, once. Too many wrong codes lock the second step for a while. The page says first that whoever loses the app, the recovery codes and every passkey can't get back in. The QR code is made in the browser.
 
@@ -134,6 +136,7 @@ The app asks for the progress when it opens. With several devices it also asks w
 | --- | --- |
 | Identity's five, for schema version 3 | New: users, logins, passkeys, tokens for the second step, and claims, which stay empty. A user has the learner it points to, and the address from Google. A login is Google's id for the person, or an email address that got a code |
 | `email_codes` | New: hashes of the address, the code, the browser's secret and where the request came from, wrong tries, when it was made and when it ended. The API removes rows that are older than a day, every hour while it runs. It sleeps when nobody uses it, so a row can stay until the next visit |
+| `used_passkey_questions` | New: a hash of each answered question and when that was. The next answer removes those from more than 10 minutes ago |
 | `imports` | Several for each learner: their own, and those of guests who joined |
 | `answers`, `placement_answers`, `finished_lessons`, `imports` | The guest that a row was copied from. The [insights](guest-progress.md) count the copies and not the guest's own rows, so a person counts once |
 | `ended_guest_keys` | New: the hash of the key, the account's learner it joined if it did, when. It stays after erasing, and then says nothing about anyone |
@@ -153,7 +156,9 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 | `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |
 | `GET /api/account/google?addTo=`, `POST /api/account/code/add` | Adds Google, or the address that got a code, to the account of whoever is signed in |
 | `POST /api/account/second-step` | Finishes signing in with a code from the authenticator app, or a recovery code |
-| `/api/account/passkeys`, `/api/account/two-step` | Sign in with a passkey. List, add and remove them. Switch the second step on and off |
+| `POST /api/account/passkeys/question`, `POST /api/account/passkeys/sign-in` | Asks for a passkey, and signs in with the answer |
+| `GET /api/account/passkeys`, `POST /api/account/passkeys/new`, `POST /api/account/passkeys`, `DELETE /api/account/passkeys/{id}` | Lists them, asks for a new one, adds it and removes one |
+| `/api/account/two-step` | Switches the second step on and off |
 | `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, that the app has to ask, or that nobody has signed in. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie. Other devices stay signed in |
 | `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |

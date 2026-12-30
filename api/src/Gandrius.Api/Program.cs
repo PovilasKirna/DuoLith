@@ -35,6 +35,7 @@ builder.Services.AddProblemDetails();
 // Without this, a malformed request is an unexpected error in development, and only elsewhere a 400.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddLearnerCookie();
+builder.Services.AddSingleton<PasskeyCookie>();
 builder.Services.AddGoogleSignIn(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<NewGuestLimit>();
 builder.Services.AddApplication();

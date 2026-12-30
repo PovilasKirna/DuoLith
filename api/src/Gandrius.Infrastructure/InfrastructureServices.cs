@@ -8,6 +8,7 @@ using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Grammar;
 using Gandrius.Infrastructure.Progress;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,6 +34,7 @@ public static class InfrastructureServices
 
         services.AddIdentityCore<Account>(options => AccountTables.Configure(options.Stores))
             .AddEntityFrameworkStores<GandriusDbContext>();
+        services.Configure<IdentityPasskeyOptions>(PasskeyStore.Configure);
         return services.AddStores(direct);
     }
 
@@ -59,6 +61,8 @@ public static class InfrastructureServices
         .AddSingleton<ReleaseCache>()
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IAccountStore, AccountStore>()
+        .AddScoped<IPasskeyStore, PasskeyStore>()
+        .AddScoped<IPasskeyHandler<Account>, PasskeyHandler<Account>>()
         .AddScoped<IGuestJoiner, GuestJoiner>()
         .AddScoped<IEmailCodeStore, EmailCodeStore>()
         .AddHostedService<ForgetEmailCodes>()

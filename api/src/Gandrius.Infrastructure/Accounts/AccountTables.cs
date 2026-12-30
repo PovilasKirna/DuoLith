@@ -13,7 +13,8 @@ internal sealed class AccountTables :
     IEntityTypeConfiguration<IdentityUserToken<Guid>>,
     IEntityTypeConfiguration<IdentityUserClaim<Guid>>,
     IEntityTypeConfiguration<EndedGuestKey>,
-    IEntityTypeConfiguration<EmailCode>
+    IEntityTypeConfiguration<EmailCode>,
+    IEntityTypeConfiguration<UsedPasskeyQuestion>
 {
     private const string Schema = "accounts";
 
@@ -53,5 +54,11 @@ internal sealed class AccountTables :
         builder.HasIndex(code => code.AddressHash);
         builder.HasIndex(code => code.VisitorHash);
         builder.HasIndex(code => code.CreatedAt);
+    }
+
+    public void Configure(EntityTypeBuilder<UsedPasskeyQuestion> builder)
+    {
+        builder.ToTable("used_passkey_questions", Schema);
+        builder.HasKey(question => question.Hash);
     }
 }

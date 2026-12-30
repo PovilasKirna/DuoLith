@@ -22,4 +22,8 @@ public interface IAccountEmails
     /// <param name="way">"Google", or the address that gets codes from now on.</param>
     /// <param name="where">The browser it came from, in words.</param>
     Task SendWayAddedAsync(IReadOnlyList<EmailAddress> addresses, string way, DateTimeOffset at, string where);
+
+    /// <summary>The same for a new passkey.</summary>
+    /// <param name="where">The browser it came from, in words.</param>
+    Task SendPasskeyAddedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where);
 }

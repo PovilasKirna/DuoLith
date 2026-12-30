@@ -21,6 +21,7 @@ public static class ApplicationServices
             .AddScoped<CreateGuest>()
             .AddScoped<SignInWithCode>()
             .AddScoped<AddWayToSignIn>()
+            .AddScoped<AddPasskey>()
             .AddScoped<DeleteAccount>();
     }
 }

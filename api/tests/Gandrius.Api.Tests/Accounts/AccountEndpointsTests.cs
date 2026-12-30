@@ -201,7 +201,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         using var response = await browser.GetAsync("/api/account/google");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        await AssertAccountAsync(browser, learner: null, waysToSignIn: "[]", offered: """["email"]""");
+        await AssertAccountAsync(browser, learner: null, waysToSignIn: "[]", offered: """["email", "passkey"]""");
     }
 
     [PostgresFact]
@@ -339,6 +339,12 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
             $"/api/account/code/add?learner={learner}", new { email = "ona@example.com", code = "012345" });
         Assert.Equal(HttpStatusCode.Forbidden, email.StatusCode);
 
+        // Nor can they add or remove a passkey.
+        using var ask = await browser.PostAsync($"/api/account/passkeys/new?learner={learner}", content: null);
+        using var add = await browser.PostAsJsonAsync($"/api/account/passkeys?learner={learner}", new { credential = "" });
+        using var remove = await browser.DeleteAsync($"/api/account/passkeys/AAAA?learner={learner}");
+        Assert.All([ask, add, remove], answer => Assert.Equal(HttpStatusCode.Forbidden, answer.StatusCode));
+
         using var question = await browser.GetAsync($"/api/account/google?returnTo=/settings&addTo={learner}");
         var state = HttpUtility.ParseQueryString(question.Headers.Location!.Query)["state"]!;
         using var back = new HttpRequestMessage(
@@ -464,7 +470,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     private static async Task AssertAccountAsync(
-        HttpClient browser, string? learner, string waysToSignIn, string offered = """["google", "email"]""")
+        HttpClient browser, string? learner, string waysToSignIn, string offered = """["google", "email", "passkey"]""")
     {
         using var response = await browser.GetAsync("/api/account");
         Assert.True(response.Headers.CacheControl?.NoStore);
@@ -493,11 +499,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     private async Task<string> CopyCookieAsync(string person)
     {
         using var browser = NewBrowser();
-        var state = await FakeGoogle.AskAsync(browser, "/");
-        using var response = await browser.GetAsync(
-            $"/api/account/google/callback?code={Uri.EscapeDataString(person)}&state={state}");
-        return response.Headers.GetValues("Set-Cookie")
-            .Single(cookie => cookie.StartsWith("__Host-learner=", StringComparison.Ordinal)).Split(';')[0];
+        return await FakeGoogle.SignInAndCopyCookieAsync(browser, person);
     }
 
     private Task<bool> IsDeletedAsync(string? learner) => _released.Database.QueryAsync<bool>(
