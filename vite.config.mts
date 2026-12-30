@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import hosting from './vercel.json' with { type: 'json' };
 
@@ -13,9 +14,17 @@ const proxy = { '/api': { target: API_URL ?? 'http://localhost:5104', changeOrig
 
 const everyPage = hosting.headers.filter(({ source }) => source === '/(.*)');
 
+/** They're outside `root`, where Vite doesn't look for new files by itself. */
+const watchTests: Plugin = {
+  name: 'watch-tests',
+  configureServer(server) {
+    if (process.env.VITEST) server.watcher.add(tests);
+  },
+};
+
 export default defineConfig({
   root,
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), watchTests],
   resolve: { alias: { '@': resolve(root, 'src'), '@test': tests } },
   server: { proxy },
   // The same headers as production, so the browser tests catch anything the content policy blocks.
