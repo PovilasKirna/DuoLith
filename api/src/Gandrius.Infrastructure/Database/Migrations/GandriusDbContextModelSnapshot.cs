@@ -245,6 +245,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("hearts");
 
+                    b.Property<DateTimeOffset?>("LastEventAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_event_at");
+
                     b.Property<DateTimeOffset>("LastSeenAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_seen_at");

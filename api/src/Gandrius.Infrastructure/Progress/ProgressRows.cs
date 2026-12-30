@@ -1,7 +1,11 @@
+using System.Text.Json;
+using Gandrius.Application.Progress;
+using Gandrius.Domain.Progress;
+
 namespace Gandrius.Infrastructure.Progress;
 
-/* The history: rows are only added. Events can have the same time, so Position says in which order they were applied. It
-   counts all events of a learner together. */
+/* The history: rows are only added. It goes by time. Events can have the same time, so Position says in which order they
+   were saved. It counts all events of a learner together. */
 
 internal sealed record StoredAnswer(
     Guid LearnerId,
@@ -11,7 +15,10 @@ internal sealed record StoredAnswer(
     bool IsRight,
     bool IsPractice,
     bool IsRepeat,
-    DateTimeOffset AnsweredAt);
+    DateTimeOffset AnsweredAt)
+{
+    public ItemAnswered ToEvent() => new(EventId, new Answer(ItemId, IsRight, IsPractice, IsRepeat, AnsweredAt));
+}
 
 internal sealed record StoredLesson(
     Guid LearnerId,
@@ -23,7 +30,13 @@ internal sealed record StoredLesson(
     int Mistakes,
     int Xp,
     DateTimeOffset FinishedAt,
-    DateOnly Day);
+    DateOnly Day)
+{
+    /// <summary>An event that arrives late can change it, because the first time that a lesson is finished earns more.</summary>
+    public int Xp { get; set; } = Xp;
+
+    public LessonFinished ToEvent() => new(EventId, new FinishedLesson(LessonId, IsPractice, Mistakes, FinishedAt, Day));
+}
 
 internal sealed record StoredSettings(
     Guid LearnerId,
@@ -34,10 +47,35 @@ internal sealed record StoredSettings(
     bool Haptics,
     string? LearningReason,
     int? StartLevel,
-    DateTimeOffset ChangedAt);
+    DateTimeOffset ChangedAt)
+{
+    public SettingsChanged ToEvent() => new(
+        EventId,
+        new LearnerSettings(DailyGoal, SoundEffects, Haptics, StartingPoint.From(LearningReason, StartLevel)),
+        ChangedAt);
+}
 
 /// <param name="Progress">What the browser sent, before anything in it was corrected, as JSON.</param>
-internal sealed record StoredImport(Guid LearnerId, Guid ImportId, string Progress, DateTimeOffset ImportedAt);
+internal sealed record StoredImport(Guid LearnerId, Guid ImportId, string Progress, DateTimeOffset ImportedAt)
+{
+    public static StoredImport From(Guid learnerId, CheckedImport import, DateTimeOffset at) => new(
+        learnerId,
+        import.Id,
+        JsonSerializer.Serialize(new Contents(import.Progress, import.Settings), JsonSerializerOptions.Web),
+        at.ToUniversalTime());
+
+    /// <summary>What the learner started with.</summary>
+    public SavedProgress ToSaved(int revision)
+    {
+        var (progress, settings) = JsonSerializer.Deserialize<Contents>(Progress, JsonSerializerOptions.Web)
+            ?? throw new InvalidOperationException($"Import {ImportId} is empty");
+        return CheckedImport.TryCheck(ImportId, progress, settings, out var import, out var problem)
+            ? import.ArrivedAt(ImportedAt, revision)
+            : throw new InvalidOperationException($"Import {ImportId} has {problem}");
+    }
+
+    private sealed record Contents(LearnerProgress Progress, LearnerSettings Settings);
+}
 
 /* The state, which follows from the import, if there is one, and then the history. */
 

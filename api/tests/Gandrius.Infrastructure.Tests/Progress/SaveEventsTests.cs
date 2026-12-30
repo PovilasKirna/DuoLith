@@ -200,25 +200,4 @@ public sealed class SaveEventsTests : ProgressTest
 
         Assert.Equal(small, Watch.Commands);
     }
-
-    /// <summary>A few weeks of learning, up to now.</summary>
-    private static IEnumerable<ProgressEvent> RandomEvents(Random random, int count)
-    {
-        string[] lessons = ["maistas-1", "maistas-2", "maistas-r", "gone-1"];
-        var at = Now.AddMinutes(-60 * count);
-        for (var i = 0; i < count; i++)
-        {
-            at = at.AddMilliseconds(random.Next(1, 60 * 60_000));
-            var isPractice = random.Next(4) == 0;
-            yield return random.Next(5) == 0
-                ? new LessonFinished(Guid.NewGuid(), new FinishedLesson(
-                    isPractice ? "practice" : random.GetItems(lessons, 1)[0],
-                    isPractice,
-                    random.Next(3),
-                    at,
-                    DateOnly.FromDateTime(at.UtcDateTime.AddHours(2))))
-                : new ItemAnswered(Guid.NewGuid(), new Answer(
-                    $"w-{random.Next(40)}", random.Next(3) > 0, isPractice, random.Next(5) == 0, at));
-        }
-    }
 }

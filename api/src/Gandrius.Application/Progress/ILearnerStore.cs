@@ -20,8 +20,8 @@ public interface ILearnerStore
     Task<SavedProgress?> FindProgressAsync(Guid learnerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Saves all new events of the batch and what follows from them, or nothing. Batches of one learner wait for each
-    /// other. Returns null when there is no such learner.
+    /// Saves all new events of the batch and what follows from them, or nothing. When one of them happened before an
+    /// event that is already saved, everything is worked out again. Batches of one learner wait for each other. Returns null when there is no such learner.
     /// </summary>
     Task<SavedProgress?> SaveAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken);
 

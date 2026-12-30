@@ -19,6 +19,9 @@ internal sealed class Learner
     /// <summary>How many events the history has. The next one gets this number.</summary>
     public int EventCount { get; set; }
 
+    /// <summary>When the last event of the history happened. An earlier one changes what came after it.</summary>
+    public DateTimeOffset? LastEventAt { get; set; }
+
     public required int Hearts { get; set; }
 
     public DateTimeOffset? NextHeartAt { get; set; }
@@ -41,7 +44,7 @@ internal sealed class Learner
             DailyGoal,
             SoundEffects,
             Haptics,
-            LearningReason is { } reason && StartLevel is { } level ? new StartingPoint(reason, level) : null);
+            StartingPoint.From(LearningReason, StartLevel));
         set => (DailyGoal, SoundEffects, Haptics, LearningReason, StartLevel) =
             (value.DailyGoal, value.SoundEffects, value.Haptics, value.Start?.Reason, value.Start?.Level);
     }

@@ -1,15 +1,16 @@
 using System.Collections.Immutable;
 using System.Data;
-using System.Text.Json;
 using Gandrius.Application.Progress;
+using Gandrius.Domain.Course;
 using Gandrius.Domain.Progress;
 using Gandrius.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using IReleaseStore = Gandrius.Application.Course.IReleaseStore;
 
 namespace Gandrius.Infrastructure.Progress;
 
-internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
+internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore releases) : ILearnerStore
 {
     public Task<Guid?> FindAsync(GuestKey key, CancellationToken cancellationToken) =>
         database.Learners
@@ -80,12 +81,16 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
 
                 var known = await FindKnownAsync(learnerId, batch, cancellation);
                 var state = await LoadAsync(learner, cancellation);
-                var (saved, applied) = batch.ApplyTo(state.ToSaved(), known);
+                var saved = state.ToSaved();
+                var added = batch.FindNew(known);
 
                 NoteVisit(learner, batch.ArrivedAt);
-                if (applied.Count > 0)
+                if (added.Count > 0)
                 {
-                    AddHistory(learner, applied, batch.Release.Number);
+                    (saved, var xp) = added[0].At < learner.LastEventAt
+                        ? await ReplayAllAsync(learner, added, batch.Release.Course, cancellation)
+                        : saved.After(added, _ => batch.Release.Course);
+                    AddHistory(learner, added, xp, batch.Release.Number);
                     state.Update(saved, database);
                 }
 
@@ -111,8 +116,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                 var isRefused = earlier is null ? learner.EventCount > 0 : earlier.ImportId != import.Id;
                 if (earlier is null && !isRefused)
                 {
-                    var original = JsonSerializer.Serialize(new { import.Progress, import.Settings }, JsonSerializerOptions.Web);
-                    database.Add(new StoredImport(learnerId, import.Id, original, now.ToUniversalTime()));
+                    database.Add(StoredImport.From(learnerId, import, now));
                     saved = import.ArrivedAt(now.ToUniversalTime(), learner.Revision + 1);
                     state.Update(saved, database);
                 }
@@ -137,7 +141,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
 
     private Task<List<Guid>> FindKnownAsync(Guid learnerId, EventBatch batch, CancellationToken cancellationToken)
     {
-        var ids = batch.Events.Select(one => one.Id).ToArray();
+        var ids = batch.Ids.ToArray();
         return database.Answers
             .Where(answer => answer.LearnerId == learnerId && ids.Contains(answer.EventId))
             .Select(answer => answer.EventId)
@@ -159,9 +163,26 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
         await database.Memories.Where(row => row.LearnerId == learner.Id)
             .ToDictionaryAsync(row => row.ItemId, cancellationToken));
 
-    private void AddHistory(Learner learner, IReadOnlyList<AppliedEvent> applied, int courseVersion)
+    /// <summary>For events that happened before one that is already saved. It also corrects the XP of saved lessons.</summary>
+    private async Task<ReplayedProgress> ReplayAllAsync(
+        Learner learner, IReadOnlyList<ProgressEvent> added, ReleasedCourse live, CancellationToken cancellationToken)
     {
-        foreach (var (next, xp) in applied)
+        var history = await History.LoadAsync(learner, database, releases, cancellationToken);
+        var replayed = history.Start.After(
+            history.Events.Concat(added).InOrder(), lesson => history.CourseOf(lesson.Id, live));
+        foreach (var (id, row) in history.Lessons)
+        {
+            row.Xp = replayed.Xp[id];
+        }
+
+        return replayed;
+    }
+
+    private void AddHistory(
+        Learner learner, IReadOnlyList<ProgressEvent> added, IReadOnlyDictionary<Guid, int> xp, int courseVersion)
+    {
+        learner.LastEventAt = learner.LastEventAt > added[^1].At ? learner.LastEventAt : added[^1].At;
+        foreach (var next in added)
         {
             var position = learner.EventCount++;
             database.Add<object>(next switch
@@ -183,7 +204,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                     lesson.IsPractice,
                     courseVersion,
                     lesson.Mistakes,
-                    xp,
+                    xp[next.Id],
                     lesson.At,
                     lesson.Day),
                 SettingsChanged { Settings: var settings } change => new StoredSettings(
@@ -195,7 +216,7 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
                     settings.Haptics,
                     settings.Start?.Reason,
                     settings.Start?.Level,
-                    change.At),
+                    change.ChangedAt),
                 _ => throw new NotSupportedException($"No table for {next.GetType().Name}"),
             });
         }
@@ -218,7 +239,10 @@ internal sealed class LearnerStore(GandriusDbContext database) : ILearnerStore
             Learner.Settings,
             Learner.Revision);
 
-        /// <summary>Progress only grows, so there are no rows to remove. EF Core writes the ones that differ.</summary>
+        /// <summary>
+        /// Another order of events changes numbers, but not which lessons, days and items there are. So there are no rows to
+        /// remove. EF Core writes the ones that differ.
+        /// </summary>
         public void Update(SavedProgress saved, GandriusDbContext database)
         {
             (var progress, Learner.Settings, Learner.Revision) = saved;

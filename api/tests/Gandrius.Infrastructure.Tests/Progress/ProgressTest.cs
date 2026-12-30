@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using ImportResult = Gandrius.Application.Progress.ImportResult;
 
 namespace Gandrius.Infrastructure.Tests.Progress;
 
@@ -18,6 +19,9 @@ public abstract class ProgressTest : DatabaseTest
 {
     protected static readonly DateTimeOffset Now = new(2026, 12, 29, 18, 30, 0, TimeSpan.Zero);
     protected static readonly DateOnly Today = new(2026, 12, 29);
+
+    protected static readonly LearnerSettings ImportedSettings =
+        new(30, SoundEffects: false, Haptics: true, new StartingPoint("family", 2));
 
     private protected DatabaseWatch Watch { get; } = new();
 
@@ -64,10 +68,49 @@ public abstract class ProgressTest : DatabaseTest
     protected static ItemAnswered Answered(string item, bool isRight = true, DateTimeOffset? at = null) =>
         new(Guid.NewGuid(), new Answer(item, isRight, IsPractice: false, IsRepeat: false, at ?? Now));
 
-    protected static LessonFinished Finished(string lesson, DateTimeOffset? at = null, DateOnly? day = null) =>
-        new(Guid.NewGuid(), new FinishedLesson(lesson, IsPractice: false, Mistakes: 1, at ?? Now, day ?? Today));
+    protected static LessonFinished Finished(string lesson, DateTimeOffset? at = null, DateOnly? day = null) => new(
+        Guid.NewGuid(),
+        new FinishedLesson(
+            lesson, IsPractice: false, Mistakes: 1, at ?? Now, day ?? DateOnly.FromDateTime((at ?? Now).UtcDateTime)));
 
-    protected static SettingsChanged Changed(LearnerSettings settings) => new(Guid.NewGuid(), settings, Now);
+    protected static SettingsChanged Changed(LearnerSettings settings, DateTimeOffset? at = null) =>
+        new(Guid.NewGuid(), settings, at ?? Now);
+
+    protected async Task<ImportResult> ImportAsync(Guid learner, LearnerProgress progress, Guid? id = null)
+    {
+        var import = Check(progress, id ?? Guid.NewGuid());
+        var result = await RunAsync<ILearnerStore, ImportResult?>(learners =>
+            learners.ImportAsync(learner, import, Now, default));
+        Assert.NotNull(result);
+        return result;
+    }
+
+    protected static CheckedImport Check(LearnerProgress progress, Guid id)
+    {
+        Assert.True(CheckedImport.TryCheck(id, progress, ImportedSettings, out var import, out var problem), problem);
+        return import;
+    }
+
+    /// <summary>A few weeks of learning, up to now.</summary>
+    protected static IEnumerable<ProgressEvent> RandomEvents(Random random, int count)
+    {
+        string[] lessons = ["maistas-1", "maistas-2", "maistas-r", "gone-1"];
+        var at = Now.AddMinutes(-60 * count);
+        for (var i = 0; i < count; i++)
+        {
+            at = at.AddMilliseconds(random.Next(1, 60 * 60_000));
+            var isPractice = random.Next(4) == 0;
+            yield return random.Next(5) == 0
+                ? new LessonFinished(Guid.NewGuid(), new FinishedLesson(
+                    isPractice ? "practice" : random.GetItems(lessons, 1)[0],
+                    isPractice,
+                    random.Next(3),
+                    at,
+                    DateOnly.FromDateTime(at.UtcDateTime.AddHours(2))))
+                : new ItemAnswered(Guid.NewGuid(), new Answer(
+                    $"w-{random.Next(40)}", random.Next(3) > 0, isPractice, random.Next(5) == 0, at));
+        }
+    }
 
     // Records compare dictionaries by reference, so each part is compared by itself.
     protected static void AssertSame(LearnerProgress expected, LearnerProgress actual)

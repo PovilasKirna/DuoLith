@@ -34,7 +34,7 @@ sequenceDiagram
 
 - A browser numbers its events, so they stay in order when its clock is set back. The time and day of an event are what the clock says, the same as the app itself counts with.
 - One tab sends at a time, using a [Web Lock](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API). It sends the oldest events first, at most 200, and waits for the answer before sending more. Every browser that can show the app has Web Locks, but not on an address without https. There, nothing goes into the outbox and progress stays in the browser.
-- The API applies events in the order they arrive. A guest has one browser, so that is the order in which they happened.
+- The API applies events by time. Nearly always, the new ones are later than those it has, and it only adds them. If one is earlier, because it comes from a second device or a clock was wrong, the API works everything out again from the whole history. After 50,000 answers that takes about 0.3 seconds.
 
 **The streak is counted in the browser**, as it is now, from the XP of each day that the API returns. Only the browser knows which day it is for the learner, so the API never needs their time zone.
 
@@ -77,7 +77,7 @@ The app asks for its progress each time it opens. That's how a browser whose sto
 
 | Table | Holds |
 | --- | --- |
-| `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes, how many events the history has |
+| `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes, how many events the history has, and when the last one happened |
 | `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too |
 | `finished_lessons` | Event id, position in the history, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
 | `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
@@ -86,9 +86,9 @@ The app asks for its progress each time it opens. That's how a browser whose sto
 | `daily_xp` | Learner, calendar day, XP |
 | `imports` | Import id, learner, the progress from before this existed exactly as the browser had it, when |
 
-`answers`, `finished_lessons` and `settings_changes` are the history. Two events can have the same time, so the position says which was applied first. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
+`answers`, `finished_lessons` and `settings_changes` are the history. It goes by time. Two events can have the same time, so the position says which was saved first. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
 
-Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order.
+Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order. The import is corrected in the same way as when it arrived, and each lesson uses the course version it was saved with.
 
 ## Endpoints
 
@@ -114,10 +114,6 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 - **The API trusts the browser on whether an answer was right.** Exercises are put together in the browser, so checking again would mean moving that to C# too. Cheating only fools the cheater while there are no leaderboards.
 - **A guest who doesn't come back for 12 months is deleted**, with everything saved for them. That happens when a new guest is made, so nothing has to run on a schedule.
 - **Every answer is kept**, not only the totals. They show which lines people get wrong, and allow better review timing later.
-
-## Left for the sign-in design
-
-An account can have several devices, so events can arrive in another order than they happened. That design has to say how the history is put in order and the totals are worked out again.
 
 ## Steps, one pull request each
 
