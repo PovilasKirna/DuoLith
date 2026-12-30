@@ -189,13 +189,18 @@ public sealed class AccountTests : AccountTest
 
         // Her phone, which has joined the account.
         var phoneKey = NewKey();
-        await FillAsync(await FindLearnerAsync(phoneKey));
+        var phone = await FindLearnerAsync(phoneKey);
+        await FillAsync(phone);
         Assert.Equal(GuestOutcome.Joined, await JoinAsync(ona, phoneKey, add: true));
         await FillAsync(jonas.Id);
 
-        Assert.True(await EraseAsync(ona.Id));
-        Assert.True(await EraseAsync(guest));
-        Assert.False(await EraseAsync(guest));
+        // The account would still have what she did there.
+        Assert.Equal(new EraseResult(IsErased: false, ona.Id), await EraseAsync(phone));
+        Assert.True((await ReadAsync(phone))!.Revision > 0);
+
+        Assert.True((await EraseAsync(ona.Id)).IsErased);
+        Assert.True((await EraseAsync(guest)).IsErased);
+        Assert.Equal(new EraseResult(IsErased: false), await EraseAsync(guest));
 
         foreach (var table in await ReadTablesAsync())
         {
