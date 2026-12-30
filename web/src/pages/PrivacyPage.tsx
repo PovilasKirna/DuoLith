@@ -69,8 +69,9 @@ export function PrivacyPage() {
       <Part title="How long, and how to have it erased">
         <p>
           We keep it until you ask us to erase it. If you delete your account in the settings, you’re signed
-          out everywhere and nobody sees your progress. It’s still there, so that you can come back by signing
-          in. Progress without an account is put away like that after a year without a visit.
+          out everywhere and your progress is put away. If you sign in again, it’s back. Progress without an
+          account is put away after a year without a visit, and is back when you are. What is put away still
+          counts when we look at everyone’s answers together.
         </p>
         <p>
           To have everything erased for good, write to us. We do it within a month. Only a scrambled form of
