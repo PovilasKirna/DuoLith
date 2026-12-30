@@ -114,8 +114,8 @@ function DeleteAccount() {
       ) : (
         <>
           <p className="text-lg leading-snug text-muted">
-            You’ll be signed out on every device, and nobody sees your progress. We still keep it: if you sign
-            in again, everything is back.
+            You’ll be signed out on every device, and your progress is put away. If you sign in again,
+            everything is back.
           </p>
           <p className="leading-snug text-muted">
             To have it erased for good, see{' '}
