@@ -6,8 +6,7 @@ using Gandrius.Domain.Progress;
 namespace Gandrius.Api.Progress;
 
 /// <param name="Id">Made by the browser. Sending the same import again changes nothing.</param>
-/// <param name="GuestKey">32 random bytes in base64url. Only needed without a cookie, or after a 401.</param>
-internal sealed record SentImport(Guid Id, SentProgress Progress, string? GuestKey = null)
+internal sealed record SentImport(Guid Id, SentProgress Progress)
 {
     public bool TryCheck([NotNullWhen(true)] out CheckedImport? import, [NotNullWhen(false)] out string? problem) =>
         CheckedImport.TryCheck(

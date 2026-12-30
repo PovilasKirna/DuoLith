@@ -25,7 +25,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     private const string Import =
         """
         {
-          "id": "ID", "guestKey": "KEY",
+          "id": "ID",
           "progress": {
             "hearts": 5, "nextHeartAt": null, "lessonsDone": { "raides-1": 2 }, "xpByDay": { "2026-12-28": 15 },
             "items": { "w-kate": { "strength": 2, "dueAt": "2026-12-30T10:00:00Z" } },
@@ -178,13 +178,16 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     [PostgresFact]
     public async Task ProgressFromBeforeIsImportedOnce()
     {
-        var import = New(Import).Replace("KEY", NewKey(), StringComparison.Ordinal);
+        var import = New(Import);
 
+        using var tooEarly = await PostAsync(_browser, import, "import");
+        using var guest = await SendAsync(_browser, NewKey());
         using var first = await PostAsync(_browser, import, "import");
         using var events = await SendAsync(_browser, null, New(Lesson));
-        using var again = await PostAsync(NewBrowser(released.Api), import, "import");
-        using var another = await PostAsync(_browser, New(Import).Replace("\"KEY\"", "null", StringComparison.Ordinal), "import");
+        using var again = await PostAsync(_browser, import, "import");
+        using var another = await PostAsync(_browser, New(Import), "import");
 
+        Assert.Equal(HttpStatusCode.Unauthorized, tooEarly.StatusCode);
         Assert.Equal(1, await ReadRevisionAsync(first));
         Assert.Equal(2, await ReadRevisionAsync(events));
         AssertJson(await events.Content.ReadAsStringAsync(), await again.Content.ReadAsStringAsync());
@@ -199,22 +202,19 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         { """{ "strength": 2, "dueAt": "2026-12-30T10:00:00Z" }""", "null" },
         { "\"strength\": 2,", "" },
         { "\"strength\": 2", "\"strength\": 9" },
-        { "\"KEY\"", "\"short\"" },
+        { "\"progress\"", "\"other\"" },
     };
 
     [PostgresTheory]
     [MemberData(nameof(BadImports))]
-    public async Task ABadImportIsRefusedAndCreatesNobody(string good, string bad)
+    public async Task ABadImportIsRefused(string good, string bad)
     {
-        var before = await CountGuestsAsync();
         Assert.Contains(good, Import, StringComparison.Ordinal);
-        var import = New(Import).Replace(good, bad, StringComparison.Ordinal);
 
         using var response = await PostAsync(
-            _browser, import.Replace("KEY", NewKey(), StringComparison.Ordinal), "import");
+            _browser, New(Import).Replace(good, bad, StringComparison.Ordinal), "import");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(before, await CountGuestsAsync());
     }
 
     [PostgresFact]

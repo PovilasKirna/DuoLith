@@ -32,8 +32,7 @@ internal static class ProgressEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(MaxImportBytes))
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<Results<Ok<ProgressSnapshot>, NoContent>> GetProgressAsync(
@@ -51,50 +50,70 @@ internal static class ProgressEndpoints
     }
 
     private static async Task<Results<Ok<ProgressSnapshot>, ProblemHttpResult>> SaveEventsAsync(
-        SentEvents sent, HttpContext context, Guests guests, SaveEvents saveEvents, CancellationToken cancellationToken)
+        SentEvents sent,
+        HttpContext context,
+        ILearnerStore learners,
+        SaveEvents saveEvents,
+        NewGuestLimit newGuests,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
     {
         if (!CheckedEvents.TryCheck(sent.ToEvents(), out var events, out var problem))
         {
-            return Problems.BadRequest(problem);
+            return Problem(StatusCodes.Status400BadRequest, problem);
         }
 
-        var (guest, refusal) = await guests.IdentifyAsync(context, sent.GuestKey, cancellationToken);
-        if (guest is not { } id)
+        Guid? learner;
+        if (sent.GuestKey is null)
         {
-            return refusal!;
+            learner = await context.ReadGuestAsync();
+        }
+        else if (!GuestKey.TryRead(sent.GuestKey, out var key))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "The guest key isn't 32 bytes in base64url.");
+        }
+        else
+        {
+            learner = await learners.FindAsync(key, cancellationToken);
+            if (learner is null && !newGuests.Allows(context.Connection.RemoteIpAddress))
+            {
+                return Problem(StatusCodes.Status429TooManyRequests, "Too many new guests from this address. Try again later.");
+            }
+
+            learner ??= await learners.CreateAsync(key, clock.GetUtcNow(), cancellationToken);
+            await context.RememberGuestAsync(learner.Value);
         }
 
-        return await saveEvents.ExecuteAsync(id, events, cancellationToken) is { } saved
+        return learner is { } id && await saveEvents.ExecuteAsync(id, events, cancellationToken) is { } saved
             ? TypedResults.Ok(saved.ToSnapshot())
-            : Problems.UnknownGuest();
+            : Problem(StatusCodes.Status401Unauthorized, "Send the guest key.");
     }
 
     private static async Task<Results<Ok<ProgressSnapshot>, ProblemHttpResult>> ImportProgressAsync(
         SentImport sent,
         HttpContext context,
-        Guests guests,
         ILearnerStore learners,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (!sent.TryCheck(out var import, out var problem))
         {
-            return Problems.BadRequest(problem);
+            return Problem(StatusCodes.Status400BadRequest, problem);
         }
 
-        var (guest, refusal) = await guests.IdentifyAsync(context, sent.GuestKey, cancellationToken);
-        if (guest is not { } id)
+        var result = await context.ReadGuestAsync() is { } learner
+            ? await learners.ImportAsync(learner, import, clock.GetUtcNow(), cancellationToken)
+            : null;
+        return result switch
         {
-            return refusal!;
-        }
-
-        return await learners.ImportAsync(id, import, clock.GetUtcNow(), cancellationToken) switch
-        {
-            null => Problems.UnknownGuest(),
-            { IsRefused: true } => Problems.AlreadyHasProgress(),
-            var result => TypedResults.Ok(result.Saved.ToSnapshot()),
+            null => Problem(StatusCodes.Status401Unauthorized, "Send events with the guest key first. The list can be empty."),
+            { IsRefused: true } => Problem(StatusCodes.Status409Conflict, "This guest already has progress."),
+            _ => TypedResults.Ok(result.Saved.ToSnapshot()),
         };
     }
+
+    private static ProblemHttpResult Problem(int status, string detail) =>
+        TypedResults.Problem(detail, statusCode: status);
 
     private static ValueTask<object?> NeverCacheAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
