@@ -127,7 +127,20 @@ public sealed class GuestJoinerTests : AccountTest
         Assert.NotEqual(phone, jonas.Id);
         Assert.Equal(0, (await ReadAsync(jonas.Id))!.Revision);
         Assert.True(await IsDeletedAsync(phone));
-        Assert.True(await EraseAsync(account.Id));
+        Assert.True((await EraseAsync(account.Id)).IsErased);
+    }
+
+    [PostgresFact]
+    public async Task AnIdThatTheAccountHasForSomethingElseCountsOnce()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        var lesson = Finished("maistas-1");
+        await SaveAsync(account.Id, lesson);
+        await SaveAsync(phone, Answered("w-kava") with { Id = lesson.Id }, Answered("w-suo"));
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        Assert.Equal(["w-suo"], (await ReadAsync(account.Id))!.Progress.Items.Keys);
     }
 
     [PostgresFact]
