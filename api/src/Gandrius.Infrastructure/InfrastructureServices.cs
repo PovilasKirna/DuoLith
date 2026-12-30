@@ -1,7 +1,9 @@
 using Gandrius.Application.Course;
+using Gandrius.Application.Progress;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Grammar;
+using Gandrius.Infrastructure.Progress;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +24,7 @@ public static class InfrastructureServices
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()
+        .AddScoped<ILearnerStore, LearnerStore>()
         .AddSingleton<LithuanianDictionary>()
         .AddSingleton<ICourseGrammar, GrammarRulesAdapter>();
 

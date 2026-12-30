@@ -1,5 +1,7 @@
+using System.Data;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course;
+using Gandrius.Infrastructure.Progress;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -20,6 +22,18 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<ReleaseActivation> Activations => Set<ReleaseActivation>();
 
+    public DbSet<Learner> Learners => Set<Learner>();
+
+    public DbSet<StoredAnswer> Answers => Set<StoredAnswer>();
+
+    public DbSet<StoredLesson> FinishedLessons => Set<StoredLesson>();
+
+    public DbSet<StoredMemory> Memories => Set<StoredMemory>();
+
+    public DbSet<LessonDone> LessonsDone => Set<LessonDone>();
+
+    public DbSet<DailyXp> DailyXp => Set<DailyXp>();
+
     public static void Configure(DbContextOptionsBuilder options, string? connection) =>
         options
             .UseNpgsql(connection, postgres => postgres.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null))
@@ -28,21 +42,33 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             // Otherwise every query is in the log, which hides everything else.
             .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)));
 
-    /// <summary>
-    /// Runs the work in one transaction, and again from the start when the connection drops. While it runs, no other work
-    /// with the same lock does. The lock ends with the transaction, so it also holds behind a connection pooler.
-    /// </summary>
-    public Task<T> InLockedTransactionAsync<T>(
-        long lockKey, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+    /// <summary>Runs the work in one transaction, and again from the start when the connection drops.</summary>
+    public Task<T> InTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken,
+        IsolationLevel isolation = IsolationLevel.ReadCommitted) =>
         Database.CreateExecutionStrategy().ExecuteAsync(
             async cancellation =>
             {
                 ChangeTracker.Clear();
-                await using var transaction = await Database.BeginTransactionAsync(cancellation);
-                await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellation);
+                await using var transaction = await Database.BeginTransactionAsync(isolation, cancellation);
                 var result = await work(cancellation);
                 await transaction.CommitAsync(cancellation);
                 return result;
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// A transaction during which no other work with the same lock runs. The lock ends with the transaction, so it also
+    /// holds behind a connection pooler.
+    /// </summary>
+    public Task<T> InLockedTransactionAsync<T>(
+        long lockKey, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        InTransactionAsync(
+            async cancellation =>
+            {
+                await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellation);
+                return await work(cancellation);
             },
             cancellationToken);
 

@@ -22,20 +22,21 @@ public sealed class MigrationTests : DatabaseTest
 
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
-        Assert.Equal(6, await CountTablesAsync());
+        Assert.Equal(12, await CountTablesAsync());
     }
 
     [PostgresFact]
     public async Task CanRunSeveralTimesAtOnceOnANewDatabase()
     {
-        await Database.ExecuteAsync("DROP SCHEMA course CASCADE; DROP TABLE \"__EFMigrationsHistory\"");
+        await Database.ExecuteAsync("DROP SCHEMA course, progress CASCADE; DROP TABLE \"__EFMigrationsHistory\"");
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
             RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default))));
 
-        Assert.Equal(6, await CountTablesAsync());
+        Assert.Equal(12, await CountTablesAsync());
     }
 
     private Task<long> CountTablesAsync() =>
-        Database.QueryAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'course'");
+        Database.QueryAsync<long>(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('course', 'progress')");
 }
