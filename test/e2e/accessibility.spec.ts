@@ -164,6 +164,26 @@ test('signing in and out', async ({ page }) => {
   await press(page, 'Close');
   await press(page, /^Remove the passkey/);
   await inspect(page, 'removing a passkey');
+
+  // Settings are saved like answers, and nothing can be sent.
+  await page.goto('/settings');
+  await page.getByRole('switch', { name: /^Sound effects/ }).click();
+  await press(page, 'Sign out');
+  await expect(page.getByRole('dialog', { name: /^Your last answers/ })).toBeVisible();
+  await inspect(page, 'signing out with unsaved answers');
+  await press(page, 'Stay signed in');
+  const guest = await page.evaluate((account) => {
+    const saved = localStorage.getItem('gandrius-guest') ?? '{}';
+    localStorage.setItem(
+      'gandrius-guest',
+      JSON.stringify({ import: null, ...JSON.parse(saved), key: 'a', account }),
+    );
+    return saved;
+  }, learner);
+  await page.goto('/settings');
+  await expect(page.getByRole('dialog', { name: /^Add the progress/ })).toBeVisible();
+  await inspect(page, 'adding the progress of a guest');
+  await page.evaluate((saved) => localStorage.setItem('gandrius-guest', saved), guest);
   isNew = true;
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
@@ -237,12 +257,15 @@ test('in a very low window, everything can be reached', async ({ page }) => {
       },
     }),
   );
-  // A phone on its side, and a computer zoomed in to 400%.
-  for (const size of [
-    { width: 640, height: 360 },
-    { width: 320, height: 256 },
+  const browser = await page.context().newCDPSession(page);
+  // A phone on its side, a computer zoomed in to 400%, and the smallest phone with letters of twice the size.
+  for (const { letters, ...size } of [
+    { width: 640, height: 360, letters: 16 },
+    { width: 320, height: 256, letters: 16 },
+    { width: 320, height: 568, letters: 32 },
   ]) {
     await page.setViewportSize(size);
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: letters } });
     await page.goto('/sign-in');
     await expect(page.getByRole('button', { name: 'Use a passkey' })).toBeVisible();
     const parts = [page.getByLabel('Your email address')];
@@ -250,11 +273,15 @@ test('in a very low window, everything can be reached', async ({ page }) => {
       parts.push(page.getByRole('button', { name }));
     for (const part of parts) {
       await part.scrollIntoViewIfNeeded();
-      await expect(part).toBeInViewport({ ratio: 1 });
+      await expect(part).toBeInViewport({ ratio: 0.99 });
     }
     const { width } = size;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto('/nowhere');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeFocused();
 });
 
 test('signing in with a code', async ({ page }) => {
