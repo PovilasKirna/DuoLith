@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Course, LessonResult, LessonReward, ProgressStore } from '@/app/services';
 import type { ItemId, LearningReason, LessonKind, Progress } from '@/types';
-import { createOutbox, type Outbox, type ProgressEvent } from './outbox';
+import type { Outbox, ProgressEvent } from './outbox';
 import {
   answer,
   blankProgress,
@@ -40,8 +40,8 @@ export type ProgressSource = {
 type Options = {
   course: Course;
   storage?: Storage | null;
-  /** Gets everything that the server has to know. */
-  outbox?: Outbox;
+  /** Gets everything that the server has to know. Without one, progress stays in the browser. */
+  outbox?: Outbox | undefined;
   onLessonEnd?: () => void;
   clock?: () => number;
 };
@@ -73,7 +73,7 @@ function read(storage: Storage | null, key: string): string | null {
 export function createProgressStore({
   course,
   storage = browserStorage(),
-  outbox = createOutbox(storage),
+  outbox,
   onLessonEnd,
   clock = Date.now,
 }: Options): ProgressSource {
@@ -179,7 +179,7 @@ export function createProgressStore({
     const changed = update(catchUp(progress, now), now);
     if (!changed) return;
     progress = { ...changed, updatedAt };
-    if (describe) {
+    if (describe && outbox) {
       const details = describe(progress, now);
       outbox.add({ ...details, id: crypto.randomUUID(), at: isoTime(now) }, updatedAt);
     }
@@ -207,7 +207,9 @@ export function createProgressStore({
 
   const replace = (theirs: Snapshot, isWanted: (revision: number) => boolean) =>
     change((current, now) =>
-      isWanted(current.revision) && outbox.isEmpty() ? catchUp(progressFrom(theirs, current), now) : null,
+      isWanted(current.revision) && (!outbox || outbox.isEmpty())
+        ? catchUp(progressFrom(theirs, current), now)
+        : null,
     );
 
   return {
