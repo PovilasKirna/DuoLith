@@ -113,6 +113,18 @@ The people and the numbers are made up. The ones of the course are in [its own d
 
 <img src="admin/history.webp" width="100%" alt="History: a table for each day with the time, the person, what they did, and the text before and after.">
 
+**Recordings that sound wrong:** part of Check. Make a new one for each, or open one. The price is always on the button.
+
+<img src="admin/sounds.webp" width="100%" alt="Check, showing what sounds wrong: a table of recordings with a button to hear each, what is wrong with it, whether there are new ones to compare, and a button to open it. A button at the top makes one for each, for 112 credits. Under the table are the credits used this month and by whom.">
+
+**Making a new recording:** listen to all of them, and choose the one for the course. If trying again doesn't help, change how it's made.
+
+<img src="admin/sound.webp" width="100%" alt="The word tortas. On the left are three recordings, each with a button to hear it. One is in the course, and the others have a button that says use this one. On the right is how to make a new one: alone, with words before it or in a sentence, the words that the voice reads, and four voices. The button at the top says make a new one, 23 credits.">
+
+The same on a phone, light and dark:
+
+<img src="admin/sound-phone.webp" width="60%" alt="Two phone screens, light and dark, with the word tortas and three recordings to choose from. The buttons at the bottom say change how it's made, try again for 23 credits, and use this one.">
+
 **On a phone,** light and dark: the start page, correcting a line, and checking lines with one thumb.
 
 <img src="admin/phone.webp" width="100%" alt="Four phone screens: the start page as a list, a form to correct a line, and one line to check with a large sound button and buttons for both are right, text is wrong and sound is wrong, in light and dark.">
