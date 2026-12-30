@@ -12,7 +12,7 @@ import {
   useParams,
   useRouter,
 } from '@tanstack/react-router';
-import { useState } from 'react';
+import { createContext, type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { AccountDialogs } from '@/account/AccountDialogs';
 import { AddEmailPage } from '@/account/AddEmailPage';
 import { NotificationsPage } from '@/account/NotificationsPage';
@@ -44,10 +44,18 @@ import { savedLesson } from '@/player/savedLesson';
 import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
+/** The level that was open last. Pages without tabs replace the shell, so it can't remember that itself. */
+const LastLevel = createContext<RefObject<number | null>>({ current: null });
+
 const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({
   component: function Root() {
     useTimeZone();
-    return <Outlet />;
+    const lastLevel = useRef<number | null>(null);
+    return (
+      <LastLevel value={lastLevel}>
+        <Outlet />
+      </LastLevel>
+    );
   },
 });
 
@@ -95,8 +103,12 @@ const shellRoute = createRoute({
       ? findTopic(course, params.topicId)?.level.number
       : course.levels.find((each) => each.number === params.level)?.number;
     // Practise, Words and Settings belong to no level, so Learn goes back to the one that was open.
-    const [level, setLevel] = useState(() => open ?? homeLevel(course, store));
+    const lastLevel = useContext(LastLevel);
+    const [level, setLevel] = useState(() => open ?? lastLevel.current ?? homeLevel(course, store));
     if (open && open !== level) setLevel(open);
+    useEffect(() => {
+      if (open) lastLevel.current = open;
+    }, [open, lastLevel]);
 
     if (asked !== undefined && !open) return <NotFoundPage />;
     return (

@@ -110,6 +110,25 @@ test('Learn goes back to the level that was open, and the focus follows to the n
   await waitFor(() => expect(path()).toBe('/learn/5'));
 });
 
+test('a page without tabs changes neither the level that was open nor loses the focus', async () => {
+  const { path, go } = await renderAt('/learn/5', { done: ['raides-1'], wide: true });
+  expect(document.body).toHaveFocus();
+  await go('/settings');
+  await userEvent.click(await screen.findByRole('link', { name: 'What we save' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+  await waitFor(() => expect(path()).toBe('/settings'));
+  expect(await screen.findByRole('main')).toHaveFocus();
+  await userEvent.click(screen.getByRole('link', { name: 'Learn' }));
+  await waitFor(() => expect(path()).toBe('/learn/5'));
+});
+
+test('opening the app takes the focus nowhere', async () => {
+  const { path } = await renderAt('/', { done: ['raides-1'], wide: true });
+  await waitFor(() => expect(path()).toBe('/learn/1'));
+  await screen.findByRole('main');
+  expect(document.body).toHaveFocus();
+});
+
 test('a topic that the API no longer has leads back to Learn', async () => {
   await renderAt('/topic/raides', { load: { topic: async () => null } });
   expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
