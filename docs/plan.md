@@ -21,7 +21,7 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 3. Build the API: grammar rules, course import and course versions. The app then loads lessons from it.
 4. Guest progress: answers, XP, streaks, hearts and reviews.
 5. Sign-in with Google, emailed codes and passkeys. See the [design](design/sign-in.md).
-6. The course editor.
+6. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md).
 
 ## Still to check
 

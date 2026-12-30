@@ -86,6 +86,18 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
 - Say what happened and what to do next: "That's not the code. 4 tries left." Never blame, and never show an error code.
 - Name a thing for what it does if people may not know its name. "Add an authenticator" says more than "Add a second step".
 
+## The admin panel
+
+Editors work here for an hour, mostly on a computer, with many lines at once. So it's denser than the pages for learners, and a few things differ. What isn't here stays the same.
+
+- **On a computer** the menu is on the left, and the page's own buttons are at the top right, next to its title. They're 46 pixels high and stand side by side, with the main one last. In a list, each row has its buttons at its end.
+- **On a phone** it follows the rules above: large buttons at the bottom, the main one first.
+- **One amber button on a page** here too. If every row has the same button, it's white.
+- Lines and people are real tables, with a heading for each column.
+- A chart has one colour and starts at 0. Its first and last values are written out, and it says so if there's too little data.
+- No stork, except in the logo.
+- Say "recording" or "sound", not "clip".
+
 ## The stork
 
 - Gandrius is happy when something went well and sad when something is wrong with the app. The stork is never angry with the learner, and never makes them feel guilty.
