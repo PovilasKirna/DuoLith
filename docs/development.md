@@ -138,6 +138,19 @@ Edit a topic in `course/level-N/skills/`, then run the build. **Never change an 
   Rule: prie
 ```
 
+`Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
+
+```yaml
+Lessons:
+- [1w-suo, 1w-lova]
+- [1d-suo-prie-lovos]
+Practice:
+- []
+- [1p-suo-ant-lovos]
+```
+
+They can only use words that a New step has taught by then, in any form. A deployment stops at one that hasn't been taught, and so does `dotnet test`.
+
 Recording the lines is in [voices.md](voices.md).
 
 ## The film and images

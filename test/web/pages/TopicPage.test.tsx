@@ -29,7 +29,7 @@ test('plays a phrase', async () => {
 });
 
 test('starts the next lesson of the topic, and goes back to its level', async () => {
-  const { path } = await renderAt('/topic/parduotuve', { done: ['parduotuve-1'] });
+  const { path } = await renderAt('/topic/parduotuve', { done: ['parduotuve-b'] });
   expect(await screen.findByRole('link', { name: 'Start lesson' })).toHaveAttribute(
     'href',
     '/lesson/parduotuve-2',

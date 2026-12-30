@@ -7,9 +7,9 @@ import {
   blankProgress,
   catchUp,
   dayOf,
+  doneSteps,
   dueItems,
   finishLesson,
-  isDone,
   isOpen,
   LISTENING_PAUSE,
   streakAt,
@@ -168,7 +168,7 @@ export function createProgressStore({
 
   function view(): ProgressStore {
     const now = clock();
-    const current = progress;
+    const done = doneSteps(progress, course);
     return {
       ...actions,
       progress,
@@ -176,8 +176,8 @@ export function createProgressStore({
       xpToday: xpOn(progress, dayOf(now)),
       dueItems: dueItems(progress, course, now),
       weakItems: weakItems(progress, course),
-      isDone: (lessonId) => isDone(current, lessonId),
-      isOpen: (lesson, topic) => isOpen(current, lesson, topic),
+      isDone: (lessonId) => done.has(lessonId),
+      isOpen: (lesson, topic) => isOpen(done, lesson, topic),
     };
   }
 

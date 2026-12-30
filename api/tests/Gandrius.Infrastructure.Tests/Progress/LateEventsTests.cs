@@ -75,17 +75,18 @@ public sealed class LateEventsTests : ProgressTest
     public async Task EachLessonKeepsTheCourseItWasSavedWith()
     {
         var learner = await FindLearnerAsync();
-        await SaveAsync(learner, Finished("maistas-r"));
+        await SaveAsync(learner, Finished("maistas-r", at: Now.AddHours(-1)), Finished("maistas-2"));
         var draft = SmallCourse.Create();
         var (food, plan) = (draft.Topics[0], draft.Topics[1]);
-        var oneLesson = new Topic(food.Id, 1, 0, food.Description, [[.. food.Lessons.SelectMany(lines => lines)]]);
+        var oneLesson = new Topic(food.Id, 1, 0, food.Description, [[.. food.Lessons.SelectMany(lines => lines)]], []);
         await RunAsync<ICourseDraftStore>(drafts =>
             drafts.ReplaceAsync(draft with { Topics = [oneLesson, plan] }, default));
         await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
 
-        var saved = await SaveAsync(learner, Answered("w-kava", at: Now.AddDays(-1)));
+        await SaveAsync(learner, Answered("w-kava", at: Now.AddDays(-1)));
 
-        Assert.Equal(["maistas-1", "maistas-2", "maistas-r"], saved.Progress.LessonsDone.Keys.Order());
+        // The second lesson has left the course, but it was still one from before the review when they finished it.
+        Assert.Equal("maistas-r 10, maistas-2 5", await XpOfLessonsAsync(learner));
     }
 
     [PostgresFact]

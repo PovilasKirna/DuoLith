@@ -39,15 +39,6 @@ export type Lesson = {
   level: number | null;
 };
 
-/** Which lesson of a step this is. */
-export type Play = {
-  /** From 1. When the step is done already, it's the last one. */
-  part: number;
-  parts: number;
-  /** The long one without help. Finished without a mistake, it turns the step to gold. A test always is. */
-  isHard: boolean;
-};
-
 /** One exercise in a lesson. */
 export type Step =
   | { type: 'picture'; itemId: ItemId; options: ItemId[] }
@@ -104,10 +95,6 @@ export type LearningReason = 'family' | 'living' | 'work' | 'travel' | 'curious'
 export type Progress = {
   version: 1;
   lessonsDone: Record<string, number>;
-  /** How many lessons of a step are finished, while it isn't done. */
-  partsDone: Record<string, number>;
-  /** When a step turned to gold. It stays. */
-  goldAt: Record<string, number>;
   xpByDay: Record<string, number>;
   dailyGoal: number;
   hearts: number;

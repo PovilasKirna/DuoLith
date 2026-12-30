@@ -51,7 +51,7 @@ const todo = [],
 let turn = 0;
 B.forEach((bk, n) => {
   for (const t of bk.t)
-    for (const id of t.ls.flat()) {
+    for (const id of [...t.ls, ...(t.pr || [])].flat()) {
       const lt = m.get(id).lt,
         k = key(lt);
       if (met.has(k)) continue;

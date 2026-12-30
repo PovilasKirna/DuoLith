@@ -16,15 +16,28 @@ internal sealed record Level(int Number, string Name, IReadOnlyList<Topic> Topic
 internal sealed record Topic(
     string Id, string Name, string Translation, string Grammar, IReadOnlyList<Lesson> Lessons);
 
+/// <summary>A step on the path. It's called a lesson from when each step was one.</summary>
 /// <param name="Id">"raides-1", or "raides-r" for the review. It stays the same in every version.</param>
+/// <param name="Parts">
+/// How many lessons it takes to finish the step. Only the live course is sure to have it: a browser can still have a copy of
+/// one lesson or topic from before there were parts.
+/// </param>
+/// <param name="ItemIds">From the second Practice of a topic on, the lines of the ones before come last.</param>
 internal sealed record Lesson(
-    string Id, string Name, LessonKind Kind, IReadOnlyList<string> ItemIds, string TopicId, int Level);
+    string Id, string Name, LessonKind Kind, int Parts, IReadOnlyList<string> ItemIds, string TopicId, int Level);
 
+/// <summary>New lines, Practice of them ("variations"), a reminder of the topic before, or the test ("review").</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<LessonKind>))]
 internal enum LessonKind
 {
     [JsonStringEnumMemberName("new")]
     New,
+
+    [JsonStringEnumMemberName("variations")]
+    Variations,
+
+    [JsonStringEnumMemberName("reminder")]
+    Reminder,
 
     [JsonStringEnumMemberName("review")]
     Review,
@@ -37,7 +50,7 @@ internal sealed record LessonContent(
     int Version, Lesson Lesson, IReadOnlyList<Item> Items, IReadOnlyList<Item> WrongOptions);
 
 /// <summary>What the notes page of a topic shows.</summary>
-/// <param name="Items">Every line of the topic's lessons, in order.</param>
+/// <param name="Items">Every line that the topic teaches, in order. Practice sentences aren't in it.</param>
 internal sealed record TopicNotes(int Version, Topic Topic, IReadOnlyList<Item> Items);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]

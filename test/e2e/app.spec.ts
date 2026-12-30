@@ -38,7 +38,7 @@ test('a new learner finishes the first lesson and keeps their progress', async (
   await expect(page.getByRole('heading', { name: '1 day streak' })).toBeVisible();
   await press(page, 'Continue');
   await expect(page).toHaveURL('/learn/1');
-  const next = page.getByRole('button', { name: 'Start: Letters, lesson 2' });
+  const next = page.getByRole('button', { name: 'Start: Letters, practice 1' });
   await expect(next).toBeVisible();
   await page.reload();
   await expect(next).toBeVisible();
@@ -93,7 +93,7 @@ test('a browser that lost its storage gets the progress back', async ({ page }) 
   });
   await page.goto('/');
   await expect(page).toHaveURL('/learn/1');
-  await expect(page.getByRole('button', { name: 'Start: Letters, lesson 2' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start: Letters, practice 1' })).toBeVisible();
   await expect.poll(waiting).toBe(0);
 });
 
@@ -125,7 +125,7 @@ test('a lesson that has started can be finished without a connection', async ({ 
   expect(problems).toEqual([]);
 
   // The next one can't start, until the connection is back.
-  await press(page, 'Start: Letters, lesson 2');
+  await press(page, 'Start: Letters, practice 1');
   await page.getByRole('link', { name: 'Start +10 XP' }).click();
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
   await context.setOffline(false);

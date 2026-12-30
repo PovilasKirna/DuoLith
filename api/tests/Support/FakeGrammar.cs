@@ -4,7 +4,10 @@ using Gandrius.Domain.Course;
 
 namespace Gandrius.Tests.Support;
 
-/// <summary>Fills a frame with the word as it stands. It knows every word except the ones it's told not to.</summary>
+/// <summary>
+/// Fills a frame with the word as it stands. It knows every word except the ones it's told not to, and thinks that words with
+/// the same three first letters are forms of one word.
+/// </summary>
 internal sealed partial class FakeGrammar(params string[] unknownWords) : ICourseGrammar
 {
     public DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon)
@@ -20,6 +23,8 @@ internal sealed partial class FakeGrammar(params string[] unknownWords) : ICours
     }
 
     public bool IsWord(string word) => !unknownWords.Contains(word);
+
+    public IEnumerable<string> EntriesOf(string word) => [word[..Math.Min(3, word.Length)]];
 
     [GeneratedRegex(@"\{\^?(?<word>[^:}@]+)[^}]*\}")]
     private static partial Regex Gap();

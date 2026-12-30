@@ -99,7 +99,7 @@ function play(lesson: Lesson, context: StepContext, missChance: number) {
   return { types, session };
 }
 
-describe('all 265 lessons', () => {
+describe('every lesson', () => {
   test.each([
     ['with sound', contextWith()],
     ['without sound', contextWith({ canHear: () => false, isKnown: () => true })],

@@ -20,17 +20,21 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
         Assert.Equal(1, course.GetProperty("version").GetInt32());
         Assert.Equal(7, course.GetProperty("levels").GetArrayLength());
         Assert.Equal(85, topics.Count);
-        Assert.Equal(265, lessons.Count);
+        Assert.Equal((529, 1198), (lessons.Count, lessons.Sum(lesson => lesson.GetProperty("parts").GetInt32())));
         Assert.Equal(1046, lessons.SelectMany(lesson => Texts(lesson.GetProperty("itemIds"))).Distinct().Count());
         AssertJson(
             """
             {
-              "id": "kambarys-1", "name": "Lesson 1", "kind": "new",
+              "id": "kambarys-1", "name": "Lesson 1", "kind": "new", "parts": 3,
               "itemIds": ["1w-lova", "1w-stalas", "1p-kambarys", "1d-ant-stalo", "1d-prie-lovos"],
               "topicId": "kambarys", "level": 1
             }
             """,
             lessons.Single(lesson => lesson.GetProperty("id").GetString() == "kambarys-1"));
+        Assert.Equal(
+            ["new", "variations", "reminder", "new", "variations", "review"],
+            topics.Single(topic => topic.GetProperty("id").GetString() == "kambarys")
+                .GetProperty("lessons").EnumerateArray().Select(lesson => lesson.GetProperty("kind").GetString()));
     }
 
     [PostgresFact]
@@ -119,10 +123,11 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
                 Assert.True(JsonElement.DeepEquals(lesson, content.GetProperty("lesson")));
             }
 
-            // The last lesson is the review, which has every line of the topic.
             Assert.Equal(
-                topic.GetProperty("lessons").EnumerateArray().Last().GetProperty("itemIds").GetArrayLength(),
-                notes.GetProperty("items").GetArrayLength());
+                topic.GetProperty("lessons").EnumerateArray()
+                    .Where(lesson => lesson.GetProperty("kind").GetString() == "new")
+                    .SelectMany(lesson => Texts(lesson.GetProperty("itemIds"))).Distinct(),
+                notes.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetString()));
         }
     }
 

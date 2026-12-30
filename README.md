@@ -89,7 +89,7 @@ flowchart LR
 ```
 
 - **Checked against real data.** The rules are compared with every noun, adjective and verb in [UniMorph](https://github.com/unimorph/lit)'s Lithuanian set. Each accepted difference is [listed](api/tests/Gandrius.Domain.Tests/Grammar/Golden/unimorph-accepted-differences.tsv), so a new one fails the build.
-- **Every lesson gets played.** On each pull request, a [test learner](test/e2e/learner.ts) reads the screen, listens to the clips and finishes all 265 lessons in a browser.
+- **Every lesson gets played.** On each pull request, a [test learner](test/e2e/learner.ts) reads the screen, listens to the clips and finishes all 529 steps of the path in a browser.
 - **A mistake stops the release.** The API [refuses a release](api/src/Gandrius.Application/Course/CourseChecker.cs) with a word that isn't in the dictionary or a drill that doesn't work, and can go back to any earlier version.
 - **The site and the API can't drift apart.** The website's client is generated from the API, and a pull request fails if they no longer match.
 

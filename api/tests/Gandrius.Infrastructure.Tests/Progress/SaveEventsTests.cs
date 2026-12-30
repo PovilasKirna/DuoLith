@@ -192,7 +192,7 @@ public sealed class SaveEventsTests : ProgressTest
         var saved = await SaveAsync(learner, Answered("w-gone"), Finished("gone-1"), Finished("maistas-r"));
 
         Assert.Equal(["w-gone"], saved.Progress.Items.Keys);
-        Assert.Equal(["gone-1", "maistas-1", "maistas-2", "maistas-r"], saved.Progress.LessonsDone.Keys.Order());
+        Assert.Equal(["gone-1", "maistas-r"], saved.Progress.LessonsDone.Keys.Order());
         Assert.Equal("gone-1 2, maistas-r 2", await Database.QueryAsync<string>(
             "SELECT string_agg(lesson_id || ' ' || course_version, ', ' ORDER BY position) FROM progress.finished_lessons"));
     }

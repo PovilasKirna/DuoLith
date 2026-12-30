@@ -53,7 +53,8 @@ public static partial class CourseFiles
         level,
         position,
         new TopicDescription(file.Skill.Name, file.Skill.Translation, file.Skill.Grammar, file.Skill.Source),
-        file.Lessons);
+        file.Lessons,
+        file.Practice);
 
     private static IEnumerable<(string Id, LineContent Content)> ContentOf(TopicFile file, string path) =>
     [

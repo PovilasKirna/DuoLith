@@ -95,16 +95,23 @@ export function answer(progress: Progress, { itemId, ok, kind, repeat }: Answer,
   };
 }
 
-/** Finishing a lesson also opens and completes the ones before it in its topic, for learners who jump ahead. */
-function completeLesson(progress: Progress, lessonId: string, course: Course): Progress {
-  const lesson = course.lesson(lessonId);
-  const topic = course.levels.flatMap((level) => level.topics).find(({ id }) => id === lesson?.topicId);
-  const ids = topic ? topic.lessons.map(({ id }) => id) : [lessonId];
-  const lessonsDone = { ...progress.lessonsDone };
-  for (const id of ids.slice(0, ids.indexOf(lessonId))) lessonsDone[id] ??= 1;
-  lessonsDone[lessonId] = (lessonsDone[lessonId] ?? 0) + 1;
-  return { ...progress, lessonsDone };
+/**
+ * A step also counts as done when a later one of its topic is: for learners who jump ahead, and for steps that were added
+ * to a topic that they have finished.
+ */
+export function doneSteps({ lessonsDone }: Progress, course: Course): Set<string> {
+  const done = new Set(Object.keys(lessonsDone));
+  for (const { lessons } of course.levels.flatMap((level) => level.topics)) {
+    const last = lessons.findLastIndex(({ id }) => done.has(id));
+    for (const { id } of lessons.slice(0, last + 1)) done.add(id);
+  }
+  return done;
 }
+
+const complete = (progress: Progress, id: string): Progress => ({
+  ...progress,
+  lessonsDone: { ...progress.lessonsDone, [id]: (progress.lessonsDone[id] ?? 0) + 1 },
+});
 
 export function finishLesson(
   progress: Progress,
@@ -117,12 +124,13 @@ export function finishLesson(
   const before = xpOn(current, today);
   const perfect = result.mistakes === 0;
   const isPractice = result.kind === 'practice';
-  const base = isPractice ? XP.practice : current.lessonsDone[result.lessonId] ? XP.again : XP.lesson;
+  const isAgain = doneSteps(current, course).has(result.lessonId);
+  const base = isPractice ? XP.practice : isAgain ? XP.again : XP.lesson;
   const xp = base + (perfect ? XP.perfect : 0);
   const rewarded = { ...current, xpByDay: { ...current.xpByDay, [today]: before + xp } };
   const next = isPractice
     ? catchUp({ ...rewarded, hearts: Math.min(MAX_HEARTS, rewarded.hearts + 1) }, now)
-    : completeLesson(rewarded, result.lessonId, course);
+    : complete(rewarded, result.lessonId);
   return { progress: next, reward: { xp, perfect, firstToday: before === 0, streak: streakAt(next, now) } };
 }
 
@@ -130,12 +138,11 @@ export function finishLesson(
 export const hasStarted = ({ start, lessonsDone }: Progress) =>
   !!start || Object.keys(lessonsDone).length > 0;
 
-export const isDone = (progress: Progress, lessonId: string) => !!progress.lessonsDone[lessonId];
-
-export function isOpen(progress: Progress, lesson: Lesson, { lessons }: Topic): boolean {
-  const position = lessons.findIndex(({ id }) => id === lesson.id);
+/** @param done What `doneSteps` says. */
+export function isOpen(done: Set<string>, { id }: Lesson, { lessons }: Topic): boolean {
+  const position = lessons.findIndex((lesson) => lesson.id === id);
   const previous = lessons[position - 1];
-  return position === 0 || isDone(progress, lesson.id) || (!!previous && isDone(progress, previous.id));
+  return position === 0 || done.has(id) || (!!previous && done.has(previous.id));
 }
 
 /** Items the learner has met that are still in the course. */

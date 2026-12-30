@@ -7,7 +7,6 @@ import type {
   LearningReason,
   Lesson,
   LessonKind,
-  Play,
   Progress,
   Topic,
   Verdict,
@@ -59,22 +58,8 @@ export type LessonResult = {
   answers: { itemId: ItemId; ok: boolean }[];
   mistakes: number;
   seconds: number;
-  /** Null for practice. */
-  play: Play | null;
 };
-export type LessonReward = {
-  xp: number;
-  firstToday: boolean;
-  perfect: boolean;
-  streak: number;
-  /** The step wasn't gold before this lesson. */
-  turnedGold: boolean;
-  /** This lesson finished the step for the first time. */
-  finishedStep: boolean;
-};
-
-/** How far someone is in a step. */
-export type StepProgress = { partsDone: number; parts: number; isDone: boolean; isGold: boolean };
+export type LessonReward = { xp: number; firstToday: boolean; perfect: boolean; streak: number };
 
 export type GivenAnswer = { itemId: ItemId; ok: boolean; attempt: Attempt };
 
@@ -82,9 +67,7 @@ export interface ProgressStore {
   progress: Progress;
   streak: number;
   xpToday: number;
-  /** Also when a later step of its section is done. */
   isDone(lessonId: string): boolean;
-  stepProgress(lesson: Lesson): StepProgress;
   /** Open when it is done, first in its topic, or follows a done lesson. */
   isOpen(lesson: Lesson, topic: Topic): boolean;
   dueItems: ItemId[];

@@ -38,13 +38,43 @@ public sealed class CourseDraftTests
         Assert.True(CourseId.IsValid(longest + "-1000"));
     }
 
+    [Fact]
+    public void AcceptsAListOfPhrasesForEachLessonAndAlsoAnEmptyOne() =>
+        Assert.Empty(PracticeProblems(["p-1", "p-2"], []));
+
+    [Fact]
+    public void FindsAListOfPracticeTooFew() =>
+        Assert.Equal(["a: 1 lists of Practice for 2 lessons"], PracticeProblems(["p-1"]));
+
+    [Fact]
+    public void FindsPracticeThatIsNoPhrase() =>
+        Assert.Equal(
+            ["a: Practice uses w-9, which isn't a phrase", "a: Practice uses p-9, which isn't a phrase"],
+            PracticeProblems(["w-9"], ["p-9"]));
+
+    [Fact]
+    public void FindsPracticeThatWasThereBefore() =>
+        Assert.Equal(
+            ["a: Practice repeats line p-1", "a: Practice repeats line p-0"],
+            PracticeProblems(["p-1"], ["p-1", "p-0"]));
+
+    private static IEnumerable<string> PracticeProblems(params string[][] practice)
+    {
+        var topic = new Topic(
+            "a", 1, 0, new TopicDescription("a", "a", "", "intro"), [["w-1", "p-0"], ["w-2"]], practice);
+        return Problems([topic], ["w-1", "w-2", "w-9", "p-0", "p-1", "p-2"]);
+    }
+
     private static IEnumerable<string> Problems(IReadOnlyList<Topic> topics, string[] lineIds)
     {
-        Line[] lines = [.. lineIds.Select((id, i) => new Line(id, "a", i, new Word(id, id)))];
+        Line[] lines = [.. lineIds.Select((id, i) => new Line(id, "a", i, ContentOf(id)))];
         return new CourseDraft([new Level(1, "One")], topics, lines, CourseLexicon.Empty)
             .FindProblems().Select(problem => problem.ToString());
     }
 
+    private static LineContent ContentOf(string id) =>
+        id.StartsWith('p') ? new Phrase(id, id, [], []) : new Word(id, id);
+
     private static Topic Topic(string id, params string[][] lessons) =>
-        new(id, 1, 0, new TopicDescription(id, id, "", "intro"), lessons);
+        new(id, 1, 0, new TopicDescription(id, id, "", "intro"), lessons, []);
 }

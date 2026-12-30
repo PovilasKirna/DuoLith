@@ -8,10 +8,10 @@ import {
   blankProgress,
   catchUp,
   dayOf,
+  doneSteps,
   dueItems,
   finishLesson,
   HEART_EVERY,
-  isDone,
   isOpen,
   streakAt,
   weakItems,
@@ -72,19 +72,25 @@ describe('XP', () => {
 
 describe('the path', () => {
   const topic = course.levels[0]?.topics[0] as Topic;
-  const [first, second, review] = topic.lessons as [Lesson, Lesson, Lesson];
+  const [first, second] = topic.lessons as [Lesson, Lesson];
   const open = (progress: Progress) =>
-    [first, second, review].map((lesson) => isOpen(progress, lesson, topic));
+    topic.lessons.filter((lesson) => isOpen(doneSteps(progress, course), lesson, topic)).map(({ id }) => id);
 
-  test('each lesson opens the next', () => {
-    expect(open(blankProgress())).toEqual([true, false, false]);
-    expect(open(finish(blankProgress()).progress)).toEqual([true, true, false]);
+  test('each step opens the next', () => {
+    expect(open(blankProgress())).toEqual([first.id]);
+    expect(open(finish(blankProgress()).progress)).toEqual([first.id, second.id]);
   });
 
-  test('jumping ahead completes the lessons before it, in this topic only', () => {
-    const { progress } = finish(progressWith({ lessonsDone: { 'raides-1': 3 } }), { lessonId: review.id });
-    expect(progress.lessonsDone).toEqual({ 'raides-1': 3, 'raides-2': 1, 'raides-r': 1 });
-    expect(isDone(progress, 'labas-1')).toBe(false);
+  test('a step counts as done when a later one of its topic is, without being noted', () => {
+    const { progress } = finish(progressWith({ lessonsDone: { 'raides-1': 3 } }), { lessonId: 'raides-2' });
+    expect(progress.lessonsDone).toEqual({ 'raides-1': 3, 'raides-2': 1 });
+    expect([...doneSteps(progress, course)].sort()).toEqual(['raides-1', 'raides-2', 'raides-p1']);
+  });
+
+  test('the test finishes its whole topic, and nothing of the next', () => {
+    const done = doneSteps(progressWith({ lessonsDone: { 'raides-r': 1 } }), course);
+    expect(topic.lessons.every(({ id }) => done.has(id))).toBe(true);
+    expect(done.size).toBe(topic.lessons.length);
   });
 });
 
