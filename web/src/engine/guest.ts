@@ -21,8 +21,8 @@ export type Guest = {
   learners?: string[];
   /** The sign-in ended before we knew what happened to them. The server can have ended their key by then. */
   isBack?: boolean;
-  /** By then they had said yes, and the import went along. If the key has ended, the account has it. */
-  isImportSent?: boolean;
+  /** What `add` was by then. After a yes, the account has the import if the key has ended. */
+  said?: boolean;
 };
 
 /** Someone signed in, and has to say what happens to the progress that this browser had. */

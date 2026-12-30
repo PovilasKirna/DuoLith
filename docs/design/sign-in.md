@@ -20,7 +20,7 @@ Four things change:
 
 - **The cookie gets a stamp**, and the learner has the same one. A cookie with another stamp is worth nothing. The stamp changes when a guest signs in for the first time, when two-step sign-in is switched on or off, when a passkey is removed, and when the account is deleted. The browser that did it gets a new cookie, and all others have to sign in again.
 - **The account endpoints read the cookie too.** The course must stay the same for everyone in shared caches, so no other endpoint reads or renews it.
-- **A guest key that has ended stays known as ended**, also when its learner was deleted or erased. A late request with it gets a 401. Without that, it would make a new, empty guest.
+- **A guest key that has ended stays known as ended**, also when its learner was deleted or erased. A late request with it gets a 401, or a 410 when the guest was erased or left out of an account, so that the browser doesn't send the rest for someone new. Without that, it would make a new, empty guest. While someone is signed in, a guest key gets a 409 and doesn't sign them out.
 - **The browser says whose events it sends.** The API's progress comes with the learner's id. The browser keeps that id with the progress and the outbox, and sends it with every batch. If the cookie belongs to someone else by then, the API saves nothing and answers with a 409. Every event in the outbox has the id of the learner whose progress was on the screen, because two tabs can show two learners for a moment. Before each request, the browser sorts them: this learner's are sent, a guest's wait for the question or go along, and those of someone who has signed out are forgotten.
 
 ## The ways to sign in
