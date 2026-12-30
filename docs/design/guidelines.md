@@ -108,6 +108,7 @@ From top to bottom:
 
 ## Words
 
+- No emojis. The app has drawings and icons of its own.
 - Short sentences and everyday words, in British English. "You" for the learner, "we" for Gandrius.
 - Say what happened and what to do next: "That's not the code. 4 tries left." Never blame, and never show an error code.
 - Name a thing for what it does if people may not know its name. "Add an authenticator" says more than "Add a second step".

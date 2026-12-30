@@ -7,6 +7,7 @@ A Duolingo-style app for learning Lithuanian: a React site in `web/`, a C# API i
 - `docs/learning.md`: how Gandrius teaches: the four kinds of steps, what comes back when, and the rules for new lines. **Read it before you change the course, the exercises or the path.**
 - `docs/adr/`: why things are the way they are. Read the ones that touch your change.
 - `docs/design/`: designs for larger features.
+- `docs/design/canvas/`: a copy of the boards on the design canvas. Whoever changes a board also updates its copy, in the same pull request.
 - `docs/design/guidelines.md`: how pages, buttons, dialogs and words look and behave. **Read it before you change anything people see.**
 
 ## Before writing code
@@ -50,4 +51,4 @@ cd api && dotnet test && dotnet format --verify-no-changes
 
 ## Writing
 
-Plain British English in the app, the code and the docs: short sentences and everyday words. Comments say why, not what. A Lithuanian speaker has to check new Lithuanian lines and clips.
+Plain British English in the app, the code and the docs: short sentences and everyday words. No emojis anywhere, also not in pull requests, comments or messages to the owner. Comments say why, not what. A Lithuanian speaker has to check new Lithuanian lines and clips.
