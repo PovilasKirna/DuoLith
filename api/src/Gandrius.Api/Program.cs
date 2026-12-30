@@ -23,6 +23,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     // A request that leaves something out is refused. By default the missing part would be false, 0 or null.
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
     options.SerializerOptions.RespectNullableAnnotations = true;
+
+    // The fields of an object have no order. By default the kind of an event would have to come first.
+    options.SerializerOptions.AllowOutOfOrderMetadataProperties = true;
 });
 builder.Services.AddProblemDetails();
 
