@@ -112,6 +112,37 @@ describe('in the settings', () => {
     expect(service.signIn).toHaveBeenCalledWith('/settings');
   });
 
+  test('without a way to sign in again, deleting has to wait', async () => {
+    const leave = vi.fn(async (): Promise<LeaveResult> => 'sign-in-again');
+    await settings(fakeAccount({ ...ACCOUNT, offered: [] }, { leave }).service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    await press('Delete account');
+    expect(await screen.findByRole('dialog', { name: 'Is it you?' })).toHaveTextContent('try again later');
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+  });
+
+  test('coming back shows who has signed in in another tab, and stays without a connection', async () => {
+    const { service } = fakeAccount(GUEST);
+    await settings(service);
+    await screen.findByRole('button', { name: 'Continue with Google' });
+    const comeBack = () => act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    vi.mocked(service.read).mockResolvedValueOnce(ACCOUNT);
+    await comeBack();
+    expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+    vi.mocked(service.read).mockRejectedValueOnce(new Error('No connection'));
+    await comeBack();
+    expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+  });
+
+  test('going back from Google makes the button work again', async () => {
+    await settings(fakeAccount(GUEST).service);
+    const button = await screen.findByRole('button', { name: 'Continue with Google' });
+    await userEvent.click(button);
+    expect(button).toBeDisabled();
+    act(() => void dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })));
+    expect(button).toBeEnabled();
+  });
+
   test('without a connection, it says that the account can’t be shown', async () => {
     await settings(fakeAccount(null).service);
     expect(await screen.findByText(/can’t be shown without a connection/)).toBeInTheDocument();
@@ -160,6 +191,19 @@ describe('coming back from Google', () => {
     await press('OK');
     await userEvent.click(screen.getByRole('link', { name: 'Words' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('says so after a lesson that they opened too soon', async () => {
+    const { service } = fakeAccount(GUEST, { problem: 'failed' });
+    const answers: (() => void)[] = [];
+    vi.mocked(service.read).mockImplementation(() => new Promise((done) => answers.push(() => done(GUEST))));
+    const { go } = await renderAt('/learn/1', { progress: { learner: ONA }, account: service });
+    await go('/lesson/raides-1');
+    await act(async () => answers.shift()?.());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await go('/words');
+    await act(async () => answers.shift()?.());
+    expect(screen.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeInTheDocument();
   });
 
   test('says nothing when they are signed in after all', async () => {

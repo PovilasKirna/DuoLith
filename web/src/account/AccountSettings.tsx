@@ -39,7 +39,7 @@ export function AccountSettings() {
         </div>
       ))}
       <SignOut />
-      <DeleteAccount />
+      <DeleteAccount canSignIn={account.offered.includes('google')} />
     </Section>
   );
 }
@@ -92,7 +92,7 @@ function SignOut() {
   );
 }
 
-function DeleteAccount() {
+function DeleteAccount({ canSignIn }: { canSignIn: boolean }) {
   const { state, leave, stay } = useLeave();
   return (
     <Dialog
@@ -107,9 +107,11 @@ function DeleteAccount() {
       {state === 'sign-in-again' ? (
         <>
           <p className="text-lg leading-snug text-muted">
-            Sign in again first. After that, you have ten minutes to delete your account.
+            {canSignIn
+              ? 'Sign in again first. After that, you have ten minutes to delete your account.'
+              : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
           </p>
-          <GoogleButton returnTo="/settings" />
+          {canSignIn && <GoogleButton returnTo="/settings" />}
         </>
       ) : (
         <>

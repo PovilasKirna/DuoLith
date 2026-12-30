@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAccountService } from '@/app/services';
 import { Button } from '@/ui/Button';
 import { Problem } from './Problem';
@@ -20,6 +20,14 @@ export function GoogleButton({ returnTo }: { returnTo: string }) {
 export function useSignIn(returnTo: string) {
   const service = useAccountService();
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  useEffect(() => {
+    // Going back from Google can show this page as it was, still waiting.
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setState('ready');
+    };
+    addEventListener('pageshow', reset);
+    return () => removeEventListener('pageshow', reset);
+  }, []);
   return {
     isBusy: state === 'busy',
     failed: state === 'failed',

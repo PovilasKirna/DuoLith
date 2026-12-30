@@ -52,12 +52,20 @@ function SignInProblem({ service }: { service: AccountService }) {
   const [isOpen, setOpen] = useState(false);
   useEffect(() => {
     if (!service.problem || told.has(service)) return;
-    told.add(service);
+    let isHere = true;
+    const tell = (isProblem: boolean) => {
+      if (!isHere) return; // The next page tells it.
+      told.add(service);
+      setOpen(isProblem);
+    };
     // Going back in the browser repeats the last step at Google. That fails, although it had worked.
     service.read().then(
-      ({ waysToSignIn }) => setOpen(!waysToSignIn.length),
-      () => setOpen(true),
+      ({ waysToSignIn }) => tell(!waysToSignIn.length),
+      () => tell(true),
     );
+    return () => {
+      isHere = false;
+    };
   }, [service]);
   const close = () => setOpen(false);
   return (

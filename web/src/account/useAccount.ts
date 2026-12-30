@@ -10,12 +10,22 @@ export function useAccount(): Account | 'failed' | null {
   const [found, setFound] = useState<Found | null>(null);
   useEffect(() => {
     let isCurrent = true;
-    const show = (account: Found['account']) => {
-      if (isCurrent) setFound({ by: learner, account });
+    const look = () => {
+      if (document.visibilityState === 'hidden') return;
+      service?.read().then(
+        (account) => isCurrent && setFound({ by: learner, account }),
+        // What was found before is still right, as far as we know.
+        () =>
+          isCurrent &&
+          setFound((before) => (before?.by === learner ? before : { by: learner, account: 'failed' })),
+      );
     };
-    service?.read().then(show, () => show('failed'));
+    look();
+    // Someone new keeps their id when they sign in, so another tab can't tell by that.
+    document.addEventListener('visibilitychange', look);
     return () => {
       isCurrent = false;
+      document.removeEventListener('visibilitychange', look);
     };
   }, [service, learner]);
 
