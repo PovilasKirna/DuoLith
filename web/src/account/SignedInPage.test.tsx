@@ -97,6 +97,17 @@ test('a browser without passkeys only gets the app', async () => {
   expect(screen.queryByRole('button', { name: 'Add a passkey' })).not.toBeInTheDocument();
 });
 
+test('someone who has the app already only gets the passkey', async () => {
+  await open({ ...NEW, hasTwoSteps: true });
+  await screen.findByRole('heading', { name: OFFER });
+  expect(screen.queryByRole('button', { name: 'Add an authenticator app' })).not.toBeInTheDocument();
+});
+
+test('there’s no offer when there’s nothing left to add', async () => {
+  const { path } = await open({ ...NEW, hasTwoSteps: true }, { canUsePasskeys: () => false });
+  await waitFor(() => expect(path()).toBe('/learn/1'));
+});
+
 test('the question about the guest’s progress comes before the offer', async () => {
   const { ask } = await open(NEW);
   await screen.findByRole('heading', { name: OFFER });

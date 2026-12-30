@@ -76,7 +76,7 @@ export function AccountSettings() {
         />
       )}
       {account.learner && account.offered.length > 0 && (
-        <TwoSteps learner={account.learner} own={own} isOn={account.hasTwoSteps} />
+        <TwoSteps account={account} learner={account.learner} own={own} />
       )}
       <SignOut />
       <DeleteAccount own={own} />

@@ -25,7 +25,8 @@ export function SignedInPage({ returnTo, onDone }: Props) {
     async function look() {
       const found = await service?.read().catch(() => null);
       if (!isCurrent) return;
-      if (found?.needsSecondStep || (found?.isOfferDue && found.hasJustSignedIn)) setAccount(found);
+      const canAdd = found && (!found.hasTwoSteps || arePasskeysOffered(found, service));
+      if (found?.needsSecondStep || (canAdd && found.isOfferDue && found.hasJustSignedIn)) setAccount(found);
       else goOn();
     }
     void look();
@@ -40,7 +41,12 @@ export function SignedInPage({ returnTo, onDone }: Props) {
   if (!account.learner) return <OnTheWay />;
   return (
     <>
-      <Offer learner={account.learner} canUsePasskeys={canUsePasskeys} onDone={onDone} />
+      <Offer
+        learner={account.learner}
+        canUsePasskeys={canUsePasskeys}
+        hasApp={account.hasTwoSteps}
+        onDone={onDone}
+      />
       <AccountDialogs />
     </>
   );
@@ -53,9 +59,9 @@ export const OnTheWay = () => (
   </main>
 );
 
-type OfferProps = { learner: string; canUsePasskeys: boolean; onDone: () => void };
+type OfferProps = { learner: string; canUsePasskeys: boolean; hasApp: boolean; onDone: () => void };
 
-function Offer({ learner, canUsePasskeys, onDone }: OfferProps) {
+function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
   const service = useAccountService();
   const navigate = useNavigate();
   const [isAdded, setAdded] = useState(false);
@@ -105,9 +111,11 @@ function Offer({ learner, canUsePasskeys, onDone }: OfferProps) {
                 <Icon name="key" size={24} />
                 Add a passkey
               </MainButton>
-              <Button variant="secondary" disabled={isBusy} onClick={goToApp}>
-                {addApp}
-              </Button>
+              {!hasApp && (
+                <Button variant="secondary" disabled={isBusy} onClick={goToApp}>
+                  {addApp}
+                </Button>
+              )}
             </>
           ) : (
             <MainButton aria-describedby="offer-title offer-text" onClick={goToApp}>
@@ -121,7 +129,7 @@ function Offer({ learner, canUsePasskeys, onDone }: OfferProps) {
       }
     >
       {canUsePasskeys
-        ? 'With a passkey, your face, finger or PIN is enough. An authenticator app makes signing in safer: you also type its code.'
+        ? `With a passkey, your face, finger or PIN is enough.${hasApp ? '' : ' An authenticator app makes signing in safer: you also type its code.'}`
         : 'With an authenticator app, you also type its code after Google or your email.'}
     </Message>
   );
