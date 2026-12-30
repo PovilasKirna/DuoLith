@@ -23,6 +23,8 @@ export const progressServer: ProgressServer = {
     });
     if (data) return data;
     if (response.status === 401) return 'ended';
+    if (response.status === 409) return 'someone-else';
+    if (response.status === 410) return 'gone';
     throw failed('Identifying the guest', response.status);
   },
   async send(events, learner) {
