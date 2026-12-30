@@ -35,8 +35,8 @@ export function StepPage({
 }: PageProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!keepFocus) heading.current?.focus({ preventScroll: true });
-  }, [keepFocus]);
+    if (title && !keepFocus) heading.current?.focus({ preventScroll: true });
+  }, [title, keepFocus]);
   return (
     <Screen
       place="top"

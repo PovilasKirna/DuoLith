@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useEffectEvent, useState } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { type Account, useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
@@ -82,11 +82,18 @@ const NoConnection = ({ onRetry, onDone }: NoConnectionProps) => (
 );
 
 /** Until the next page has loaded. */
-export const OnTheWay = () => (
-  <Screen>
-    <Title detail="Your progress is on its way.">You’re signed in</Title>
-  </Screen>
-);
+export function OnTheWay() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The button that they used is gone.
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  return (
+    <Screen>
+      <Title ref={heading} detail="Your progress is on its way.">
+        You’re signed in
+      </Title>
+    </Screen>
+  );
+}
 
 type OfferProps = { learner: string; canUsePasskeys: boolean; hasApp: boolean; onDone: () => void };
 

@@ -164,6 +164,12 @@ describe('switching it on', () => {
     expect(await screen.findByRole('heading', { name: /app/ })).toHaveFocus();
   });
 
+  test('a page that finds out later what went wrong also starts at its title', async () => {
+    const read = () => new Promise<Account>((_, fail) => setTimeout(() => fail(new Error()), 20));
+    await open('/settings/two-step', ACCOUNT, { read });
+    expect(await screen.findByRole('heading', { name: 'Two-step sign-in' })).toHaveFocus();
+  });
+
   test('a wrong code can be corrected', async () => {
     await open('/settings/two-step', ACCOUNT, { switchOnTwoSteps: async () => 'wrong' });
     await press('Set it up');
@@ -223,6 +229,18 @@ describe('switching it off', () => {
     expect(service.switchOffTwoSteps).toHaveBeenCalledExactlyOnceWith(ONA);
     expect(await screen.findByRole('button', { name: 'Add an authenticator' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+  });
+
+  test('it’s off when the account was read again on the way', async () => {
+    let finish = () => {};
+    const switchOffTwoSteps = () => new Promise<'off'>((done) => (finish = () => done('off')));
+    const { service } = await open('/settings', PROTECTED, { switchOffTwoSteps });
+    await press('Switch off two-step sign-in');
+    await press('Switch it off');
+    vi.mocked(service.read).mockResolvedValue({ ...PROTECTED });
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await act(async () => finish());
+    expect(await screen.findByRole('button', { name: 'Add an authenticator' })).toBeInTheDocument();
   });
 
   test('it’s on again when another tab switched it on', async () => {

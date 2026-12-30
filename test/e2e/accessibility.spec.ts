@@ -171,6 +171,11 @@ test('signing in and out', async ({ page }) => {
   await page.getByLabel('The six digits').fill('012345');
   await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
   await inspect(page, 'recovery codes');
+  const usual = page.viewportSize();
+  await page.setViewportSize({ width: 480, height: 320 });
+  // Nobody can see them again, so the way out is after all of them.
+  await expect(page.getByRole('button', { name: 'I’ve saved them' })).not.toBeInViewport();
+  if (usual) await page.setViewportSize(usual);
   hasTwoSteps = true;
   await page.goto('/settings');
   await press(page, 'Switch off two-step sign-in');
@@ -186,6 +191,40 @@ test('signing in and out', async ({ page }) => {
   await inspect(page, 'the second step');
   await press(page, 'Use a recovery code');
   await inspect(page, 'a recovery code');
+});
+
+test('in a very low window, everything can be reached', async ({ page }) => {
+  await page.route('**/api/account', (route) =>
+    route.fulfill({
+      json: {
+        learner: null,
+        waysToSignIn: [],
+        hasJustSignedIn: false,
+        isOfferDue: false,
+        hasTwoSteps: false,
+        needsSecondStep: false,
+        offered: ['google', 'email', 'passkey'],
+      },
+    }),
+  );
+  // A phone on its side, and a computer zoomed in to 400%.
+  for (const size of [
+    { width: 640, height: 360 },
+    { width: 320, height: 256 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto('/sign-in');
+    await expect(page.getByRole('button', { name: 'Use a passkey' })).toBeVisible();
+    const parts = [page.getByLabel('Your email address')];
+    for (const name of ['Email me a code', 'Continue with Google', 'Use a passkey'])
+      parts.push(page.getByRole('button', { name }));
+    for (const part of parts) {
+      await part.scrollIntoViewIfNeeded();
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
+    const { width } = size;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test('signing in with a code', async ({ page }) => {

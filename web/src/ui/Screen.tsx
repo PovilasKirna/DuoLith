@@ -9,7 +9,7 @@ type Props = {
   /** A header with margins of its own, over the full width. */
   bar?: ReactNode;
   header?: ReactNode;
-  /** Buttons, always in view: the main one first, then the others, then links. */
+  /** Buttons, in view unless the window is very low: the main one first, then the others, then links. */
   footer?: ReactNode;
   /** Makes it a form. Its main button has `type="submit"`. */
   onSubmit?: () => void;
@@ -21,7 +21,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** One full screen: a header, content that scrolls when it has to, and buttons at the bottom. */
+/** One full screen: a header, content that scrolls when it has to, and buttons at the bottom. In a very low window, everything scrolls. */
 export function Screen({
   bar,
   header,
@@ -34,12 +34,12 @@ export function Screen({
 }: Props) {
   const body = (
     <>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden low:shrink-0 low:basis-auto low:overflow-y-visible">
         <div className={cn('mx-auto w-full max-w-lg px-5', places[place])}>{children}</div>
       </div>
       {footer && (
         <div className={cn(ruled && 'border-line border-t-2')}>
-          <Buttons className="mx-auto max-w-lg px-5 pt-5 pb-7 [@media(max-height:480px)]:py-3 [@media(max-height:480px)_and_(min-width:480px)]:max-w-3xl [@media(max-height:480px)_and_(min-width:480px)]:flex-row">
+          <Buttons className="mx-auto max-w-lg px-5 pt-5 pb-7 low:py-3 low:min-[480px]:max-w-3xl low:min-[480px]:flex-row low:min-[480px]:flex-wrap low:min-[480px]:*:w-auto low:min-[480px]:*:grow low:min-[480px]:[&>[role=alert]]:w-full">
             {footer}
           </Buttons>
         </div>
@@ -47,13 +47,18 @@ export function Screen({
     </>
   );
   return (
-    <main className={cn('relative flex h-dvh flex-col overflow-hidden', className)}>
+    <main
+      className={cn(
+        'relative flex h-dvh flex-col overflow-hidden low:h-auto low:min-h-dvh low:overflow-visible',
+        className,
+      )}
+    >
       {bar}
       {header && <div className="mx-auto w-full max-w-lg px-5 pt-5 pb-2">{header}</div>}
       {onSubmit ? (
         <form
           noValidate
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 flex-1 flex-col low:shrink-0 low:basis-auto"
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit();

@@ -26,10 +26,15 @@ type Props = {
 
 /** In the settings: whether Google or an emailed code is enough. */
 export function TwoSteps({ account, learner, own }: Props) {
+  const [last, setLast] = useState(account);
   // Until the account is read again. Another tab can switch it on by then.
-  const [outdated, setOutdated] = useState<Account | null>(null);
-  return account.hasTwoSteps && account !== outdated ? (
-    <SwitchOff {...{ learner, own }} onDone={() => setOutdated(account)} />
+  const [isSwitchedOff, setSwitchedOff] = useState(false);
+  if (last !== account) {
+    setLast(account);
+    setSwitchedOff(false);
+  }
+  return account.hasTwoSteps && !isSwitchedOff ? (
+    <SwitchOff {...{ learner, own }} onDone={() => setSwitchedOff(true)} />
   ) : (
     <SwitchOn own={own} />
   );

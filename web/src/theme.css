@@ -4,6 +4,8 @@
 @custom-variant short (@media (width < 48rem) and (height < 47rem));
 /* The smallest phones, such as the iPhone SE. */
 @custom-variant tiny (@media (width < 48rem) and (height < 38rem));
+/* A phone on its side, or a page that is zoomed in. Buttons that stay in view would leave no room for the rest. */
+@custom-variant low (@media (max-height: 480px));
 
 /* The palette from the design canvas. Components use the names, so dark mode only changes this block. */
 :root {

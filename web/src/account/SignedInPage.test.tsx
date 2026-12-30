@@ -81,6 +81,11 @@ test.each<[string, Account | null, Partial<AccountService>]>([
   expect(screen.queryByRole('heading', { name: OFFER })).not.toBeInTheDocument();
 });
 
+test('while the progress is on its way, the page starts at its title', async () => {
+  await open(NEW, { read: () => new Promise(() => {}) });
+  expect(await screen.findByRole('heading', { name: 'You’re signed in' })).toHaveFocus();
+});
+
 test('without a connection, it doesn’t go on as if there were no second step', async () => {
   const { service, path } = await open(null, {}, '/signed-in?from=settings');
   expect(await screen.findByRole('heading', { name: 'No connection' })).toBeInTheDocument();

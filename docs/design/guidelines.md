@@ -29,10 +29,12 @@ Only the first page, with its big picture, has a layout of its own. Its buttons 
   Field, picture, codes  This part scrolls when there's no room.
 
 
-[     Main button     ]  Always in view at the bottom,
+[     Main button     ]  Always in view at the bottom*,
 [    Other button     ]  in this order.
         A link
 ```
+
+\* In a window of less than 480 pixels high, such as a phone on its side, the whole page scrolls and the buttons come after the rest.
 
 - **At the top:** a page with something to fill in or read. **In the middle:** a message with the stork (`Message`).
 - **A form is the whole page** (`onSubmit`), so its button is at the bottom too. A phone's keyboard can cover that button. That's why the keyboard's own key has to do the same, and why six digits send themselves.
