@@ -4,7 +4,8 @@ import { cn } from '@/lib/cn';
 import { Button } from './Button';
 import { Icon } from './Icon';
 
-export const Dialog = Radix.Root;
+/** Always modal: the page behind it is dimmed and can't be used. */
+export const Dialog = (props: Omit<ComponentProps<typeof Radix.Root>, 'modal'>) => <Radix.Root {...props} />;
 export const DialogTrigger = Radix.Trigger;
 /** Closes the dialog around it when its child is pressed. */
 export const DialogClose = Radix.Close;
