@@ -3,6 +3,7 @@ import { type ComponentProps, type RefObject, useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { ScrollArea } from './ScrollArea';
 
 /** Always modal: the page behind it is dimmed and can't be used. */
 export const Dialog = (props: Omit<ComponentProps<typeof Radix.Root>, 'modal'>) => <Radix.Root {...props} />;
@@ -45,18 +46,22 @@ export function DialogContent({ uninvited, returnTo, className, children, ...res
       <Radix.Overlay className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 sm:items-center sm:p-6">
         <Radix.Content
           className={cn(
-            'relative outline-none flex max-h-full w-full flex-col items-center gap-5 overflow-y-auto rounded-t-4xl bg-ground px-5 pt-8 pb-[max(28px,env(safe-area-inset-bottom))] text-center text-ink transition duration-200 motion-safe:starting:translate-y-6 starting:opacity-0 sm:max-w-[420px] sm:rounded-4xl',
+            'outline-none flex max-h-full w-full flex-col overflow-hidden rounded-t-4xl bg-ground text-center text-ink transition duration-200 motion-safe:starting:translate-y-6 starting:opacity-0 sm:max-w-[420px] sm:rounded-4xl',
             className,
           )}
           {...(uninvited && focus)}
           {...rest}
         >
-          <Radix.Close asChild>
-            <Button variant="ghost" size="icon" aria-label="Close" className="absolute top-3 right-3">
-              <Icon name="x" weight={3} />
-            </Button>
-          </Radix.Close>
-          {children}
+          <ScrollArea>
+            <div className="relative flex flex-col items-center gap-5 px-5 pt-8 pb-[max(28px,env(safe-area-inset-bottom))]">
+              <Radix.Close asChild>
+                <Button variant="ghost" size="icon" aria-label="Close" className="absolute top-3 right-3">
+                  <Icon name="x" weight={3} />
+                </Button>
+              </Radix.Close>
+              {children}
+            </div>
+          </ScrollArea>
         </Radix.Content>
       </Radix.Overlay>
     </Radix.Portal>

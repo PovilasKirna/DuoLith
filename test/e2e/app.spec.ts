@@ -333,6 +333,28 @@ test('phones answer taps with a vibration, unless it is turned off', async ({ pa
   expect(await felt()).toBe(0);
 });
 
+test('the last level can be reached in a low window, with a mouse and with the keyboard', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'A finger scrolls the same area');
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  await press(page, 'See names');
+  const [first, last] = [page.getByRole('menuitem').first(), page.getByRole('menuitem').last()];
+  await expect(last).not.toBeInViewport();
+
+  await first.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(last).toBeInViewport({ ratio: 1 });
+
+  await page.keyboard.press('Home');
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('End');
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
+
 test('every exercise fits an iPhone without scrolling', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Only for phones');
   test.slow();

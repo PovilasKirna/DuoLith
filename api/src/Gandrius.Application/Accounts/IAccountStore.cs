@@ -9,8 +9,8 @@ public interface IAccountStore
     /// with it. Without a guest, or when that learner already has an account, it gets a new learner. Signing in brings back
     /// an account that was marked as deleted.
     /// <para>
-    /// Google and an emailed code find the same account when they show that the same address is theirs. Then Google becomes
-    /// a way to sign in to it.
+    /// Google and an emailed code find the same account when they show that the same address is theirs. Then both are
+    /// ways to sign in to it.
     /// </para>
     /// </summary>
     /// <param name="guest">Who the browser's cookie belongs to.</param>
