@@ -8,6 +8,7 @@ A Duolingo-style app for learning Lithuanian: a React site in `web/`, a C# API i
 - `docs/adr/`: why things are the way they are. Read the ones that touch your change.
 - `docs/design/`: designs for larger features.
 - `docs/design/canvas/`: a copy of the boards on the design canvas. Whoever changes a board also updates its copy, in the same pull request.
+- `docs/design/brand.md`: the logo, the stork, colours, pictures and words, for everything outside the app too.
 - `docs/design/guidelines.md`: how pages, buttons, dialogs and words look and behave. **Read it before you change anything people see.**
 
 ## Before writing code

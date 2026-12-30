@@ -2,7 +2,7 @@
 
 The choices that every page shares. Read this before you add or change something people see. If a page needs something else, change this page in the same pull request and say why.
 
-The parts are in `web/src/ui/`, and their colours, sizes and corners in `web/src/theme.css`. Use those instead of values of your own. [ADR 0017](../adr/0017-our-own-component-set.md) says why we have our own.
+The parts are in `web/src/ui/`, and their colours, sizes and corners in `web/src/theme.css`. Use those instead of values of your own. [ADR 0017](../adr/0017-our-own-component-set.md) says why we have our own. The README, emails and the film also follow [the brand](brand.md).
 
 ## Pages
 

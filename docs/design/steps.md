@@ -1,6 +1,6 @@
 # Four kinds of steps, and gold
 
-Agreed on 30 December 2026: the four kinds, their numbers of lessons, and gold. The new pictures are waiting for the owner's look.
+Agreed on 30 December 2026: the four kinds, their numbers of lessons, and gold.
 
 The idea behind it is in [How Gandrius teaches](../learning.md). This is how we build it.
 
