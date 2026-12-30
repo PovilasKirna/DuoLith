@@ -15,9 +15,15 @@ public static class LocalTime
     public static DateTimeOffset StartOf(DateOnly day, string? zone)
     {
         var midnight = day.ToDateTime(TimeOnly.MinValue);
-        return zone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var known)
-            ? new DateTimeOffset(midnight, known.GetUtcOffset(midnight))
-            : new DateTimeOffset(midnight, TimeSpan.Zero);
+        if (zone is null || !TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var known))
+        {
+            return new DateTimeOffset(midnight, TimeSpan.Zero);
+        }
+
+        // Where the clock goes back at 01:00, there are two midnights. The one with the larger offset is the first.
+        return new DateTimeOffset(
+            midnight,
+            known.IsAmbiguousTime(midnight) ? known.GetAmbiguousTimeOffsets(midnight).Max() : known.GetUtcOffset(midnight));
     }
 
     public static bool IsKnown([NotNullWhen(true)] string? zone) =>
