@@ -74,6 +74,8 @@ dotnet format --verify-no-changes                    # code style, also checked 
 docker build -t gandrius-api .                       # the image Vercel runs
 ```
 
+The rules for hearts, XP, streaks and reviews are in two languages: `web/src/engine/progress.ts` and `api/src/Gandrius.Domain/Progress/`. The tests of both run the cases in `test/progress-cases.json`, so a change to a rule starts there.
+
 Tests that need Postgres each make a database of their own on the server in `TEST_DATABASE_URL`, and are skipped without it.
 
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
