@@ -112,6 +112,16 @@ public sealed class ReleaseCourseTests
     }
 
     [Fact]
+    public async Task EmptyListsOfPracticeChangeNothing()
+    {
+        await ReleaseAsync(SmallCourse.Create());
+        var draft = SmallCourse.Create();
+        draft.Topics[0].ArrangePractice([[], []]);
+
+        Assert.Equal(new CourseUnchanged(1), await ReleaseAsync(draft));
+    }
+
+    [Fact]
     public async Task GoingBackKeepsLaterVersionsAndTheirNumbers()
     {
         var draft = SmallCourse.Create();

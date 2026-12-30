@@ -23,6 +23,14 @@ public sealed record Verb(
 
     public IEnumerable<string> AllForms => Enum.GetValues<Tense>().SelectMany(tense => this[tense].All).Prepend(Infinitive);
 
+    /// <summary>A form with "ne" in front, which merges with a first e or ė: eina, neina; ėjo, nėjo.</summary>
+    public static string Negate(string form) => form switch
+    {
+        "yra" => "nėra",
+        ['e' or 'ė', ..] => "n" + form,
+        _ => "ne" + form,
+    };
+
     public static GrammarResult<Verb> Conjugate(PrincipalParts parts)
     {
         var composed = new PrincipalParts(
