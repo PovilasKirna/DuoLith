@@ -35,4 +35,4 @@ Not part of the first public version.
 - **Request tracing:** follow one tap from the browser through the API to the database with OpenTelemetry.
 - **Pronunciation scoring:** learners speak and get a score. Needs a paid speech service, and Lithuanian quality has to be tested first.
 - **Public case study page:** the architecture, the main decisions and what we'd do differently.
-- **Reminder emails:** a daily job for streaks about to end. Off until people switch them on in the settings, with an unsubscribe link in each.
+- **Reminder emails:** for streaks about to end, a weekly summary, and after a break. Off until people switch them on. See the [design](design/reminders.md).
