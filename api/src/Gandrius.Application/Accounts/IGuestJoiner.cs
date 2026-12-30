@@ -14,7 +14,7 @@ public interface IGuestJoiner
     /// Whether to add their progress to the account, or null as long as the learner hasn't been asked. A guest without
     /// progress joins without a question.
     /// </param>
-    /// <returns>Null when nobody is signed in with this cookie.</returns>
+    /// <returns>Null when the cookie doesn't count any more.</returns>
     Task<GuestOutcome?> JoinAsync(
         RememberedLearner account, GuestKey guest, bool? add, DateTimeOffset now, CancellationToken cancellationToken);
 }
@@ -28,4 +28,7 @@ public enum GuestOutcome
 
     /// <summary>Also when the guest belongs to another account, or was erased.</summary>
     LeftOut,
+
+    /// <summary>The cookie is a guest's, so there's nothing to join. The key still counts.</summary>
+    NoAccount,
 }

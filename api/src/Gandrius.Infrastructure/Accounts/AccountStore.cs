@@ -45,14 +45,15 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                orderby login.LoginProvider
                select new WayToSignIn(login.LoginProvider, account.Email)).ToListAsync(cancellationToken);
 
-    public Task DeleteAsync(Guid learnerId, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var (at, stamp) = (now.ToUniversalTime(), Guid.NewGuid());
-        return database.Learners
-            .Where(learner => learner.Id == learnerId && database.Users.Any(account => account.LearnerId == learnerId))
+        return await database.Learners
+            .Where(row => row.Id == learner.Id && row.Stamp == learner.Stamp
+                && database.Users.Any(account => account.LearnerId == row.Id))
             .ExecuteUpdateAsync(
-                set => set.SetProperty(learner => learner.DeletedAt, at).SetProperty(learner => learner.Stamp, stamp),
-                cancellationToken);
+                set => set.SetProperty(row => row.DeletedAt, at).SetProperty(row => row.Stamp, stamp),
+                cancellationToken) > 0;
     }
 
     public async Task<IReadOnlyList<LearnerWithAccount>> FindByAddressAsync(
@@ -114,16 +115,14 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
     {
         if (guest is not { } id
             || await database.LockLearnerAsync(id, cancellationToken) is not { } learner
-            || await database.Users.AnyAsync(account => account.LearnerId == id, cancellationToken))
+            || learner.GuestKeyHash is not { } hash)
         {
+            // Without a key, it's someone with an account, or a guest who has joined one or was left out.
             return database.Add(Learner.New(guestKey: null, now)).Entity;
         }
 
-        if (learner.GuestKeyHash is { } hash)
-        {
-            database.Add(new EndedGuestKey(hash, learner.Id, now.ToUniversalTime()));
-            learner.GuestKeyHash = null;
-        }
+        database.Add(new EndedGuestKey(hash, learner.Id, now.ToUniversalTime()));
+        learner.GuestKeyHash = null;
 
         // Cookies from before are of a guest. From now on, a browser has to sign in.
         learner.Stamp = Guid.NewGuid();

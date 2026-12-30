@@ -120,7 +120,7 @@ Settings go by time as well: the newest change wins, also when an older one arri
 
 Joining can lower the XP a little: a lesson that was finished for the first time on both sides counts as a first time only once.
 
-An import only has totals, so nobody can say what happened before it in which order. When one side has an import and the other has events from before it, those events count for lessons and XP. They don't change hearts, and they only change a word that the import doesn't have. So an old mistake can't undo what the import knows. This is only for events from another browser. What a browser sends after its own import is always newer, even if it had no connection and the import arrived last. So a copied event says which guest it came from.
+An import only has totals, so nobody can say what happened before it in which order. When one side has an import and the other has events from before it, those events count for lessons and XP. They don't change hearts, and they only change a word that the import doesn't have. So an old mistake can't undo what the import knows. This is only for events from another browser. What a browser sends after its own import is always newer, even if it had no connection and the import arrived last. So a copied event says which guest it came from. What that browser still had to send when the guest joined counts as the account's own. That can only leave one word a little stronger, and only for a guest with an import.
 
 If both sides have an import, there's no history behind them to work out again. Their lessons and XP are added up, each word keeps the memory that is due later, and the lower number of hearts counts, once the older ones have grown back. The account keeps both imports, each with the time it arrived, and working everything out again starts from the two together. So the table of imports allows several for each learner.
 
@@ -151,7 +151,7 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 | `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |
 | `POST /api/account/second-step` | Finishes signing in with a code from the authenticator app, or a recovery code |
 | `/api/account/passkeys`, `/api/account/two-step` | Sign in with a passkey. List, add and remove them. Switch the second step on and off |
-| `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, or that the app has to ask. Safe to repeat |
+| `POST /api/account/guest` | Takes the guest key, and the learner's answer if there is one. Says that the guest has joined, that it was left out, that the app has to ask, or that nobody has signed in. Safe to repeat |
 | `POST /api/account/sign-out` | Removes the cookie. Other devices stay signed in |
 | `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |
 | `DELETE /api/account` | Marks the account as deleted, and ends the cookies of all devices |

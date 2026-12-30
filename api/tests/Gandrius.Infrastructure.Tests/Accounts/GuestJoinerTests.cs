@@ -80,8 +80,54 @@ public sealed class GuestJoinerTests : AccountTest
         // The guest is gone, with everything still there.
         Assert.True(await IsDeletedAsync(phone.Id));
         Assert.False(await IsStillValidAsync(phone));
-        Assert.Null(await RunAsync<CreateGuest, RememberedLearner?>(create => create.ExecuteAsync(_phoneKey, default)));
+        Assert.Null(await CreateAsync(_phoneKey));
         Assert.Single((await ReadAsync(phone.Id))!.Progress.Items);
+    }
+
+    [PostgresFact]
+    public async Task AKeyThatTheBrowserNeverSentEndsAsWell()
+    {
+        var account = await SignInAsync(Ona, null);
+
+        Assert.Equal(GuestOutcome.Joined, await JoinAsync(account, _phoneKey, add: null));
+
+        Assert.Null(await CreateAsync(_phoneKey));
+        Assert.Equal(GuestOutcome.Joined, await JoinAsync(account, _phoneKey, add: false));
+    }
+
+    [PostgresFact]
+    public async Task ARequestWhileTheKeyEndsMakesNobody()
+    {
+        var account = await SignInAsync(Ona, null);
+        await Database.ExecuteAsync(
+            """
+            CREATE FUNCTION wait() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(1); RETURN new; END';
+            CREATE TRIGGER wait BEFORE INSERT ON accounts.ended_guest_keys FOR EACH ROW EXECUTE FUNCTION wait();
+            """);
+
+        var ending = JoinAsync(account, _phoneKey, add: null);
+        await Task.Delay(500);
+        var late = await CreateAsync(_phoneKey);
+
+        Assert.Equal(GuestOutcome.Joined, await ending);
+        Assert.Null(late);
+    }
+
+    [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASignInThatWasOnItsWayDoesNotTakeOverAGuestWhoIsGone(bool add)
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        await SaveAsync(phone, Answered("w-kava"));
+        await JoinAsync(account, _phoneKey, add);
+
+        var jonas = await SignInAsync(Jonas, phone);
+
+        Assert.NotEqual(phone, jonas.Id);
+        Assert.Equal(0, (await ReadAsync(jonas.Id))!.Revision);
+        Assert.True(await IsDeletedAsync(phone));
+        Assert.True(await EraseAsync(account.Id));
     }
 
     [PostgresFact]
@@ -189,7 +235,7 @@ public sealed class GuestJoinerTests : AccountTest
         var guest = await RememberAsync(NewKey());
         await SaveAsync(await FindLearnerAsync(_phoneKey), Answered("w-kava"));
 
-        Assert.Null(await JoinAsync(guest, _phoneKey, add: true));
+        Assert.Equal(GuestOutcome.NoAccount, await JoinAsync(guest, _phoneKey, add: true));
         Assert.Null(await JoinAsync(account with { Stamp = Guid.NewGuid() }, _phoneKey, add: true));
 
         // The laptop's guest already is Jonas, and nobody has ever seen the last key.
@@ -219,4 +265,7 @@ public sealed class GuestJoinerTests : AccountTest
         ImmutableDictionary<DateOnly, int>.Empty.Add(Today.AddDays(-5), 15),
         hearts == Hearts.Full.Count ? Hearts.Full : new Hearts(hearts, Now.AddMinutes(10)),
         items.ToImmutableDictionary(item => item.Item, item => new ItemMemory(item.Strength, Now.AddDays(item.Strength))));
+
+    private Task<RememberedLearner?> CreateAsync(GuestKey key) =>
+        RunAsync<CreateGuest, RememberedLearner?>(create => create.ExecuteAsync(key, default));
 }

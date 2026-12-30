@@ -142,6 +142,19 @@ public sealed class AccountTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task ALateRequestDoesNotDeleteAnAccountThatIsBack()
+    {
+        var before = await SignInAsync(Ona, guest: null);
+        Assert.True(await DeleteAsync(before));
+        var back = await SignInAsync(Ona, guest: null);
+
+        Assert.False(await DeleteAsync(before));
+
+        Assert.False(await IsDeletedAsync(back.Id));
+        Assert.True(await IsStillValidAsync(back));
+    }
+
+    [PostgresFact]
     public async Task StayingAwayForYearsDeletesNoAccount()
     {
         var signedIn = await SignInAsync(Ona, await FindLearnerAsync());
@@ -214,6 +227,9 @@ public sealed class AccountTests : AccountTest
         Assert.Equal(
             new[] { (before.Id, true), (after.Id, false) }.Order(), found.Select(each => (each.Id, each.IsDeleted)).Order());
     }
+
+    private Task<bool> DeleteAsync(RememberedLearner learner) =>
+        RunAsync<IAccountStore, bool>(accounts => accounts.DeleteAsync(learner, Now, default));
 
     private Task<string> ReadEmailAsync() => Database.QueryAsync<string>("SELECT email FROM accounts.users");
 }

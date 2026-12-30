@@ -134,6 +134,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
 
     private async Task<RememberedLearner?> AddAsync(GuestKey key, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        await database.LockGuestKeyAsync(key, cancellationToken);
         var learner = database.Add(Learner.New(key, now)).Entity;
         await database.SaveChangesAsync(cancellationToken);
 

@@ -260,10 +260,10 @@ export interface components {
       en: string;
     };
     /**
-     * @description With “ask”, the learner has to say whether to add the progress. Otherwise the guest key has ended.
+     * @description With “ask”, the learner has to say whether to add the progress. With “no-account”, nobody has signed in, and nothing has changed. Otherwise the guest key has ended.
      * @enum {unknown}
      */
-    JoinOutcome: 'ask' | 'joined' | 'left-out';
+    JoinOutcome: 'ask' | 'joined' | 'left-out' | 'no-account';
     JoinResponse: {
       outcome: components['schemas']['JoinOutcome'];
     };
