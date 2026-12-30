@@ -100,7 +100,7 @@ internal static class EmailChoiceEndpoints
     private static async Task<(RememberedLearner? Learner, ProblemHttpResult? Refusal)> ReadOwnerAsync(
         HttpContext context, Guid learner)
     {
-        if (await context.ReadLearnerAsync() is not { } current || await context.ReadSignInTimeAsync() is null)
+        if (await context.ReadLearnerAsync() is not { } current || await context.ReadSignInAsync() is null)
         {
             return (null, RecentSignIn.NobodySignedIn());
         }

@@ -15,6 +15,7 @@ internal static class LearnerCookie
     private const string Scheme = "learner";
     private const string Stamp = "stamp";
     private const string SignedInAt = "signed-in-at";
+    private const string Strong = "strong";
 
     // The longest that Chrome keeps a cookie. It starts again when more than half of it is over.
     private static readonly TimeSpan Lifetime = TimeSpan.FromDays(400);
@@ -45,29 +46,33 @@ internal static class LearnerCookie
         return result.Principal is { } person ? Read(person) : null;
     }
 
-    /// <summary>When someone last signed in on this browser. Null for a guest.</summary>
-    public static async Task<DateTimeOffset?> ReadSignInTimeAsync(this HttpContext context)
+    /// <summary>Null for a guest. A cookie from before December 2026 doesn't say how, so that one isn't strong.</summary>
+    public static async Task<SignIn?> ReadSignInAsync(this HttpContext context)
     {
         var result = await context.AuthenticateAsync(Scheme);
-        return long.TryParse(result.Principal?.FindFirstValue(SignedInAt), CultureInfo.InvariantCulture, out var seconds)
-            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
-            : null;
+        return result.Principal is { } person
+            && long.TryParse(person.FindFirstValue(SignedInAt), CultureInfo.InvariantCulture, out var seconds)
+                ? new SignIn(DateTimeOffset.FromUnixTimeSeconds(seconds), person.HasClaim(claim => claim.Type == Strong))
+                : null;
     }
 
     public static Task ForgetLearnerAsync(this HttpContext context) => context.SignOutAsync(Scheme);
 
-    /// <param name="signedInAt">Null for a guest.</param>
-    public static Task RememberLearnerAsync(
-        this HttpContext context, RememberedLearner learner, DateTimeOffset? signedInAt = null)
+    /// <param name="signIn">Null for a guest.</param>
+    public static Task RememberLearnerAsync(this HttpContext context, RememberedLearner learner, SignIn? signIn = null)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, learner.Id.ToString()),
             new(Stamp, learner.Stamp.ToString()),
         };
-        if (signedInAt is { } time)
+        if (signIn is not null)
         {
-            claims.Add(new(SignedInAt, time.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
+            claims.Add(new(SignedInAt, signIn.At.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
+            if (signIn.IsStrong)
+            {
+                claims.Add(new(Strong, "yes"));
+            }
         }
 
         return context.SignInAsync(

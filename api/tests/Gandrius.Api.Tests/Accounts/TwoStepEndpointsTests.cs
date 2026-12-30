@@ -27,7 +27,7 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         if (TestDatabase.IsAvailable)
         {
             _api = FakeGoogle.AddTo(released.Api.WithWebHostBuilder(host => host.ConfigureTestServices(
-                services => services.AddSingleton<IAccountEmails>(_emails))));
+                services => services.AddSingleton<IAccountEmails>(_emails).AddSingleton<IStartupFilter, SignInReader>())));
             _browser = NewBrowser(_api);
         }
     }
@@ -126,6 +126,26 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
 
         Assert.Equal("signed-in", await ReadResultAsync(signedIn));
         Assert.False(await IsAsync(other, "needsSecondStep"));
+    }
+
+    [PostgresFact]
+    public async Task OnlySigningInWithTheSecondStepIsStrong()
+    {
+        var (learner, app, _) = await SwitchOnAsync();
+
+        // Whoever got in with Google alone can switch it on.
+        Assert.False((await SignInReader.ReadAsync(_browser))!.IsStrong);
+        using var other = await StartToSignInAsync();
+        Assert.Null(await SignInReader.ReadAsync(other));
+
+        Assert.Equal("signed-in", await FinishAsync(other, app.Show(1)));
+        var before = await SignInReader.ReadAsync(other);
+        Assert.True(before!.IsStrong);
+
+        // It makes a new cookie, which has to say the same.
+        using var off = await other.DeleteAsync($"{Url}?learner={learner}");
+        Assert.Equal(HttpStatusCode.NoContent, off.StatusCode);
+        Assert.Equal(before, await SignInReader.ReadAsync(other));
     }
 
     [PostgresFact]

@@ -27,7 +27,7 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         if (TestDatabase.IsAvailable)
         {
             _api = FakeGoogle.AddTo(released.Api.WithWebHostBuilder(host => host.ConfigureTestServices(
-                services => services.AddSingleton<IAccountEmails>(_emails))));
+                services => services.AddSingleton<IAccountEmails>(_emails).AddSingleton<IStartupFilter, SignInReader>())));
             _browser = NewBrowser(_api);
         }
     }
@@ -111,6 +111,31 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (again.StatusCode, none.StatusCode));
         Assert.True((await ReadAccountAsync(_browser)).GetProperty("hasJustSignedIn").GetBoolean());
         Assert.Equal(learner, (await ReadAccountAsync(other)).GetProperty("learner").GetString());
+    }
+
+    [PostgresFact]
+    public async Task OnlySigningInWithThePasskeyIsStrong()
+    {
+        Assert.Null(await SignInReader.ReadAsync(_browser));
+        var learner = await SignInWithGoogleAsync(_browser);
+        using var computer = new FakeDevice();
+        await AddAsync(_browser, learner, _phone);
+        await AddAsync(_browser, learner, computer);
+
+        // Having a passkey isn't enough. Whoever got in with Google alone can add one.
+        Assert.False((await SignInReader.ReadAsync(_browser))!.IsStrong);
+
+        await SignInAsync(_browser, _phone);
+        var before = await SignInReader.ReadAsync(_browser);
+        Assert.True(before!.IsStrong);
+
+        // It makes a new cookie, which has to say the same.
+        using var removed = await _browser.DeleteAsync($"/api/account/passkeys/{computer.Id}?learner={learner}");
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Equal(before, await SignInReader.ReadAsync(_browser));
+
+        await FakeGoogle.SignInAsync(_browser, FakeGoogle.NewPerson());
+        Assert.False((await SignInReader.ReadAsync(_browser))!.IsStrong);
     }
 
     [PostgresFact]

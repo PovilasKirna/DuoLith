@@ -58,7 +58,7 @@ internal static class PasskeyEndpoints
 
     private static async Task<Results<Ok<IReadOnlyList<PasskeyResponse>>, ProblemHttpResult>> GetPasskeysAsync(
         HttpContext context, IPasskeyStore passkeys, CancellationToken cancellationToken) =>
-        await context.ReadLearnerAsync() is { } learner && await context.ReadSignInTimeAsync() is not null
+        await context.ReadLearnerAsync() is { } learner && await context.ReadSignInAsync() is not null
             ? TypedResults.Ok<IReadOnlyList<PasskeyResponse>>(
                 [.. (await passkeys.FindAsync(learner.Id, cancellationToken)).Select(PasskeyResponse.From)])
             : RecentSignIn.NobodySignedIn();
@@ -105,7 +105,7 @@ internal static class PasskeyEndpoints
         }
 
         // It checks the face, finger or PIN on a device that they have. Those are two steps already.
-        await context.RememberLearnerAsync(learner, signedInAt: now);
+        await context.RememberLearnerAsync(learner, new SignIn(now, IsStrong: true));
         secondStep.Forget(context);
         return TypedResults.Ok(new PasskeySignInResponse(PasskeySignInResult.SignedIn));
     }
@@ -192,7 +192,7 @@ internal static class PasskeyEndpoints
             return TypedResults.NoContent();
         }
 
-        var signedInAt = await context.ReadSignInTimeAsync();
+        var signIn = await context.ReadSignInAsync();
         var remembered = await passkeys.RemoveAsync(owner, Base64Url.DecodeFromChars(id), CancellationToken.None);
         if (remembered is null)
         {
@@ -201,7 +201,7 @@ internal static class PasskeyEndpoints
 
         if (remembered != owner)
         {
-            await context.RememberLearnerAsync(remembered, signedInAt);
+            await context.RememberLearnerAsync(remembered, signIn);
         }
 
         return TypedResults.NoContent();

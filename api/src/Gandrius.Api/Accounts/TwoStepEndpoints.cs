@@ -57,7 +57,7 @@ internal static class TwoStepEndpoints
         var step = await finish.ExecuteAsync(person, sent.Code, BrowserName.Read(context.Request));
         if (step.Learner is { } learner)
         {
-            await context.RememberLearnerAsync(learner, signedInAt: clock.GetUtcNow());
+            await context.RememberLearnerAsync(learner, new SignIn(clock.GetUtcNow(), IsStrong: true));
         }
 
         if (step.Outcome is SecondStepOutcome.SignedIn or SecondStepOutcome.Ended)
@@ -125,12 +125,12 @@ internal static class TwoStepEndpoints
             return refusal!;
         }
 
-        var signedInAt = await context.ReadSignInTimeAsync();
+        var signIn = await context.ReadSignInAsync();
         var on = await twoSteps.SwitchOnAsync(owner, sent.Code, sent.Secret, clock.GetUtcNow(), CancellationToken.None);
         switch (on.Outcome)
         {
             case TwoStepOutcome.Done:
-                await context.RememberLearnerAsync(on.Learner!, signedInAt);
+                await context.RememberLearnerAsync(on.Learner!, signIn);
                 return TypedResults.Ok(new TwoStepResponse(TwoStepResult.On, on.RecoveryCodes));
             case TwoStepOutcome.Wrong:
                 return TypedResults.Ok(new TwoStepResponse(TwoStepResult.Wrong));
@@ -163,7 +163,7 @@ internal static class TwoStepEndpoints
             return refusal!;
         }
 
-        var signedInAt = await context.ReadSignInTimeAsync();
+        var signIn = await context.ReadSignInAsync();
         if (await switchOff.ExecuteAsync(owner, BrowserName.Read(context.Request)) is not { } remembered)
         {
             return RecentSignIn.NobodySignedIn();
@@ -171,7 +171,7 @@ internal static class TwoStepEndpoints
 
         if (remembered != owner)
         {
-            await context.RememberLearnerAsync(remembered, signedInAt);
+            await context.RememberLearnerAsync(remembered, signIn);
         }
 
         return TypedResults.NoContent();
