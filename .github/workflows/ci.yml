@@ -73,7 +73,7 @@ jobs:
       fail-fast: false
       matrix:
         tests:
-          - --project phone --project desktop --project course
+          - --project phone --project desktop --project course --project account
           - --project accessibility-phone --project accessibility-desktop
           - --project lessons --shard 1/4
           - --project lessons --shard 2/4

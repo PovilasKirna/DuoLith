@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { API_LOG } from './test/e2e/api-log';
 
 export default defineConfig({
   testDir: 'test/e2e',
@@ -15,6 +16,7 @@ export default defineConfig({
       testMatch: 'accessibility.spec.ts',
       use: { ...devices['Desktop Chrome'] },
     },
+    { name: 'account', testMatch: 'account.spec.ts', use: { ...devices['Desktop Chrome'] } },
     { name: 'course', testMatch: 'course.spec.ts' },
     { name: 'lessons', testMatch: 'lessons.spec.ts', use: { ...devices['Pixel 7'] } },
   ],
@@ -25,7 +27,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'npm run api',
+      // Without a key for emails, the API writes them to its log. A test reads the code from there.
+      command: `npm run api 2>&1 | tee ${API_LOG}`,
       url: 'http://localhost:5104/api/course',
       timeout: 180_000,
       reuseExistingServer: !process.env.CI,

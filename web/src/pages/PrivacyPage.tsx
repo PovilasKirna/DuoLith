@@ -44,6 +44,10 @@ export function PrivacyPage() {
           keep a scrambled form of the address and of your IP address for about a day, so that nobody can have
           codes sent without end.
         </p>
+        <p>
+          If you add a passkey, we keep its public half, the browser that made it, and when. Your face, finger
+          or PIN stay on your phone or computer, and we never see them.
+        </p>
       </Part>
 
       <Part title="Why">
