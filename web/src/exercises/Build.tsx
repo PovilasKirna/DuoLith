@@ -1,12 +1,17 @@
 import { useCourse, useJudge } from '@/app/services';
 import { plain } from '@/engine/text';
-import type { ExerciseProps } from '@/types';
+import type { ExerciseProps, Reply, Verdict } from '@/types';
 import { Frame, Prompt } from './Frame';
 import { Speaker, SpeakerHint, Speakers, useCanHear } from './Speaker';
 import { useSayOnce, useSpeech } from './speech';
 import { Tiles } from './Tiles';
 
 /* The three exercises where the answer is built out of word tiles. */
+
+function replyWith(words: string[], mark: (given: string) => Verdict): Reply | null {
+  const given = words.join(' ');
+  return given ? { given, mark: () => mark(given) } : null;
+}
 
 export function Sentence({ step, verdict, onReady }: ExerciseProps<'sentence'>) {
   const item = useCourse().item(step.itemId);
@@ -19,7 +24,7 @@ export function Sentence({ step, verdict, onReady }: ExerciseProps<'sentence'>) 
         lang="lt"
         verdict={verdict}
         onChange={(words) =>
-          onReady(words.length ? () => judge.lithuanian(words.join(' '), item, { strict: true }) : null)
+          onReady(replyWith(words, (given) => judge.lithuanian(given, item, { strict: true })))
         }
       />
     </Frame>
@@ -45,7 +50,7 @@ export function Meaning({ step, verdict, onReady }: ExerciseProps<'meaning'>) {
         tiles={step.tiles}
         lang="en"
         verdict={verdict}
-        onChange={(words) => onReady(words.length ? () => judge.english(words.join(' '), item) : null)}
+        onChange={(words) => onReady(replyWith(words, (given) => judge.english(given, item)))}
       />
     </Frame>
   );
@@ -66,11 +71,7 @@ export function TapHear({ step, verdict, onReady }: ExerciseProps<'tapHear'>) {
         lang="lt"
         verdict={verdict}
         onChange={(words) =>
-          onReady(
-            words.length
-              ? () => judge.lithuanian(words.join(' '), item, { strict: true, heard: true })
-              : null,
-          )
+          onReady(replyWith(words, (given) => judge.lithuanian(given, item, { strict: true, heard: true })))
         }
       />
     </Frame>

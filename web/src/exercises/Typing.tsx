@@ -27,7 +27,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
 
   const change = (value: string) => {
     setText(value);
-    onReady(value.trim() ? () => judge.lithuanian(value, item, { heard }) : null);
+    onReady(value.trim() ? { given: value, mark: () => judge.lithuanian(value, item, { heard }) } : null);
   };
   const insert = (letter: string) => {
     const input = field.current;

@@ -21,7 +21,7 @@ export function Letter({ step, verdict, onReady }: ExerciseProps<'letter'>) {
   const pick = (letter: string) => {
     sound.effect('tap');
     setPicked(letter);
-    onReady(() => markDrill(drill, letter));
+    onReady({ given: letter, mark: () => markDrill(drill, letter) });
   };
   useNumberKeys(step.options, pick, !verdict);
 

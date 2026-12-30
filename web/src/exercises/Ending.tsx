@@ -34,7 +34,7 @@ export function Ending({ step, verdict, onReady }: ExerciseProps<'ending'>) {
   const pick = (ending: string) => {
     sound.effect('tap');
     setPicked(ending);
-    onReady(() => markDrill(drill, ending));
+    onReady({ given: ending, mark: () => markDrill(drill, ending) });
   };
   useNumberKeys(step.options, pick, !verdict);
 

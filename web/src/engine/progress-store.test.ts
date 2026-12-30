@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { LessonResult } from '@/app/services';
 import { blankProgress, dayOf, HEART_EVERY } from './progress';
 import { createProgressStore, FIRST_VERSION_KEY, PROGRESS_KEY, useProgressStore } from './progress-store';
-import { course } from './test-helpers';
+import { answered, course } from './test-helpers';
 
 const NOW = new Date(2026, 11, 29, 18, 30).getTime();
 const open = (storage?: Storage) => createProgressStore({ course, ...(storage && { storage }) });
@@ -37,6 +37,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test('an answer in the placement test costs no heart and is no practice', () => {
+  const store = open();
+  store.getSnapshot().recordPlacementAnswer(answered('w-kate', false));
+  expect(store.getSnapshot().progress).toMatchObject({ hearts: 5, items: {} });
+});
+
 test('a component sees every change', () => {
   const store = open();
   const { result: hook } = renderHook(() => useProgressStore(store));
@@ -44,7 +50,7 @@ test('a component sees every change', () => {
   act(() => void hook.current.finishLesson(result()));
   expect(hook.current).toMatchObject({ streak: 1, xpToday: 15 });
   expect(hook.current.isDone('raides-1')).toBe(true);
-  act(() => hook.current.recordAnswer('w-kate', false, 'new'));
+  act(() => hook.current.recordAnswer(answered('w-kate', false), 'new'));
   expect(hook.current).toMatchObject({ dueItems: ['w-kate'], weakItems: ['w-kate'] });
   act(() => {
     hook.current.setDailyGoal(50);
@@ -69,8 +75,8 @@ test('hearts grow back and the listening pause ends while the page is open', () 
   const store = open();
   const { result: hook } = renderHook(() => useProgressStore(store));
   act(() => {
-    hook.current.recordAnswer('w-kate', false, 'new');
-    hook.current.recordAnswer('w-suo', false, 'new');
+    hook.current.recordAnswer(answered('w-kate', false), 'new');
+    hook.current.recordAnswer(answered('w-suo', false), 'new');
     hook.current.pauseListening();
   });
   expect(hook.current.progress.noListeningUntil).toBe(NOW + 3_600_000);
@@ -166,7 +172,7 @@ describe('two tabs', () => {
     const two = open();
     one.getSnapshot().finishLesson(result('raides-1'));
     two.getSnapshot().finishLesson(result('labas-1'));
-    one.getSnapshot().recordAnswer('w-kate', true, 'new');
+    one.getSnapshot().recordAnswer(answered('w-kate', true), 'new');
     expect(Object.keys(one.getSnapshot().progress.lessonsDone)).toEqual(['raides-1', 'labas-1']);
     expect(saved().xpByDay).toEqual({ [dayOf(NOW)]: 30 });
   });

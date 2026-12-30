@@ -26,7 +26,7 @@ sequenceDiagram
     B->>B: Take those events out of the outbox
 ```
 
-**The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson ends, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
+**The outbox** is in the browser's storage, one entry per event, so two tabs can't overwrite each other's. It's sent when a lesson, the first questions or the placement test ends, when the page is hidden, and when the app opens. If sending fails, the events stay and go first the next time.
 
 **Settings go through the outbox too**: the daily goal, sound, vibration, and the first-visit answers (reason for learning and starting level). Each event holds all of them, so the last one counts. An answer from the API can't undo a change that hasn't been sent.
 
@@ -145,4 +145,4 @@ XP, hearts and reviews are in `web/src/engine/progress.ts`. The API needs them i
 6. The import endpoint, tested with later events on top of it. *Built.*
 7. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late. *Built.*
 8. Marking guests who haven't come back for 12 months as deleted. *Built.*
-9. What people answer, also in the placement test: first the API, then the browser, then views to read it with. *The API is built.*
+9. What people answer, also in the placement test: first the API, then the browser, then views to read it with. *The API and the browser are built.*
