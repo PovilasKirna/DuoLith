@@ -21,6 +21,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/recordings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The recording that each text plays now. The sound is at /recordings/{hash}.mp3. */
+    get: operations['GetRecordings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/course': {
     parameters: {
       query?: never;
@@ -746,6 +763,18 @@ export interface components {
       };
       settings: components['schemas']['Settings'];
     };
+    Recording: {
+      text: string;
+      hash: string;
+      voice: components['schemas']['Voice'];
+      way: components['schemas']['RecordingWay'];
+      /** Format: int32 */
+      number?: null | number;
+      says?: null | string;
+      meaning?: null | string;
+    };
+    /** @enum {unknown} */
+    RecordingWay: 'alone' | 'list' | 'words-before' | 'sentence';
     /** @enum {unknown} */
     Right:
       | 'check-lines'
@@ -955,6 +984,8 @@ export interface components {
      * @enum {unknown}
      */
     TwoStepResult: 'on' | 'wrong' | 'replaced';
+    /** @enum {unknown} */
+    Voice: 'rima' | 'zilvinas' | 'alice' | 'george' | 'jessica' | 'will';
     WayToSignInResponse: {
       /** @description “google”, or “email” for a code. */
       way: string;
@@ -987,6 +1018,33 @@ export interface operations {
         content: {
           'application/json': components['schemas']['HealthResponse'];
         };
+      };
+    };
+  };
+  GetRecordings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Recording'][];
+        };
+      };
+      /** @description Not Modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

@@ -1,0 +1,56 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Gandrius.Api.Tests.Course;
+using Gandrius.Tests.Support;
+
+namespace Gandrius.Api.Tests.Recordings;
+
+public sealed class RecordingEndpointsTests(ReleasedCourse released) : IClassFixture<ReleasedCourse>
+{
+    private readonly HttpClient _client = released.Api.CreateClient();
+
+    [PostgresFact]
+    public async Task EachTextHasTheRecordingItPlaysNow()
+    {
+        Assert.Equal(
+            (0, "Added 1040 recordings. The store needed 0 of them." + Environment.NewLine),
+            await released.Api.RunAsync("import-recordings", RealCourse.Root));
+        using var first = await _client.GetAsync("/api/recordings");
+        using var again = await GetUnlessAsync(first);
+
+        var recordings = await first.Content.ReadFromJsonAsync<List<JsonElement>>();
+        Assert.Equal(1040, recordings!.Count);
+        var eye = recordings.Single(recording => recording.GetProperty("text").GetString() == "akis");
+        Assert.Equal(
+            ("alice", "list", 45, 64),
+            (eye.GetProperty("voice").GetString(), eye.GetProperty("way").GetString(),
+                eye.GetProperty("number").GetInt32(), eye.GetProperty("hash").GetString()!.Length));
+        Assert.Equal("public, no-cache", first.Headers.CacheControl?.ToString());
+        Assert.Equal(HttpStatusCode.NotModified, again.StatusCode);
+
+        // Another recording is a new version, because learners hear it the next time they open the app.
+        await released.Database.ExecuteAsync("""
+            INSERT INTO course.recordings (hash, text, voice, way, added_at) VALUES ('new', 'akis', 'Rima', 'Alone', now());
+            UPDATE course.spoken SET hash = 'new' WHERE text = 'akis';
+            """);
+        using var changed = await GetUnlessAsync(first);
+        Assert.Contains("\"new\"", await changed.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
+    public async Task AListThatIsNotThereAddsNothing()
+    {
+        var (exitCode, output) = await released.Api.RunAsync("import-recordings", "nowhere");
+
+        Assert.Equal(1, exitCode);
+        Assert.EndsWith("No recording was added." + Environment.NewLine, output, StringComparison.Ordinal);
+    }
+
+    private async Task<HttpResponseMessage> GetUnlessAsync(HttpResponseMessage known)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/recordings");
+        request.Headers.IfNoneMatch.Add(known.Headers.ETag!);
+        return await _client.SendAsync(request);
+    }
+}

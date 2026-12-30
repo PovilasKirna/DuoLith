@@ -26,6 +26,33 @@
         }
       }
     },
+    "/api/recordings": {
+      "get": {
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "The recording that each text plays now. The sound is at /recordings/{hash}.mp3.",
+        "operationId": "GetRecordings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Recording"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          }
+        }
+      }
+    },
     "/api/course": {
       "get": {
         "tags": [
@@ -2485,6 +2512,56 @@
           }
         }
       },
+      "Recording": {
+        "required": [
+          "text",
+          "hash",
+          "voice",
+          "way"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/Voice"
+          },
+          "way": {
+            "$ref": "#/components/schemas/RecordingWay"
+          },
+          "number": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "says": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meaning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RecordingWay": {
+        "enum": [
+          "alone",
+          "list",
+          "words-before",
+          "sentence"
+        ]
+      },
       "Right": {
         "enum": [
           "check-lines",
@@ -3152,6 +3229,16 @@
         ],
         "description": "With “replaced”, another tab or device made a new secret, and they have to start again."
       },
+      "Voice": {
+        "enum": [
+          "rima",
+          "zilvinas",
+          "alice",
+          "george",
+          "jessica",
+          "will"
+        ]
+      },
       "WayToSignInResponse": {
         "required": [
           "way",
@@ -3177,6 +3264,9 @@
   "tags": [
     {
       "name": "Health"
+    },
+    {
+      "name": "Recordings"
     },
     {
       "name": "Course"

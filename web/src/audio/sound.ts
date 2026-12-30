@@ -1,17 +1,20 @@
 import type { Course, Sound } from '@/app/services';
 import { normalise, plain } from '@/engine/text';
 import { isAppleMobile } from '@/lib/device';
-import type { ItemId, VoiceClip } from '@/types';
+import type { ItemId } from '@/types';
 import { createDeviceVoice } from './device-voice';
 import { playEffect } from './effects';
 import { silentWav } from './silence';
 
-/** Clips by the words they say, so that "katė" also serves "kat[ė]". */
-export type Clips = Record<string, VoiceClip>;
+/** `hash` names the file. `says` and `meaning` are there when it says more than the text. */
+export type Recording = { hash: string; says?: string | null; meaning?: string | null };
+
+/** By the words they say, so that "katė" also serves "kat[ė]". */
+export type Recordings = ReadonlyMap<string, Recording>;
 
 type Options = {
   course: Pick<Course, 'item'>;
-  clips: Clips;
+  recordings: Recordings;
   /** Asked at every effect, so that the setting works at once. */
   effectsOn: () => boolean;
 };
@@ -19,11 +22,6 @@ type Options = {
 const SLOW = 0.7;
 const DEVICE_VOICE_RATE = 0.85;
 const RESUME_WAIT_MS = 400;
-
-export async function loadClips(): Promise<Clips> {
-  const { default: clips } = await import('@/content/voice.json');
-  return clips;
-}
 
 /** Without this, the ringer switch of an iPhone also mutes the lesson. Only Safari has it. */
 function playLikeMedia() {
@@ -43,8 +41,8 @@ function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Pr
   return loading;
 }
 
-/** Make one for the whole app: it keeps the clips it has loaded, and listens for the tap that unlocks sound. */
-export function createSound({ course, clips, effectsOn }: Options): Sound {
+/** Make one for the whole app: it keeps the recordings it has loaded, and listens for the tap that unlocks sound. */
+export function createSound({ course, recordings, effectsOn }: Options): Sound {
   const files = new Map<string, Promise<ArrayBuffer>>();
   const decoded = new Map<string, Promise<AudioBuffer>>();
   const deviceVoice = createDeviceVoice();
@@ -60,7 +58,7 @@ export function createSound({ course, clips, effectsOn }: Options): Sound {
   let turn = 0;
 
   const textOf = (id: ItemId) => plain(course.item(id).lt);
-  const clipOf = (id: ItemId) => clips[normalise(textOf(id))];
+  const recordingOf = (id: ItemId) => recordings.get(normalise(textOf(id)));
 
   /** Throws in the few browsers without Web Audio. */
   function audioContext(): AudioContext {
@@ -78,17 +76,16 @@ export function createSound({ course, clips, effectsOn }: Options): Sound {
     return audio;
   }
 
-  const loadFile = (file: string) =>
-    remember(files, file, async () => {
-      const response = await fetch(`/voice/${file}.mp3`);
-      if (!response.ok) throw new Error(`${file}: ${response.status}`);
+  const loadFile = (hash: string) =>
+    remember(files, hash, async () => {
+      const response = await fetch(`/recordings/${hash}.mp3`);
+      if (!response.ok) throw new Error(`${hash}: ${response.status}`);
       return response.arrayBuffer();
     });
-  const loadBytes = async ({ file, start, length }: VoiceClip) =>
-    (await loadFile(file)).slice(start, start + length);
-  const decode = (clip: VoiceClip) =>
-    remember(decoded, `${clip.file}:${clip.start}`, async () =>
-      audioContext().decodeAudioData(await loadBytes(clip)),
+  const decode = (hash: string) =>
+    remember(decoded, hash, async () =>
+      // A copy, because decoding empties it, and slow playing needs it too.
+      audioContext().decodeAudioData((await loadFile(hash)).slice()),
     );
 
   /** Phones only allow sound that a tap has started, so taps play a moment of silence both ways. */
@@ -120,8 +117,8 @@ export function createSound({ course, clips, effectsOn }: Options): Sound {
     deviceVoice.stop();
   }
 
-  async function playWithWebAudio(clip: VoiceClip, mine: number) {
-    const buffer = await decode(clip);
+  async function playWithWebAudio(hash: string, mine: number) {
+    const buffer = await decode(hash);
     const audio = await runningContext();
     if (mine !== turn) return;
     source = audio.createBufferSource();
@@ -130,8 +127,8 @@ export function createSound({ course, clips, effectsOn }: Options): Sound {
     source.start();
   }
 
-  async function playWithElement(clip: VoiceClip, mine: number, speed: number) {
-    const bytes = await loadBytes(clip);
+  async function playWithElement(hash: string, mine: number, speed: number) {
+    const bytes = await loadFile(hash);
     if (mine !== turn) return;
     const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
     element.src = url;
@@ -148,10 +145,10 @@ export function createSound({ course, clips, effectsOn }: Options): Sound {
     }
   }
 
-  async function playClip(clip: VoiceClip, slow: boolean): Promise<boolean> {
+  async function playRecording(hash: string, slow: boolean): Promise<boolean> {
     const mine = turn;
-    const withWebAudio = () => playWithWebAudio(clip, mine);
-    const withElement = () => playWithElement(clip, mine, slow ? SLOW : 1);
+    const withWebAudio = () => playWithWebAudio(hash, mine);
+    const withElement = () => playWithElement(hash, mine, slow ? SLOW : 1);
     // Only the element can slow down without lowering the voice. On iPhones it also ignores the ringer switch.
     const ways = slow || isAppleMobile() ? [withElement, withWebAudio] : [withWebAudio, withElement];
     for (const play of ways) {
@@ -165,15 +162,17 @@ export function createSound({ course, clips, effectsOn }: Options): Sound {
   }
 
   return {
-    canHear: (id) => !!clipOf(id) || deviceVoice.available(),
+    canHear: (id) => !!recordingOf(id) || deviceVoice.available(),
     async say(id, { slow = false } = {}) {
       turn++;
       silencePlaying();
-      const clip = clipOf(id);
-      return clip ? playClip(clip, slow) : deviceVoice.say(textOf(id), DEVICE_VOICE_RATE * (slow ? SLOW : 1));
+      const recording = recordingOf(id);
+      return recording
+        ? playRecording(recording.hash, slow)
+        : deviceVoice.say(textOf(id), DEVICE_VOICE_RATE * (slow ? SLOW : 1));
     },
     saysMore(id) {
-      const { says, meaning } = clipOf(id) ?? {};
+      const { says, meaning } = recordingOf(id) ?? {};
       return says && meaning ? { says, meaning } : null;
     },
     effect(name) {
@@ -183,8 +182,8 @@ export function createSound({ course, clips, effectsOn }: Options): Sound {
       } catch {}
     },
     preload(ids) {
-      const wanted = new Set(ids.flatMap((id) => clipOf(id)?.file ?? []));
-      for (const file of wanted) loadFile(file).catch(() => {});
+      const wanted = new Set(ids.flatMap((id) => recordingOf(id)?.hash ?? []));
+      for (const hash of wanted) loadFile(hash).catch(() => {});
     },
     stop() {
       turn++;

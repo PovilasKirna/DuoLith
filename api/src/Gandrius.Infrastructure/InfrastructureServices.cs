@@ -81,6 +81,7 @@ public static class InfrastructureServices
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()
+        .AddScoped<IRecordingStore, RecordingStore>()
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IAccountStore, AccountStore>()
         .AddScoped<IMemberStore, MemberStore>()

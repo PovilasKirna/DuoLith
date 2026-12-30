@@ -6,6 +6,7 @@ using Gandrius.Api.Course;
 using Gandrius.Api.Health;
 using Gandrius.Api.Hosting;
 using Gandrius.Api.Progress;
+using Gandrius.Api.Recordings;
 using Gandrius.Api.Reminders;
 using Gandrius.Application;
 using Gandrius.Infrastructure;
@@ -32,6 +33,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.AllowOutOfOrderMetadataProperties = true;
     options.SerializerOptions.RefuseMissingKind();
     options.SerializerOptions.AddAdminNames();
+    options.SerializerOptions.AddRecordingNames();
 });
 builder.Services.AddProblemDetails();
 
@@ -65,6 +67,7 @@ var api = app.MapGroup("/api");
 api.MapOpenApi("/openapi/{documentName}.json");
 api.MapHealth();
 api.MapCourse();
+api.MapRecordings();
 api.MapProgress();
 api.MapAccount();
 api.MapReminders();

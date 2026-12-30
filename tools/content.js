@@ -1,4 +1,4 @@
-/* app/course.js, voice.js and art.js -> web/src/content/*.json, for the React app. Run by `npm run content`. */
+/* app/course.js and art.js -> web/src/content/*.json, for the React app. Run by `npm run content`. */
 const vm = require('node:vm'),
   fs = require('node:fs'),
   path = require('node:path'),
@@ -8,11 +8,8 @@ const root = path.join(__dirname, '..'),
 const read = (f) => fs.readFileSync(path.join(root, 'app', f), 'utf8');
 const c = {};
 vm.createContext(c);
-vm.runInContext(
-  `${read('course.js')}\n${read('voice.js')}\n${read('art.js')}\n;globalThis.r={ITEMS,BOOKS,SPOKEN,ART}`,
-  c,
-);
-const { ITEMS, BOOKS, SPOKEN, ART } = c.r;
+vm.runInContext(`${read('course.js')}\n${read('art.js')}\n;globalThis.r={ITEMS,BOOKS,ART}`, c);
+const { ITEMS, BOOKS, ART } = c.r;
 
 const items = ITEMS.map((i) => {
   const base = { id: i.id, lt: i.lt, en: i.en };
@@ -48,18 +45,12 @@ const levels = BOOKS.map((b, n) => ({
     level === n + 1 ? [{ id, name, translation: en, grammar: gr, lessons: steps[i] }] : [],
   ),
 }));
-const voice = Object.fromEntries(
-  Object.entries(SPOKEN).map(([k, [file, start, length, speaker, says, meaning]]) => [
-    k,
-    { file, start, length, speaker, ...(says ? { says, meaning } : {}) },
-  ]),
-);
 
 fs.mkdirSync(out, { recursive: true });
 const write = (name, data) => fs.writeFileSync(path.join(out, name), `${JSON.stringify(data)}\n`);
 write('course.json', { items, levels });
-write('voice.json', voice);
 write('art.json', ART);
+// For pages that were opened before the recordings moved to the store. The release after the next can leave them out.
 const pub = path.join(root, 'web/public/voice');
 fs.rmSync(pub, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'app/voice'), pub, { recursive: true });
