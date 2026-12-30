@@ -74,7 +74,7 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
     if (!(await page.getByText('Let’s go over').isVisible())) await answer(page);
     await press(page, 'Continue');
   }
-  await results('You can go for gold any time.');
+  await results('Go for gold any time.');
 
   await open('Letters, new, done', 'Go for gold +20 XP');
   await playLesson(page);

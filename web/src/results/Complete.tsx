@@ -50,7 +50,7 @@ export function Complete(props: Props) {
       }
     >
       {(isGolden || reward.finishedStep) && <Confetti />}
-      <div className="flex flex-col items-center gap-5.5 text-center">
+      <div className="flex flex-col items-center gap-5.5 text-center short:gap-3">
         <Spotlight
           large
           mood="happy"
@@ -122,7 +122,7 @@ function WhatYouFinished({
 function whatItDid({ play, step, reward }: Pick<Props, 'play' | 'step' | 'reward'>) {
   if (reward.turnedGold) return 'You turned this step to gold.';
   if (step.isGold) return 'You practised it again. It stays gold.';
-  if (play?.isHard) return 'This step is done, and green. You can go for gold any time.';
+  if (play?.isHard) return 'Done. Go for gold any time.';
   if (reward.finishedStep) return 'This step is done.';
   if (step.isDone || !play) return 'You practised it again.';
   return `Lesson ${play.part} of ${play.parts} is done.`;

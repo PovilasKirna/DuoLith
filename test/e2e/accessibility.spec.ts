@@ -485,7 +485,7 @@ const exercises = {
     'Type what you hear',
     'What does it mean? (tiles)',
   ],
-  'labas-p2': ['Choose the word', 'Say it in Lithuanian (tiles)', 'What does it mean? (tiles)'],
+  'labas-p2': ['Choose the word', 'Tap what you hear (tiles)', 'Type it in Lithuanian', 'Type what you hear'],
   'valgykla-2': ['Choose the ending', 'What does it mean?', 'Which one is …?'],
 };
 for (const [lesson, kinds] of Object.entries(exercises))

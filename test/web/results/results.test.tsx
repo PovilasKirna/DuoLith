@@ -88,7 +88,7 @@ describe('what happened to the step', () => {
     ],
     ['This step is done.', { play: last, step: done, reward: { ...reward, finishedStep: true } }],
     [
-      'This step is done, and green. You can go for gold any time.',
+      'Done. Go for gold any time.',
       {
         play: { ...last, isHard: true },
         step: done,

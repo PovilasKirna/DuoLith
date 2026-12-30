@@ -106,7 +106,7 @@ export function Spotlight({
       className={cn(
         'mx-auto grid aspect-square max-w-full place-items-center rounded-full bg-soft [&>svg]:h-auto',
         large
-          ? 'w-[clamp(130px,100dvh-540px,300px)] [&>svg]:w-[87%]'
+          ? 'w-[clamp(96px,100dvh-565px,300px)] [&>svg]:w-[87%]'
           : 'w-[clamp(96px,100dvh-560px,280px)] [&>svg]:w-[80%]',
         className,
       )}
