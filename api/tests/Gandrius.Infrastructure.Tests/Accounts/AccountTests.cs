@@ -190,6 +190,31 @@ public sealed class AccountTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task ANewAddressFromGoogleIsKeptWhenTheAccountChangesDuringTheSignIn()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await using var source = NpgsqlDataSource.Create(Database.ConnectionString);
+        await using var adding = await source.OpenConnectionAsync();
+        await using var transaction = await adding.BeginTransactionAsync();
+        await using var add = new NpgsqlCommand(
+            $"""
+            SELECT 1 FROM progress.learners WHERE id = '{ona.Id}' FOR UPDATE;
+            UPDATE accounts.users SET concurrency_stamp = 'changed';
+            """,
+            adding);
+        await add.ExecuteNonQueryAsync();
+
+        // It has found the account already, and waits for the learner.
+        var signingIn = SignInAsync(Ona with { VerifiedEmail = "ona@example.net" }, guest: null);
+        await Task.Delay(500);
+        Assert.False(signingIn.IsCompleted);
+        await transaction.CommitAsync();
+
+        Assert.Equal(ona, await signingIn);
+        Assert.Equal("ona@example.net", await ReadEmailAsync());
+    }
+
+    [PostgresFact]
     public async Task OnlySigningInBringsADeletedAccountBack()
     {
         var signedIn = await SignInAsync(Ona, await FindLearnerAsync());
