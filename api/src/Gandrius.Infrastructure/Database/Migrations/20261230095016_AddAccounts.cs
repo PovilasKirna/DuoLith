@@ -239,6 +239,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                 name: "users",
                 schema: "accounts");
 
+            // Learners with an account have no key, and no two may have the same. This one fits no real key.
+            migrationBuilder.Sql(
+                "UPDATE progress.learners SET guest_key_hash = sha256(uuid_send(id)) WHERE guest_key_hash IS NULL");
+
             migrationBuilder.AlterColumn<byte[]>(
                 name: "guest_key_hash",
                 schema: "progress",

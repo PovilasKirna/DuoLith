@@ -2,6 +2,7 @@ using Gandrius.Application.Accounts;
 using Gandrius.Application.Progress;
 using Gandrius.Infrastructure.Tests.Progress;
 using Gandrius.Tests.Support;
+using Npgsql;
 
 namespace Gandrius.Infrastructure.Tests.Accounts;
 
@@ -35,6 +36,32 @@ public sealed class AccountTests : ProgressTest
         Assert.True(await IsStillValidAsync(signedIn));
         Assert.Null(await RunAsync<ILearnerStore, RememberedLearner?>(learners => learners.FindAsync(key, default)));
         Assert.Null(await RunAsync<CreateGuest, RememberedLearner?>(create => create.ExecuteAsync(key, default)));
+    }
+
+    [PostgresFact]
+    public async Task ARequestDuringTheSignInMakesNobody()
+    {
+        var key = NewKey();
+        var guest = await FindLearnerAsync(key);
+        await using var source = NpgsqlDataSource.Create(Database.ConnectionString);
+        await using var signIn = await source.OpenConnectionAsync();
+        await using var transaction = await signIn.BeginTransactionAsync();
+        await using var end = new NpgsqlCommand(
+            $"""
+            INSERT INTO accounts.ended_guest_keys VALUES ('\x{Convert.ToHexStringLower(key.Hash)}', '{guest}', now());
+            UPDATE progress.learners SET guest_key_hash = null WHERE id = '{guest}';
+            """,
+            signIn);
+        await end.ExecuteNonQueryAsync();
+
+        // It can't see yet that the key has ended, so it tries to add someone, and waits because the key is taken.
+        var late = RunAsync<ILearnerStore, RememberedLearner?>(learners => learners.CreateAsync(key, Now, default));
+        await Task.Delay(500);
+        Assert.False(late.IsCompleted);
+        await transaction.CommitAsync();
+
+        Assert.Null(await late);
+        Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(*) FROM progress.learners"));
     }
 
     [PostgresFact]
