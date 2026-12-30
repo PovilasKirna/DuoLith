@@ -28,6 +28,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
     <!-- Npgsql asks for an older patch. All EF Core packages have to be the same version. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <!-- Decodes mp3 in C#, so that the container needs no ffmpeg. -->
+    <PackageReference Include="NLayer" Version="3.1.1" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>

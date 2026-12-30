@@ -749,6 +749,41 @@
    "page": "admin",
    "is_interactive": true
   },
+  "MomentGold.dc.html": {
+   "x": 0,
+   "y": 7446,
+   "w": 390,
+   "h": 844,
+   "title": "A step turns to gold, 1.9 seconds"
+  },
+  "MomentHard.dc.html": {
+   "x": 470,
+   "y": 7446,
+   "w": 390,
+   "h": 844,
+   "title": "The hard lesson starts, 1.9 seconds"
+  },
+  "MomentLost.dc.html": {
+   "x": 940,
+   "y": 7446,
+   "w": 390,
+   "h": 844,
+   "title": "The gold is lost, 1.4 seconds"
+  },
+  "MomentFive.dc.html": {
+   "x": 1410,
+   "y": 7446,
+   "w": 390,
+   "h": 844,
+   "title": "Five right in a row, 1.5 seconds"
+  },
+  "MomentSection.dc.html": {
+   "x": 1880,
+   "y": 7446,
+   "w": 390,
+   "h": 844,
+   "title": "A section is finished, 1.9 seconds"
+  },
   "CompleteGold.dc.html": {
    "x": 1410,
    "y": 1290,
@@ -973,6 +1008,11 @@
   "StepsTest.dc.html",
   "StepsGold.dc.html",
   "StepsGoldAgain.dc.html",
+  "MomentGold.dc.html",
+  "MomentHard.dc.html",
+  "MomentLost.dc.html",
+  "MomentFive.dc.html",
+  "MomentSection.dc.html",
   "AdminStart.dc.html",
   "AdminCourse.dc.html",
   "AdminLine.dc.html",
@@ -1183,6 +1223,13 @@
    "maxW": 1280,
    "page": "marketing",
    "kind": "title1"
+  },
+  "t10": {
+   "x": 0,
+   "y": 7146,
+   "text": "Moments that fill the screen",
+   "kind": "title1",
+   "maxW": 2270
   },
   "t11": {
    "x": 0,

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gandrius.Api.Accounts;
+using Gandrius.Api.Admin;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course.Import;
@@ -22,6 +23,8 @@ internal static class CourseCommands
           make-live <number>  go back to an earlier version, or forward again
           find <address>      the learners whose account has this email address
           erase <learner id>  remove a learner with everything about them, for good
+          make-admin <learner id> <name>
+                              let them into the admin panel, where the others see this name
         """;
 
     /// <summary>A first argument that isn't an option is a command. Without one, the API starts.</summary>
@@ -42,6 +45,8 @@ internal static class CourseCommands
             ["find", var address] => await EraseCommands.FindAsync(scope.ServiceProvider, address, output),
             ["erase", var id] when Guid.TryParse(id, out var learner) =>
                 await EraseCommands.EraseAsync(scope.ServiceProvider, learner, output),
+            ["make-admin", var id, var name] when Guid.TryParse(id, out var learner) =>
+                await MemberCommands.MakeAdminAsync(scope.ServiceProvider, learner, name, output),
             _ => await FailAsync(output, Usage),
         };
     }

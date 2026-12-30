@@ -405,7 +405,7 @@
           "Account"
         ],
         "summary": "Marks the account as deleted and signs out every device. Signing in again brings it back.",
-        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that nobody else is an admin.",
         "operationId": "DeleteAccount",
         "parameters": [
           {
@@ -444,6 +444,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1198,7 +1208,7 @@
           "Account"
         ],
         "summary": "Removes a passkey and signs out every other browser. Safe to repeat.",
-        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.",
         "operationId": "RemovePasskey",
         "parameters": [
           {
@@ -1245,6 +1255,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1416,7 +1436,7 @@
           "Account"
         ],
         "summary": "Stops asking for the second step, and signs out every other browser. Safe to repeat.",
-        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.",
         "operationId": "SwitchOffTwoStep",
         "parameters": [
           {
@@ -1465,6 +1485,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1692,6 +1722,48 @@
           }
         }
       }
+    },
+    "/api/admin/me": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Who is asking, and what they may do.",
+        "description": "A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.",
+        "operationId": "GetMe",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1704,6 +1776,7 @@
           "isOfferDue",
           "hasTwoSteps",
           "needsSecondStep",
+          "hasRole",
           "offered"
         ],
         "type": "object",
@@ -1738,6 +1811,10 @@
           "needsSecondStep": {
             "type": "boolean",
             "description": "Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before."
+          },
+          "hasRole": {
+            "type": "boolean",
+            "description": "Whether they may use the admin panel. Changing the account then needs a sign-in with a passkey or a second step."
           },
           "offered": {
             "type": "array",
@@ -2223,6 +2300,29 @@
           }
         }
       },
+      "MemberResponse": {
+        "required": [
+          "name",
+          "role",
+          "rights"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the others see."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "rights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Right"
+            }
+          }
+        }
+      },
       "PasskeyOptions": {
         "required": [
           "options"
@@ -2384,6 +2484,24 @@
             "$ref": "#/components/schemas/Settings"
           }
         }
+      },
+      "Right": {
+        "enum": [
+          "check-lines",
+          "make-recordings",
+          "edit-course",
+          "decide-answers",
+          "see-insights",
+          "release",
+          "manage-people",
+          "see-history"
+        ]
+      },
+      "Role": {
+        "enum": [
+          "editor",
+          "admin"
+        ]
       },
       "SecondStepResponse": {
         "required": [
@@ -3071,6 +3189,9 @@
     },
     {
       "name": "Emails"
+    },
+    {
+      "name": "Admin"
     }
   ]
 }

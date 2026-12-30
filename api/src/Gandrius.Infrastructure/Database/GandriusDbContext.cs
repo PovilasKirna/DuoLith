@@ -3,6 +3,7 @@ using System.Data;
 using Gandrius.Application.Progress;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Accounts;
+using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Progress;
@@ -61,6 +62,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public DbSet<SentEmail> SentEmails => Set<SentEmail>();
 
     public DbSet<EmailCount> EmailCounts => Set<EmailCount>();
+
+    public DbSet<StoredMember> Members => Set<StoredMember>();
+
+    public DbSet<StoredChange> Changes => Set<StoredChange>();
 
     /// <summary>Protect the guests' cookies. ASP.NET Core makes a new one every 90 days.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -150,6 +155,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
             .Concat(PlacementAnswers.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
             .Concat(FinishedLessons.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
             .Concat(SettingsChanges.Where(row => row.LearnerId == learnerId).Select(row => row.EventId));
+
+    /// <summary>Whether they may do something in the admin panel.</summary>
+    public Task<bool> HasRoleAsync(Guid learnerId, CancellationToken cancellationToken) =>
+        Members.AnyAsync(member => member.LearnerId == learnerId && member.Role != null, cancellationToken);
 
     /// <summary>
     /// Whoever changes something about a learner waits here for the one before, until the end of the transaction.

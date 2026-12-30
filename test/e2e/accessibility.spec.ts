@@ -128,6 +128,7 @@ async function answerAccount(page: Page) {
       hasJustSignedIn: false,
       isOfferDue: false,
       hasTwoSteps: false,
+      hasRole: false,
       needsSecondStep: false,
       offered: ['google', 'email', 'passkey'],
     },
@@ -209,6 +210,22 @@ test('the settings of an account', async ({ page }) => {
   await press(page, 'Close');
   await press(page, /^Remove the passkey/);
   await inspect(page, 'removing a passkey');
+});
+
+test('what stays for someone with a role in the admin panel', async ({ page }) => {
+  const state = await openAccount(page);
+  Object.assign(state.account, { hasRole: true, hasJustSignedIn: true });
+  await page.route(/api\/account(\/passkeys\/AQ)?\?learner=/, (route) => route.fulfill({ status: 422 }));
+  await page.goto('/settings');
+  await press(page, /^Remove the passkey/);
+  await press(page, 'Remove it');
+  await expect(page.getByRole('dialog', { name: 'This is your only key' })).toBeVisible();
+  await inspect(page, 'the only key');
+  await press(page, 'OK');
+  await press(page, 'Delete account');
+  await press(page, 'Delete account');
+  await expect(page.getByRole('dialog', { name: 'You’re the only admin' })).toBeVisible();
+  await inspect(page, 'the only admin');
 });
 
 test('what a signed-in person is asked', async ({ page }) => {
@@ -302,6 +319,7 @@ test('in a very low window, everything can be reached', async ({ page }) => {
         hasJustSignedIn: false,
         isOfferDue: false,
         hasTwoSteps: false,
+        hasRole: false,
         needsSecondStep: false,
         offered: ['google', 'email', 'passkey'],
       },
@@ -367,6 +385,7 @@ test('the offer to sign in', async ({ page }) => {
     hasJustSignedIn: false,
     isOfferDue: false,
     hasTwoSteps: false,
+    hasRole: false,
     needsSecondStep: false,
     offered: ['google', 'email', 'passkey'],
   };

@@ -69,6 +69,7 @@ export const progressServer: ProgressServer = {
     if (response.ok) return 'done';
     if (response.status === 401 || response.status === 409) return 'gone';
     if (response.status === 403) return 'sign-in-again';
+    if (response.status === 422) return 'last-admin';
     throw failed('Deleting the account', response.status);
   },
 };

@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Text.Json;
 using Gandrius.Api.Progress;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Progress;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -47,9 +48,10 @@ internal static class PasskeyEndpoints
         passkeys.MapDelete("/{id}", RemovePasskeyAsync)
             .WithName("RemovePasskey")
             .WithSummary("Removes a passkey and signs out every other browser. Safe to repeat.")
-            .WithDescription("A 403 means that the last time someone signed in here is more than 10 minutes ago.")
+            .WithDescription("A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
     /// <summary>Like the other ways, only where a copy of the database isn't enough to sign in as someone.</summary>
@@ -193,8 +195,20 @@ internal static class PasskeyEndpoints
         }
 
         var signIn = await context.ReadSignInAsync();
-        var remembered = await passkeys.RemoveAsync(owner, Base64Url.DecodeFromChars(id), CancellationToken.None);
-        if (remembered is null)
+        var removed = await passkeys.RemoveAsync(owner, Base64Url.DecodeFromChars(id), CancellationToken.None);
+        return await AnswerRemovedAsync(context, owner, signIn, removed);
+    }
+
+    /// <summary>Also for the two steps. The browser that asked stays signed in.</summary>
+    public static async Task<Results<NoContent, ProblemHttpResult>> AnswerRemovedAsync(
+        HttpContext context, RememberedLearner owner, SignIn? signIn, RemovedKey removed)
+    {
+        if (removed.Outcome is RemoveKeyOutcome.IsLastOfMember)
+        {
+            return RecentSignIn.NotForMember("The last key can't go while the account has a role in the admin panel.");
+        }
+
+        if (removed.Learner is not { } remembered)
         {
             return RecentSignIn.NobodySignedIn();
         }

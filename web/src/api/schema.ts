@@ -153,7 +153,7 @@ export interface paths {
     post?: never;
     /**
      * Marks the account as deleted and signs out every device. Signing in again brings it back.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that nobody else is an admin.
      */
     delete: operations['DeleteAccount'];
     options?: never;
@@ -393,7 +393,7 @@ export interface paths {
     post?: never;
     /**
      * Removes a passkey and signs out every other browser. Safe to repeat.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.
      */
     delete: operations['RemovePasskey'];
     options?: never;
@@ -437,7 +437,7 @@ export interface paths {
     post: operations['SwitchOnTwoStep'];
     /**
      * Stops asking for the second step, and signs out every other browser. Safe to repeat.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.
      */
     delete: operations['SwitchOffTwoStep'];
     options?: never;
@@ -500,6 +500,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Who is asking, and what they may do.
+     * @description A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.
+     */
+    get: operations['GetMe'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -520,6 +540,8 @@ export interface components {
       hasTwoSteps: boolean;
       /** @description Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before. */
       needsSecondStep: boolean;
+      /** @description Whether they may use the admin panel. Changing the account then needs a sign-in with a passkey or a second step. */
+      hasRole: boolean;
       /** @description The ways that are set up here, for anyone. */
       offered: string[];
     };
@@ -664,6 +686,12 @@ export interface components {
       name: string;
       topics: components['schemas']['Topic'][];
     };
+    MemberResponse: {
+      /** @description What the others see. */
+      name: string;
+      role: components['schemas']['Role'];
+      rights: components['schemas']['Right'][];
+    };
     PasskeyOptions: {
       /** @description For PublicKeyCredential.parseCreationOptionsFromJSON or parseRequestOptionsFromJSON. */
       options: components['schemas']['JsonElement'];
@@ -718,6 +746,18 @@ export interface components {
       };
       settings: components['schemas']['Settings'];
     };
+    /** @enum {unknown} */
+    Right:
+      | 'check-lines'
+      | 'make-recordings'
+      | 'edit-course'
+      | 'decide-answers'
+      | 'see-insights'
+      | 'release'
+      | 'manage-people'
+      | 'see-history';
+    /** @enum {unknown} */
+    Role: 'editor' | 'admin';
     SecondStepResponse: {
       result: components['schemas']['SecondStepResult'];
     };
@@ -1314,6 +1354,15 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -1972,6 +2021,15 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   StartTwoStep: {
@@ -2148,6 +2206,15 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   GetEmailChoices: {
@@ -2300,6 +2367,44 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MemberResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
       /** @description Not Found */
       404: {

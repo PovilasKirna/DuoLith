@@ -39,8 +39,7 @@ public interface IPasskeyStore
     /// Removes it and ends all cookies, because whoever used it can still be signed in. When it's gone already, nothing
     /// changes.
     /// </summary>
-    /// <returns>For the browser that asked, a learner whose cookie counts. Null when its cookie had ended already.</returns>
-    Task<RememberedLearner?> RemoveAsync(RememberedLearner learner, byte[] id, CancellationToken cancellationToken);
+    Task<RemovedKey> RemoveAsync(RememberedLearner learner, byte[] id, CancellationToken cancellationToken);
 }
 
 public sealed record Passkey(byte[] Id, string Name, DateTimeOffset CreatedAt);

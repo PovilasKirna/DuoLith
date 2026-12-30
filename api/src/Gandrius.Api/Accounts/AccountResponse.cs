@@ -17,6 +17,8 @@ internal sealed record AccountResponse(
     [property: Description("Whether Google or an emailed code isn’t enough for this account.")] bool HasTwoSteps,
     [property: Description("Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before.")]
     bool NeedsSecondStep,
+    [property: Description("Whether they may use the admin panel. Changing the account then needs a sign-in with a passkey or a second step.")]
+    bool HasRole,
     [property: Description("The ways that are set up here, for anyone.")] IReadOnlyList<string> Offered);
 
 internal sealed record WayToSignInResponse(

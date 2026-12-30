@@ -20,8 +20,7 @@ public interface ITwoStepStore
         RememberedLearner learner, string code, string secret, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Forgets the app and the recovery codes, and ends all cookies. When it's off already, nothing changes.</summary>
-    /// <returns>Null when this cookie had ended already.</returns>
-    Task<SwitchedOff?> SwitchOffAsync(RememberedLearner learner, CancellationToken cancellationToken);
+    Task<RemovedKey> SwitchOffAsync(RememberedLearner learner, CancellationToken cancellationToken);
 }
 
 /// <param name="Secret">In base32, as people type it into an app.</param>
@@ -32,10 +31,6 @@ public sealed record NewAuthenticator(TwoStepOutcome Outcome, string? Secret = n
 /// <param name="RecoveryCodes">Each works once, instead of the app. Nobody can see them again.</param>
 public sealed record SwitchedOn(
     TwoStepOutcome Outcome, RememberedLearner? Learner = null, IReadOnlyList<string>? RecoveryCodes = null);
-
-/// <param name="Learner">For the browser that asked, a learner whose cookie counts.</param>
-/// <param name="Addresses">Where to write to the owner. Empty when it was off already.</param>
-public sealed record SwitchedOff(RememberedLearner Learner, IReadOnlyList<EmailAddress> Addresses);
 
 public enum TwoStepOutcome
 {

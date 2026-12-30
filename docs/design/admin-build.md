@@ -1,6 +1,6 @@
 # Building the admin panel
 
-Agreed, 30 December 2026. Nothing is built yet, except the empty store for the recordings.
+Agreed, 30 December 2026. We're building it. The [order of work](#order-of-work-one-pull-request-each) says what comes when.
 
 What the panel does is in [the admin panel](admin.md) and [the course editor](course-editor.md). This is how we build it: the tables, the endpoints, what happens when things go wrong, and the pull requests in order.
 
@@ -89,7 +89,9 @@ We're on Vercel's free plan. Over a limit it doesn't charge, but **switches the 
 
 That's enough for now. The reads are the first limit we'd reach, with many learners in many countries. Vercel sends an email before that. Then we either pay for Vercel Pro, or move the files to Cloudflare R2, which has 10 million reads a month for free.
 
-To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python, and that the rule in `vercel.json` really keeps files in the cache. That only works on the test site, so after the first release. The API signs in to the store with the key that Vercel put into the settings of both sites. Cutting a single word out works without anything else in the container but `ffmpeg` and its libraries: 28 of 28 words had the right length, in about a quarter of a second each. Those were earlier recordings with a pause put between them, so a fresh one still has to show it. The ready-made package is about 240 MB, which is too much for the container, so number 7 needs a smaller build of it.
+To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python, and that the rule in `vercel.json` really keeps files in the cache. That only works on the test site, so after the first release. The API signs in to the store with the key that Vercel put into the settings of both sites.
+
+**Cutting a single word out** needs no other program in the container. The API decodes the mp3 only to find the pauses, and then leaves out the frames before the word, so the sound itself doesn't change. In a trial with 28 words, each began and ended in the right place. Those were earlier recordings with a pause put between them, so a fresh one still has to show it.
 
 This changes [decision 12](../adr/0012-course-in-postgres.md), which says that the clips stay static files. So it gets a record of its own, with its code.
 
@@ -108,7 +110,7 @@ Rights are a list in the code: `CheckLines`, `MakeRecordings`, `EditCourse`, `De
 
 The page's code is loaded only at `/admin`, and only after `GET /api/admin/me` has answered. Everyone else gets the page for an unknown address.
 
-**The keys of someone with a role.** To add a passkey or change the two steps, they need a strong sign-in. The last key can't be removed while they have a role.
+**The keys of someone with a role.** To change anything about their account, they need a strong sign-in from the last 10 minutes. Otherwise whoever reads their emails could add a passkey, and get in with that. The last key can't be removed while they have a role.
 
 **The first admin:** nobody can give the first role in the panel, because nobody can get in yet. So the owner runs a command once, on their own computer, with the connection string of the live database only for that command: `Gandrius.Api make-admin <learner id> <name>`. It needs the .NET 10 SDK or Docker. `find` already gives the id for an address. It refuses an account without a passkey or two steps. It also works when there is an admin already, for the case that the only one has lost every key.
 
@@ -211,8 +213,8 @@ This gets a decision record of its own, before its code. The proposal:
 
 **Listening**
 
-1. The cookie says how someone signed in, and the rules for the keys of someone with a role. *No tables.*
-2. `members` and `changes`, the rights, `make-admin` and `GET /me`. Deleting or erasing an account takes the role along.
+1. The cookie says how someone signed in. *No tables.*
+2. `members` and `changes`, the rights, `make-admin` and `GET /me`. Deleting or erasing an account takes the role along. In a second pull request, the rules for the keys of someone with a role, and for the last admin.
 3. The store: uploading a file from C#, and the rule in `vercel.json`. *No tables.*
 4. The recordings: the tables, moving the 1,040, `GET /api/recordings`, and the app playing from there. With the decision record.
 5. `checks`, with its endpoints and `GET /lines`.
