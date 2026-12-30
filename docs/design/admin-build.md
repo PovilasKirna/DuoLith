@@ -89,7 +89,9 @@ We're on Vercel's free plan. Over a limit it doesn't charge, but **switches the 
 
 That's enough for now. The reads are the first limit we'd reach, with many learners in many countries. Vercel sends an email before that. Then we either pay for Vercel Pro, or move the files to Cloudflare R2, which has 10 million reads a month for free.
 
-To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python, and that the rule in `vercel.json` really keeps files in the cache. That only works on the test site, so after the first release. The API signs in to the store with the key that Vercel put into the settings of both sites. Cutting a single word out works without anything else in the container but `ffmpeg` and its libraries: 28 of 28 words had the right length, in about a quarter of a second each. Those were earlier recordings with a pause put between them, so a fresh one still has to show it. The ready-made package is about 240 MB, which is too much for the container, so number 7 needs a smaller build of it.
+To try out first, because Vercel's documentation doesn't say it clearly enough: uploading from C#, since there are packages only for JavaScript and Python, and that the rule in `vercel.json` really keeps files in the cache. That only works on the test site, so after the first release. The API signs in to the store with the key that Vercel put into the settings of both sites.
+
+**Cutting a single word out** needs no other program in the container. The API decodes the mp3 only to find the pauses, and then leaves out the frames before the word, so the sound itself doesn't change. In a trial with 28 words, each began and ended in the right place. Those were earlier recordings with a pause put between them, so a fresh one still has to show it.
 
 This changes [decision 12](../adr/0012-course-in-postgres.md), which says that the clips stay static files. So it gets a record of its own, with its code.
 
