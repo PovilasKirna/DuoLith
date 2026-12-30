@@ -90,7 +90,7 @@ export interface ProgressStore {
   dueItems: ItemId[];
   weakItems: ItemId[];
   /** A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. */
-  recordAnswer(answer: GivenAnswer & { repeat?: boolean }, kind: LessonKind): void;
+  recordAnswer(answer: GivenAnswer & { repeat?: boolean; lessonId?: string }, kind: LessonKind): void;
   /** For seeing what people try. It costs no heart and isn’t practice. */
   recordPlacementAnswer(answer: GivenAnswer): void;
   finishLesson(result: LessonResult): LessonReward;

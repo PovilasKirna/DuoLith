@@ -11,6 +11,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         var problems = draft.FindProblems().ToList();
         var lines = draft.Lines.Select(line => Finish(line, draft.Lexicon, problems)).OfType<ReleasedLine>().ToList();
         problems.AddRange(FindUnknownWords(lines, draft.Lexicon));
+        problems.AddRange(FindUntaughtWords(draft, lines));
         return problems.Count > 0
             ? new CourseCheck(null, problems)
             : new CourseCheck(new ReleasedCourse(LevelsOf(draft), lines), []);
@@ -44,10 +45,33 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         var known = lexicon.CheckedByHand.ToHashSet();
         return
             from line in lines
-            from word in line.Content.Lithuanian.SelectMany(text => LettersOnly().Matches(text)).Select(m => m.Value).Distinct()
+            from word in line.Content.Lithuanian.SelectMany(WordsIn).Distinct()
             where !known.Contains(word) && !grammar.IsWord(word)
             select new CourseProblem(line.Id, $"not in the dictionary: {word}");
     }
+
+    /// <summary>A Practice sentence is made of words that its New step teaches, or one before it.</summary>
+    private IEnumerable<CourseProblem> FindUntaughtWords(CourseDraft draft, IEnumerable<ReleasedLine> lines)
+    {
+        var textOf = lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.Content.Lithuanian.First());
+        IEnumerable<string> WordsOf(string lineId) => WordsIn(textOf.GetValueOrDefault(lineId, "").ToLowerInvariant());
+
+        var taught = new TaughtWords(grammar, draft.Lexicon.Verbs);
+        var lessons = draft.Topics.SelectMany(topic => topic.Lessons.Select((ids, i) => (topic, i, ids)));
+        foreach (var (topic, index, lesson) in lessons)
+        {
+            taught.Add(lesson.SelectMany(WordsOf));
+            foreach (var id in topic.Practice.ElementAtOrDefault(index) ?? [])
+            {
+                foreach (var word in WordsOf(id).Distinct().Where(word => !taught.Has(word)))
+                {
+                    yield return new CourseProblem(id, $"not taught by lesson {index + 1} of {topic.Id}: {word}");
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<string> WordsIn(string text) => LettersOnly().Matches(text).Select(match => match.Value);
 
     // A topic without lessons is still being planned, so learners don't see it yet.
     private static List<ReleasedLevel> LevelsOf(CourseDraft draft)
@@ -59,7 +83,8 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
                 topic.Description.Name,
                 topic.Description.Translation,
                 topic.Description.Grammar,
-                topic.Lessons));
+                topic.Lessons,
+                topic.Practice));
         return [.. draft.Levels.Select(level => new ReleasedLevel(level.Number, level.Name, [.. topics[level.Number]]))];
     }
 

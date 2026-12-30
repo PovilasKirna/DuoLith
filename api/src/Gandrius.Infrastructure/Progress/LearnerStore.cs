@@ -172,7 +172,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             var position = learner.EventCount++;
             database.Add<object>(next switch
             {
-                ItemAnswered { Answer: var answer, Attempt: var attempt } => new StoredAnswer(
+                ItemAnswered { Answer: var answer, Attempt: var attempt, LessonId: var lessonId } => new StoredAnswer(
                     learner.Id,
                     next.Id,
                     position,
@@ -182,7 +182,8 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     answer.IsRepeat,
                     answer.At,
                     attempt?.Exercise,
-                    attempt?.Given),
+                    attempt?.Given,
+                    lessonId),
                 PlacementAnswered placement => new StoredPlacementAnswer(
                     learner.Id,
                     next.Id,
@@ -202,7 +203,10 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     lesson.Mistakes,
                     xp[next.Id],
                     lesson.At,
-                    lesson.Day),
+                    lesson.Day,
+                    lesson.Part,
+                    lesson.Parts,
+                    lesson.IsHard),
                 SettingsChanged { Settings: var settings } change => new StoredSettings(
                     learner.Id,
                     next.Id,

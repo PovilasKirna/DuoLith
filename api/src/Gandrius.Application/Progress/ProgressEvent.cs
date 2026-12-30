@@ -28,11 +28,16 @@ public abstract record ProgressEvent(Guid Id)
 }
 
 /// <param name="Attempt">Null in events from before this was saved.</param>
-public sealed record ItemAnswered(Guid Id, Answer Answer, Attempt? Attempt = null) : ProgressEvent(Id)
+/// <param name="LessonId">The step that it was in, or the kind of practice. Null in events from before this was saved.</param>
+public sealed record ItemAnswered(Guid Id, Answer Answer, Attempt? Attempt = null, string? LessonId = null)
+    : ProgressEvent(Id)
 {
     public override DateTimeOffset At => Answer.At;
 
-    internal override string? FindProblem() => FindProblem(Answer.ItemId, Answer.At) ?? Attempt?.FindProblem();
+    internal override string? FindProblem() =>
+        FindProblem(Answer.ItemId, Answer.At)
+        ?? (LessonId is null ? null : FindProblem(LessonId, Answer.At))
+        ?? Attempt?.FindProblem();
 
     internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) =>
         this with { Answer = Answer with { At = Earliest(Answer.At, arrival) } };
@@ -52,6 +57,9 @@ public sealed record PlacementAnswered(
 
 public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEvent(Id)
 {
+    /// <summary>Far more than any step has.</summary>
+    internal const int MaxParts = 100;
+
     public override DateTimeOffset At => Lesson.At;
 
     internal override string? FindProblem()
@@ -62,7 +70,8 @@ public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEv
         }
 
         return FindProblem(Lesson.LessonId, Lesson.At)
-            ?? (IsDayAt(Lesson.At) ? null : "a day that doesn't fit the time");
+            ?? (IsDayAt(Lesson.At) ? null : "a day that doesn't fit the time")
+            ?? (HasPossiblePart() ? null : "an impossible lesson of a step");
     }
 
     internal override ProgressEvent ArrivedAt(DateTimeOffset arrival)
@@ -70,6 +79,15 @@ public sealed record LessonFinished(Guid Id, FinishedLesson Lesson) : ProgressEv
         var at = Earliest(Lesson.At, arrival);
         return this with { Lesson = Lesson with { At = at, Day = IsDayAt(at) ? Lesson.Day : UtcDay(at) } };
     }
+
+    /// <summary>Only the last lesson of a step can be the hard one.</summary>
+    private bool HasPossiblePart() => (Lesson.Part, Lesson.Parts) switch
+    {
+        (null, null) => true,
+        ({ } part, { } parts) =>
+            !Lesson.IsPractice && part >= 1 && part <= parts && parts <= MaxParts && (part == parts || !Lesson.IsHard),
+        _ => false,
+    };
 
     /// <summary>Whether it's this day somewhere on earth: time zones go from 12 hours behind UTC to 14 ahead.</summary>
     private bool IsDayAt(DateTimeOffset at) => (Lesson.Day.DayNumber - UtcDay(at).DayNumber) switch

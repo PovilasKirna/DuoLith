@@ -42,7 +42,13 @@ test('a missed line comes back after the interlude, and both answers are saved',
   await press('s');
   await press('Check');
   expect(progress.recordAnswer).toHaveBeenLastCalledWith(
-    { itemId: 'l-suo', ok: false, repeat: false, attempt: { exercise: 'letter', given: 's' } },
+    {
+      itemId: 'l-suo',
+      ok: false,
+      repeat: false,
+      attempt: { exercise: 'letter', given: 's' },
+      lessonId: 'letters',
+    },
     'new',
   );
   expect(screen.getByText('hearts left').parentElement).toHaveTextContent('4');
@@ -58,7 +64,13 @@ test('a missed line comes back after the interlude, and both answers are saved',
   await press('š');
   await press('Check');
   expect(progress.recordAnswer).toHaveBeenLastCalledWith(
-    { itemId: 'l-suo', ok: true, repeat: true, attempt: { exercise: 'letter', given: 'š' } },
+    {
+      itemId: 'l-suo',
+      ok: true,
+      repeat: true,
+      attempt: { exercise: 'letter', given: 'š' },
+      lessonId: 'letters',
+    },
     'new',
   );
   expect(progress.recordAnswer).toHaveBeenCalledTimes(2);

@@ -63,7 +63,7 @@ export function LessonRun({
   const check = (verdict: Verdict, attempt: Attempt) => {
     const action = { type: 'check', verdict } as const;
     for (const { itemId, ok, repeat } of checkedAnswers(sessionReducer(session, action), (id) => id in items))
-      store.recordAnswer({ itemId, ok, repeat, attempt }, lesson.kind);
+      store.recordAnswer({ itemId, ok, repeat, attempt, lessonId: lesson.id }, lesson.kind);
     dispatch(action);
   };
   const goOn = () => dispatch({ type: 'continue', now: Date.now() });

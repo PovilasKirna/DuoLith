@@ -18,13 +18,19 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z" }""";
 
     private const string TypedAnswer =
-        """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z", "exercise": "typing", "given": "katė 🐈" }""";
+        """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z", "exercise": "typing", "given": "katė 🐈", "lessonId": "raides-1" }""";
 
     private const string PlacementAnswer =
         """{ "kind": "placement", "id": "ID", "itemId": "p-aciu", "isRight": true, "at": "2026-12-29T22:20:00Z", "exercise": "sentence", "given": "ačiū mama" }""";
 
     private const string Lesson =
         """{ "kind": "lesson", "id": "ID", "lessonId": "raides-1", "isPractice": false, "mistakes": 0, "at": "2026-12-29T22:30:00Z", "day": "2026-12-30" }""";
+
+    private const string HardLesson =
+        """{ "kind": "lesson", "id": "ID", "lessonId": "labas-r", "isPractice": false, "mistakes": 0, "at": "2026-12-29T22:45:00Z", "day": "2026-12-30", "part": 1, "parts": 1, "isHard": true }""";
+
+    private const string FirstLesson =
+        """{ "kind": "lesson", "id": "ID", "lessonId": "seima-1", "isPractice": false, "mistakes": 1, "at": "2026-12-29T22:46:00Z", "day": "2026-12-30", "part": 1, "parts": 3 }""";
 
     private const string Settings =
         """{ "kind": "settings", "id": "ID", "at": "2026-12-29T22:50:00Z", "settings": { "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 } } }""";
@@ -59,7 +65,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     [PostgresFact]
     public async Task TheFirstEventsMakeAGuestWhoIsKnownFromThenOn()
     {
-        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(Settings));
+        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(HardLesson), New(FirstLesson), New(Settings));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
@@ -71,7 +77,8 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
             """
             {
               "learner": "ID", "revision": 1, "hearts": 4, "nextHeartAt": "2026-12-29T23:10:00+00:00",
-              "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-12-30": 15 },
+              "lessonsDone": { "raides-1": 1, "labas-r": 1 }, "partsDone": { "seima-1": 1 },
+              "goldAt": { "labas-r": "2026-12-29T22:45:00+00:00" }, "xpByDay": { "2026-12-30": 50 },
               "items": { "w-kate": { "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00" } },
               "settings": {
                 "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 }

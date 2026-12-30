@@ -74,6 +74,7 @@ public abstract class ProgressTest : DatabaseTest
         INSERT INTO progress.settings_changes VALUES ('{learner}', gen_random_uuid(), 2, 30, true, true, null, null, now());
         INSERT INTO progress.imports VALUES ('{learner}', gen_random_uuid(), '{BlankImport}', now());
         INSERT INTO progress.lessons_done VALUES ('{learner}', 'raides-1', 2);
+        INSERT INTO progress.step_parts VALUES ('{learner}', 'raides-2', 1);
         INSERT INTO progress.daily_xp VALUES ('{learner}', '2026-12-29', 15);
         INSERT INTO progress.item_memory VALUES ('{learner}', 'w-kate', 1, '2026-12-30 17:30Z');
         """);
@@ -113,6 +114,16 @@ public abstract class ProgressTest : DatabaseTest
         new FinishedLesson(
             lesson, IsPractice: false, Mistakes: 1, at ?? Now, day ?? DateOnly.FromDateTime((at ?? Now).UtcDateTime)));
 
+    protected static LessonFinished Finished(
+        string step, int part, int parts, bool isHard = false, int mistakes = 1, DateTimeOffset? at = null)
+    {
+        var finished = Finished(step, at);
+        return finished with
+        {
+            Lesson = finished.Lesson with { Part = part, Parts = parts, IsHard = isHard, Mistakes = mistakes },
+        };
+    }
+
     protected static SettingsChanged Changed(LearnerSettings settings, DateTimeOffset? at = null) =>
         new(Guid.NewGuid(), settings, at ?? Now);
 
@@ -136,19 +147,23 @@ public abstract class ProgressTest : DatabaseTest
     /// <summary>A few weeks of learning, up to now.</summary>
     protected static IEnumerable<ProgressEvent> RandomEvents(Random random, int count)
     {
-        string[] lessons = ["maistas-1", "maistas-2", "maistas-r", "gone-1"];
+        string[] lessons = ["maistas-1", "maistas-p1", "maistas-2", "maistas-r", "gone-1", "gone-2", "gone-r"];
         var at = Now.AddMinutes(-60 * count);
         for (var i = 0; i < count; i++)
         {
             at = at.AddMilliseconds(random.Next(1, 60 * 60_000));
             var isPractice = random.Next(4) == 0;
+            int? part = isPractice || random.Next(3) == 0 ? null : random.Next(1, 4); // Some are from an older browser.
             yield return random.Next(5) == 0
                 ? new LessonFinished(Guid.NewGuid(), new FinishedLesson(
                     isPractice ? "practice" : random.GetItems(lessons, 1)[0],
                     isPractice,
                     random.Next(3),
                     at,
-                    DateOnly.FromDateTime(at.UtcDateTime.AddHours(2))))
+                    DateOnly.FromDateTime(at.UtcDateTime.AddHours(2)),
+                    part,
+                    part is null ? null : 3,
+                    IsHard: part == 3 && random.Next(2) == 0))
                 : new ItemAnswered(Guid.NewGuid(), new Answer(
                     $"w-{random.Next(40)}", random.Next(3) > 0, isPractice, random.Next(5) == 0, at));
         }
@@ -161,6 +176,8 @@ public abstract class ProgressTest : DatabaseTest
         Assert.Equal(expected.XpByDay, actual.XpByDay);
         Assert.Equal(expected.Hearts, actual.Hearts);
         Assert.Equal(expected.Items, actual.Items);
+        Assert.Equal(expected.PartsDone, actual.PartsDone);
+        Assert.Equal(expected.GoldAt, actual.GoldAt);
     }
 
     private sealed class StoppedClock : TimeProvider

@@ -189,7 +189,7 @@
         "day": "2026-12-29"
       },
       "changes": { "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-12-29": 10 } },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1, "finishedStep": true }
     },
     {
       "name": "no mistakes give 5 XP more, and the second lesson of a day adds to its XP but not to the streak",
@@ -204,7 +204,7 @@
         "lessonsDone": { "raides-1": 1, "raides-2": 1 },
         "xpByDay": { "2026-12-28": 15, "2026-12-29": 25 }
       },
-      "reward": { "xp": 15, "isPerfect": true, "isFirstToday": false, "streak": 2 }
+      "reward": { "xp": 15, "isPerfect": true, "isFirstToday": false, "streak": 2, "finishedStep": true }
     },
     {
       "name": "a lesson done again gives 5 XP",
@@ -231,7 +231,7 @@
       "reward": { "xp": 10, "isPerfect": true, "isFirstToday": true, "streak": 1 }
     },
     {
-      "name": "jumping ahead completes the lessons before it in its topic, and gives XP for one lesson",
+      "name": "jumping ahead gives XP for one lesson, and only that one is noted",
       "before": { "lessonsDone": { "raides-1": 3 } },
       "event": {
         "lessonId": "raides-3",
@@ -240,22 +240,37 @@
         "day": "2026-12-29"
       },
       "changes": {
-        "lessonsDone": { "raides-1": 3, "raides-2": 1, "raides-3": 1 },
+        "lessonsDone": { "raides-1": 3, "raides-3": 1 },
         "xpByDay": { "2026-12-29": 10 }
       },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1, "finishedStep": true }
     },
     {
-      "name": "a review completes its whole topic, but not the topic before it",
-      "before": {},
+      "name": "a step before a finished one of its topic counts as done, so it gives 5 XP",
+      "before": { "lessonsDone": { "raides-r": 1 } },
       "event": {
-        "lessonId": "labas-r",
+        "lessonId": "raides-p2",
         "mistakes": 1,
         "at": "2026-12-29T18:30:00+02:00",
         "day": "2026-12-29"
       },
-      "changes": { "lessonsDone": { "labas-1": 1, "labas-r": 1 }, "xpByDay": { "2026-12-29": 10 } },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1 }
+      "changes": {
+        "lessonsDone": { "raides-r": 1, "raides-p2": 1 },
+        "xpByDay": { "2026-12-29": 5 }
+      },
+      "reward": { "xp": 5, "isPerfect": false, "isFirstToday": true, "streak": 1 }
+    },
+    {
+      "name": "a finished topic says nothing about the one before it",
+      "before": { "lessonsDone": { "labas-r": 1 } },
+      "event": {
+        "lessonId": "raides-r",
+        "mistakes": 1,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": { "lessonsDone": { "labas-r": 1, "raides-r": 1 }, "xpByDay": { "2026-12-29": 10 } },
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1, "finishedStep": true }
     },
     {
       "name": "a lesson that has left the course still counts",
@@ -267,7 +282,7 @@
         "day": "2026-12-29"
       },
       "changes": { "lessonsDone": { "raides-1": 1, "gone-2": 1 }, "xpByDay": { "2026-12-29": 10 } },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1, "finishedStep": true }
     },
     {
       "name": "a lesson wins no heart, but hearts that have grown back count",
@@ -283,7 +298,7 @@
         "xpByDay": { "2026-12-29": 10 },
         "hearts": { "count": 3, "nextAt": "2026-12-29T18:50:00+02:00" }
       },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1, "finishedStep": true }
     },
     {
       "name": "practice gives 10 XP and a heart, and doesn't restart the wait for the next one",
@@ -359,7 +374,7 @@
         "lessonsDone": { "raides-1": 1 },
         "xpByDay": { "2026-12-26": 10, "2026-12-27": 10, "2026-12-29": 10 }
       },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 1, "finishedStep": true }
     },
     {
       "name": "a streak goes on over the end of a month",
@@ -374,7 +389,7 @@
         "lessonsDone": { "raides-1": 1 },
         "xpByDay": { "2027-02-26": 10, "2027-02-27": 10, "2027-02-28": 10, "2027-03-01": 10 }
       },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 4 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 4, "finishedStep": true }
     },
     {
       "name": "just after midnight is a new day for the learner, though not yet in UTC, and in a new year",
@@ -386,7 +401,7 @@
         "day": "2027-01-01"
       },
       "changes": { "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-12-31": 10, "2027-01-01": 10 } },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 2 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 2, "finishedStep": true }
     },
     {
       "name": "a streak goes on over the day of 23 hours, when the clocks go forward",
@@ -401,7 +416,7 @@
         "lessonsDone": { "raides-1": 1 },
         "xpByDay": { "2027-03-27": 10, "2027-03-28": 10, "2027-03-29": 10 }
       },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 3 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 3, "finishedStep": true }
     },
     {
       "name": "the day of 25 hours, when the clocks go back, counts once",
@@ -413,7 +428,717 @@
         "day": "2026-10-25"
       },
       "changes": { "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-10-24": 10, "2026-10-25": 10 } },
-      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 2 }
+      "reward": { "xp": 10, "isPerfect": false, "isFirstToday": true, "streak": 2, "finishedStep": true }
+    },
+    {
+      "name": "the first lesson of a step gives 10 XP and fills one part of its ring",
+      "before": {},
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 1,
+        "part": 1,
+        "parts": 3,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "partsDone": {
+          "raides-1": 1
+        },
+        "xpByDay": {
+          "2026-12-29": 10
+        }
+      },
+      "reward": {
+        "xp": 10,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1
+      }
+    },
+    {
+      "name": "the last lesson finishes the step",
+      "before": {
+        "partsDone": {
+          "raides-1": 2
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 1,
+        "part": 3,
+        "parts": 3,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "partsDone": {},
+        "lessonsDone": {
+          "raides-1": 1
+        },
+        "xpByDay": {
+          "2026-12-29": 10
+        }
+      },
+      "reward": {
+        "xp": 10,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1,
+        "finishedStep": true
+      }
+    },
+    {
+      "name": "without a mistake the last lesson doesn't turn it to gold, because it wasn't the hard one",
+      "before": {
+        "partsDone": {
+          "raides-1": 2
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 0,
+        "part": 3,
+        "parts": 3,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "partsDone": {},
+        "lessonsDone": {
+          "raides-1": 1
+        },
+        "xpByDay": {
+          "2026-12-29": 15
+        }
+      },
+      "reward": {
+        "xp": 15,
+        "isPerfect": true,
+        "isFirstToday": true,
+        "streak": 1,
+        "finishedStep": true
+      }
+    },
+    {
+      "name": "the last lesson finishes the step even when the ones before it haven't arrived",
+      "before": {},
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 1,
+        "part": 3,
+        "parts": 3,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-1": 1
+        },
+        "xpByDay": {
+          "2026-12-29": 10
+        }
+      },
+      "reward": {
+        "xp": 10,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1,
+        "finishedStep": true
+      }
+    },
+    {
+      "name": "a lesson that another device has finished too fills no other part, and gives its XP",
+      "before": {
+        "partsDone": {
+          "raides-1": 2
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 1,
+        "part": 1,
+        "parts": 3,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "xpByDay": {
+          "2026-12-29": 10
+        }
+      },
+      "reward": {
+        "xp": 10,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1
+      }
+    },
+    {
+      "name": "a lesson without a number finishes a started step",
+      "before": {
+        "partsDone": {
+          "raides-1": 1
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 1,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "partsDone": {},
+        "lessonsDone": {
+          "raides-1": 1
+        },
+        "xpByDay": {
+          "2026-12-29": 10
+        }
+      },
+      "reward": {
+        "xp": 10,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1,
+        "finishedStep": true
+      }
+    },
+    {
+      "name": "a first lesson that arrives after the step is done changes only the XP",
+      "before": {
+        "lessonsDone": {
+          "raides-1": 1
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 1,
+        "part": 1,
+        "parts": 3,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "xpByDay": {
+          "2026-12-29": 5
+        }
+      },
+      "reward": {
+        "xp": 5,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1
+      }
+    },
+    {
+      "name": "the hard lesson with a mistake gives 20 XP and finishes the step, without gold",
+      "before": {
+        "partsDone": {
+          "raides-1": 2
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 1,
+        "part": 3,
+        "parts": 3,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "partsDone": {},
+        "lessonsDone": {
+          "raides-1": 1
+        },
+        "xpByDay": {
+          "2026-12-29": 20
+        }
+      },
+      "reward": {
+        "xp": 20,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1,
+        "finishedStep": true
+      }
+    },
+    {
+      "name": "the hard lesson without a mistake turns the step to gold",
+      "before": {
+        "partsDone": {
+          "raides-1": 2
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 0,
+        "part": 3,
+        "parts": 3,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "partsDone": {},
+        "lessonsDone": {
+          "raides-1": 1
+        },
+        "goldAt": {
+          "raides-1": "2026-12-29T18:30:00+02:00"
+        },
+        "xpByDay": {
+          "2026-12-29": 25
+        }
+      },
+      "reward": {
+        "xp": 25,
+        "isPerfect": true,
+        "isFirstToday": true,
+        "streak": 1,
+        "turnedGold": true,
+        "finishedStep": true
+      }
+    },
+    {
+      "name": "a finished step can still turn to gold",
+      "before": {
+        "lessonsDone": {
+          "raides-1": 1
+        }
+      },
+      "event": {
+        "lessonId": "raides-1",
+        "mistakes": 0,
+        "part": 3,
+        "parts": 3,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-1": 2
+        },
+        "goldAt": {
+          "raides-1": "2026-12-29T18:30:00+02:00"
+        },
+        "xpByDay": {
+          "2026-12-29": 25
+        }
+      },
+      "reward": {
+        "xp": 25,
+        "isPerfect": true,
+        "isFirstToday": true,
+        "streak": 1,
+        "turnedGold": true
+      }
+    },
+    {
+      "name": "a step that counts as done because of a later one can turn to gold too",
+      "before": {
+        "lessonsDone": {
+          "raides-r": 1
+        }
+      },
+      "event": {
+        "lessonId": "raides-p1",
+        "mistakes": 0,
+        "part": 2,
+        "parts": 2,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-r": 1,
+          "raides-p1": 1
+        },
+        "goldAt": {
+          "raides-p1": "2026-12-29T18:30:00+02:00"
+        },
+        "xpByDay": {
+          "2026-12-29": 25
+        }
+      },
+      "reward": {
+        "xp": 25,
+        "isPerfect": true,
+        "isFirstToday": true,
+        "streak": 1,
+        "turnedGold": true
+      }
+    },
+    {
+      "name": "another try for gold gives 20 XP again",
+      "before": {
+        "lessonsDone": {
+          "raides-r": 2
+        }
+      },
+      "event": {
+        "lessonId": "raides-r",
+        "mistakes": 2,
+        "part": 1,
+        "parts": 1,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-r": 3
+        },
+        "xpByDay": {
+          "2026-12-29": 20
+        }
+      },
+      "reward": {
+        "xp": 20,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1
+      }
+    },
+    {
+      "name": "a golden step gives 5 XP, and mistakes don't take the gold away",
+      "before": {
+        "lessonsDone": {
+          "raides-r": 1
+        },
+        "goldAt": {
+          "raides-r": "2026-12-20T10:00:00+02:00"
+        }
+      },
+      "event": {
+        "lessonId": "raides-r",
+        "mistakes": 3,
+        "part": 1,
+        "parts": 1,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-r": 2
+        },
+        "xpByDay": {
+          "2026-12-29": 5
+        }
+      },
+      "reward": {
+        "xp": 5,
+        "isPerfect": false,
+        "isFirstToday": true,
+        "streak": 1
+      }
+    },
+    {
+      "name": "gold keeps the day that it was won",
+      "before": {
+        "lessonsDone": {
+          "raides-r": 1
+        },
+        "goldAt": {
+          "raides-r": "2026-12-20T10:00:00+02:00"
+        }
+      },
+      "event": {
+        "lessonId": "raides-r",
+        "mistakes": 0,
+        "part": 1,
+        "parts": 1,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-r": 2
+        },
+        "xpByDay": {
+          "2026-12-29": 10
+        }
+      },
+      "reward": {
+        "xp": 10,
+        "isPerfect": true,
+        "isFirstToday": true,
+        "streak": 1
+      }
+    },
+    {
+      "name": "a test without a number has no gold, not even when it says that it's hard",
+      "before": {},
+      "event": {
+        "lessonId": "raides-r",
+        "mistakes": 0,
+        "isHard": true,
+        "at": "2026-12-29T18:30:00+02:00",
+        "day": "2026-12-29"
+      },
+      "changes": {
+        "lessonsDone": {
+          "raides-r": 1
+        },
+        "xpByDay": {
+          "2026-12-29": 15
+        }
+      },
+      "reward": {
+        "xp": 15,
+        "isPerfect": true,
+        "isFirstToday": true,
+        "streak": 1,
+        "finishedStep": true
+      }
+    }
+  ],
+  "histories": [
+    {
+      "name": "an old review that was finished twice keeps its XP, and has no gold",
+      "events": [
+        {
+          "lessonId": "raides-r",
+          "mistakes": 0,
+          "at": "2026-12-28T10:00:00+02:00",
+          "day": "2026-12-28"
+        },
+        {
+          "lessonId": "raides-r",
+          "mistakes": 0,
+          "at": "2026-12-29T10:00:00+02:00",
+          "day": "2026-12-29"
+        }
+      ],
+      "ends": {
+        "lessonsDone": {
+          "raides-r": 2
+        },
+        "xpByDay": {
+          "2026-12-28": 15,
+          "2026-12-29": 10
+        }
+      }
+    },
+    {
+      "name": "a step is done after its last lesson, and gold when they come back for it",
+      "events": [
+        {
+          "lessonId": "raides-1",
+          "mistakes": 1,
+          "part": 1,
+          "parts": 3,
+          "at": "2026-12-28T10:00:00+02:00",
+          "day": "2026-12-28"
+        },
+        {
+          "lessonId": "raides-1",
+          "mistakes": 1,
+          "part": 2,
+          "parts": 3,
+          "at": "2026-12-28T10:05:00+02:00",
+          "day": "2026-12-28"
+        },
+        {
+          "lessonId": "raides-1",
+          "mistakes": 1,
+          "part": 3,
+          "parts": 3,
+          "at": "2026-12-28T10:10:00+02:00",
+          "day": "2026-12-28"
+        },
+        {
+          "lessonId": "raides-1",
+          "mistakes": 0,
+          "part": 3,
+          "parts": 3,
+          "isHard": true,
+          "at": "2026-12-29T10:00:00+02:00",
+          "day": "2026-12-29"
+        },
+        {
+          "lessonId": "raides-1",
+          "mistakes": 0,
+          "part": 3,
+          "parts": 3,
+          "at": "2026-12-29T10:05:00+02:00",
+          "day": "2026-12-29"
+        }
+      ],
+      "ends": {
+        "lessonsDone": {
+          "raides-1": 3
+        },
+        "xpByDay": {
+          "2026-12-28": 30,
+          "2026-12-29": 35
+        },
+        "goldAt": {
+          "raides-1": "2026-12-29T10:00:00+02:00"
+        }
+      }
+    },
+    {
+      "name": "two devices finish the same lessons of a step",
+      "events": [
+        {
+          "lessonId": "raides-1",
+          "mistakes": 1,
+          "part": 1,
+          "parts": 3,
+          "at": "2026-12-29T10:00:00+02:00",
+          "day": "2026-12-29"
+        },
+        {
+          "lessonId": "raides-1",
+          "mistakes": 1,
+          "part": 1,
+          "parts": 3,
+          "at": "2026-12-29T10:01:00+02:00",
+          "day": "2026-12-29"
+        },
+        {
+          "lessonId": "raides-1",
+          "mistakes": 1,
+          "part": 2,
+          "parts": 3,
+          "at": "2026-12-29T10:05:00+02:00",
+          "day": "2026-12-29"
+        },
+        {
+          "lessonId": "raides-1",
+          "mistakes": 1,
+          "part": 2,
+          "parts": 3,
+          "at": "2026-12-29T10:06:00+02:00",
+          "day": "2026-12-29"
+        }
+      ],
+      "ends": {
+        "partsDone": {
+          "raides-1": 2
+        },
+        "xpByDay": {
+          "2026-12-29": 40
+        }
+      }
+    },
+    {
+      "name": "a step that has got more lessons takes one more from someone in the middle",
+      "events": [
+        {
+          "lessonId": "raides-p1",
+          "mistakes": 1,
+          "part": 1,
+          "parts": 2,
+          "at": "2026-12-28T10:00:00+02:00",
+          "day": "2026-12-28"
+        },
+        {
+          "lessonId": "raides-p1",
+          "mistakes": 1,
+          "part": 2,
+          "parts": 3,
+          "at": "2026-12-29T10:00:00+02:00",
+          "day": "2026-12-29"
+        },
+        {
+          "lessonId": "raides-p1",
+          "mistakes": 1,
+          "part": 3,
+          "parts": 3,
+          "at": "2026-12-29T10:05:00+02:00",
+          "day": "2026-12-29"
+        }
+      ],
+      "ends": {
+        "lessonsDone": {
+          "raides-p1": 1
+        },
+        "xpByDay": {
+          "2026-12-28": 10,
+          "2026-12-29": 20
+        }
+      }
+    },
+    {
+      "name": "a step that was done stays done when it gets more lessons",
+      "events": [
+        {
+          "lessonId": "raides-p1",
+          "mistakes": 1,
+          "part": 2,
+          "parts": 2,
+          "at": "2026-12-28T10:00:00+02:00",
+          "day": "2026-12-28"
+        },
+        {
+          "lessonId": "raides-p1",
+          "mistakes": 1,
+          "part": 3,
+          "parts": 3,
+          "at": "2026-12-29T10:00:00+02:00",
+          "day": "2026-12-29"
+        }
+      ],
+      "ends": {
+        "lessonsDone": {
+          "raides-p1": 2
+        },
+        "xpByDay": {
+          "2026-12-28": 10,
+          "2026-12-29": 5
+        }
+      }
+    },
+    {
+      "name": "a mistake costs the gold, and the next try can win it",
+      "events": [
+        {
+          "lessonId": "raides-r",
+          "mistakes": 1,
+          "part": 1,
+          "parts": 1,
+          "isHard": true,
+          "at": "2026-12-28T10:00:00+02:00",
+          "day": "2026-12-28"
+        },
+        {
+          "lessonId": "raides-r",
+          "mistakes": 0,
+          "part": 1,
+          "parts": 1,
+          "isHard": true,
+          "at": "2026-12-29T10:00:00+02:00",
+          "day": "2026-12-29"
+        },
+        {
+          "lessonId": "raides-r",
+          "mistakes": 1,
+          "part": 1,
+          "parts": 1,
+          "isHard": true,
+          "at": "2026-12-29T10:05:00+02:00",
+          "day": "2026-12-29"
+        }
+      ],
+      "ends": {
+        "lessonsDone": {
+          "raides-r": 3
+        },
+        "xpByDay": {
+          "2026-12-28": 20,
+          "2026-12-29": 30
+        },
+        "goldAt": {
+          "raides-r": "2026-12-29T10:00:00+02:00"
+        }
+      }
     }
   ]
 }

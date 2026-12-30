@@ -6,7 +6,7 @@ using Gandrius.Domain.Progress;
 
 namespace Gandrius.Domain.Tests.Progress;
 
-/// <summary>The website has to pass the same cases: web/src/engine/progress-cases.test.ts.</summary>
+/// <summary>The website has to pass the same cases: test/web/engine/progress-cases.test.ts.</summary>
 public sealed class SharedCasesTests
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -24,6 +24,8 @@ public sealed class SharedCasesTests
     public static TheoryData<string> AnswerNames => [.. Cases.Answers.Select(one => one.Name)];
 
     public static TheoryData<string> FinishedLessonNames => [.. Cases.FinishedLessons.Select(one => one.Name)];
+
+    public static TheoryData<string> HistoryNames => [.. Cases.Histories.Select(one => one.Name)];
 
     [Theory]
     [MemberData(nameof(AnswerNames))]
@@ -48,6 +50,17 @@ public sealed class SharedCasesTests
         Assert.Equal(expectedReward, reward);
     }
 
+    [Theory]
+    [MemberData(nameof(HistoryNames))]
+    public void LessonsAddUpToProgress(string name)
+    {
+        var (_, events, ends) = Cases.Histories.Single(one => one.Name == name);
+
+        var progress = events.Aggregate(LearnerProgress.Blank, (before, next) => before.After(next, Course).Progress);
+
+        AssertSame(ends.ApplyTo(LearnerProgress.Blank), progress);
+    }
+
     // Records compare dictionaries by reference, so each part is compared by itself.
     private static void AssertSame(LearnerProgress expected, LearnerProgress actual)
     {
@@ -55,11 +68,17 @@ public sealed class SharedCasesTests
         Assert.Equal(expected.XpByDay, actual.XpByDay);
         Assert.Equal(expected.Hearts, actual.Hearts);
         Assert.Equal(expected.Items, actual.Items);
+        Assert.Equal(expected.PartsDone, actual.PartsDone);
+        Assert.Equal(expected.GoldAt, actual.GoldAt);
     }
 
     /// <param name="TimeZone">Only for the website, which takes the learner's day from the device's clock.</param>
     private sealed record SharedCases(
-        string TimeZone, SharedTopic[] Topics, AnswerCase[] Answers, FinishedLessonCase[] FinishedLessons);
+        string TimeZone,
+        SharedTopic[] Topics,
+        AnswerCase[] Answers,
+        FinishedLessonCase[] FinishedLessons,
+        HistoryCase[] Histories);
 
     private sealed record SharedTopic(string Id, string[][] Lessons);
 
@@ -68,17 +87,24 @@ public sealed class SharedCasesTests
     private sealed record FinishedLessonCase(
         string Name, Changes Before, FinishedLesson Event, Changes Changes, LessonReward Reward);
 
+    /// <summary>What a learner has after these lessons, from the beginning.</summary>
+    private sealed record HistoryCase(string Name, FinishedLesson[] Events, Changes Ends);
+
     /// <summary>What isn't mentioned is as in blank progress, or as it was before the event.</summary>
     private sealed record Changes(
         ImmutableDictionary<string, int>? LessonsDone,
         ImmutableDictionary<DateOnly, int>? XpByDay,
         Hearts? Hearts,
-        ImmutableDictionary<string, ItemMemory>? Items)
+        ImmutableDictionary<string, ItemMemory>? Items,
+        ImmutableDictionary<string, int>? PartsDone,
+        ImmutableDictionary<string, DateTimeOffset>? GoldAt)
     {
         public LearnerProgress ApplyTo(LearnerProgress progress) => new(
             LessonsDone ?? progress.LessonsDone,
             XpByDay ?? progress.XpByDay,
             Hearts ?? progress.Hearts,
-            Items ?? progress.Items);
+            Items ?? progress.Items,
+            PartsDone ?? progress.PartsDone,
+            GoldAt ?? progress.GoldAt);
     }
 }

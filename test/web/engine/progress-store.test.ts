@@ -18,10 +18,10 @@ const saved = () => JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? 'null');
 const result = (lessonId = 'raides-1'): LessonResult => ({
   lessonId,
   kind: 'new',
-  play: null,
   answers: [],
   mistakes: 0,
   seconds: 1,
+  play: null,
 });
 
 const from = (learner: string): Snapshot => ({
@@ -30,6 +30,8 @@ const from = (learner: string): Snapshot => ({
   hearts: 5,
   nextHeartAt: null,
   lessonsDone: {},
+  partsDone: {},
+  goldAt: {},
   xpByDay: {},
   items: {},
   settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },
@@ -81,6 +83,38 @@ test('a component sees every change', () => {
 test('progress is there after a reload', () => {
   open().getSnapshot().finishLesson(result());
   expect(open().getSnapshot()).toMatchObject({ xpToday: 15, streak: 1 });
+});
+
+test('a started step and gold are there after a reload, and progress from before has neither', () => {
+  const play = { part: 1, parts: 3, isHard: false };
+  open()
+    .getSnapshot()
+    .finishLesson({ ...result(), play });
+  open()
+    .getSnapshot()
+    .finishLesson({ ...result('labas-r'), play: { part: 1, parts: 1, isHard: true } });
+  expect(open().getSnapshot().progress).toMatchObject({
+    partsDone: { 'raides-1': 1 },
+    goldAt: { 'labas-r': NOW },
+  });
+
+  const { partsDone, goldAt, ...before } = { ...blankProgress(), lessonsDone: { 'raides-1': 1 } };
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(before));
+  expect(open().getSnapshot().progress).toEqual({ ...before, partsDone: {}, goldAt: {} });
+});
+
+test('the server hears which lesson of the step it was, and where each answer was given', () => {
+  const outbox = createOutbox(localStorage);
+  const store = createProgressStore({ course, outbox }).getSnapshot();
+  store.recordAnswer({ ...answered('w-kate', true), lessonId: 'raides-1' }, 'new');
+  store.finishLesson({ ...result(), play: { part: 3, parts: 3, isHard: true } });
+  store.finishLesson({ ...result('practice'), kind: 'practice' });
+
+  const [answer, lesson, practice] = [...outbox.oldest(3).values()];
+  expect(answer).toMatchObject({ kind: 'answer', lessonId: 'raides-1' });
+  expect(lesson).toMatchObject({ lessonId: 'raides-1', part: 3, parts: 3, isHard: true });
+  expect(practice).toMatchObject({ lessonId: 'practice', isHard: false });
+  expect(practice).not.toHaveProperty('part');
 });
 
 test('the same result counts once', () => {

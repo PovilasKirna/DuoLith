@@ -8,4 +8,22 @@ public sealed record Answer(string ItemId, bool IsRight, bool IsPractice, bool I
 /// The learner's calendar day when the lesson ended, as their browser saw it. The server can't work it out from
 /// <paramref name="At"/>, because it doesn't know their time zone.
 /// </param>
-public sealed record FinishedLesson(string LessonId, bool IsPractice, int Mistakes, DateTimeOffset At, DateOnly Day);
+/// <param name="Part">Which lesson of the step it was, from 1. Null in practice, and from before steps had several.</param>
+/// <param name="Parts">How many the step had when it was played.</param>
+/// <param name="IsHard">The long one without help. A test always is.</param>
+public sealed record FinishedLesson(
+    string LessonId,
+    bool IsPractice,
+    int Mistakes,
+    DateTimeOffset At,
+    DateOnly Day,
+    int? Part = null,
+    int? Parts = null,
+    bool IsHard = false)
+{
+    /// <summary>It was the last one then, whatever the course says by now.</summary>
+    public bool FinishesStep => !IsPractice && (Part is null || Part >= Parts);
+
+    /// <summary>Without a number it keeps the rules that it was played with, which had no gold.</summary>
+    public bool CanTurnGold => FinishesStep && IsHard && Part is not null;
+}
