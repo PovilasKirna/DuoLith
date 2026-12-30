@@ -73,17 +73,24 @@ function letterOptions(drill: Drill, random: Random): string[] {
   return shuffle(clear.slice(0, LETTER_OPTIONS), random);
 }
 
-/** The same line in two exercises after each other would give the second one away. So another one goes between them. */
-function apart(steps: Step[]): Step[] {
+/**
+ * The same line in two exercises after each other would give the second one away. So another one goes between them.
+ * They only change places where they have to, and none is left out if there's enough to go between.
+ */
+export function apart(steps: Step[]): Step[] {
+  const lineOf = (step: Step) => (step.type === 'match' ? null : step.itemId);
   const left = [...steps];
   const ordered: Step[] = [];
   while (left.length) {
     const last = ordered.at(-1);
-    const next = left.findIndex(
-      (step) => !last || step.type === 'match' || last.type === 'match' || step.itemId !== last.itemId,
-    );
-    if (next < 0) break;
-    ordered.push(...left.splice(next, 1));
+    const canFollow = left.filter((step) => !last || lineOf(step) === null || lineOf(step) !== lineOf(last));
+    /** With more left of this line than of all others, there wouldn't be enough to go between later. */
+    const mustBeNow = (step: Step) =>
+      left.filter((other) => lineOf(other) === lineOf(step)).length * 2 > left.length;
+    const next = canFollow.find(mustBeNow) ?? canFollow[0];
+    if (!next) break;
+    ordered.push(next);
+    left.splice(left.indexOf(next), 1);
   }
   return ordered;
 }

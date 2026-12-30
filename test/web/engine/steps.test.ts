@@ -3,7 +3,7 @@
 import { allLessons, contextWith, course, playsOf, seeded } from '@test/helpers/engine';
 import { describe, expect, test } from 'vitest';
 import { splitDrill } from '@/engine/judge';
-import { buildSteps, withoutListening } from '@/engine/steps';
+import { apart, buildSteps, withoutListening } from '@/engine/steps';
 import type { Lesson, Play, Step, StepType } from '@/types';
 
 const lesson = (id: string) => course.lesson(id) as Lesson;
@@ -53,6 +53,32 @@ describe('letters', () => {
       type: 'ending',
       options: expect.arrayContaining(['š', 's', 'ž']),
     });
+  });
+});
+
+describe('the same line twice', () => {
+  const step = (itemId: string, nth: number): Step => ({ type: 'ending', itemId, options: [String(nth)] });
+
+  test('something goes between, nothing is left out, and each line keeps its order', () => {
+    // Every order of three lines with up to six exercises, where no line has too many for it to work.
+    const orders = (length: number): string[][] =>
+      length ? orders(length - 1).flatMap((order) => ['a', 'b', 'c'].map((id) => [...order, id])) : [[]];
+    for (const order of [1, 2, 3, 4, 5, 6].flatMap(orders)) {
+      const of = (steps: Step[], id: string) =>
+        steps.filter((each) => each.type === 'ending' && each.itemId === id);
+      const steps = order.map(step);
+      if (['a', 'b', 'c'].some((id) => of(steps, id).length > Math.ceil(order.length / 2))) continue;
+      const result = apart(steps);
+      expect(result).toHaveLength(steps.length);
+      for (const id of ['a', 'b', 'c']) expect(of(result, id)).toEqual(of(steps, id));
+      const lines = result.map((each) => each.type === 'ending' && each.itemId);
+      expect(lines.filter((id, i) => id === lines[i - 1])).toEqual([]);
+    }
+  });
+
+  test('a sentence at the end of its lesson is still asked three times', () => {
+    const steps = buildSteps(lesson('seima-1'), { part: 1, parts: 3, isHard: false }, contextWith({}));
+    expect(steps.filter((each) => each.type !== 'match' && each.itemId === 's-cia')).toHaveLength(3);
   });
 });
 
