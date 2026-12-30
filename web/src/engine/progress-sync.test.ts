@@ -94,15 +94,16 @@ function fakeServer() {
       }
       return guest.snapshot;
     },
-    async join(key, account, add) {
+    async join(key, account, { add, hasUnsent }) {
       reached(`join ${add}`);
       const to = current();
       if (!to.isAccount) return 'no-account';
       if (account !== to.snapshot.learner) throw new Error('409');
       const guest = guests.get(key);
+      if (!guest && !ended.has(key) && hasUnsent && add === undefined) return 'ask';
       if (!guest) return ended.get(key) === null ? 'left-out' : 'joined';
       const { lessonsDone, xpByDay } = guest.snapshot;
-      if (add === undefined && Object.keys(lessonsDone).length) return 'ask';
+      if (add === undefined && (hasUnsent || Object.keys(lessonsDone).length)) return 'ask';
       guests.delete(key);
       ended.set(key, add === false ? null : to);
       if (add === false) return 'left-out';
@@ -534,6 +535,57 @@ describe('signing in', () => {
     expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3 });
     await answer(true);
     expect(online.saved().lessonsDone).toEqual({ 'labas-1': 3, 'raides-1': 1, 'raides-2': 1 });
+  });
+
+  test('a lesson that the server never got is not added without asking', async () => {
+    online.signIn('ona');
+    online.loseCookie();
+    const guest = open(online.server);
+    guest.now().begin({ reason: 'work', level: 1, dailyGoal: 10 });
+    await guest.sync();
+    online.isClosed = true;
+    guest.now().finishLesson(lesson());
+    await guest.sync();
+    online.isClosed = false;
+    online.signIn('ona');
+
+    const { sync, answer, progress } = open(online.server);
+    await sync();
+    expect(isAsked(readGuest(localStorage))).toBe(true);
+    expect(progress().lessonsDone).toEqual({});
+    expect(online.saved().lessonsDone).toEqual({});
+    await answer(true);
+    expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1 });
+  });
+
+  test('a sign-in while the browser asks who it is loses nothing', async () => {
+    const guest = open(online.server);
+    guest.now().finishLesson(lesson());
+    await guest.sync();
+    guest.now().finishLesson(lesson('raides-2'));
+    const { sync, progress } = open(online.server);
+    vi.spyOn(online.server, 'read').mockImplementationOnce(async () => {
+      online.signIn('ona');
+      return null; // What it was before.
+    });
+    await sync();
+    await sync();
+    expect(online.saved().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
+    expect(progress().lessonsDone).toEqual({ 'raides-1': 1, 'raides-2': 1 });
+  });
+
+  test('when storage is nearly full, what waits for the answer is still there after a refresh', async () => {
+    const other = await comeBack();
+    other.now().finishLesson(lesson('raides-2'));
+    const setItem = Storage.prototype.setItem;
+    const count = () => Object.keys(localStorage).filter((name) => /-(event|aside)-/.test(name)).length;
+    const room = count();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, name, value) {
+      if (/-(event|aside)-/.test(name) && count() >= room) throw new DOMException('', 'QuotaExceededError');
+      setItem.call(this, name, value);
+    });
+    await open(online.server).sync();
+    expect(Object.keys(localStorage).filter((name) => name.startsWith(ASIDE))).toHaveLength(room);
   });
 
   test('someone else who signs in while a guest joins gets nothing of theirs', async () => {

@@ -62,6 +62,24 @@ public sealed class GuestJoinerTests : AccountTest
     }
 
     [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AsksAlsoWhenOnlyTheBrowserHasTheProgress(bool isKnown)
+    {
+        var account = await SignInAsync(Ona, null);
+        if (isKnown)
+        {
+            await FindLearnerAsync(_phoneKey);
+        }
+
+        Assert.Equal(GuestOutcome.Ask, await JoinAsync(account, _phoneKey, add: null, hasUnsent: true));
+        Assert.NotNull(await CreateAsync(_phoneKey));
+
+        Assert.Equal(GuestOutcome.LeftOut, await JoinAsync(account, _phoneKey, add: false, hasUnsent: true));
+        Assert.Equal(GuestOutcome.LeftOut, await JoinAsync(account, _phoneKey, add: null, hasUnsent: true));
+    }
+
+    [PostgresTheory]
     [InlineData(true, GuestOutcome.Joined, 1)]
     [InlineData(false, GuestOutcome.LeftOut, 0)]
     public async Task AskingAgainGivesTheSameAnswerAndChangesNothing(bool add, GuestOutcome outcome, int items)

@@ -20,12 +20,13 @@ export type ProgressServer = {
   import(sent: SentImport): Promise<Snapshot | 'refused'>;
   /**
    * Settles what happens to a guest whose browser signed in to someone's account. "Ask" changes nothing: the learner has
-   * to say whether to add the guest's progress. Safe to repeat.
+   * to say whether to add the guest's progress. It always is when we have some that the server can't know about. Safe to
+   * repeat.
    */
   join(
     guestKey: string,
     account: string,
-    add?: boolean,
+    more: { add: boolean | undefined; hasUnsent: boolean },
   ): Promise<'ask' | 'joined' | 'left-out' | 'no-account'>;
   /** Only in this browser. */
   signOut(): Promise<void>;
@@ -163,6 +164,17 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     store.startAgain();
   }
 
+  /** Lessons or answers of the guest. Their first settings are no progress. */
+  function hasUnsent(): boolean {
+    const { import: old, learners = [] } = guest();
+    return (
+      old !== null ||
+      outbox.some(
+        ({ kind }, by) => (kind === 'lesson' || kind === 'answer') && (by === null || learners.includes(by)),
+      )
+    );
+  }
+
   /** What the guest of this browser did stays with them until it's clear whether it goes to this account. */
   async function settleGuest(account: string): Promise<'joined' | 'settled' | 'no-account'> {
     const before = guest().account;
@@ -170,7 +182,7 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     noteGuest(progress().learner);
     const { key, add, import: old, learners } = guest();
     if (key === null || isAsked(guest())) return 'settled';
-    const outcome = await server.join(key, account, add);
+    const outcome = await server.join(key, account, { add, hasUnsent: hasUnsent() });
     if (outcome === 'no-account') return outcome;
     if (outcome === 'ask') {
       save({ key, import: old, account, learners });
@@ -202,12 +214,16 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
       // Joining has changed their progress. By now, another tab can even have signed in someone else.
       return outcome === 'joined' ? find() : known;
     }
-    // Signed out by the server. Whoever it was can sign in again, or was erased.
-    if (guest().account !== undefined) forget();
+    if (guest().account !== undefined) {
+      if (await server.read()) return find(); // Another tab has just signed someone in.
+      // Signed out by the server. Whoever it was can sign in again, or was erased.
+      forget();
+    }
     const { key, import: old, learners } = guest();
     if (key === null || (!old && !learners && outbox.isEmpty() && progress().revision === 0)) return null;
     const found = await server.identify(key);
     if (found === 'ended') {
+      if (await server.read()) return find();
       forget();
       return null;
     }

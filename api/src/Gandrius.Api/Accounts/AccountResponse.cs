@@ -14,7 +14,9 @@ internal sealed record SentGuest(
     string GuestKey,
     [property: Description("Who is signed in, as the browser knows it. A 409 when it’s someone else by now.")] Guid Learner,
     [property: Description("Whether to add the guest’s progress to the account. Null when the learner hasn’t been asked.")]
-    bool? Add = null);
+    bool? Add = null,
+    [property: Description("Whether the browser has lessons or answers of the guest that it couldn’t send yet. Then the learner is always asked.")]
+    bool HasUnsent = false);
 
 internal sealed record JoinResponse(JoinOutcome Outcome)
 {
