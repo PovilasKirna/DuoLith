@@ -89,6 +89,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/progress': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The progress of the guest that the cookie belongs to, or nothing for someone new. */
+    get: operations['GetProgress'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/progress/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Saves what a guest did, and returns their progress. Sending the same events again changes nothing. */
+    post: operations['SaveEvents'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -134,6 +168,12 @@ export interface components {
       lt: string;
       en: string;
     };
+    ItemStrength: {
+      /** Format: int32 */
+      strength: number;
+      /** Format: date-time */
+      dueAt: string;
+    };
     ItemWord: {
       /** @enum {string} */
       kind: 'word';
@@ -164,6 +204,62 @@ export interface components {
       number: number;
       name: string;
       topics: components['schemas']['Topic'][];
+    };
+    ProblemDetails: {
+      type?: null | string;
+      title?: null | string;
+      /** Format: int32 */
+      status?: null | number;
+      detail?: null | string;
+      instance?: null | string;
+    };
+    ProgressSnapshot: {
+      /** Format: int32 */
+      revision: number;
+      /** Format: int32 */
+      hearts: number;
+      /** Format: date-time */
+      nextHeartAt: null | string;
+      lessonsDone: {
+        [key: string]: number;
+      };
+      xpByDay: {
+        [key: string]: number;
+      };
+      items: {
+        [key: string]: components['schemas']['ItemStrength'];
+      };
+    };
+    SentEvent: components['schemas']['SentEventSentAnswer'] | components['schemas']['SentEventSentLesson'];
+    SentEvents: {
+      events: components['schemas']['SentEvent'][];
+      guestKey?: null | string;
+    };
+    SentEventSentAnswer: {
+      /** @enum {string} */
+      kind: 'answer';
+      itemId: string;
+      isRight: boolean;
+      isPractice: boolean;
+      isRepeat: boolean;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentEventSentLesson: {
+      /** @enum {string} */
+      kind: 'lesson';
+      lessonId: string;
+      isPractice: boolean;
+      /** Format: int32 */
+      mistakes: number;
+      /** Format: date */
+      day: string;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
     };
     Topic: {
       id: string;
@@ -327,6 +423,84 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  GetProgress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgressSnapshot'];
+        };
+      };
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SaveEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentEvents'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgressSnapshot'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
     };
   };
