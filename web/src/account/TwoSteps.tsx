@@ -18,15 +18,8 @@ import { SignInAgain } from './SignInAgain';
 import { Stays } from './Stays';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
 
-type Props = {
-  account: Account;
-  learner: string;
-  /** How they can show again who they are. */
-  own: string[];
-};
-
-/** In the settings: whether Google or an emailed code is enough. */
-export function TwoSteps({ account, learner, own }: Props) {
+/** Whether someone has two steps, and what to call after switching them off. */
+export function useTwoSteps(account: Account | 'failed' | null) {
   const [last, setLast] = useState(account);
   // Until the account is read again. Another tab can switch it on by then.
   const [isSwitchedOff, setSwitchedOff] = useState(false);
@@ -34,11 +27,21 @@ export function TwoSteps({ account, learner, own }: Props) {
     setLast(account);
     setSwitchedOff(false);
   }
-  return account.hasTwoSteps && !isSwitchedOff ? (
-    <SwitchOff {...{ learner, own }} onDone={() => setSwitchedOff(true)} />
-  ) : (
-    <SwitchOn own={own} />
-  );
+  const isOn = !!account && account !== 'failed' && account.hasTwoSteps && !isSwitchedOff;
+  return { isOn, onSwitchOff: () => setSwitchedOff(true) };
+}
+
+type Props = {
+  isOn: boolean;
+  learner: string;
+  /** How they can show again who they are. */
+  own: string[];
+  onSwitchOff: () => void;
+};
+
+/** In the settings: whether Google or an emailed code is enough. */
+export function TwoSteps({ isOn, learner, own, onSwitchOff }: Props) {
+  return isOn ? <SwitchOff {...{ learner, own, onSwitchOff }} /> : <SwitchOn own={own} />;
 }
 
 function SwitchOn({ own }: Pick<Props, 'own'>) {
@@ -61,7 +64,7 @@ function SwitchOn({ own }: Pick<Props, 'own'>) {
   );
 }
 
-function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: () => void }) {
+function SwitchOff({ learner, own, onSwitchOff }: Omit<Props, 'isOn'>) {
   const service = useAccountService();
   const button = useRef<HTMLButtonElement>(null);
   const { problem, isBusy, run, forget } = useAttempt();
@@ -71,7 +74,7 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
       if (!service) return NO_CONNECTION;
       try {
         const result = await service.switchOffTwoSteps(learner);
-        if (result === 'off') onDone();
+        if (result === 'off') onSwitchOff();
         else if (result === 'signed-out') service.open('/settings');
         else setWhy(result);
         return null;
