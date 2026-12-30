@@ -94,9 +94,31 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.Contains("012345", Assert.Single(_log.Lines), StringComparison.Ordinal);
     }
 
-    private static EmailAddress Ona()
+    [Fact]
+    public async Task EveryAddressHearsThatTheAccountIsDeletedAlsoWhenOneCannot()
     {
-        Assert.True(EmailAddress.TryRead("ona@example.com", out var address));
+        _resend.Answers.Enqueue((HttpStatusCode.UnprocessableEntity, "{}"));
+        var at = new DateTimeOffset(2027, 1, 1, 0, 5, 0, TimeSpan.FromHours(2));
+
+        await Emails("re_test", orToLog: false).SendDeletedAsync(
+            [Read("ona@example.com"), Read("ona@example.org")], at, "Safari on an iPhone");
+
+        var emails = _resend.Requests.Select(each => JsonDocument.Parse(each.Body).RootElement).ToList();
+        Assert.Equal(["ona@example.com", "ona@example.org"], emails.Select(each => each.GetProperty("to")[0].GetString()));
+        Assert.All(emails, email =>
+        {
+            Assert.Equal("Your account is deleted", email.GetProperty("subject").GetString());
+            Assert.Contains("31 Dec 2026, 22:05 UTC", email.GetProperty("text").GetString(), StringComparison.Ordinal);
+            Assert.Contains("Safari on an iPhone", email.GetProperty("html").GetString(), StringComparison.Ordinal);
+        });
+        Assert.Contains("AccountDeleted wasn't sent", Assert.Single(_log.Lines), StringComparison.Ordinal);
+    }
+
+    private static EmailAddress Ona() => Read("ona@example.com");
+
+    private static EmailAddress Read(string text)
+    {
+        Assert.True(EmailAddress.TryRead(text, out var address));
         return address;
     }
 

@@ -145,13 +145,41 @@ public sealed class AccountTests : AccountTest
     public async Task ALateRequestDoesNotDeleteAnAccountThatIsBack()
     {
         var before = await SignInAsync(Ona, guest: null);
-        Assert.True(await DeleteAsync(before));
+        Assert.NotNull(await DeleteAsync(before));
         var back = await SignInAsync(Ona, guest: null);
 
-        Assert.False(await DeleteAsync(before));
+        Assert.Null(await DeleteAsync(before));
 
         Assert.False(await IsDeletedAsync(back.Id));
         Assert.True(await IsStillValidAsync(back));
+    }
+
+    [PostgresFact]
+    public async Task DeletingFindsEveryAddressOfTheAccountAndNoOther()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SignInAsync(Jonas, guest: null);
+
+        // Also when the answer of the database gets lost. The cookie has ended by then.
+        Watch.LoseNextCommit = true;
+        Assert.Equal("ona@example.com", await DeleteAsync(ona));
+        Assert.False(Watch.LoseNextCommit);
+        Assert.True(await IsDeletedAsync(ona.Id));
+
+        var back = await SignInAsync(Ona, guest: null);
+        await Database.ExecuteAsync(
+            "INSERT INTO accounts.logins (login_provider, provider_key, user_id) "
+            + $"SELECT 'email', 'other@example.com', id FROM accounts.users WHERE learner_id = '{back.Id}'");
+        Assert.Equal("other@example.com ona@example.com", await DeleteAsync(back));
+    }
+
+    [PostgresFact]
+    public async Task AGuestHasNoAccountToDelete()
+    {
+        var guest = await FindLearnerAsync();
+        var stamp = await Database.QueryAsync<Guid>($"SELECT stamp FROM progress.learners WHERE id = '{guest}'");
+        Assert.Null(await DeleteAsync(new RememberedLearner(guest, stamp)));
+        Assert.False(await IsDeletedAsync(guest));
     }
 
     [PostgresFact]
@@ -233,8 +261,12 @@ public sealed class AccountTests : AccountTest
             new[] { (before.Id, true), (after.Id, false) }.Order(), found.Select(each => (each.Id, each.IsDeleted)).Order());
     }
 
-    private Task<bool> DeleteAsync(RememberedLearner learner) =>
-        RunAsync<IAccountStore, bool>(accounts => accounts.DeleteAsync(learner, Now, default));
+    private async Task<string?> DeleteAsync(RememberedLearner learner)
+    {
+        var addresses = await RunAsync<IAccountStore, IReadOnlyList<EmailAddress>?>(
+            accounts => accounts.DeleteAsync(learner, Now, default));
+        return addresses is null ? null : string.Join(' ', addresses);
+    }
 
     private Task<string> ReadEmailAsync() => Database.QueryAsync<string>("SELECT email FROM accounts.users");
 }

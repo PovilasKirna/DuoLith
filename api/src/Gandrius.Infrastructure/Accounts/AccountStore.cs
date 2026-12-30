@@ -50,16 +50,21 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                    login.LoginProvider,
                    login.LoginProvider == WayToSignIn.Email ? login.ProviderKey : account.Email)).ToListAsync(cancellationToken);
 
-    public async Task<bool> DeleteAsync(RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var (at, stamp) = (now.ToUniversalTime(), Guid.NewGuid());
-        return await database.Learners
-            .Where(row => row.Id == learner.Id && row.Stamp == learner.Stamp
-                && database.Users.Any(account => account.LearnerId == row.Id))
-            .ExecuteUpdateAsync(
-                set => set.SetProperty(row => row.DeletedAt, at).SetProperty(row => row.Stamp, stamp),
-                cancellationToken) > 0;
-    }
+    public Task<IReadOnlyList<EmailAddress>?> DeleteAsync(
+        RememberedLearner learner, DateTimeOffset now, CancellationToken cancellationToken) =>
+        database.InTransactionAsync<IReadOnlyList<EmailAddress>?>(
+            async cancellation =>
+            {
+                var (at, stamp) = (now.ToUniversalTime(), Guid.NewGuid());
+                var isDeleted = await database.Learners
+                    .Where(row => row.Id == learner.Id && row.Stamp == learner.Stamp
+                        && database.Users.Any(account => account.LearnerId == row.Id))
+                    .ExecuteUpdateAsync(
+                        set => set.SetProperty(row => row.DeletedAt, at).SetProperty(row => row.Stamp, stamp),
+                        cancellation) > 0;
+                return isDeleted ? await FindAddressesAsync(learner.Id, cancellation) : null;
+            },
+            cancellationToken);
 
     public async Task<IReadOnlyList<LearnerWithAccount>> FindByAddressAsync(
         string address, CancellationToken cancellationToken)
@@ -122,6 +127,16 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
                 return new EraseResult(IsErased: true);
             },
             cancellationToken);
+
+    /// <summary>Where to write to them about the account: the address that gets the codes, and the one from Google.</summary>
+    private async Task<IReadOnlyList<EmailAddress>> FindAddressesAsync(Guid learnerId, CancellationToken cancellationToken)
+    {
+        var ways = await FindWaysToSignInAsync(learnerId, cancellationToken);
+        return [.. ways
+            .Select(way => EmailAddress.TryRead(way.Address, out var address) ? address : null)
+            .OfType<EmailAddress>()
+            .DistinctBy(address => address.Value)];
+    }
 
     private async Task<Learner> FindLearnerForNewAccountAsync(
         Guid? guest, DateTimeOffset now, CancellationToken cancellationToken)

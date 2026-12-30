@@ -58,8 +58,16 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
 
         // The code and its cookie are gone. Deleting needs a sign-in from the last ten minutes, and this is one.
         Assert.Equal("""{"result":"ended","triesLeft":null}""", await CheckAsync(_browser));
-        using var deleted = await _browser.DeleteAsync($"/api/account?learner={account.GetProperty("learner").GetString()}");
+        var url = $"/api/account?learner={account.GetProperty("learner").GetString()}";
+        _browser.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0");
+        using var someoneElses = await _browser.DeleteAsync($"/api/account?learner={Guid.NewGuid()}");
+        Assert.Empty(_emails.Deleted);
+        using var deleted = await _browser.DeleteAsync(url);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal((_address, "Firefox on Linux"), Assert.Single(_emails.Deleted));
+        using var again = await _browser.DeleteAsync(url);
+        Assert.Equal(HttpStatusCode.Unauthorized, again.StatusCode);
+        Assert.Single(_emails.Deleted);
     }
 
     [PostgresFact]
@@ -158,6 +166,8 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
     {
         public List<string> Codes { get; } = [];
 
+        public List<(string Address, string Where)> Deleted { get; } = [];
+
         public bool IsBroken { get; set; }
 
         public bool CanSend { get; set; } = true;
@@ -170,6 +180,12 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
             }
 
             return Task.FromResult(!IsBroken);
+        }
+
+        public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where)
+        {
+            Deleted.AddRange(addresses.Select(address => (address.Value, where)));
+            return Task.CompletedTask;
         }
     }
 }
