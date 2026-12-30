@@ -19,6 +19,7 @@ Why things are the way they are, one decision per file. [0001](0001-record-decis
 | [0013](0013-database-changes-during-the-build.md) | Database changes run while Vercel builds |
 | [0014](0014-grammar-in-csharp.md) | The grammar rules move to C# |
 | [0015](0015-vibration-without-a-package.md) | Vibration without a package |
+| [0016](0016-ways-to-sign-in.md) | Google, an emailed code or a passkey, on ASP.NET Core Identity |
 
 ## Template
 

@@ -40,7 +40,7 @@ cd api && dotnet test && dotnet format --verify-no-changes
 ## Rules that are easy to break
 
 - **Never change an `Id` in `course/`.** Progress and recordings are stored under it.
-- **Never edit generated files:** `api/openapi.json`, `web/src/api/schema.ts`, `web/src/content/`. The README says how to make them.
+- **Never edit generated files:** `api/openapi.json`, `web/src/api/schema.ts`, `web/src/content/`, `api/src/Gandrius.Infrastructure/Email/Templates/`. The README says how to make them.
 - **A migration only adds.** The previous version still runs on the same database during a deployment. Remove things in a later release.
 - **No keys or connection strings** in the code, the repository or a pull request.
 - **ElevenLabs credits cost money.** `node tools/voice.js <level> 0` shows the price without making anything. Ask before spending.
