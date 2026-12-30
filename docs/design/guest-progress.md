@@ -112,6 +112,6 @@ An account can have several devices, so events can arrive in another order than 
 1. The rules in C#, with the shared cases.
 2. Tables, guest cookie and `GET /api/progress`.
 3. Saving events and settings. Tests: the same batch twice, two first requests at once, and a mistake in practice.
-4. The outbox in the browser, and taking over the server's progress. Tests: two tabs, more than 200 events, and an answer that comes too late.
-5. The import, tested with progress saved by today's version, and with later events on top of it.
+4. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
+5. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, and an answer that comes too late.
 6. Deleting guests who haven't come back for 12 months.
