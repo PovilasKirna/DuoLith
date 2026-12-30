@@ -204,7 +204,9 @@ public sealed class ResendEmailsTests : IDisposable
             ready));
 
         var email = JsonDocument.Parse(Assert.Single(_resend.Requests).Body).RootElement;
-        Assert.Equal($"Your week in Lithuanian: {xp:N0} XP", email.GetProperty("subject").GetString());
+        Assert.Equal(
+            string.Create(CultureInfo.InvariantCulture, $"Your week in Lithuanian: {xp:N0} XP"),
+            email.GetProperty("subject").GetString());
         var (html, text) = (email.GetProperty("html").GetString()!, email.GetProperty("text").GetString()!);
         Assert.Contains(dates, text, StringComparison.Ordinal);
         Assert.Contains(review, text, StringComparison.Ordinal);
