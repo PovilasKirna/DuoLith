@@ -19,6 +19,8 @@ export type Guest = {
   isJoined?: boolean;
   /** The ids that the server has given this guest. More than one when it had lost them. */
   learners?: string[];
+  /** The sign-in ended before we knew what happened to them. The server can have ended their key by then. */
+  isBack?: boolean;
 };
 
 /** Someone signed in, and has to say what happens to the progress that this browser had. */
