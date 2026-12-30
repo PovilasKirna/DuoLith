@@ -35,7 +35,7 @@ test('from the settings, each change is saved at once', async () => {
   const { service, path } = await open({}, ACCOUNT, '/settings');
   await userEvent.click(await screen.findByRole('link', { name: /^Notifications/ }));
   expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Notifications' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Notifications' })).toHaveFocus());
   for (const one of screen.getAllByRole('switch')) expect(one).not.toBeChecked();
 
   await userEvent.click(await theSwitch('Streak reminder'));

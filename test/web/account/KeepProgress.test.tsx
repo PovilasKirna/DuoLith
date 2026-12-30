@@ -79,7 +79,7 @@ test.each([2, 9, 29])('after %i lessons, the next one ends with an offer to sign
   await press('Continue');
   expect(screen.getByRole('heading', { name: 'Keep your progress' })).toBeInTheDocument();
   expect(screen.getByText(`You’ve finished ${before + 1} lessons`, { exact: false })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Not now' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Not now' })).toHaveFocus());
   await press('Continue with Google');
   expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/signed-in', undefined);
   expect(onDone).not.toHaveBeenCalled();

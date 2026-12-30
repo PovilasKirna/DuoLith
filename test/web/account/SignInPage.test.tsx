@@ -1,6 +1,6 @@
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { justSent, saveSentCode } from '@/account/sentCode';
@@ -43,7 +43,7 @@ test('the last digit signs in, and the app opens again where they were', async (
   await askForCode();
   expect(service.sendCode).toHaveBeenCalledExactlyOnceWith('ona@example.com');
   expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
-  expect(code()).toHaveFocus();
+  await waitFor(() => expect(code()).toHaveFocus());
 
   await userEvent.paste('012 345');
   expect(service.checkCode).toHaveBeenCalledExactlyOnceWith({
@@ -63,7 +63,7 @@ test('someone new says so before there is an account', async () => {
   const { service } = await open({ checkCode });
   await askForCode();
   await userEvent.type(code(), '012345');
-  expect(await screen.findByRole('heading', { name: 'Are you new here?' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Are you new here?' })).toHaveFocus());
   expect(screen.getByText(/If you used Google the last time/)).toBeInTheDocument();
   expect(service.open).not.toHaveBeenCalled();
 
