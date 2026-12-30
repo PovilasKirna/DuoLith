@@ -22,9 +22,7 @@
   <a href="#under-the-hood"><b>Look under the hood</b></a>
 </p>
 
-<p align="center">
-  <a href="docs/media/promo.mp4"><img src="docs/media/promo-poster.webp" width="100%" alt="Watch the film: 32 seconds, best with sound"></a>
-</p>
+https://github.com/user-attachments/assets/4b29be93-061b-4c58-a8d2-be3640b3bacf
 
 ## One cat, three endings
 
