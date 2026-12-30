@@ -32,7 +32,7 @@ You don't know a word after you've seen it. You know it when you can use it in a
 | --- | --- | --- | --- | --- |
 | **New** | Star | Meet something new | The words, sentences and rule of this step, and nothing else that's new | 3, or 4 when it has seven lines or more |
 | **Reminder** | Dumbbell | Bring back what's fading | The section before, starting with what this person finds hard, and older words that are due | 2 |
-| **Practice** | Speech bubble | Use it in many ways | Sentences they haven't seen, made of words and rules they know | 4, and up to 8 when there are more sentences. 2 while there are none |
+| **Practice** | Speech bubble | Use it in many ways | Sentences they haven't seen, made of words and rules they know | 2, and one more for every five Practice sentences, up to 8. So 4 with the usual ten |
 | **Test** | Flag | Show that you know it | Everything in the section, in one longer lesson without help | 1 |
 
 ### A section
@@ -48,6 +48,7 @@ Most sections look like this, with 13 or 14 lessons:
 - **Practice comes after everything new,** so that it can mix all of it.
 - **The test is last,** and opens the next section.
 - A section with more new things has more New steps, all before Practice. The first section of the course has no reminder.
+- The numbers in the picture are for a section with ten Practice sentences.
 
 ### Example: Mano šeima, My family
 
