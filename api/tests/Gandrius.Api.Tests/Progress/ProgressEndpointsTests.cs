@@ -166,6 +166,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     [InlineData("Sec-Fetch-Site", "cross-site", HttpStatusCode.Forbidden)]
     [InlineData("Origin", "https://localhost", HttpStatusCode.OK)]
     [InlineData("Origin", "https://other.localhost", HttpStatusCode.Forbidden)]
+    [InlineData("Origin", "http://localhost", HttpStatusCode.Forbidden)]
     [InlineData("Origin", "null", HttpStatusCode.Forbidden)]
     public async Task OnlyThisSiteCanChangeSomething(string header, string value, HttpStatusCode expected)
     {

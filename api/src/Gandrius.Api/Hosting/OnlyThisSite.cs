@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Primitives;
-
 namespace Gandrius.Api.Hosting;
 
 internal static class OnlyThisSite
@@ -31,9 +29,6 @@ internal static class OnlyThisSite
             return site != "same-origin" && site != "none";
         }
 
-        // The scheme isn't compared: behind the host's proxy, every request seems to be http.
-        return !StringValues.IsNullOrEmpty(request.Headers.Origin)
-            && !(Uri.TryCreate(request.Headers.Origin, UriKind.Absolute, out var origin)
-                && origin.Authority == request.Host.Value);
+        return request.Headers.TryGetValue("Origin", out var origin) && origin != $"{request.Scheme}://{request.Host}";
     }
 }
