@@ -57,6 +57,14 @@ jobs:
       - run: dotnet test -c Release --no-build
       - run: dotnet format --verify-no-changes
 
+  # As Vercel does while deploying. The build can fail there and nowhere else, because it only gets some of the files.
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build api
+
   # The built site with the real API: the app on a phone and a computer, and every lesson from start to finish.
   browser:
     runs-on: ubuntu-latest
