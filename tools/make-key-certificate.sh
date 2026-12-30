@@ -11,5 +11,6 @@ openssl req -x509 -newkey rsa:3072 -nodes -days 36500 -subj /CN=gandrius-cookie-
   -keyout "$folder/key.pem" -out "$folder/certificate.pem" 2> /dev/null
 # The openssl of a Mac would otherwise use a cipher that .NET on Linux can't read.
 openssl pkcs12 -export -certpbe AES-256-CBC -keypbe AES-256-CBC -macalg sha256 -passout pass: \
-  -inkey "$folder/key.pem" -in "$folder/certificate.pem" | openssl base64 -A
+  -inkey "$folder/key.pem" -in "$folder/certificate.pem" -out "$folder/both.p12"
+openssl base64 -A -in "$folder/both.p12"
 echo
