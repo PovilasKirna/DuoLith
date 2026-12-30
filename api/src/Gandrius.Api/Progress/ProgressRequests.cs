@@ -43,7 +43,9 @@ internal sealed record SentAnswer(
     public override ProgressEvent ToEvent() => new ItemAnswered(
         Id,
         new Answer(ItemId, IsRight, IsPractice, IsRepeat, At),
-        Exercise is null ? null : new Attempt(Exercise, Given));
+
+        // Text without an exercise is refused, not dropped, because this event is never taken again.
+        Exercise is null && Given is null ? null : new Attempt(Exercise ?? "", Given));
 }
 
 /// <summary>An answer in the placement test. It changes no progress.</summary>

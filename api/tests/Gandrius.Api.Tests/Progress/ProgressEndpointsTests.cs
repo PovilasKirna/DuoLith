@@ -285,6 +285,9 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
                 .Replace("🐈", @"\u0000", StringComparison.Ordinal), StringComparison.Ordinal),
         """{ "guestKey": "KEY", "events": [EVENT] }""".Replace(
             "EVENT", TypedAnswer.Replace("ID", Guid.NewGuid().ToString(), StringComparison.Ordinal)
+                .Replace("\"exercise\": \"typing\", ", "", StringComparison.Ordinal), StringComparison.Ordinal),
+        """{ "guestKey": "KEY", "events": [EVENT] }""".Replace(
+            "EVENT", TypedAnswer.Replace("ID", Guid.NewGuid().ToString(), StringComparison.Ordinal)
                 .Replace("🐈", @"\ud83d", StringComparison.Ordinal), StringComparison.Ordinal),
         """{ "guestKey": "KEY", "events": [{}] }""",
         Body(Lesson),
