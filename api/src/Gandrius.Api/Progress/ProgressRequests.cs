@@ -8,7 +8,8 @@ namespace Gandrius.Api.Progress;
 /// <param name="GuestKey">32 random bytes in base64url. Only needed without a cookie, or after a 401.</param>
 internal sealed record SentEvents(IReadOnlyList<SentEvent> Events, string? GuestKey = null)
 {
-    public IReadOnlyList<ProgressEvent> ToEvents() => [.. Events.Select(sent => sent.ToEvent())];
+    // The JSON reader refuses null everywhere but inside a list.
+    public IReadOnlyList<ProgressEvent?> ToEvents() => [.. Events.Select(sent => sent?.ToEvent())];
 }
 
 /// <param name="Id">Made by the browser. An id that was sent before is skipped.</param>

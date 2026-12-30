@@ -48,12 +48,6 @@ internal static class ProgressEndpoints
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The JSON reader refuses null everywhere but inside a list.
-        if (sent.Events.Any(one => one is null))
-        {
-            return Problem(StatusCodes.Status400BadRequest, "An event is null.");
-        }
-
         if (!CheckedEvents.TryCheck(sent.ToEvents(), out var events, out var problem))
         {
             return Problem(StatusCodes.Status400BadRequest, problem);
