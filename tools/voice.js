@@ -210,6 +210,7 @@ async function main() {
     odd.length ? `COULD NOT CUT:\n${odd.join('\n')}` : '',
     stop ? `STOPPED: ${stop}` : '',
   );
+  if (stop) process.exitCode = 1;
 }
 main().catch((error) => {
   console.error(error);

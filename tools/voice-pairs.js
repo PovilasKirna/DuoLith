@@ -139,6 +139,7 @@ async function main() {
     await one(jobs[i], i);
   }
   console.log('spent', spent, 'credits', stop ? `STOPPED: ${stop}` : '');
+  if (stop) process.exitCode = 1;
 }
 main().catch((error) => {
   console.error(error);
