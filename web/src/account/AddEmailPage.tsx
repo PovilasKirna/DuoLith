@@ -1,7 +1,8 @@
 import { Navigate } from '@tanstack/react-router';
 import { useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
-import { AddressForm, CodeStep, NO_CONNECTION, StepPage, Title, useAttempt, useEmailCode } from './emailCode';
+import { CodePage, useEmailCode } from './emailCode';
+import { ADDRESS, FieldPage, NO_CONNECTION, StepPage, useAttempt } from './FormPage';
 import { useAccount } from './useAccount';
 
 type Props = { onDone: () => void };
@@ -20,11 +21,13 @@ export function AddEmailPage({ onDone }: Props) {
   useTitle('Add your email');
   if (!service || account === 'failed')
     return (
-      <StepPage canGoBack onBack={onDone}>
-        <Title detail="There’s no connection right now, so you can’t add an address.">Add your email</Title>
-      </StepPage>
+      <StepPage
+        title="Add your email"
+        detail="There’s no connection right now, so you can’t add an address."
+        onBack={onDone}
+      />
     );
-  if (!account) return <StepPage canGoBack onBack={onDone} />;
+  if (!account) return <StepPage onBack={onDone} />;
   // Only the settings lead here, and they know what is missing.
   if (!account.learner || !account.waysToSignIn.length) return <Navigate to="/settings" replace />;
   // Another tab can sign in as someone else. An address that was meant for one account mustn't end up in the other.
@@ -59,26 +62,28 @@ function Steps({ learner, onDone }: Props & { learner: string }) {
     attempt.forget();
     setStep('address');
   }
+  if (step === 'code' && sent)
+    return (
+      <CodePage
+        key={sent.worksUntil}
+        {...{ attempt, sent }}
+        onBack={back}
+        action="Add this address"
+        first={code}
+        onCheck={add}
+        onSend={send}
+      />
+    );
   return (
-    <StepPage canGoBack={!attempt.isBusy || step === 'address'} onBack={back}>
-      {step === 'code' && sent ? (
-        <CodeStep
-          key={sent.worksUntil}
-          {...attempt}
-          action="Add this address"
-          sent={sent}
-          first={code}
-          onCheck={add}
-          onSend={send}
-        />
-      ) : (
-        <>
-          <Title detail="We’ll send you a code there. From then on, you can sign in with Google or with your email.">
-            Add your email
-          </Title>
-          <AddressForm {...{ ...attempt, setAddress }} address={address ?? ''} onSend={send} />
-        </>
-      )}
-    </StepPage>
+    <FieldPage
+      {...ADDRESS}
+      attempt={attempt}
+      title="Add your email"
+      detail="We’ll send you a code there. From then on, you can sign in with Google or with your email."
+      onBack={back}
+      value={address ?? ''}
+      onType={setAddress}
+      onSend={send}
+    />
   );
 }

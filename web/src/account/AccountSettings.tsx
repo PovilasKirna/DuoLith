@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { type LeaveOptions, useAccountService, useProgress } from '@/app/services';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import {
   Dialog,
   DialogClose,
@@ -86,7 +86,7 @@ export function AccountSettings() {
 
 function Section({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Account" className="flex flex-col gap-3">
+    <section aria-label="Account" className="flex flex-col gap-4">
       {children}
     </section>
   );
@@ -156,10 +156,12 @@ function SignOut() {
         <DialogContent uninvited returnTo={button}>
           <DialogTitle>Your last answers aren’t saved yet</DialogTitle>
           <DialogDescription>We can’t save them right now. If you sign out, they’re lost.</DialogDescription>
-          <Button onClick={stay}>Stay signed in</Button>
-          <Button variant="secondary" onClick={() => void leave({ isForced: true })}>
-            Sign out anyway
-          </Button>
+          <Buttons>
+            <Button onClick={stay}>Stay signed in</Button>
+            <Button variant="secondary" onClick={() => void leave({ isForced: true })}>
+              Sign out anyway
+            </Button>
+          </Buttons>
         </DialogContent>
       </Dialog>
     </>
@@ -172,7 +174,7 @@ function DeleteAccount({ own }: { own: string[] }) {
   return (
     <Dialog onOpenChange={(open) => !open && stay()}>
       <DialogTrigger asChild>
-        <Button variant="link" size="sm" className="self-center text-wrong-ink">
+        <Button variant="link" className="text-wrong-ink">
           Delete account
         </Button>
       </DialogTrigger>
@@ -188,22 +190,26 @@ function DeleteAccount({ own }: { own: string[] }) {
             </DialogDescription>
             <p className="leading-snug text-muted">
               To have it erased for good, see{' '}
-              <TextLink asChild>
+              <TextLink asChild className="whitespace-nowrap">
                 <Link to="/privacy">What we save</Link>
               </TextLink>
               .
             </p>
-            <DialogClose asChild>
-              <Button variant="secondary">Keep my account</Button>
-            </DialogClose>
-            <Button
-              variant="destructive"
-              disabled={state === 'busy'}
-              onClick={() => void leave({ isDeleting: true })}
-            >
-              Delete account
-            </Button>
-            {state === 'failed' && <Problem>That didn’t work. Check your connection and try again.</Problem>}
+            <Buttons>
+              <DialogClose asChild>
+                <Button variant="secondary">Keep my account</Button>
+              </DialogClose>
+              <Button
+                variant="destructive"
+                disabled={state === 'busy'}
+                onClick={() => void leave({ isDeleting: true })}
+              >
+                Delete account
+              </Button>
+              {state === 'failed' && (
+                <Problem>That didn’t work. Check your connection and try again.</Problem>
+              )}
+            </Buttons>
           </>
         )}
       </DialogContent>

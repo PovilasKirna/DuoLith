@@ -18,7 +18,7 @@ export function PractisePage() {
   useTitle('Practise');
 
   return (
-    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-[18px] px-[20px] pt-[26px] pb-8 lg:px-0">
+    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-4 px-[20px] pt-[26px] pb-8 lg:px-0">
       <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">Practise</h1>
       <Review />
       <Kind

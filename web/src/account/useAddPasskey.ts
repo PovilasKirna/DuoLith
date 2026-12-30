@@ -1,5 +1,5 @@
 import { useAccountService } from '@/app/services';
-import { NO_CONNECTION, useAttempt } from './emailCode';
+import { NO_CONNECTION, useAttempt } from './FormPage';
 
 const PROBLEMS = {
   cancelled: 'No passkey was added.',

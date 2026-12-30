@@ -1,10 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { checkButtons } from './buttons';
 import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
 
 /*
- * Runs axe on every page and exercise, in light and dark. It finds missing names, weak contrast and wrong roles. It
- * can't tell whether the order of things makes sense, or whether a name says the right thing.
+ * Runs axe on every page and exercise, in light and dark, and measures the buttons, also on the smallest phone. Axe
+ * finds missing names, weak contrast and wrong roles. It can't tell whether the order of things makes sense, or whether
+ * a name says the right thing.
  */
 
 // Colours are measured, so nothing may be halfway through fading in.
@@ -33,6 +35,13 @@ async function inspect(page: Page, what: string, part = 'html') {
       for (const { target, any } of nodes)
         problems.push(`${what}, ${colorScheme}: ${id} at ${target.join(' ')} ${any[0]?.message ?? ''}`);
   }
+  const usual = page.viewportSize();
+  const isPhone = usual && usual.width < 500;
+  for (const size of isPhone ? [usual, { width: 320, height: 568 }] : [usual]) {
+    if (isPhone && size) await page.setViewportSize(size);
+    for (const problem of await checkButtons(page)) problems.push(`${what}, ${size?.width} wide: ${problem}`);
+  }
+  if (isPhone) await page.setViewportSize(usual);
 }
 
 test('the first visit and the placement test', async ({ page }) => {
@@ -79,27 +88,47 @@ test('the pages around lessons', async ({ page }) => {
   }
 });
 
+test('without a connection', async ({ page }) => {
+  let hasCourse = true;
+  await page.route(/\/api\/course/, (route) => {
+    const isPart = /\/(lessons|topics)\//.test(route.request().url());
+    return isPart || !hasCourse ? route.abort() : route.fallback();
+  });
+  for (const path of ['/lesson/raides-1', '/topic/raides']) {
+    await page.goto(path);
+    await expect(page.getByRole('link', { name: 'Go to Learn' })).toBeVisible();
+    await inspect(page, `${path} can’t load`);
+  }
+  hasCourse = false;
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await inspect(page, 'nothing can load');
+});
+
 test('signing in and out', async ({ page }) => {
   let waysToSignIn: object[] = [];
   let learner: string | null = null;
   let isNew = false;
   let hasTwoSteps = false;
   let needsSecondStep = false;
+  let isOffline = false;
   await page.route('**/api/account', (route) =>
-    route.fulfill({
-      json: {
-        learner,
-        waysToSignIn,
-        hasJustSignedIn: isNew,
-        isOfferDue: isNew,
-        hasTwoSteps,
-        needsSecondStep,
-        offered: ['google', 'email', 'passkey'],
-      },
-    }),
+    isOffline
+      ? route.abort()
+      : route.fulfill({
+          json: {
+            learner,
+            waysToSignIn,
+            hasJustSignedIn: isNew,
+            isOfferDue: isNew,
+            hasTwoSteps,
+            needsSecondStep,
+            offered: ['google', 'email', 'passkey'],
+          },
+        }),
   );
   await page.goto('/welcome');
-  await expect(page.getByRole('link', { name: 'I have an account' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await inspect(page, 'welcome with an account');
   await page.goto('/settings?sign-in=failed');
   await expect(page.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeVisible();
@@ -135,6 +164,26 @@ test('signing in and out', async ({ page }) => {
   await press(page, 'Close');
   await press(page, /^Remove the passkey/);
   await inspect(page, 'removing a passkey');
+
+  // Settings are saved like answers, and nothing can be sent.
+  await page.goto('/settings');
+  await page.getByRole('switch', { name: /^Sound effects/ }).click();
+  await press(page, 'Sign out');
+  await expect(page.getByRole('dialog', { name: /^Your last answers/ })).toBeVisible();
+  await inspect(page, 'signing out with unsaved answers');
+  await press(page, 'Stay signed in');
+  const guest = await page.evaluate((account) => {
+    const saved = localStorage.getItem('gandrius-guest') ?? '{}';
+    localStorage.setItem(
+      'gandrius-guest',
+      JSON.stringify({ import: null, ...JSON.parse(saved), key: 'a', account }),
+    );
+    return saved;
+  }, learner);
+  await page.goto('/settings');
+  await expect(page.getByRole('dialog', { name: /^Add the progress/ })).toBeVisible();
+  await inspect(page, 'adding the progress of a guest');
+  await page.evaluate((saved) => localStorage.setItem('gandrius-guest', saved), guest);
   isNew = true;
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
@@ -159,16 +208,80 @@ test('signing in and out', async ({ page }) => {
   await page.getByLabel('The six digits').fill('012345');
   await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
   await inspect(page, 'recovery codes');
+  const usual = page.viewportSize();
+  // Nobody can see them again, so no letter may be cut off when the text is twice as large.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  for (const code of await page.getByRole('listitem').all()) {
+    const isWhole = await code.evaluate((one) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      const { left, right } = range.getBoundingClientRect();
+      return one.scrollWidth <= one.clientWidth && left >= 0 && right <= innerWidth;
+    });
+    expect(isWhole).toBe(true);
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  await page.setViewportSize({ width: 480, height: 320 });
+  // Nobody can see them again, so the way out is after all of them.
+  await expect(page.getByRole('button', { name: 'I’ve saved them' })).not.toBeInViewport();
+  if (usual) await page.setViewportSize(usual);
   hasTwoSteps = true;
   await page.goto('/settings');
   await press(page, 'Switch off two-step sign-in');
   await inspect(page, 'switching off the second step');
+  isOffline = true;
+  await page.goto('/signed-in');
+  await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible();
+  await inspect(page, 'signed in without a connection');
+  isOffline = false;
   needsSecondStep = true;
   await page.goto('/signed-in');
   await expect(page.getByRole('heading', { name: 'One more step' })).toBeVisible();
   await inspect(page, 'the second step');
   await press(page, 'Use a recovery code');
   await inspect(page, 'a recovery code');
+});
+
+test('in a very low window, everything can be reached', async ({ page }) => {
+  await page.route('**/api/account', (route) =>
+    route.fulfill({
+      json: {
+        learner: null,
+        waysToSignIn: [],
+        hasJustSignedIn: false,
+        isOfferDue: false,
+        hasTwoSteps: false,
+        needsSecondStep: false,
+        offered: ['google', 'email', 'passkey'],
+      },
+    }),
+  );
+  const browser = await page.context().newCDPSession(page);
+  // A phone on its side, a computer zoomed in to 400%, and the smallest phone with letters of twice the size.
+  for (const { letters, ...size } of [
+    { width: 640, height: 360, letters: 16 },
+    { width: 320, height: 256, letters: 16 },
+    { width: 320, height: 568, letters: 32 },
+  ]) {
+    await page.setViewportSize(size);
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: letters } });
+    await page.goto('/sign-in');
+    await expect(page.getByRole('button', { name: 'Use a passkey' })).toBeVisible();
+    const parts = [page.getByLabel('Your email address')];
+    for (const name of ['Email me a code', 'Continue with Google', 'Use a passkey'])
+      parts.push(page.getByRole('button', { name }));
+    for (const part of parts) {
+      await part.scrollIntoViewIfNeeded();
+      await expect(part).toBeInViewport({ ratio: 0.99 });
+    }
+    const { width } = size;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto('/nowhere');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeFocused();
 });
 
 test('signing in with a code', async ({ page }) => {
@@ -311,12 +424,25 @@ test('a wrong answer, leaving a lesson, and going over what was missed', async (
   await inspect(page, 'going over mistakes');
 });
 
-test('out of hearts', async ({ page }) => {
+/** @returns The title of the page that comes then. */
+async function loseAllHearts(page: Page) {
   await page.goto('/lesson/raides-1');
-  const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });
-  while (!(await outOfHearts.isVisible())) {
+  const title = page.getByRole('heading', { name: 'Out of hearts' });
+  while (!(await title.isVisible())) {
     await answerWrongly(page);
     await press(page, 'Continue');
   }
+  return title;
+}
+
+test('out of hearts', async ({ page }) => {
+  await loseAllHearts(page);
   await inspect(page, 'out of hearts');
+});
+
+test('out of hearts in a very low window, the title has the focus and is in view', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 200 });
+  const title = await loseAllHearts(page);
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport({ ratio: 0.99 });
 });

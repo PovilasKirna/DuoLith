@@ -61,11 +61,11 @@ export function SignInButtons({ ways, returnTo }: { ways: string[]; returnTo: Re
       {ways.includes('email') &&
         // Google would open over the page that the link goes to.
         (isBusy ? (
-          <Button disabled variant="secondary" className="px-3 text-center">
+          <Button disabled variant="secondary">
             {email}
           </Button>
         ) : (
-          <Button asChild variant="secondary" className="px-3 text-center">
+          <Button asChild variant="secondary">
             <Link to="/sign-in" search={returnTo === '/settings' ? { from: 'settings' } : {}}>
               {email}
             </Link>

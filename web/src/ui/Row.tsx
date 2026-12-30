@@ -14,7 +14,7 @@ export const rowVariants = cva(
         /** For a label around a switch. */
         label: 'cursor-pointer bg-panel',
         /** For a button or a link. */
-        button: 'key bg-panel [--key-edge:var(--color-edge)]',
+        button: 'key mb-(--key-depth) bg-panel [--key-edge:var(--color-edge)]',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -30,12 +30,19 @@ type Props = ComponentProps<'div'> &
 /** A card as wide as the page, with an icon, a title and something at the end. */
 export function Row({ variant, asChild, className, ...rest }: Props) {
   const Tag = asChild ? Slot.Root : 'div';
-  return <Tag className={cn(rowVariants({ variant }), className)} {...rest} />;
+  return <Tag data-slot="row" className={cn(rowVariants({ variant }), className)} {...rest} />;
 }
 
 /** A row that is one button, for a DialogTrigger. */
 export function RowButton({ className, ...rest }: ComponentProps<'button'>) {
-  return <button type="button" className={cn(rowVariants({ variant: 'button' }), className)} {...rest} />;
+  return (
+    <button
+      type="button"
+      data-slot="row"
+      className={cn(rowVariants({ variant: 'button' }), className)}
+      {...rest}
+    />
+  );
 }
 
 export function RowIcon({ colour, children }: { colour: string; children: ReactNode }) {

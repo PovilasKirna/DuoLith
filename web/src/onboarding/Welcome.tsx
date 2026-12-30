@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import { Stork } from '@/ui/Stork';
 
 type Props = {
@@ -16,7 +16,7 @@ export function Welcome({ onNew, onKnowsSome, footer }: Props) {
         <Scene />
       </div>
       <div className="mx-auto flex w-full max-w-lg flex-none flex-col sm:landscape:my-auto sm:landscape:w-1/2 sm:landscape:max-w-xl lg:landscape:px-12">
-        <div className="px-6 pt-6 pb-5">
+        <div className="px-5 pt-6 pb-5">
           <h1
             tabIndex={-1}
             className="font-extrabold text-[clamp(1.75rem,9.2vw,2.25rem)] leading-[1.1] outline-none"
@@ -27,13 +27,13 @@ export function Welcome({ onNew, onKnowsSome, footer }: Props) {
             Short lessons, real sentences, every ending explained.
           </p>
         </div>
-        <div className="sticky bottom-0 flex flex-col gap-3.5 bg-ground px-6 pt-4 pb-7">
+        <Buttons className="sticky bottom-0 bg-ground px-5 pt-4 pb-7">
           <Button onClick={onNew}>Start from zero</Button>
           <Button variant="secondary" onClick={onKnowsSome}>
             I know some already
           </Button>
           {footer}
-        </div>
+        </Buttons>
       </div>
     </main>
   );

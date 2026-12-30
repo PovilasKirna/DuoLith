@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useProgress } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { cn } from '@/lib/cn';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import {
   Dialog,
@@ -36,9 +36,11 @@ export function StreakDialog({ trigger }: { trigger: ReactElement }) {
         </DialogTitle>
         <DialogDescription>{advice}</DialogDescription>
         <Week />
-        <DialogClose asChild>
-          <Button>OK</Button>
-        </DialogClose>
+        <Buttons>
+          <DialogClose asChild>
+            <Button>OK</Button>
+          </DialogClose>
+        </Buttons>
       </DialogContent>
     </Dialog>
   );

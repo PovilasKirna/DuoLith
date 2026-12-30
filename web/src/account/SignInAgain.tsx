@@ -1,3 +1,4 @@
+import { Buttons } from '@/ui/Button';
 import { DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { SignInButtons } from './SignInButtons';
 
@@ -14,7 +15,9 @@ export function SignInAgain({ ways, to }: { ways: string[]; to: string }) {
           ? `Sign in again first. After that, you have ten minutes to ${to}.`
           : 'You have to sign in again first, and that isn’t possible right now. Please try again later.'}
       </DialogDescription>
-      <SignInButtons ways={ways} returnTo="/settings" />
+      <Buttons>
+        <SignInButtons ways={ways} returnTo="/settings" />
+      </Buttons>
     </>
   );
 }

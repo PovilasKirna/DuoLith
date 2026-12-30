@@ -136,7 +136,7 @@ function showCode(key: string) {
 
 test('someone adds an authenticator app, and switches it off', async ({ page }) => {
   await signInWithCode(page, `ona-${crypto.randomUUID()}@example.org`);
-  await press(page, 'Add an authenticator app');
+  await press(page, 'Add an authenticator');
   await press(page, 'Set it up');
   await expect(page.getByRole('img', { name: /^QR code/ })).toBeVisible();
   const link = await page.getByRole('link', { name: 'Open the app' }).getAttribute('href');
@@ -155,7 +155,7 @@ test('someone adds an authenticator app, and switches it off', async ({ page }) 
   await press(page, 'I’ve saved them');
   await press(page, 'Switch off two-step sign-in');
   await press(page, 'Switch it off');
-  await expect(page.getByRole('button', { name: 'Add an authenticator app' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add an authenticator' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Add an authenticator app' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add an authenticator' })).toBeVisible();
 });

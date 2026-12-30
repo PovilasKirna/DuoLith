@@ -1,6 +1,6 @@
-import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
-import { Button } from './Button';
+import { Button, Buttons } from './Button';
 import { Stork, type StorkMood } from './Stork';
 
 const places = { top: 'pt-1 pb-6', middle: 'my-auto py-6', bottom: 'mt-auto pt-6' };
@@ -9,8 +9,10 @@ type Props = {
   /** A header with margins of its own, over the full width. */
   bar?: ReactNode;
   header?: ReactNode;
-  /** Buttons, always in view. */
-  footer: ReactNode;
+  /** Buttons, in view unless the window is very low: the main one first, then the others, then links. */
+  footer?: ReactNode;
+  /** Makes it a form. Its main button has `type="submit"`. */
+  onSubmit?: () => void;
   /** Draws a line above the buttons. */
   ruled?: boolean;
   /** Where the content sits when there is room to spare. When there isn't, it scrolls. */
@@ -19,28 +21,70 @@ type Props = {
   children: ReactNode;
 };
 
-/** One full screen: a header, content that scrolls when it has to, and buttons at the bottom. */
-export function Screen({ bar, header, footer, ruled, place = 'middle', className, children }: Props) {
-  return (
-    <main className={cn('relative flex h-dvh flex-col overflow-hidden', className)}>
-      {bar}
-      {header && <div className="mx-auto w-full max-w-lg px-5 pt-5 pb-2">{header}</div>}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+/** One full screen: a header, content that scrolls when it has to, and buttons at the bottom. In a very low window, everything scrolls. */
+export function Screen({
+  bar,
+  header,
+  footer,
+  onSubmit,
+  ruled,
+  place = 'middle',
+  className,
+  children,
+}: Props) {
+  const body = (
+    <>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden low:shrink-0 low:basis-auto low:overflow-y-visible">
         <div className={cn('mx-auto w-full max-w-lg px-5', places[place])}>{children}</div>
       </div>
-      <div className={cn(ruled && 'border-line border-t-2')}>
-        <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-5 pt-5 pb-7 [@media(max-height:480px)]:py-3 [@media(max-height:480px)_and_(min-width:480px)]:max-w-3xl [@media(max-height:480px)_and_(min-width:480px)]:flex-row">
-          {footer}
+      {footer && (
+        <div className={cn(ruled && 'border-line border-t-2')}>
+          <Buttons className="mx-auto max-w-lg px-5 pt-5 pb-7 low:py-3 low:min-[30rem]:max-w-3xl low:min-[30rem]:flex-row low:min-[30rem]:flex-wrap low:min-[30rem]:*:w-auto low:min-[30rem]:*:grow low:min-[30rem]:[&>[role=alert]]:w-full">
+            {footer}
+          </Buttons>
         </div>
-      </div>
+      )}
+    </>
+  );
+  return (
+    <main
+      className={cn(
+        'relative flex h-dvh flex-col overflow-hidden low:h-auto low:min-h-dvh low:overflow-visible',
+        className,
+      )}
+    >
+      {bar}
+      {header && <div className="mx-auto w-full max-w-lg px-5 pt-5 pb-2">{header}</div>}
+      {onSubmit ? (
+        <form
+          noValidate
+          className="flex min-h-0 flex-1 flex-col low:shrink-0 low:basis-auto"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          {body}
+        </form>
+      ) : (
+        body
+      )}
     </main>
   );
 }
 
-/** The button to go on with. It takes the focus, so that Enter continues and screen readers start here. */
+/**
+ * The button to go on with. It takes the focus, so that Enter continues and screen readers start here. When it's further
+ * down, the title has the focus: nobody should press a button that they can't see.
+ */
 export function MainButton(props: ComponentProps<typeof Button>) {
   const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    const isInView = button.current && button.current.getBoundingClientRect().bottom <= window.innerHeight;
+    if (isInView) button.current?.focus({ preventScroll: true });
+    // This can scroll, because the stork alone can fill a very low window.
+    else button.current?.closest('main')?.querySelector<HTMLElement>('h1[tabindex]')?.focus();
+  }, []);
   return <Button ref={button} {...props} />;
 }
 
@@ -52,10 +96,41 @@ export function Spotlight({ mood, label, large }: { mood?: StorkMood; label: str
         'mx-auto grid aspect-square max-w-full place-items-center rounded-full [&>svg]:h-auto',
         large
           ? 'w-[clamp(130px,100dvh-540px,300px)] bg-white/25 [&>svg]:w-[87%]'
-          : 'w-[clamp(120px,100dvh-560px,280px)] bg-soft [&>svg]:w-[80%]',
+          : 'w-[clamp(96px,100dvh-560px,280px)] bg-soft [&>svg]:w-[80%]',
       )}
     >
       <Stork mood={mood} label={label} />
+    </div>
+  );
+}
+
+type MessageProps = {
+  mood: StorkMood;
+  /** What the stork looks like. */
+  label: string;
+  /** A button can point to `<id>-title` and `<id>-text`. */
+  id?: string;
+  title: string;
+  titleRef?: Ref<HTMLHeadingElement>;
+  children: ReactNode;
+};
+
+/** The stork with something to say, for the middle of a screen. */
+export function Message({ mood, label, id, title, titleRef, children }: MessageProps) {
+  return (
+    <div className="flex flex-col items-center gap-4.5 text-center">
+      <Spotlight mood={mood} label={label} />
+      <h1
+        ref={titleRef}
+        id={id && `${id}-title`}
+        tabIndex={-1}
+        className="text-balance font-extrabold text-3xl leading-[1.15] outline-none"
+      >
+        {title}
+      </h1>
+      <p id={id && `${id}-text`} className="text-balance text-lg text-muted leading-[1.45]">
+        {children}
+      </p>
     </div>
   );
 }

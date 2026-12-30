@@ -6,6 +6,7 @@ A Duolingo-style app for learning Lithuanian: a React site in `web/`, a C# API i
 - `docs/plan.md`: what we're building, in what order.
 - `docs/adr/`: why things are the way they are. Read the ones that touch your change.
 - `docs/design/`: designs for larger features.
+- `docs/design/guidelines.md`: how pages, buttons, dialogs and words look and behave. **Read it before you change anything people see.**
 
 ## Before writing code
 
@@ -34,6 +35,7 @@ cd api && dotnet test && dotnet format --verify-no-changes
 ```
 
 - A bug fix comes with a test that fails without it.
+- Tests of the website go in `test/web/`, in the same folder as the code has in `web/src/`. Never next to the code.
 - Look at the page on a phone and a desktop size after a visual change.
 - Never skip a test or switch off a rule to get a green check.
 

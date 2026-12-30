@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Passkey, useAccountService } from '@/app/services';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import {
   Dialog,
   DialogClose,
@@ -12,7 +12,7 @@ import {
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
-import { NO_CONNECTION } from './emailCode';
+import { NO_CONNECTION } from './FormPage';
 import { SignInAgain } from './SignInAgain';
 import { useAddPasskey } from './useAddPasskey';
 
@@ -95,13 +95,15 @@ function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
                 It can’t sign in to your account any more, and every other browser is signed out. Your phone
                 or computer may still show it, so delete it there too.
               </DialogDescription>
-              <DialogClose asChild>
-                <Button variant="secondary">Keep it</Button>
-              </DialogClose>
-              <Button variant="destructive" disabled={state === 'busy'} onClick={() => void remove()}>
-                Remove it
-              </Button>
-              {state === 'failed' && <Problem>{NO_CONNECTION}</Problem>}
+              <Buttons>
+                <DialogClose asChild>
+                  <Button variant="secondary">Keep it</Button>
+                </DialogClose>
+                <Button variant="destructive" disabled={state === 'busy'} onClick={() => void remove()}>
+                  Remove it
+                </Button>
+                {state === 'failed' && <Problem>{NO_CONNECTION}</Problem>}
+              </Buttons>
             </>
           )}
         </DialogContent>
