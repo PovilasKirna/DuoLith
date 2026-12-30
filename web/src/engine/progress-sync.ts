@@ -127,13 +127,11 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
   /** Lessons or answers of the guest. Their first settings are no progress. */
   function hasUnsent(): boolean {
     const { import: old, learners = [] } = guest();
-    return (
-      old !== null ||
-      outbox.some(
-        ({ kind }, by) => (kind === 'lesson' || kind === 'answer') && (by === null || learners.includes(by)),
-      )
-    );
+    return old !== null || hasEventsOf((by) => by === null || learners.includes(by));
   }
+
+  const hasEventsOf = (isTheirs: (by: string | null) => boolean) =>
+    outbox.some(({ kind }, by) => (kind === 'lesson' || kind === 'answer') && isTheirs(by));
 
   /** What the guest of this browser did stays with them until it's clear whether it goes to this account. */
   async function settleGuest(account: string): Promise<'joined' | 'settled' | 'no-account'> {
@@ -146,11 +144,15 @@ export function startSync({ store, outbox, aside, server, storage = localStorage
     const added = add && old ? { id: old.id, progress: old.progress } : undefined;
     const outcome = await server.join(key, account, { add, hasUnsent: hasUnsent(), import: added });
     if (outcome === 'no-account') return outcome;
-    if (outcome === 'ask') {
+    // The guest can have done more since we asked, and nobody has said yes to that.
+    const isMore =
+      add === undefined && hasEventsOf((by) => by === null || (by !== account && !!learners?.includes(by)));
+    if (outcome === 'ask' || (outcome === 'joined' && isMore)) {
       save({ key, import: old, account, learners });
       return 'settled';
     }
-    const isJoined = outcome === 'joined';
+    // The server can have added an empty guest before there was a question. A no is still a no.
+    const isJoined = outcome === 'joined' && add !== false;
     if (old && added) aside.removeUpTo(old.upTo);
     // Without a question, it's their own account, which can still be empty.
     save({ key: null, import: isJoined && !added ? old : null, account, isJoined, learners });
