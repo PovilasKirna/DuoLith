@@ -25,6 +25,7 @@ import { useTimeZone } from '@/account/useTimeZone';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
 import { AdminGate, CheckData, CheckPage, LinesPage, SoundPage } from '@/admin/AdminGate';
 import { readChoice } from '@/admin/choice';
+import { toLastPlace } from '@/admin/lastPlace';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
@@ -391,7 +392,9 @@ const adminRoute = createRoute({
 const adminHomeRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/',
-  component: () => <Navigate to="/admin/check" replace />,
+  beforeLoad: () => {
+    throw toLastPlace();
+  },
 });
 
 const checkRoute = createRoute({

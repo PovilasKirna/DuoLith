@@ -10,11 +10,19 @@ const catDrill = line('d1', 'katė', 'cat (ending)', 'gimtadienis', 'w1');
 
 const right = { text: { isRight: true }, sound: { isRight: true } };
 
-function open(from: SavedCheck[] = [], send = vi.fn(async (..._: unknown[]) => {})) {
+function open(from: SavedCheck[] = [], send = vi.fn(async (..._: unknown[]) => {}), now = from) {
   const onClosed = vi.fn();
+  const read = vi.fn(async () => now);
   const room = createWaitingRoom(localStorage, ONA);
-  const book = createCheckbook({ me: { learner: ONA, name: 'Ona' }, saved: from, room, send, onClosed });
-  return { book, room, send, onClosed, state: (one = cat) => book.getSnapshot().stateOf(one) };
+  const book = createCheckbook({
+    me: { learner: ONA, name: 'Ona' },
+    saved: from,
+    room,
+    send,
+    read,
+    onClosed,
+  });
+  return { book, room, send, read, onClosed, state: (one = cat) => book.getSnapshot().stateOf(one) };
 }
 
 beforeEach(() => localStorage.clear());
@@ -92,6 +100,38 @@ test('without a connection everything waits, also after a reload, and is then se
   expect(room.list().size).toBe(0);
   await book.send();
   expect(send).toHaveBeenCalledOnce();
+});
+
+test('a clock that is behind doesn’t bring back what someone has said since', () => {
+  const { book, state } = open([saved('2', 'w1', 'sound', { at: '2100-01-01T00:00:00Z' })]);
+  book.check(cat, { sound: { isRight: false } });
+  expect(state().sound).toMatchObject({ id: '2', isRight: true });
+});
+
+test('taking something back after a reload shows what the server had before it', async () => {
+  const offline = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+  // The server only gives the newest of each person, so the one before it isn't here.
+  const newest = saved('2', 'w1', 'sound', { isRight: false, isMine: true });
+  open([newest], offline).book.takeBack(['2']);
+  const { book, state, read } = open([newest], undefined, [saved('1', 'w1', 'sound')]);
+  expect(state().sound).toBeUndefined();
+  await book.send();
+  expect(read).toHaveBeenCalledOnce();
+  expect(state().sound).toMatchObject({ id: '1', isRight: true });
+});
+
+test('what another tab has left waiting is sent, and counts here too', async () => {
+  const offline = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+  const theirs = saved('9', 'w2', 'text', { isMine: true });
+  const { book, state, read } = open([], undefined, [theirs]);
+  open([], offline).book.check(dog, { text: { isRight: true } });
+  book.check(cat, right);
+  await vi.waitFor(() => expect(state(dog).text).toMatchObject({ id: '9' }));
+  expect(state()).toMatchObject({ isLeft: false });
+  // Its own ones don't need that.
+  book.check(dog, right);
+  await book.send();
+  expect(read).toHaveBeenCalledOnce();
 });
 
 test('at most fifty go at once', async () => {
