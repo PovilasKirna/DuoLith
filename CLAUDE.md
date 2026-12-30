@@ -29,6 +29,7 @@ npx biome ci .              # formatting and lint
 npm run typecheck
 npm run test:unit
 npm run build && npm run test:e2e -- --project phone --project desktop --project course
+npm run test:e2e -- --project accessibility-phone --project accessibility-desktop
 cd api && dotnet test && dotnet format --verify-no-changes
 ```
 
