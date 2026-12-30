@@ -6,7 +6,7 @@ import { CodeInput, isWholeCode } from '@/ui/CodeInput';
 import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { Problem } from '@/ui/Problem';
-import { GoogleChoice, useSignIn, whyNot } from './GoogleButton';
+import { GoogleButton, useSignIn, whyNot } from './GoogleButton';
 import { type ReturnTo, waysOffered } from './SignInButtons';
 import { justSent, readSentCode, type SentCode, saveSentCode } from './sentCode';
 import { useAccount } from './useAccount';
@@ -157,7 +157,7 @@ function AddressStep({ problem, isBusy, run, account, google, last, onSend }: Ad
   return (
     <>
       <Title detail="Keep your progress, and go on from any device.">Sign in</Title>
-      {ways.includes('google') && <GoogleChoice {...google} />}
+      {ways.includes('google') && <GoogleButton {...google} />}
       {ways.length > 1 && (
         <p className="flex items-center gap-4 text-muted before:h-0.5 before:flex-1 before:bg-line after:h-0.5 after:flex-1 after:bg-line">
           or
@@ -291,7 +291,7 @@ function NewStep({ problem, isBusy, run, account, email, google, onCreate }: New
           Make a new account
         </Button>
         {problem && <Problem>{problem}</Problem>}
-        {ways.includes('google') && <GoogleChoice {...google} />}
+        {ways.includes('google') && <GoogleButton {...google} />}
       </div>
     </>
   );

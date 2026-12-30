@@ -230,6 +230,21 @@ test('Google and the email don’t get in each other’s way', async () => {
   expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
 });
 
+test('the way to the email waits while Google opens', async () => {
+  let fail = () => {};
+  const signIn = () =>
+    new Promise<void>((_, failed) => {
+      fail = () => failed(new Error());
+    });
+  await open({ signIn }, GUEST, '/settings');
+  expect(await screen.findByRole('link', { name: 'Continue with email' })).toBeInTheDocument();
+  await press('Continue with Google');
+  expect(screen.queryByRole('link', { name: 'Continue with email' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Continue with email' })).toBeDisabled();
+  await act(async () => fail());
+  expect(screen.getByRole('link', { name: 'Continue with email' })).toBeInTheDocument();
+});
+
 test('without a connection nothing is lost', async () => {
   const sendCode = vi
     .fn<AccountService['sendCode']>()

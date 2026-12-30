@@ -5,13 +5,8 @@ import { Problem } from '@/ui/Problem';
 
 const READY = { isBusy: false, problem: null };
 
-/** Goes to Google, which sends the learner back to `returnTo`. */
-export function GoogleButton({ returnTo }: { returnTo: string }) {
-  return <GoogleChoice {...useSignIn(returnTo)} />;
-}
-
-/** The same, for a page that has other ways to sign in and lets only one go on at a time. */
-export function GoogleChoice({ problem, isBusy, signIn }: ReturnType<typeof useSignIn>) {
+/** Goes to Google. The page around it has `useSignIn`, so that its other ways to sign in wait meanwhile. */
+export function GoogleButton({ problem, isBusy, signIn }: ReturnType<typeof useSignIn>) {
   return (
     <>
       <Button variant="secondary" className="px-3" disabled={isBusy} onClick={signIn}>
@@ -29,6 +24,7 @@ export const whyNot = (error: unknown, noConnection: string) =>
     ? 'Your last answers aren’t saved yet. Keep this page open and try again in a moment.'
     : noConnection;
 
+/** Google sends the learner back to `returnTo`. */
 export function useSignIn(returnTo: string) {
   const service = useAccountService();
   const [state, setState] = useState<{ isBusy: boolean; problem: string | null }>(READY);
