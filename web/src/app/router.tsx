@@ -25,6 +25,7 @@ import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PractisePage } from '@/pages/PractisePage';
 import { isPracticeKind, type PracticeKind, practiceLesson } from '@/pages/practiceKinds';
+import { SettingsPage } from '@/pages/SettingsPage';
 import { TopicPage } from '@/pages/TopicPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
@@ -77,7 +78,7 @@ const shellRoute = createRoute({
     const open = params.topicId
       ? findTopic(course, params.topicId)?.level.number
       : course.levels.find((each) => each.number === params.level)?.number;
-    // Practise and Words belong to no level, so Learn goes back to the one that was open.
+    // Practise, Words and Settings belong to no level, so Learn goes back to the one that was open.
     const [level, setLevel] = useState(() => open ?? homeLevel(course, store));
     if (open && open !== level) setLevel(open);
 
@@ -127,6 +128,12 @@ const wordsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/words',
   component: WordsPage,
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/settings',
+  component: SettingsPage,
 });
 
 const welcomeRoute = createRoute({
@@ -245,7 +252,7 @@ const placementRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute]),
+  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
   lessonRoute,
   practiceRoute,
   placementRoute,

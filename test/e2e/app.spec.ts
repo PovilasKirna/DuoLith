@@ -216,6 +216,7 @@ test('every address works when opened directly', async ({ page }) => {
     ['/learn/3', /^Level 3: /],
     ['/topic/raides', 'Raidės'],
     ['/practise', 'Practise'],
+    ['/settings', 'Settings'],
     ['/words', 'My words'],
     ['/nowhere', 'Page not found'],
   ] as const) {
@@ -267,7 +268,7 @@ test('phones answer taps with a vibration, unless it is turned off', async ({ pa
   await answer(page);
   await expect.poll(felt).toBe(2); // The option, and then right.
 
-  await page.goto('/practise');
+  await page.goto('/settings');
   await page.getByRole('switch', { name: 'Vibration' }).click();
   await page.goto('/lesson/raides-1');
   await answer(page);
