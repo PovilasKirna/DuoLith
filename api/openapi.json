@@ -2127,6 +2127,7 @@
           "id",
           "name",
           "kind",
+          "parts",
           "itemIds",
           "topicId",
           "level"
@@ -2141,6 +2142,10 @@
           },
           "kind": {
             "$ref": "#/components/schemas/LessonKind"
+          },
+          "parts": {
+            "type": "integer",
+            "format": "int32"
           },
           "itemIds": {
             "type": "array",
@@ -2190,6 +2195,8 @@
       "LessonKind": {
         "enum": [
           "new",
+          "variations",
+          "reminder",
           "review"
         ]
       },

@@ -642,6 +642,8 @@ export interface components {
       id: string;
       name: string;
       kind: components['schemas']['LessonKind'];
+      /** Format: int32 */
+      parts: number;
       itemIds: string[];
       topicId: string;
       /** Format: int32 */
@@ -655,7 +657,7 @@ export interface components {
       wrongOptions: components['schemas']['Item'][];
     };
     /** @enum {unknown} */
-    LessonKind: 'new' | 'review';
+    LessonKind: 'new' | 'variations' | 'reminder' | 'review';
     Level: {
       /** Format: int32 */
       number: number;
