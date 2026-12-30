@@ -292,6 +292,25 @@ public sealed class TwoStepEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         }
     }
 
+    /// <summary>
+    /// A browser leaves out the cookie of a sign-in that wasn't finished when it comes back from another site.
+    /// </summary>
+    [PostgresFact]
+    public async Task ComingBackFromGoogleEndsAnotherSignInWithoutSeeingIt()
+    {
+        using var browser = NewBrowser(_api!);
+        var state = await FakeGoogle.AskAsync(browser, "/");
+
+        using var response = await browser.GetAsync(
+            $"/api/account/google/callback?code={Uri.EscapeDataString(FakeGoogle.NewPerson())}&state={state}");
+
+        var cookie = Assert.Single(
+            response.Headers.GetValues("Set-Cookie"),
+            cookie => cookie.StartsWith("__Host-second-step=;", StringComparison.Ordinal));
+        Assert.Contains("expires=Thu, 01 Jan 1970", cookie, StringComparison.Ordinal);
+        Assert.DoesNotContain("max-age", cookie, StringComparison.Ordinal);
+    }
+
     private static HttpClient NewBrowser(WebApplicationFactory<Program> api) =>
         api.CreateClient(new WebApplicationFactoryClientOptions
         {
