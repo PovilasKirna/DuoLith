@@ -266,6 +266,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too Many Requests",
             "content": {
@@ -705,6 +715,7 @@
       },
       "ProgressSnapshot": {
         "required": [
+          "learner",
           "revision",
           "hearts",
           "nextHeartAt",
@@ -715,6 +726,10 @@
         ],
         "type": "object",
         "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
           "revision": {
             "type": "integer",
             "format": "int32"
@@ -797,6 +812,13 @@
               "null",
               "string"
             ]
+          },
+          "learner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -920,6 +942,13 @@
           },
           "progress": {
             "$ref": "#/components/schemas/SentProgress"
+          },
+          "learner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

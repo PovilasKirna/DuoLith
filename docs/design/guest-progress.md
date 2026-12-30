@@ -63,13 +63,15 @@ sequenceDiagram
 
 Opening the site creates nothing on the server. The browser makes a random **guest key** and stores it, and every tab uses the same one. When there's something to save and the browser has no cookie that the API knows, it first sends the key with an empty list of events. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner. The events are checked first, so a refused request creates nobody.
 
-The answer sets a cookie, `__Host-guest`: `HttpOnly`, `Secure`, `SameSite=Lax`, with the path `/`. It's an ASP.NET Core authentication cookie holding only the learner's id, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
+The answer sets a cookie, `__Host-guest`: `HttpOnly`, `Secure`, `SameSite=Lax`, with the path `/`. It's an ASP.NET Core authentication cookie holding only the learner's id and a stamp, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
 
 The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. Browsers send the cookie to every address of the app, but only the progress endpoints read or renew it. The course is the same for everyone, and shared caches keep it.
 
 Other sites run under `povilaskirna.com`, and browsers count them as the same site. The prefix `__Host-` keeps them from setting this cookie. `SameSite` doesn't stop their requests, so the API refuses every change that a page of another address asks for, and reading progress too.
 
-Without a cookie, or with one that has expired or whose learner is gone, the API answers 401. The browser keeps the events, and starts with its guest key the next time.
+The learner has the same stamp. Signing in will give them a new one, which ends the cookies from before.
+
+Without a cookie, or with one that has expired, has another stamp or whose learner is gone, the API answers 401. The browser keeps the events, and starts with its guest key the next time.
 
 The app asks for its progress each time it opens. That's how a browser whose storage was cleared, as Safari does after a week without a visit, gets everything back: the cookie is still there.
 
@@ -95,7 +97,7 @@ Progress from before this existed has totals but no events. The import fills the
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/progress` | The learner's progress. 204 for someone new. Counts as a visit, noted at most once a day |
-| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. With the guest key it also sets the cookie, and the list can then be empty. Returns the new progress and its revision |
+| `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. With the guest key it also sets the cookie, and the list can then be empty. Returns the new progress and its revision. The browser can say whose events they are. If the cookie belongs to someone else by then, it gets a 409 and nothing is saved |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress. A learner who already has other progress gets a 409 |
 
 An address can create 100 guests an hour, so nobody can easily fill the free database with them. Each container counts for itself. A browser that gets a 429 keeps its events and tries again the next time.

@@ -13,6 +13,8 @@ internal static class ProgressEndpoints
     // Every item of a course of a few thousand.
     private const int MaxImportBytes = 1024 * 1024;
 
+    private const string SomeoneElse = "The cookie belongs to another learner. Read the progress again.";
+
     /// <summary>A guest's own progress. See docs/design/guest-progress.md.</summary>
     public static void MapProgress(this IEndpointRouteBuilder routes)
     {
@@ -29,6 +31,7 @@ internal static class ProgressEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes))
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
         progress.MapPost("/import", ImportProgressAsync)
             .WithName("ImportProgress")
@@ -49,7 +52,7 @@ internal static class ProgressEndpoints
 
         await learners.NoteVisitAsync(learner, clock.GetUtcNow(), cancellationToken);
         return await learners.FindProgressAsync(learner, cancellationToken) is { } saved
-            ? TypedResults.Ok(saved.ToSnapshot())
+            ? TypedResults.Ok(saved.ToSnapshot(learner))
             : TypedResults.NoContent();
     }
 
@@ -71,6 +74,10 @@ internal static class ProgressEndpoints
         if (sent.GuestKey is null)
         {
             learner = await context.ReadGuestAsync();
+            if (IsSomeoneElse(sent.Learner, learner))
+            {
+                return Problem(StatusCodes.Status409Conflict, SomeoneElse);
+            }
         }
         else if (!GuestKey.TryRead(sent.GuestKey, out var key))
         {
@@ -78,18 +85,19 @@ internal static class ProgressEndpoints
         }
         else
         {
-            learner = await learners.FindAsync(key, cancellationToken);
-            if (learner is null && !newGuests.Allows(context.Connection.RemoteIpAddress))
+            var guest = await learners.FindAsync(key, cancellationToken);
+            if (guest is null && !newGuests.Allows(context.Connection.RemoteIpAddress))
             {
                 return Problem(StatusCodes.Status429TooManyRequests, "Too many new guests from this address. Try again later.");
             }
 
-            learner ??= await createGuest.ExecuteAsync(key, cancellationToken);
-            await context.RememberGuestAsync(learner.Value);
+            guest ??= await createGuest.ExecuteAsync(key, cancellationToken);
+            await context.RememberGuestAsync(guest);
+            learner = guest.Id;
         }
 
         return learner is { } id && await saveEvents.ExecuteAsync(id, events, cancellationToken) is { } saved
-            ? TypedResults.Ok(saved.ToSnapshot())
+            ? TypedResults.Ok(saved.ToSnapshot(id))
             : Problem(StatusCodes.Status401Unauthorized, "Send the guest key.");
     }
 
@@ -105,16 +113,29 @@ internal static class ProgressEndpoints
             return Problem(StatusCodes.Status400BadRequest, problem);
         }
 
-        var result = await context.ReadGuestAsync() is { } learner
-            ? await learners.ImportAsync(learner, import, clock.GetUtcNow(), cancellationToken)
-            : null;
-        return result switch
+        var learner = await context.ReadGuestAsync();
+        if (IsSomeoneElse(sent.Learner, learner))
         {
-            null => Problem(StatusCodes.Status401Unauthorized, "Send events with the guest key first. The list can be empty."),
-            { IsRefused: true } => Problem(StatusCodes.Status409Conflict, "This guest already has progress."),
-            _ => TypedResults.Ok(result.Saved.ToSnapshot()),
-        };
+            return Problem(StatusCodes.Status409Conflict, SomeoneElse);
+        }
+
+        if (learner is not { } id
+            || await learners.ImportAsync(id, import, clock.GetUtcNow(), cancellationToken) is not { } result)
+        {
+            return Problem(StatusCodes.Status401Unauthorized, "Send events with the guest key first. The list can be empty.");
+        }
+
+        return result.IsRefused
+            ? Problem(StatusCodes.Status409Conflict, "This guest already has progress.")
+            : TypedResults.Ok(result.Saved.ToSnapshot(id));
     }
+
+    /// <summary>
+    /// All tabs share the cookie. When someone signs in or out in one of them, another can still have events of the learner
+    /// before.
+    /// </summary>
+    private static bool IsSomeoneElse(Guid? sender, Guid? learner) =>
+        sender is not null && learner is not null && sender != learner;
 
     private static ProblemHttpResult Problem(int status, string detail) =>
         TypedResults.Problem(detail, statusCode: status);

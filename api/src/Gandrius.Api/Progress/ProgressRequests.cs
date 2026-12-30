@@ -6,7 +6,11 @@ namespace Gandrius.Api.Progress;
 
 /// <param name="Events">In the order in which they happened, at most 200. Can be empty, to get a new cookie.</param>
 /// <param name="GuestKey">32 random bytes in base64url. Only needed without a cookie, or after a 401.</param>
-internal sealed record SentEvents(IReadOnlyList<SentEvent> Events, string? GuestKey = null)
+/// <param name="Learner">
+/// Whose events these are, as the progress said. Nothing is saved when the cookie is someone else's by now. Doesn't count
+/// together with the guest key, which says it too.
+/// </param>
+internal sealed record SentEvents(IReadOnlyList<SentEvent> Events, string? GuestKey = null, Guid? Learner = null)
 {
     // The JSON reader refuses null everywhere but inside a list.
     public IReadOnlyList<ProgressEvent?> ToEvents() => [.. Events.Select(sent => sent?.ToEvent())];
