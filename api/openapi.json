@@ -764,9 +764,10 @@
         "enum": [
           "ask",
           "joined",
-          "left-out"
+          "left-out",
+          "no-account"
         ],
-        "description": "With “ask”, the learner has to say whether to add the progress. Otherwise the guest key has ended."
+        "description": "With “ask”, the learner has to say whether to add the progress. With “no-account”, nobody has signed in, and nothing has changed. Otherwise the guest key has ended."
       },
       "JoinResponse": {
         "required": [
