@@ -20,7 +20,7 @@ Keys: Space hears it, Enter is both right, T is the text, S is the sound, K skip
 
 ### A mark belongs to one recording
 
-A mark keeps the text and a hash of the sound, not the id of the line. So:
+A **mark** is what someone said about one recording or one text: right, or wrong with a note. It's saved, so that the page knows what they've heard, and we know what to fix. It keeps the text and a hash of the sound, not the id of the line. So:
 
 - A new recording counts as not heard yet, without anyone resetting anything.
 - Two lines with the same text share a recording, and one mark is enough for both.
@@ -71,7 +71,7 @@ In `course`, which has the draft and the releases:
 
 | Table | Holds |
 | --- | --- |
-| `checks` | New: an id from the browser, whether it's about the text or the sound, the line or the text, the hash, right, wrong or undone, the note (200 letters at most), which account, when. Rows are only added, and the newest for a hash counts. So it's its own history |
+| `checks` | New: an id from the browser, whether it's about the text or the sound, the line or the text, the hash, right or wrong, the note (200 letters at most), which account, when. Rows are only added, so it's its own history. An undo is a row too, and names the mark it takes back. The newest mark for a hash that wasn't taken back counts. So nobody's undo takes away what someone else said |
 | `lines` | `is_held` for "not ready yet", and `removed_at` for a line that was taken out |
 | `release_sources` | New: for each release, the draft it was made from, the note, and who released it. `releases` stays as it is |
 | `line_changes` | New: line and release, for each line that a release changed. The insights count from there |
@@ -90,7 +90,7 @@ All under `/api/admin`, never cached, and only from this site.
 | --- | --- | --- |
 | `GET /me` | The name, the role and its rights | any |
 | `GET /lines` | Every line with its topic, lesson, finished text and the hash of it. From the live version at first, and from the draft once there's an editor | `CheckLines` |
-| `GET /checks` | The newest mark for each text and sound | `CheckLines` |
+| `GET /checks` | For each text and sound, the newest mark of each person and which one counts. Also the line that whoever asks marked last, so that they go on there on any device | `CheckLines` |
 | `POST /checks` | Up to 50 marks. Sending one again changes nothing | `CheckLines` |
 | `GET /lines/{id}` | One line as it's written, how it's live, its version, its numbers and its history | `EditCourse` |
 | `POST /lines/preview` | What the grammar rules make of a line, and its problems. Saves nothing | `EditCourse` |
@@ -129,7 +129,8 @@ This gets a decision record of its own, before its code. The proposal:
 - **`source` decides, not a setting at Vercel.** As long as it says git, each deployment imports the course as today. On the live site, a command changes it to the panel, once. From then on, `import` refuses. A setting could get lost, and the next deployment would then wipe out every correction.
 - **A deployment releases again** from the `release_sources` of the live version, never from the draft. So new grammar rules reach the drills, and nothing half done goes out.
 - **Editing on the live site is off** until then. The API answers with a 409 and the page says why. On the test site it's on, and says that the next deployment replaces everything.
-- **Back to git:** a job at GitHub asks once a day for the source of the live version, writes `course/` and `rules/lexicon.yaml`, and opens a pull request if they differ. The course is public anyway, so this needs no key.
+- **Back to git:** a job at GitHub asks once a day which releases git doesn't have yet. It writes `course/` and `rules/lexicon.yaml` for each of them, in order, one commit for each, and opens a pull request. So a release that was live for an hour is there too. After going back to an earlier version, one more commit makes the files the same as what is live. The course is public anyway, so this needs no key.
+- **The backup comes before the change.** The live site only changes to the panel once the job has written a release to git, and that copy was imported into an empty database and gave the same course.
 
 ## Order of work, one pull request each
 
@@ -152,8 +153,8 @@ This gets a decision record of its own, before its code. The proposal:
 9. Course: finding lines, one line with everything about it, and trying it out. Saves nothing yet.
 10. Saving: changing, adding and taking out lines, "not ready yet", two people on one line, and "this word is right".
 11. Releases: what changes, what stops it, releasing and going back.
-12. The decision record, then the database as the source.
-13. Back to git, and the tool for the recordings takes texts from the panel.
+12. The decision record, then back to git, tried out with the releases that deployments make. The tool for the recordings takes texts from the panel.
+13. The database as the source: `source`, and the command that changes the live site to the panel.
 14. `course_version` on answers, then the insights and the wrong answers.
 15. The start page, once there's something to put on it.
 
@@ -163,7 +164,7 @@ This gets a decision record of its own, before its code. The proposal:
 
 ## Questions for the owner
 
-1. **On which site are the marks kept?** Suggested: the test site, until the recordings are good. New takes are there as soon as they're merged into `dev`. On the live site, each round would need a release. The course editor stays on the live site as agreed. A command can copy the marks over later, because each names its text and its sound.
+1. **On which site do you listen, and so keep the marks?** Each site has a database of its own. Suggested: the test site, until the recordings are good. It shows what is in `dev`, so new takes are there a few minutes after they're merged. The live site shows `main`, so each round would need a release. The course editor stays on the live site as agreed. A command can copy the marks over later, because each names its text and its sound.
 2. **How is `make-admin` run on the live database?** Suggested: on your own computer, like `erase`, with the live connection string only for that one command. That needs the .NET 10 SDK or Docker there. The other way is a setting at Vercel with the learner id, which a deployment reads when there's no admin yet. That's less to install, but one more setting that can stay behind.
 3. **Is signing in again after 12 hours right?** With a passkey that's one touch a day.
 
