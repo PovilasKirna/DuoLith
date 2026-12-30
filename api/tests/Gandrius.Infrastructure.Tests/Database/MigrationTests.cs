@@ -28,7 +28,7 @@ public sealed class MigrationTests : DatabaseTest
     [PostgresFact]
     public async Task CanRunSeveralTimesAtOnceOnANewDatabase()
     {
-        await Database.ExecuteAsync("DROP SCHEMA course, progress, hosting CASCADE; DROP TABLE \"__EFMigrationsHistory\"");
+        await Database.ExecuteAsync("DROP SCHEMA course, progress, hosting, insights CASCADE; DROP TABLE \"__EFMigrationsHistory\"");
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
             RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default))));

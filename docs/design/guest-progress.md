@@ -102,6 +102,14 @@ To see which lines are too hard, or marked too strictly, it isn't enough to know
 - The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
 - Answers from before this have no exercise and no text.
 
+Three views make it readable. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
+
+| Query | Shows |
+| --- | --- |
+| `SELECT * FROM insights.lines` | Every line with how often the first try was right and the most common mistake, the hardest first |
+| `SELECT * FROM insights.wrong_answers` | Wrong answers that many people gave. One of these can be a right answer that the course doesn't know yet |
+| `SELECT * FROM insights.answers ORDER BY answered_at DESC` | Every answer, the newest first |
+
 ## Endpoints
 
 | Endpoint | Does |
