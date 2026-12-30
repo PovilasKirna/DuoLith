@@ -16,6 +16,14 @@
       "entrypoint": "Dockerfile"
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "gandrius\\.vercel\\.app" }],
+      "destination": "https://gandrius.povilaskirna.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }

@@ -2,6 +2,8 @@
 
 Gandrius is a Duolingo-style app for learning Lithuanian, led by a stork. It has seven levels: 85 topics, 265 lessons and 1,046 lines. The order of topics follows Lithuanian school practice books, but the app is for anyone learning the language.
 
+Try it at [gandrius.povilaskirna.com](https://gandrius.povilaskirna.com).
+
 The app sits on top of the content, and the content sits on top of the grammar rules:
 
 | Folder | What it holds |
@@ -33,7 +35,7 @@ npm run test:unit
 npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
 ```
 
-The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.vercel.app npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. The course comes from the API. Tests know it from `web/src/content/course.json`, which `npm run content` writes and the site leaves out; one of them checks that both are the same.
+The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.povilaskirna.com npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. The course comes from the API. Tests know it from `web/src/content/course.json`, which `npm run content` writes and the site leaves out; one of them checks that both are the same.
 
 `npm ci` also sets up two git hooks. A commit formats and lints the files in it: Biome for TypeScript, CSS and JSON, `dotnet format` for C#. A push runs the type check and the unit tests. Lint rules are in `biome.json`, editor settings and C# style in `.editorconfig`. `--no-verify` skips a hook; a pull request checks the same things.
 
