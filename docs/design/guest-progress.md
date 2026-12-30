@@ -1,6 +1,6 @@
 # Saving a guest's progress
 
-Agreed, 29 December 2026. Step 4 of the [plan](../plan.md). Nothing here is built yet.
+Agreed, 29 December 2026. Step 4 of the [plan](../plan.md). The [steps](#steps-one-pull-request-each) say what is built.
 
 ## Why
 
@@ -51,6 +51,7 @@ sequenceDiagram
 | A request seemed lost, but arrives after its retry | Its events are already known, so they're skipped |
 | More than 200 events are waiting | They go in batches. Each batch leaves the outbox when the API has it |
 | Events arrive days later | XP counts for the day the lesson ended for the learner, so a streak isn't lost |
+| The API refuses a batch, because an event in it makes no sense | That's a bug in the browser's code. Nothing of the batch is saved. The browser sends its events one at a time and drops the ones that are refused, so one bad event can't hold up the rest |
 | The device clock is wrong | A time in the future counts as the moment it arrived |
 | A line or lesson has left the course | Its history is kept, and it's left out of reviews |
 | The cookie is gone, but not the browser's storage | The guest key brings back the same learner |
@@ -58,7 +59,7 @@ sequenceDiagram
 
 ## Who the guest is
 
-Opening the site creates nothing. Before the first send, the browser makes a random **guest key** and stores it, and every tab uses the same one. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner.
+Opening the site creates nothing. Before the first send, the browser makes a random **guest key** and stores it, and every tab uses the same one. The API creates a learner for a key it doesn't know, and finds the learner of a key it does. So a first request that is repeated, because its answer got lost, still ends up at the same learner. The events are checked first, so a refused request creates nobody.
 
 The answer sets a cookie: `HttpOnly`, `Secure`, `SameSite=Lax`. It's an ASP.NET Core authentication cookie holding only the learner's id, and later requests use that. Signing in later links an account to the same learner, and its guest key stops working. Until then, anyone who has the key can see that guest's progress, so the API stores only a hash of it and never logs it.
 
@@ -68,16 +69,16 @@ The container stops when nobody uses it, so the keys that protect the cookie are
 
 | Table | Holds |
 | --- | --- |
-| `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes |
-| `answers` | Event id, learner, item, kind of lesson, right or wrong, first try in that lesson or not, when. The kind matters because a mistake in practice costs no heart, and answers from unfinished lessons count too |
-| `finished_lessons` | Event id, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
+| `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, hearts, when the next heart comes, how many events the history has |
+| `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too |
+| `finished_lessons` | Event id, position in the history, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
 | `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
 | `item_memory` | Learner, item, strength 0 to 5, when it's due |
 | `lessons_done` | Learner, lesson, how many times |
 | `daily_xp` | Learner, calendar day, XP |
 | `imports` | Import id, learner, the progress from before this existed exactly as the browser had it, when |
 
-`answers`, `finished_lessons` and `settings_changes` are the history. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
+`answers`, `finished_lessons` and `settings_changes` are the history. Two events can have the same time, so the position says which was applied first. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
 
 Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order.
 
@@ -85,7 +86,7 @@ Progress from before this existed has totals but no events. The import fills the
 
 | Endpoint | Does |
 | --- | --- |
-| `GET /api/progress` | The learner's progress. 204 for someone new |
+| `GET /api/progress` | The learner's progress. 204 for someone new. Counts as a visit, noted at most once a day |
 | `POST /api/progress/events` | Up to 200 events: an answer, a finished lesson, or changed settings. The first request also sends the guest key. Returns the new progress and its revision |
 | `POST /api/progress/import` | Takes over progress that a browser saved before this existed. Works once, and only for a learner without history. The browser gives the import an id, so sending the same one again changes nothing and returns the progress |
 
@@ -112,9 +113,10 @@ An account can have several devices, so events can arrive in another order than 
 
 ## Steps, one pull request each
 
-1. The rules in C#, with the shared cases.
-2. Tables, guest cookie and `GET /api/progress`.
-3. Saving events, settings included. Tests: the same batch twice, two first requests at once, and a mistake in practice.
-4. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
-5. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, and an answer that comes too late.
-6. Deleting guests who haven't come back for 12 months.
+1. The rules in C#, with the shared cases. *Built.*
+2. Tables for the history and the totals, finding a learner by guest key, and reading progress. *Built.*
+3. Saving a batch of events. Tests: the same batch twice, two first requests at once, and a mistake in practice.
+4. `GET /api/progress` and `POST /api/progress/events`, with the cookie, settings, and the limit on new guests.
+5. The import endpoint, tested with progress saved by today's version, and with later events on top of it.
+6. The outbox in the browser, and taking over the server's progress. A browser that already has progress sends the import first, and sends no events and takes nothing over until that has worked. Tests: that order, two tabs, more than 200 events, a refused event, and an answer that comes too late.
+7. Deleting guests who haven't come back for 12 months.
