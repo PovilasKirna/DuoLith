@@ -11,7 +11,7 @@ export type Outbox = {
    */
   add(event: ProgressEvent, order: number, by: string | null): boolean;
   /** The first events first, by the names that `remove` takes. As many as fit in `maxBytes` of JSON, but at least one. */
-  oldest(max: number, maxBytes?: number): Map<string, ProgressEvent>;
+  oldest(max: number, maxBytes?: number, isWanted?: Which): Map<string, ProgressEvent>;
   remove(names: Iterable<string>): void;
   /**
    * Removes the events with this order and the ones before it, once the server has the progress they led to. Answers of
@@ -19,11 +19,13 @@ export type Outbox = {
    */
   removeUpTo(order: number): void;
   isEmpty(): boolean;
-  some(isWanted: (event: ProgressEvent, by: string | null) => boolean): boolean;
+  some(isWanted: Which): boolean;
   clear(): void;
   /** Puts each event in the outbox that `place` says, which can be this one, and forgets it when there is none. */
   sort(place: (event: ProgressEvent, by: string | null) => Outbox | null): void;
 };
+
+type Which = (event: ProgressEvent, by: string | null) => boolean;
 
 /** By is missing in what was saved before there were accounts. */
 type Saved = ProgressEvent & { by?: string | null };
@@ -76,7 +78,7 @@ export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
 
   const outbox: Outbox = {
     add,
-    oldest(max, maxBytes = Number.POSITIVE_INFINITY) {
+    oldest(max, maxBytes = Number.POSITIVE_INFINITY, isWanted = () => true) {
       const found = new Map<string, ProgressEvent>();
       let bytes = 0;
       for (const name of names()) {
@@ -86,7 +88,8 @@ export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
           remove([name]);
           continue;
         }
-        const { by: _, ...event } = saved;
+        const { by = null, ...event } = saved;
+        if (!isWanted(event, by)) continue;
         bytes += new TextEncoder().encode(`${JSON.stringify(event)},`).length;
         if (found.size && bytes > maxBytes) break;
         found.set(name, event);
