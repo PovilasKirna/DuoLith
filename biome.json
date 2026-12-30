@@ -14,8 +14,7 @@
       "!data",
       "!rules",
       "!test/app",
-      "!test/unimorph.js",
-      "!tools",
+      "!tools/api-client",
       "!voice",
       "!**/*.md",
       "!**/package-lock.json"

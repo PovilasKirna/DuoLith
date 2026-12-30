@@ -1,0 +1,187 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
+
+/*
+ * Runs axe on every page and exercise, in light and dark. It finds missing names, weak contrast and wrong roles. It
+ * can't tell whether the order of things makes sense, or whether a name says the right thing.
+ */
+
+// Colours are measured, so nothing may be halfway through fading in.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+let problems: string[];
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  await listen(page);
+});
+test.afterEach(() => expect([...new Set(problems)]).toEqual([]));
+
+const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click();
+
+async function inspect(page: Page, what: string, part = 'html') {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.evaluate(() => {
+      const ending = document
+        .getAnimations()
+        .filter((one) => one.effect?.getTiming().iterations !== Infinity);
+      return Promise.allSettled(ending.map((one) => one.finished));
+    });
+    const { violations } = await new AxeBuilder({ page }).include(part).analyze();
+    for (const { id, nodes } of violations)
+      for (const { target, any } of nodes)
+        problems.push(`${what}, ${colorScheme}: ${id} at ${target.join(' ')} ${any[0]?.message ?? ''}`);
+  }
+}
+
+test('the first visit and the placement test', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Start from zero' })).toBeVisible();
+  await inspect(page, 'welcome');
+  await press(page, 'I know some already');
+  await inspect(page, 'reason');
+  await press(page, 'Just curious');
+  await press(page, 'Continue');
+  await inspect(page, 'daily goal');
+  await press(page, /^Regular/);
+  await press(page, 'Continue');
+  await inspect(page, 'before the test');
+  await press(page, 'Start the test');
+  for (let n = 0; n < 2; n++) {
+    await answerWrongly(page);
+    await press(page, 'Continue');
+  }
+  await expect(page.getByRole('heading', { name: 'You start at level' })).toBeVisible();
+  await inspect(page, 'level found');
+});
+
+test('the pages around lessons', async ({ page }) => {
+  await page.goto('/lesson/raides-1');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await inspect(page, 'results');
+  await press(page, 'Continue');
+  await inspect(page, 'streak');
+
+  for (const [path, heading] of [
+    ['/topic/raides', 'Raidės'],
+    ['/topic/kambarys', 'Kambarys'],
+    ['/practise', 'Practise'],
+    ['/words', 'My words'],
+    ['/nowhere', 'Page not found'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
+    await inspect(page, path);
+  }
+});
+
+test('the path of every level, each in its own colour', async ({ page, isMobile }) => {
+  for (const level of [1, 2, 3, 4, 5, 6, 7]) {
+    await page.goto(`/learn/${level}`);
+    await expect(page.getByRole('heading', { level: 1, name: `Level ${level}: ` })).toBeAttached();
+    await inspect(page, `level ${level}`);
+  }
+  if (isMobile) {
+    await page.goto('/learn/1');
+    await press(page, 'Level 1');
+    await expect(page.getByRole('menu')).toBeVisible();
+    // While it's open, the page behind it is hidden from screen readers on purpose, and axe would call that empty.
+    await inspect(page, 'level menu', '[role=menu]');
+  }
+});
+
+test('what opens from the numbers at the top', async ({ page }) => {
+  await page.goto('/learn/1');
+  for (const number of [/^Streak: /, / XP today$/, / hearts$/]) {
+    await page.getByRole('button', { name: number }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // Like the level menu, it hides the page behind it.
+    await inspect(page, String(number), '[role=dialog]');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  }
+});
+
+/** Lessons choose between some exercises at random. This makes every run choose the same ones. */
+const alwaysTheSame = (page: Page) =>
+  page.addInitScript(() => {
+    let state = 1;
+    Math.random = () => {
+      state = (state * 48271) % 2147483647;
+      return state / 2147483647;
+    };
+  });
+
+/** Words to build a sentence from look different from options, but can have the same title. */
+async function kindOf(page: Page) {
+  const main = page.getByRole('main');
+  const title = await main.getByRole('heading', { level: 1 }).innerText();
+  const hasTiles = (await main.getByRole('group', { name: 'Words to use' }).count()) > 0;
+  return title.replace(/“.+”/, '…') + (hasTiles ? ' (tiles)' : '');
+}
+
+/** What each lesson asks. If this changes, another lesson may be needed to see every kind. */
+const exercises = {
+  'raides-1': ['Match the pairs', 'What does it mean?', 'Which letter do you hear?', 'Which one is …?'],
+  'labas-1': [
+    'Choose the word',
+    'Say it in Lithuanian (tiles)',
+    'Type it in Lithuanian',
+    'Type what you hear',
+    'What does it mean? (tiles)',
+  ],
+  'valgykla-2': [
+    'Choose the ending',
+    'Say it in Lithuanian (tiles)',
+    'Tap what you hear (tiles)',
+    'What does it mean? (tiles)',
+    'Which one is …?',
+  ],
+};
+for (const [lesson, kinds] of Object.entries(exercises))
+  test(`the exercises of ${lesson}`, async ({ page, isMobile }) => {
+    await alwaysTheSame(page);
+    const met = new Set<string>();
+    await page.goto(`/lesson/${lesson}`);
+    await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+    while (await inLesson(page)) {
+      const kind = await kindOf(page);
+      const isNew = !met.has(kind);
+      met.add(kind);
+      if (isNew) await inspect(page, kind);
+      await answer(page);
+      // Computers show which keys to use before the answer. After it, both look the same.
+      if (isNew && isMobile) await inspect(page, `${kind}, answered`);
+      await press(page, 'Continue');
+    }
+    expect([...met].sort()).toEqual(kinds);
+  });
+
+test('a wrong answer, leaving a lesson, and going over what was missed', async ({ page }) => {
+  await page.goto('/lesson/raides-1');
+  await answerWrongly(page);
+  await inspect(page, 'wrong answer');
+  await press(page, 'Quit lesson');
+  await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible();
+  await inspect(page, 'quit?');
+  await page.keyboard.press('Escape');
+  await press(page, 'Continue');
+  const goingOver = page.getByText('Let’s go over');
+  while (!(await goingOver.isVisible())) {
+    await answer(page);
+    await press(page, 'Continue');
+  }
+  await inspect(page, 'going over mistakes');
+});
+
+test('out of hearts', async ({ page }) => {
+  await page.goto('/lesson/raides-1');
+  const outOfHearts = page.getByRole('heading', { name: 'Out of hearts' });
+  while (!(await outOfHearts.isVisible())) {
+    await answerWrongly(page);
+    await press(page, 'Continue');
+  }
+  await inspect(page, 'out of hearts');
+});

@@ -50,10 +50,13 @@ public sealed class CheckedEventsTests
                 [Finished(DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), Today.AddDays(daysFromToday))], out _, out _));
 
     [Fact]
-    public void AMissingEventIsNamedByItsPlace()
+    public void AnEventThatIsMissingOrHasNoIdIsNamedByItsPlace()
     {
-        Assert.False(CheckedEvents.TryCheck([Answered("w-kava"), null], out _, out var problem));
-        Assert.Equal("event 2 is missing", problem);
+        foreach (var bad in new[] { null, Answered("w-suo") with { Id = Guid.Empty } })
+        {
+            Assert.False(CheckedEvents.TryCheck([Answered("w-kava"), bad], out _, out var problem));
+            Assert.Equal("event 2 is missing, or its id is", problem);
+        }
     }
 
     [Theory]

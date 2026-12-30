@@ -31,9 +31,9 @@ public sealed class CheckedEvents
         var good = new List<ProgressEvent>(events.Count);
         foreach (var next in events)
         {
-            if (next is null)
+            if (next is null || next.Id == Guid.Empty)
             {
-                problem = $"event {good.Count + 1} is missing";
+                problem = $"event {good.Count + 1} is missing, or its id is";
                 return false;
             }
 
