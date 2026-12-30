@@ -21,6 +21,9 @@ public sealed class InsightsTests : ProgressTest
             new PlacementAnswered(Guid.NewGuid(), "p-skanu", IsRight: true, new Attempt("typing", "skanu"), Now),
             Answered("w-kava"));
 
+        // Learners don't see changes to the draft until they are released.
+        await Database.ExecuteAsync("UPDATE course.topics SET name = 'Gėrimai'; DELETE FROM course.lines WHERE id = 'w-kava'");
+
         Assert.Equal(
             """
             lesson|-|word|w-gone-too
