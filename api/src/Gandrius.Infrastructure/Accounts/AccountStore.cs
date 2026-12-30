@@ -15,8 +15,8 @@ internal sealed class AccountStore(
 {
     public Task<SignedIn?> SignInAsync(
         ProvenIdentity person, Guid? guest, DateTimeOffset now, CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync<SignedIn?>(
-            LockKeyOf(person),
+        InLockedTransactionAsync<SignedIn?>(
+            person,
             async cancellation =>
             {
                 var isNew = false;
@@ -31,14 +31,15 @@ internal sealed class AccountStore(
                     return null;
                 }
 
-                return new SignedIn(await WelcomeAsync(person, account, learner, now, cancellation), isNew);
+                var added = await WelcomeAsync(person, account, learner, now, cancellation);
+                return new SignedIn(new RememberedLearner(learner.Id, learner.Stamp), isNew, added);
             },
             cancellationToken);
 
     public Task<SecondStep> FinishSignInAsync(
         ProvenIdentity person, string code, DateTimeOffset now, CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync(
-            LockKeyOf(person),
+        InLockedTransactionAsync(
+            person,
             async cancellation =>
             {
                 if (await LockAccountAsync(person, cancellation) is not var (account, learner))
@@ -57,19 +58,21 @@ internal sealed class AccountStore(
                     }
                 }
 
+                var added = await WelcomeAsync(person, account, learner, now, cancellation);
                 return new SecondStep(
                     SecondStepOutcome.SignedIn,
-                    await WelcomeAsync(person, account, learner, now, cancellation),
+                    new RememberedLearner(learner.Id, learner.Stamp),
                     codesLeft is { } left
                         ? new UsedRecoveryCode(left, await FindAddressesAsync(learner.Id, cancellation))
-                        : null);
+                        : null,
+                    added);
             },
             cancellationToken);
 
     public Task<AddedWay> AddWayAsync(
         RememberedLearner learner, ProvenIdentity person, CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync(
-            LockKeyOf(person),
+        InLockedTransactionAsync(
+            person,
             async cancellation =>
             {
                 if (await database.LockLearnerAsync(learner.Id, cancellation) is not { } row
@@ -80,13 +83,17 @@ internal sealed class AccountStore(
                     return new AddedWay(AddOutcome.SignedOut, []);
                 }
 
-                if (await accounts.FindByLoginAsync(person.Way, person.Id) is { } owner)
+                if (await FindAccountAsync(person, cancellation) is { } owner && owner.Id != account.Id)
                 {
-                    return new AddedWay(owner.Id == account.Id ? AddOutcome.AlreadyThere : AddOutcome.Taken, []);
+                    return new AddedWay(AddOutcome.Taken, []);
                 }
 
-                if (await database.UserLogins.AnyAsync(
-                    login => login.UserId == account.Id && login.LoginProvider == person.Way, cancellation))
+                if (await accounts.FindByLoginAsync(person.Way, person.Id) is not null)
+                {
+                    return new AddedWay(AddOutcome.AlreadyThere, []);
+                }
+
+                if (await HasWayAsync(account, person.Way, cancellation))
                 {
                     return new AddedWay(AddOutcome.HasAnother, []);
                 }
@@ -98,8 +105,8 @@ internal sealed class AccountStore(
             },
             cancellationToken);
 
-    public Task<bool> ExistsAsync(ProvenIdentity person, CancellationToken cancellationToken) => database.UserLogins
-        .AnyAsync(login => login.LoginProvider == person.Way && login.ProviderKey == person.Id, cancellationToken);
+    public async Task<bool> ExistsAsync(ProvenIdentity person, CancellationToken cancellationToken) =>
+        await FindAccountAsync(person, cancellationToken) is not null;
 
     public async Task<IReadOnlyList<WayToSignIn>> FindWaysToSignInAsync(Guid learnerId, CancellationToken cancellationToken) =>
         await (from account in database.Users
@@ -221,35 +228,88 @@ internal sealed class AccountStore(
         }
     }
 
-    /// <returns>Null when nobody has signed in like this before, or the account was erased while this waited.</returns>
+    /// <summary>By this way to sign in, or else by the address that they have shown to be theirs.</summary>
+    private async Task<Account?> FindAccountAsync(ProvenIdentity person, CancellationToken cancellationToken)
+    {
+        if (await accounts.FindByLoginAsync(person.Way, person.Id) is { } known)
+        {
+            return known;
+        }
+
+        if (MailboxOf(person) is not { } mailbox)
+        {
+            return null;
+        }
+
+        if (person.Way != WayToSignIn.Email)
+        {
+            // With another Google account it's someone who uses both, and the owner couldn't tell which one is which.
+            return await accounts.FindByLoginAsync(WayToSignIn.Email, mailbox.Value) is { } account
+                && !await HasWayAsync(account, person.Way, cancellationToken) ? account : null;
+        }
+
+        // A company can give an address to someone new. While two accounts have it, nobody can say whose it is.
+        var normalized = accounts.NormalizeEmail(mailbox.Value);
+        var found = await database.Users
+            .Where(account => account.NormalizedEmail == normalized && account.EmailConfirmed)
+            .Take(2).ToListAsync(cancellationToken);
+        return found is [var only] ? only : null;
+    }
+
+    private Task<bool> HasWayAsync(Account account, string way, CancellationToken cancellationToken) =>
+        database.UserLogins.AnyAsync(
+            login => login.UserId == account.Id && login.LoginProvider == way, cancellationToken);
+
+    /// <summary>The address that they have shown to be theirs.</summary>
+    private static EmailAddress? MailboxOf(ProvenIdentity person)
+    {
+        var text = person.Way == WayToSignIn.Email ? person.Id : person.OwnsEmail ? person.VerifiedEmail : null;
+        return EmailAddress.TryRead(text, out var address) ? address : null;
+    }
+
+    /// <returns>Null when they have no account, or it stopped being theirs while this waited.</returns>
     private async Task<(Account Account, Learner Learner)?> LockAccountAsync(
         ProvenIdentity person, CancellationToken cancellationToken)
     {
-        if (await accounts.FindByLoginAsync(person.Way, person.Id) is not { } account)
+        if (await FindAccountAsync(person, cancellationToken) is not { } account)
         {
             return null;
         }
 
-        if (await database.LockLearnerAsync(account.LearnerId, cancellationToken) is not { } learner)
+        // Another request can have changed or erased it while this one waited for the learner. It can also have another
+        // address now, or another Google account, and then this person no longer finds it.
+        if (await database.LockLearnerAsync(account.LearnerId, cancellationToken) is { } learner)
         {
-            // Otherwise the erased login would be in the way of a new one.
-            database.ChangeTracker.Clear();
-            return null;
+            await database.Entry(account).ReloadAsync(cancellationToken);
+            if ((await FindAccountAsync(person, cancellationToken))?.Id == account.Id)
+            {
+                return (account, learner);
+            }
         }
 
-        // Another request can have changed it while this one waited for the learner.
-        await database.Entry(account).ReloadAsync(cancellationToken);
-        return (account, learner);
+        // Otherwise an erased login would be in the way of a new one.
+        database.ChangeTracker.Clear();
+        return null;
     }
 
-    private async Task<RememberedLearner> WelcomeAsync(
+    /// <returns>Where to write to the owner, when their account now has Google too.</returns>
+    private async Task<IReadOnlyList<EmailAddress>?> WelcomeAsync(
         ProvenIdentity person, Account account, Learner learner, DateTimeOffset now, CancellationToken cancellationToken)
     {
         learner.NoteVisit(now);
         learner.DeletedAt = null;
+
+        // An account that Google's address has found. A code can always find it by that address, so the account can still
+        // get another one for codes.
+        var isAdded = person.Way != WayToSignIn.Email && !await HasWayAsync(account, person.Way, cancellationToken);
+        if (isAdded)
+        {
+            await AddLoginAsync(account, person);
+        }
+
         await KeepAddressAsync(account, person);
         await database.SaveChangesAsync(cancellationToken);
-        return new RememberedLearner(learner.Id, learner.Stamp);
+        return isAdded ? await FindAddressesAsync(learner.Id, cancellationToken) : null;
     }
 
     private async Task<IReadOnlyList<EmailAddress>> FindAddressesAsync(Guid learnerId, CancellationToken cancellationToken) =>
@@ -286,17 +346,33 @@ internal sealed class AccountStore(
     private async Task AddLoginAsync(Account account, ProvenIdentity person) => Check(
         await accounts.AddLoginAsync(account, new UserLoginInfo(person.Way, person.Id, providerDisplayName: null)));
 
-    /// <summary>The one from Google, which can change.</summary>
+    /// <summary>
+    /// The one from Google, which can change. If Google no longer names one, we still write to the last one, but it doesn't
+    /// find the account any more.
+    /// </summary>
     private async Task KeepAddressAsync(Account account, ProvenIdentity person)
     {
-        if (person.VerifiedEmail is { } email && account.Email != email)
+        var email = person.VerifiedEmail ?? account.Email;
+        if (person.Way != WayToSignIn.Email && (account.Email, account.EmailConfirmed) != (email, person.OwnsEmail))
         {
-            (account.Email, account.EmailConfirmed) = (email, true);
+            (account.Email, account.EmailConfirmed) = (email, person.OwnsEmail);
             Check(await accounts.UpdateAsync(account));
         }
     }
 
-    /// <summary>Someone who signs in twice at once would otherwise get two accounts, or an error.</summary>
-    private static long LockKeyOf(ProvenIdentity person) =>
-        BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes($"{person.Way} {person.Id}")));
+    /// <summary>
+    /// Someone who signs in twice at once would otherwise get two accounts, or an error. With Google and a code at once too,
+    /// so both wait for the address.
+    /// </summary>
+    private Task<T> InLockedTransactionAsync<T>(
+        ProvenIdentity person, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync(
+            LockKeyOf(person.Way, person.Id),
+            cancellation => person.Way != WayToSignIn.Email && MailboxOf(person) is { } mailbox
+                ? database.InLockedTransactionAsync(LockKeyOf(WayToSignIn.Email, mailbox.Value), work, cancellation)
+                : work(cancellation),
+            cancellationToken);
+
+    private static long LockKeyOf(string way, string id) =>
+        BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(Encoding.UTF8.GetBytes($"{way} {id}")));
 }

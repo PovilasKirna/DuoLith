@@ -5,11 +5,11 @@ import { Stork } from '@/ui/Stork';
 type Props = {
   onNew: () => void;
   onKnowsSome: () => void;
-  /** Links under the buttons. */
-  footer?: ReactNode;
+  /** They stand above the buttons. */
+  links?: ReactNode;
 };
 
-export function Welcome({ onNew, onKnowsSome, footer }: Props) {
+export function Welcome({ onNew, onKnowsSome, links }: Props) {
   return (
     <main className="flex h-dvh flex-col overflow-y-auto sm:landscape:flex-row">
       <div className="relative min-h-[120px] flex-1">
@@ -28,11 +28,11 @@ export function Welcome({ onNew, onKnowsSome, footer }: Props) {
           </p>
         </div>
         <Buttons className="sticky bottom-0 bg-ground px-5 pt-4 pb-7">
-          <Button onClick={onNew}>Start from zero</Button>
+          {links}
           <Button variant="secondary" onClick={onKnowsSome}>
             I know some already
           </Button>
-          {footer}
+          <Button onClick={onNew}>Start from zero</Button>
         </Buttons>
       </div>
     </main>

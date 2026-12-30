@@ -49,13 +49,13 @@ function JoinQuestion({ service }: { service: AccountService }) {
           <Problem>This browser has no space left to save your answer. Make some room and try again.</Problem>
         )}
         <Buttons>
-          <Button onClick={() => void answer(true)}>Add it</Button>
-          <Button variant="secondary" onClick={() => void answer(false)}>
-            Leave it out
-          </Button>
           <Button variant="link" onClick={notNow}>
             Not now
           </Button>
+          <Button variant="secondary" onClick={() => void answer(false)}>
+            Leave it out
+          </Button>
+          <Button onClick={() => void answer(true)}>Add it</Button>
         </Buttons>
       </DialogContent>
     </Dialog>
@@ -73,7 +73,7 @@ const PROBLEMS: Record<Reason, [title: string, detail: string]> = {
   'not-added': ['Google wasn’t added', 'Something went wrong between Google and us. Please try again.'],
   taken: [
     'This one has its own account',
-    'Someone has already signed in to Gandrius with this Google account, so it can’t be added to yours.',
+    'This Google account belongs to another Gandrius account, so it can’t be added to yours.',
   ],
   'has-another': ['You already have one', 'Your account can only have one Google account.'],
   'too-long-ago': [

@@ -107,13 +107,13 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
                 other browser is signed out.
               </DialogDescription>
               <Buttons>
-                <DialogClose asChild>
-                  <Button variant="secondary">Keep it on</Button>
-                </DialogClose>
+                {problem && <Problem>{problem}</Problem>}
                 <Button variant="destructive" disabled={isBusy} onClick={switchOff}>
                   Switch it off
                 </Button>
-                {problem && <Problem>{problem}</Problem>}
+                <DialogClose asChild>
+                  <Button>Keep it on</Button>
+                </DialogClose>
               </Buttons>
             </>
           )}

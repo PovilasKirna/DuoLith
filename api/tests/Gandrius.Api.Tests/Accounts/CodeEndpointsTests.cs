@@ -125,6 +125,52 @@ public sealed class CodeEndpointsTests : IClassFixture<ReleasedCourse>, IDisposa
         Assert.Empty(_emails.Added);
     }
 
+    /// <summary>Google runs the mailbox, or knows the company that does. It isn't sure about any other address.</summary>
+    [PostgresTheory]
+    [InlineData("gmail.com", false, true)]
+    [InlineData("example.com", true, true)]
+    [InlineData("example.com", false, false)]
+    public async Task ACodeOpensTheAccountThatGoogleMadeWithTheSameAddress(string domain, bool isColleague, bool isSame)
+    {
+        var address = $"{Guid.NewGuid():N}@{domain}";
+        using var google = FakeGoogle.AddTo(_api!);
+        using var laptop = NewBrowser(google);
+        await FakeGoogle.SignInAsync(laptop, isColleague ? FakeGoogle.NewColleague(address) : FakeGoogle.NewPerson(address));
+        var learner = (await ReadAccountAsync(laptop)).GetProperty("learner").GetString();
+
+        using var sent = await SendAsync(address);
+        using var response = await _browser.PostAsJsonAsync(
+            "/api/account/code/check", new { email = address, code = _emails.Codes[^1] });
+
+        Assert.Equal(
+            isSame ? """{"result":"signed-in","triesLeft":null}""" : """{"result":"no-account","triesLeft":null}""",
+            await response.Content.ReadAsStringAsync());
+        Assert.Equal(isSame ? learner : null, (await ReadAccountAsync(_browser)).GetProperty("learner").GetString());
+    }
+
+    [PostgresFact]
+    public async Task GoogleOpensTheAccountWithTheSameAddressAndTheOwnerHearsAboutIt()
+    {
+        using var sent = await SendAsync(_address);
+        await CheckAsync(_browser, mayCreate: true);
+        var learner = (await ReadAccountAsync(_browser)).GetProperty("learner").GetString();
+        var person = FakeGoogle.NewColleague(_address);
+        using var google = FakeGoogle.AddTo(_api!);
+        using var phone = NewBrowser(google);
+        phone.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0");
+
+        await FakeGoogle.SignInAsync(phone, person);
+        await FakeGoogle.SignInAsync(phone, person);
+
+        var account = await ReadAccountAsync(phone);
+        Assert.Equal(learner, account.GetProperty("learner").GetString());
+        Assert.Equal(
+            $$"""[{"way":"email","address":"{{_address}}"},{"way":"google","address":"{{_address}}"}]""",
+            account.GetProperty("waysToSignIn").GetRawText());
+        Assert.Equal((_address, "Google", "Firefox on Linux"), Assert.Single(_emails.Added));
+        Assert.Single(_emails.Welcomes);
+    }
+
     [PostgresFact]
     public async Task AGuestCannotAddAnAddress()
     {

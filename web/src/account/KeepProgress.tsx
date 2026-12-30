@@ -29,11 +29,11 @@ export function KeepProgress({ ways, onContinue }: { ways: string[]; onContinue:
     <Screen
       footer={
         <>
-          <SignInButtons ways={ways} returnTo="/" />
           {/* It has the focus, so that pressing Enter through the results doesn't end at Google. */}
           <MainButton variant="link" aria-describedby="keep-title keep-text" onClick={onContinue}>
             Not now
           </MainButton>
+          <SignInButtons ways={ways} returnTo="/" />
         </>
       }
     >

@@ -16,6 +16,10 @@ internal static partial class GoogleSignIn
     public const string Scheme = "google";
 
     private const string EmailVerified = "email_verified";
+
+    /// <summary>The company or school that runs their Google account, if one does.</summary>
+    private const string HostedDomain = "hd";
+
     private const string AddTo = "add-to";
     private const string NotAdded = "not-added";
 
@@ -51,6 +55,7 @@ internal static partial class GoogleSignIn
             options.ClaimActions.MapJsonKey(ClaimTypes.NameIdentifier, "sub");
             options.ClaimActions.MapJsonKey(ClaimTypes.Email, "email");
             options.ClaimActions.MapJsonKey(EmailVerified, EmailVerified);
+            options.ClaimActions.MapJsonKey(HostedDomain, HostedDomain);
 
             options.Events.OnTicketReceived = FinishAsync;
             options.Events.OnAccessDenied = context => GoBack(context, context.Properties, problem: "cancelled");
@@ -93,15 +98,11 @@ internal static partial class GoogleSignIn
             }
 
             var (person, secondStep) = (WhoIs(context.Principal!), services.GetRequiredService<SecondStepCookie>());
-            if (await services.GetRequiredService<IAccountStore>().SignInAsync(
-                person, (await http.ReadLearnerAsync())?.Id, now, http.RequestAborted) is { } signedIn)
+            if (await services.GetRequiredService<SignInWithGoogle>().ExecuteAsync(
+                person, (await http.ReadLearnerAsync())?.Id, BrowserName.Read(http.Request)) is { } learner)
             {
-                await http.RememberLearnerAsync(signedIn.Learner, signedInAt: now);
+                await http.RememberLearnerAsync(learner, signedInAt: now);
                 secondStep.Forget(http);
-                if (signedIn.IsNew)
-                {
-                    await services.GetRequiredService<WelcomeNewcomer>().ExecuteAsync(person);
-                }
             }
             else
             {
@@ -146,7 +147,13 @@ internal static partial class GoogleSignIn
         var id = person.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? throw new InvalidOperationException("Google didn't say who it is");
         var isVerified = bool.TryParse(person.FindFirstValue(EmailVerified), out var verified) && verified;
-        return new ProvenIdentity(Scheme, id, isVerified ? person.FindFirstValue(ClaimTypes.Email) : null);
+        var email = isVerified ? person.FindFirstValue(ClaimTypes.Email) : null;
+
+        // Google runs the mailbox itself, or a company or school gives it out. Any other address only got an email from
+        // Google once. See https://developers.google.com/identity/gsi/web/guides/verify-google-id-token.
+        var isSure = email is not null
+            && (email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) || person.HasClaim(claim => claim.Type == HostedDomain));
+        return new ProvenIdentity(Scheme, id, email, isSure);
     }
 
     /// <summary>Back to the page they were on, which reads from its address what went wrong, if anything did.</summary>

@@ -69,12 +69,12 @@ const NoConnection = ({ onRetry, onDone }: NoConnectionProps) => (
     title="No connection"
     footer={
       <>
-        <MainButton aria-describedby="offer-title offer-text" onClick={onRetry}>
-          Try again
-        </MainButton>
         <Button variant="link" onClick={onDone}>
           Go on without it
         </Button>
+        <MainButton aria-describedby="offer-title offer-text" onClick={onRetry}>
+          Try again
+        </MainButton>
       </>
     }
   >
@@ -142,26 +142,26 @@ function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
       footer={
         <>
           {problem && <Problem>{problem}</Problem>}
+          <Button variant="link" disabled={isBusy} onClick={decline}>
+            Not now
+          </Button>
           {canUsePasskeys ? (
             <>
-              <MainButton disabled={isBusy} aria-describedby="offer-title offer-text" onClick={add}>
-                <Icon name="key" size={24} />
-                Add a passkey
-              </MainButton>
               {!hasApp && (
                 <Button variant="secondary" disabled={isBusy} onClick={goToApp}>
                   {addApp}
                 </Button>
               )}
+              <MainButton disabled={isBusy} aria-describedby="offer-title offer-text" onClick={add}>
+                <Icon name="key" size={24} />
+                Add a passkey
+              </MainButton>
             </>
           ) : (
             <MainButton aria-describedby="offer-title offer-text" onClick={goToApp}>
               {addApp}
             </MainButton>
           )}
-          <Button variant="link" disabled={isBusy} onClick={decline}>
-            Not now
-          </Button>
         </>
       }
     >

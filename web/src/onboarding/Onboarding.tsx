@@ -15,11 +15,11 @@ type Page = 'welcome' | 'reason' | 'goal' | 'placement';
 type Props = {
   onDone: (result: OnboardingResult) => void;
   /** Links on the first page. */
-  footer?: ReactNode;
+  links?: ReactNode;
 };
 
 /** The first visit: why you're learning and your daily goal, then the first lesson or the placement test. */
-export function Onboarding({ onDone, footer }: Props) {
+export function Onboarding({ onDone, links }: Props) {
   const [page, setPage] = useState<Page>('welcome');
   const [knowsSome, setKnowsSome] = useState(false);
   const [reason, setReason] = useState<LearningReason | null>(null);
@@ -44,7 +44,7 @@ export function Onboarding({ onDone, footer }: Props) {
   return (
     <div ref={root}>
       {page === 'welcome' && (
-        <Welcome onNew={() => begin(false)} onKnowsSome={() => begin(true)} footer={footer} />
+        <Welcome onNew={() => begin(false)} onKnowsSome={() => begin(true)} links={links} />
       )}
       {page === 'reason' && (
         <ReasonQuestion

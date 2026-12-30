@@ -57,7 +57,13 @@ export function Button({ variant, size, asChild, disabled, className, children, 
   // Links don't tick: the router cancels the tap, and the switch with it.
   if (asChild)
     return (
-      <Slot.Root data-slot="button" data-size={size ?? 'default'} className={look} {...rest}>
+      <Slot.Root
+        data-slot="button"
+        data-variant={variant ?? 'default'}
+        data-size={size ?? 'default'}
+        className={look}
+        {...rest}
+      >
         {children}
       </Slot.Root>
     );
@@ -65,6 +71,7 @@ export function Button({ variant, size, asChild, disabled, className, children, 
     <button
       type="button"
       data-slot="button"
+      data-variant={variant ?? 'default'}
       data-size={size ?? 'default'}
       disabled={disabled}
       className={look}
@@ -76,7 +83,7 @@ export function Button({ variant, size, asChild, disabled, className, children, 
   );
 }
 
-/** Buttons under each other, all the same size and equally far apart: the main one, the others, then links. */
+/** Buttons under each other, all the same size and equally far apart: links first, then the others, and the main one last. */
 export const Buttons = ({ className, ...rest }: ComponentProps<'div'>) => (
   <div data-slot="buttons" className={cn('flex w-full flex-col gap-4', className)} {...rest} />
 );

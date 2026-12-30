@@ -22,12 +22,12 @@ export function OutOfHearts({ nextHeartAt, onPractise, onLeave }: Props) {
     <Screen
       footer={
         <>
-          <MainButton aria-describedby="hearts-title hearts-help" onClick={onPractise}>
-            Practise for a heart
-          </MainButton>
           <Button variant="secondary" onClick={leave}>
             Leave lesson
           </Button>
+          <MainButton aria-describedby="hearts-title hearts-help" onClick={onPractise}>
+            Practise for a heart
+          </MainButton>
         </>
       }
     >

@@ -8,6 +8,10 @@ public interface IAccountStore
     /// Finds the account of this person, or makes one. A new account gets the guest's learner, whose key and cookies end
     /// with it. Without a guest, or when that learner already has an account, it gets a new learner. Signing in brings back
     /// an account that was marked as deleted.
+    /// <para>
+    /// Google and an emailed code find the same account when they show that the same address is theirs. Then Google becomes
+    /// a way to sign in to it.
+    /// </para>
     /// </summary>
     /// <param name="guest">Who the browser's cookie belongs to.</param>
     /// <returns>Null when the account wants a second step. Then nothing has changed.</returns>
@@ -19,7 +23,7 @@ public interface IAccountStore
     Task<SecondStep> FinishSignInAsync(
         ProvenIdentity person, string code, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Whether this person has signed in before, also when their account was marked as deleted.</summary>
+    /// <summary>Whether signing in would find an account, also when it was marked as deleted.</summary>
     Task<bool> ExistsAsync(ProvenIdentity person, CancellationToken cancellationToken);
 
     /// <summary>
@@ -58,7 +62,9 @@ public interface IAccountStore
 }
 
 /// <param name="IsNew">They have made the account with this.</param>
-public sealed record SignedIn(RememberedLearner Learner, bool IsNew);
+/// <param name="GoogleAdded">Where to write to the owner, when this gave their account Google as a way to sign in.</param>
+public sealed record SignedIn(
+    RememberedLearner Learner, bool IsNew = false, IReadOnlyList<EmailAddress>? GoogleAdded = null);
 
 /// <param name="IsErased">False when nothing was removed.</param>
 /// <param name="JoinedAccount">
@@ -77,5 +83,9 @@ public sealed record WayToSignIn(string Way, string? Address)
 
 /// <summary>Who someone has shown to be, in one of the ways to sign in.</summary>
 /// <param name="Id">What this way calls the person. Google's id never moves to someone else.</param>
-/// <param name="VerifiedEmail">From Google, only for emails about the account. Nobody is recognised by it.</param>
-public sealed record ProvenIdentity(string Way, string Id, string? VerifiedEmail);
+/// <param name="VerifiedEmail">From Google, for emails about the account.</param>
+/// <param name="OwnsEmail">
+/// Whether Google is sure that this address is still theirs. Only then does it also find an account. An address that was
+/// verified once can belong to someone else by now.
+/// </param>
+public sealed record ProvenIdentity(string Way, string Id, string? VerifiedEmail, bool OwnsEmail = false);
