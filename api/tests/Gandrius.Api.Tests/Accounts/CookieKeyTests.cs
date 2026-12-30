@@ -23,7 +23,7 @@ public sealed class CookieKeyTests : IAsyncLifetime
     public Task DisposeAsync() => _database.DisposeAsync();
 
     [PostgresFact]
-    public async Task ACertificateEncryptsNewKeysAndEndsTheOldOnes()
+    public async Task WithACertificateOnlyEncryptedKeysCount()
     {
         await using var before = Start(certificate: null);
         Assert.Equal("The database is up to date.", await MigrateAsync(before));
@@ -32,35 +32,36 @@ public sealed class CookieKeyTests : IAsyncLifetime
         var oldCookie = await SignUpAsync(before);
         Assert.Equal(0, await CountKeysAsync(encrypted: true));
 
-        // As in a deployment: a command first, and then containers that have never seen the old keys.
-        await using (var command = Start(_certificate))
-        {
-            Assert.Equal(
-                "The database is up to date. Removed 1 cookie keys that weren't encrypted.", await MigrateAsync(command));
-        }
-
+        // The old container still answers during a deployment, and can even make another key. The new one trusts neither.
         await using var after = Start(_certificate);
         Assert.Equal(HttpStatusCode.NoContent, await OpenAsync(after, oldCookie));
+        Assert.Equal(HttpStatusCode.OK, await OpenAsync(before, oldCookie));
 
         // The guest key brings them back, and the new cookie works in every container.
         var cookie = await SignUpAsync(after);
         await using var another = Start(_certificate);
         Assert.Equal(HttpStatusCode.OK, await OpenAsync(another, cookie));
         Assert.Equal(1, await _database.QueryAsync<long>("SELECT count(*) FROM progress.learners"));
-        Assert.Equal((0, 1), (await CountKeysAsync(encrypted: false), await CountKeysAsync(encrypted: true)));
-        Assert.Equal("The database is up to date.", await MigrateAsync(another));
-        Assert.Equal(1, await CountKeysAsync(encrypted: true));
+        Assert.Equal((1, 1), (await CountKeysAsync(encrypted: false), await CountKeysAsync(encrypted: true)));
     }
 
-    [Fact]
-    public void ACertificateThatCannotBeReadStopsTheApiWithoutShowingIt()
+    public static TheoryData<string, string> UselessCertificates => new()
     {
-        using var api = Start("bm90IGEgY2VydGlmaWNhdGU=");
+        { "bm90IGEgY2VydGlmaWNhdGU=", "can't be read" },
+        { NewCertificate(withKey: false), "no private RSA key" },
+        { NewEllipticCertificate(), "no private RSA key" },
+    };
+
+    [Theory]
+    [MemberData(nameof(UselessCertificates))]
+    public void ACertificateThatIsOfNoUseStopsTheApiWithoutShowingIt(string certificate, string problem)
+    {
+        using var api = Start(certificate);
 
         var error = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
 
-        Assert.Contains("can't be read", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("bm90", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(certificate, error.ToString(), StringComparison.Ordinal);
     }
 
     [PostgresTheory]
@@ -79,12 +80,23 @@ public sealed class CookieKeyTests : IAsyncLifetime
         Assert.Equal(expected, response.StatusCode);
     }
 
-    private static string NewCertificate()
+    private static string NewCertificate(bool withKey = true)
     {
         using var key = RSA.Create(2048);
-        using var certificate = new CertificateRequest("CN=test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
-            .CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-        return Convert.ToBase64String(certificate.Export(X509ContentType.Pkcs12));
+        return Export(new("CN=test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1), withKey);
+    }
+
+    private static string NewEllipticCertificate()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        return Export(new("CN=test", key, HashAlgorithmName.SHA256), withKey: true);
+    }
+
+    private static string Export(CertificateRequest request, bool withKey)
+    {
+        using var full = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        using var open = X509CertificateLoader.LoadCertificate(full.RawData);
+        return Convert.ToBase64String((withKey ? full : open).Export(X509ContentType.Pkcs12)!);
     }
 
     private static HttpClient NewBrowser(WebApplicationFactory<Program> api) =>
