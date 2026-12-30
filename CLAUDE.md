@@ -35,6 +35,7 @@ cd api && dotnet test && dotnet format --verify-no-changes
 ```
 
 - A bug fix comes with a test that fails without it.
+- Tests of the website go in `test/web/`, in the same folder as the code has in `web/src/`. Never next to the code.
 - Look at the page on a phone and a desktop size after a visual change.
 - Never skip a test or switch off a rule to get a green check.
 

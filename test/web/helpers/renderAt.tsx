@@ -1,0 +1,78 @@
+import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { course, load as loadFromFile } from '@test/helpers/engine';
+import { fakeSound } from '@test/helpers/fakes';
+import { act, render } from '@testing-library/react';
+import { vi } from 'vitest';
+import { createAppRouter } from '@/app/router';
+import { type AccountService, type CourseLoader, ServicesProvider, type Sound } from '@/app/services';
+import { judge } from '@/engine/judge';
+import { blankProgress } from '@/engine/progress';
+import {
+  createProgressStore,
+  PROGRESS_KEY,
+  type ProgressSource,
+  useProgressStore,
+} from '@/engine/progress-store';
+import type { Progress } from '@/types';
+
+type Options = {
+  /** Finished lessons. Their lines count as learnt and are due. */
+  done?: string[];
+  progress?: Partial<Progress>;
+  sound?: Partial<Sound>;
+  load?: Partial<CourseLoader>;
+  account?: AccountService;
+  wide?: boolean;
+};
+
+type AppProps = {
+  router: ReturnType<typeof createAppRouter>;
+  store: ProgressSource;
+  sound: Sound;
+  account: AccountService | null;
+};
+
+function App({ router, store, sound, account }: AppProps) {
+  return (
+    <ServicesProvider services={{ course, sound, judge, account, progress: useProgressStore(store) }}>
+      <RouterProvider router={router} />
+    </ServicesProvider>
+  );
+}
+
+/** The real pages, course and progress at an address. Only the sound and the screen are faked. */
+export async function renderAt(
+  path: string,
+  { done = [], progress, sound, load, account, wide = false }: Options = {},
+) {
+  vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('scrollTo', vi.fn());
+  Element.prototype.scrollIntoView = vi.fn();
+
+  const learnt = done.flatMap((id) => course.lesson(id)?.itemIds ?? []);
+  const saved: Progress = {
+    ...blankProgress(),
+    lessonsDone: Object.fromEntries(done.map((id) => [id, 1])),
+    items: Object.fromEntries(learnt.map((id) => [id, { strength: 1, dueAt: 1 }])),
+    updatedAt: done.length,
+    ...progress,
+  };
+  localStorage.clear(); // An earlier test can have left events that weren't sent.
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(saved));
+  const store = createProgressStore({ course });
+  const router = createAppRouter({
+    load: { ...loadFromFile, ...load },
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  const voice = { ...fakeSound(), ...sound };
+
+  await router.load();
+  render(<App router={router} store={store} sound={voice} account={account ?? null} />);
+  return {
+    store,
+    sound: voice,
+    progress: () => store.getSnapshot(),
+    path: () => router.state.location.pathname,
+    go: (to: string) => act(() => router.navigate({ to })),
+  };
+}

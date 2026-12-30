@@ -1,0 +1,73 @@
+import type { CourseLoader, GivenAnswer } from '@/app/services';
+import data from '@/content/course.json';
+import { createCourse } from '@/engine/course';
+import type { Random } from '@/engine/random';
+import type { StepContext } from '@/engine/steps';
+import { findTopic } from '@/layout/coursePath';
+import type { CourseData, Drill, ItemId, Phrase, Word } from '@/types';
+
+export const course = createCourse(data as CourseData);
+export const allLessons = course.levels.flatMap((level) => level.topics).flatMap((topic) => topic.lessons);
+
+/** What the API sends, made from the course in the file. */
+export const load: CourseLoader = {
+  async lesson(id) {
+    const lesson = course.lesson(id);
+    if (!lesson) return null;
+    const others = course.items.filter((item) => item.kind === 'word' && !lesson.itemIds.includes(item.id));
+    return { lesson, items: lesson.itemIds.map(course.item), wrongOptions: others.slice(0, 14) };
+  },
+  async topic(id) {
+    const topic = findTopic(course, id)?.topic;
+    if (!topic) return null;
+    const ids = new Set(topic.lessons.flatMap((lesson) => lesson.itemIds));
+    return { topic, items: [...ids].map(course.item) };
+  },
+};
+
+/** The same numbers every time (mulberry32). */
+export function seeded(seed: number): Random {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+/** Everything can be heard, nothing has been learnt, and every other word has a drawing. */
+export const contextWith = (changes: Partial<StepContext> = {}): StepContext => ({
+  course,
+  canHear: () => true,
+  listeningPaused: false,
+  isKnown: () => false,
+  drawing: (id) => (course.items.findIndex((item) => item.id === id) % 2 ? id : undefined),
+  random: seeded(1),
+  ...changes,
+});
+
+export const wordItem = (id: string, lt: string, en: string): Word => ({ kind: 'word', id, lt, en });
+export const phraseItem = (lt: string, en: string, alternatives: string[] = []): Phrase => ({
+  kind: 'phrase',
+  id: 'phrase',
+  lt,
+  en,
+  alternatives,
+  decoys: [],
+});
+export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): Drill => ({
+  kind: 'drill',
+  id: 'drill',
+  lt,
+  en: '',
+  options,
+  tip,
+});
+
+export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({
+  itemId,
+  ok,
+  repeat,
+  attempt: { exercise: 'typing', given: ok ? 'right' : 'wrong' },
+});
