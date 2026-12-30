@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Course, LessonResult, LessonReward, ProgressStore } from '@/app/services';
 import type { ItemId, LearningReason, LessonKind, Progress } from '@/types';
+import type { Outbox, ProgressEvent } from './outbox';
 import {
   answer,
   blankProgress,
@@ -16,6 +17,7 @@ import {
   xpOn,
 } from './progress';
 import { readFirstVersion, readSaved } from './progress-saved';
+import { isoTime, progressFrom, type Snapshot, settingsOf } from './progress-sent';
 
 export const PROGRESS_KEY = 'gandrius-progress';
 export const FIRST_VERSION_KEY = 'lt-course-1';
@@ -25,12 +27,34 @@ const LOOK_EVERY = 30_000;
 export type ProgressSource = {
   getSnapshot(): ProgressStore;
   subscribe(listener: () => void): () => void;
+  /** Looks at what other tabs have saved, and at the clock. */
+  look(): void;
+  /** Replaces the progress with a newer copy from the server, unless something hasn't been sent yet. */
+  takeOver(snapshot: Snapshot): void;
+  /** Goes back to the server's copy after it refused something that is already in ours. */
+  undoRefused(snapshot: Snapshot): void;
+  /** For when the server has lost its copy: whatever it has next is newer. */
+  forgetRevision(): void;
 };
 
-type Options = { course: Course; storage?: Storage | null; clock?: () => number };
+type Options = {
+  course: Course;
+  storage?: Storage | null;
+  /** Gets everything that the server has to know. Without one, progress stays in the browser. */
+  outbox?: Outbox | undefined;
+  onLessonEnd?: () => void;
+  clock?: () => number;
+};
+
+/** An event without what all events have. */
+type EventDetails = ProgressEvent extends infer Event
+  ? Event extends ProgressEvent
+    ? Omit<Event, 'id' | 'at'>
+    : never
+  : never;
 
 /** Reading `localStorage` itself throws when the browser blocks site data. */
-function browserStorage(): Storage | null {
+export function browserStorage(): Storage | null {
   try {
     return window.localStorage;
   } catch {
@@ -49,6 +73,8 @@ function read(storage: Storage | null, key: string): string | null {
 export function createProgressStore({
   course,
   storage = browserStorage(),
+  outbox,
+  onLessonEnd,
   clock = Date.now,
 }: Options): ProgressSource {
   const listeners = new Set<() => void>();
@@ -56,23 +82,33 @@ export function createProgressStore({
 
   const actions = {
     recordAnswer(itemId: ItemId, ok: boolean, kind: LessonKind, repeat = false) {
-      change((current, now) => answer(current, { itemId, ok, kind, repeat }, now));
+      change(
+        (current, now) => answer(current, { itemId, ok, kind, repeat }, now),
+        () => ({ kind: 'answer', itemId, isRight: ok, isPractice: kind === 'practice', isRepeat: repeat }),
+      );
     },
     /** The same result gives the same reward, so a page that renders twice can't count a lesson twice. */
     finishLesson(result: LessonResult): LessonReward {
-      if (!rewards.has(result))
-        change((current, now) => {
-          const finished = finishLesson(current, result, course, now);
-          rewards.set(result, finished.reward);
-          return finished.progress;
-        });
+      if (!rewards.has(result)) {
+        const { lessonId, mistakes } = result;
+        const isPractice = result.kind === 'practice';
+        change(
+          (current, now) => {
+            const finished = finishLesson(current, result, course, now);
+            rewards.set(result, finished.reward);
+            return finished.progress;
+          },
+          (_, now) => ({ kind: 'lesson', lessonId, isPractice, mistakes, day: dayOf(now) }),
+        );
+        onLessonEnd?.();
+      }
       return rewards.get(result) as LessonReward;
     },
     begin: ({ reason, level, dailyGoal }: { reason: LearningReason; level: number; dailyGoal: number }) =>
-      change((current) => ({ ...current, dailyGoal, start: { reason, level } })),
-    setDailyGoal: (dailyGoal: number) => change((current) => ({ ...current, dailyGoal })),
-    setSoundEffects: (soundEffects: boolean) => change((current) => ({ ...current, soundEffects })),
-    setHaptics: (haptics: boolean) => change((current) => ({ ...current, haptics })),
+      changeSettings({ dailyGoal, start: { reason, level } }),
+    setDailyGoal: (dailyGoal: number) => changeSettings({ dailyGoal }),
+    setSoundEffects: (soundEffects: boolean) => changeSettings({ soundEffects }),
+    setHaptics: (haptics: boolean) => changeSettings({ haptics }),
     pauseListening: () => change((current, now) => ({ ...current, noListeningUntil: now + LISTENING_PAUSE })),
   };
 
@@ -126,12 +162,27 @@ export function createProgressStore({
     for (const listener of listeners) listener();
   }
 
-  function change(update: (current: Progress, now: number) => Progress) {
+  const changeSettings = (settings: Partial<Progress>) =>
+    change(
+      (current) => ({ ...current, ...settings }),
+      (next) => ({ kind: 'settings', settings: settingsOf(next) }),
+    );
+
+  function change(
+    update: (current: Progress, now: number) => Progress | null,
+    describe?: (next: Progress, now: number) => EventDetails,
+  ) {
     const now = clock();
     readOtherTabs();
-    // Later than the last save even when the clock was set back, so that other tabs accept it.
+    // Later than the last save even when the clock was set back, so that other tabs accept it and events stay in order.
     const updatedAt = Math.max(now, progress.updatedAt + 1);
-    progress = { ...update(catchUp(progress, now), now), updatedAt };
+    const changed = update(catchUp(progress, now), now);
+    if (!changed) return;
+    progress = { ...changed, updatedAt };
+    if (describe && outbox) {
+      const details = describe(progress, now);
+      outbox.add({ ...details, id: crypto.randomUUID(), at: isoTime(now) }, updatedAt);
+    }
     save();
     publish();
   }
@@ -154,7 +205,18 @@ export function createProgressStore({
   };
   let timer: ReturnType<typeof setInterval> | undefined;
 
+  const replace = (theirs: Snapshot, isWanted: (revision: number) => boolean) =>
+    change((current, now) =>
+      isWanted(current.revision) && (!outbox || outbox.isEmpty())
+        ? catchUp(progressFrom(theirs, current), now)
+        : null,
+    );
+
   return {
+    look,
+    takeOver: (theirs) => replace(theirs, (ours) => theirs.revision > ours),
+    undoRefused: (theirs) => replace(theirs, (ours) => theirs.revision >= ours),
+    forgetRevision: () => change((current) => ({ ...current, revision: 0 })),
     getSnapshot: () => snapshot,
     subscribe(listener) {
       if (!listeners.size) {

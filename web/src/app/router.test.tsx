@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { load } from '@/engine/test-helpers';
@@ -30,6 +30,21 @@ test('someone who knows some Lithuanian can take the placement test', async () =
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
   await userEvent.click(screen.getByRole('button', { name: 'Start the test' }));
   await waitFor(() => expect(path()).toBe('/placement'));
+});
+
+test('a learner whose lessons come back from the server leaves the first questions', async () => {
+  const { path, store } = await renderAt('/welcome');
+  const saved = {
+    revision: 1,
+    hearts: 5,
+    nextHeartAt: null,
+    lessonsDone: { 'raides-1': 1 },
+    xpByDay: {},
+    items: {},
+    settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },
+  };
+  act(() => store.takeOver(saved));
+  await waitFor(() => expect(path()).toBe('/learn/1'));
 });
 
 test('before the first lesson, the path opens at the level from the first visit', async () => {

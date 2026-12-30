@@ -32,6 +32,7 @@ export const blankProgress: Progress = {
   noListeningUntil: null,
   start: null,
   updatedAt: 0,
+  revision: 0,
 };
 
 export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore => ({
