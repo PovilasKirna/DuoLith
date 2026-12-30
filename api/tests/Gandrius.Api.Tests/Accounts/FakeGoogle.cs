@@ -14,6 +14,9 @@ namespace Gandrius.Api.Tests.Accounts;
 /// </summary>
 internal sealed class FakeGoogle : HttpMessageHandler
 {
+    /// <summary>With this code, Google can't be reached when the API asks who it is.</summary>
+    public const string Unreachable = "unreachable";
+
     public static WebApplicationFactory<Program> AddTo(WebApplicationFactory<Program> api) =>
         api.WithWebHostBuilder(host => host
             .UseSetting("Authentication:Google:ClientId", "our-id")
@@ -26,7 +29,8 @@ internal sealed class FakeGoogle : HttpMessageHandler
     {
         if (request.Method == HttpMethod.Get)
         {
-            return Json(Uri.UnescapeDataString(request.Headers.Authorization!.Parameter!));
+            var person = Uri.UnescapeDataString(request.Headers.Authorization!.Parameter!);
+            return person == Unreachable ? throw new HttpRequestException("No connection") : Json(person);
         }
 
         var form = HttpUtility.ParseQueryString(await request.Content!.ReadAsStringAsync(cancellationToken));

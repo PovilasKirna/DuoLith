@@ -153,6 +153,10 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         Assert.Equal("/words?sign-in=failed", response.Headers.Location?.OriginalString);
     }
 
+    [PostgresFact]
+    public async Task WhenGoogleCannotBeReachedTheyGoBackToThePage() =>
+        Assert.Equal("/words?sign-in=failed", await SignInAsync(_browser, FakeGoogle.Unreachable, "/words"));
+
     [PostgresTheory]
     [InlineData("https://example.com")]
     [InlineData("//example.com")]
