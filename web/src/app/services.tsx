@@ -15,10 +15,6 @@ import type {
 export interface Course extends CourseData {
   item(id: ItemId): Item;
   lesson(id: string): Lesson | undefined;
-  /** The lessons of a topic in order, ending with its review. */
-  lessonsOf(topic: Topic): Lesson[];
-  /** Lines that came from the API. They replace the ones with the same ids. */
-  addItems(items: Item[]): void;
 }
 
 /** Everything a lesson needs, apart from its sound. */
@@ -30,8 +26,7 @@ export type LessonContent = {
 };
 /** What the notes of a topic show. */
 export type TopicNotes = {
-  /** With its lessons in order, ending with the review. */
-  topic: Omit<Topic, 'lessons'> & { lessons: Lesson[] };
+  topic: Topic;
   /** Every line of its lessons. */
   items: Item[];
 };

@@ -7,6 +7,9 @@ namespace Gandrius.Api.Course;
 /// <summary>What the learning path needs. The lines come with each lesson.</summary>
 internal sealed record CourseOverview(int Version, IReadOnlyList<Level> Levels);
 
+/// <summary>What practice, My words and the placement test choose from.</summary>
+internal sealed record CourseItems(int Version, IReadOnlyList<Item> Items);
+
 internal sealed record Level(int Number, string Name, IReadOnlyList<Topic> Topics);
 
 /// <param name="Lessons">In order, ending with the review.</param>

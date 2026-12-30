@@ -7,9 +7,7 @@ import type { Random } from './random';
 import type { StepContext } from './steps';
 
 export const course = createCourse(data as CourseData);
-export const allLessons = course.levels
-  .flatMap((level) => level.topics)
-  .flatMap((topic) => course.lessonsOf(topic));
+export const allLessons = course.levels.flatMap((level) => level.topics).flatMap((topic) => topic.lessons);
 
 /** What the API sends, made from the course in the file. */
 export const load: CourseLoader = {
@@ -22,8 +20,8 @@ export const load: CourseLoader = {
   async topic(id) {
     const topic = findTopic(course, id)?.topic;
     if (!topic) return null;
-    const items = [...new Set(topic.lessons.flat())].map(course.item);
-    return { topic: { ...topic, lessons: course.lessonsOf(topic) }, items };
+    const ids = new Set(topic.lessons.flatMap((lesson) => lesson.itemIds));
+    return { topic, items: [...ids].map(course.item) };
   },
 };
 
