@@ -62,7 +62,8 @@ export function createOutbox(storage: Storage, prefix = PREFIX): Outbox {
 
   function add(event: ProgressEvent, order: number, by: string | null) {
     const name = nameOf(order, event.id);
-    const saved = { ...event, by };
+    // Without a name for nobody, so that one from before there were accounts doesn't grow when it moves to a full storage.
+    const saved = by === null ? event : { ...event, by };
     try {
       storage.setItem(name, JSON.stringify(saved));
       unsaved.delete(name);
