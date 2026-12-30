@@ -115,16 +115,14 @@ internal sealed class AccountStore(GandriusDbContext database, UserManager<Accou
     {
         if (guest is not { } id
             || await database.LockLearnerAsync(id, cancellationToken) is not { } learner
-            || await database.Users.AnyAsync(account => account.LearnerId == id, cancellationToken))
+            || learner.GuestKeyHash is not { } hash)
         {
+            // Without a key, it's someone with an account, or a guest who has joined one or was left out.
             return database.Add(Learner.New(guestKey: null, now)).Entity;
         }
 
-        if (learner.GuestKeyHash is { } hash)
-        {
-            database.Add(new EndedGuestKey(hash, learner.Id, now.ToUniversalTime()));
-            learner.GuestKeyHash = null;
-        }
+        database.Add(new EndedGuestKey(hash, learner.Id, now.ToUniversalTime()));
+        learner.GuestKeyHash = null;
 
         // Cookies from before are of a guest. From now on, a browser has to sign in.
         learner.Stamp = Guid.NewGuid();

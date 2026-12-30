@@ -301,7 +301,7 @@ public sealed class AccountEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         };
         using var saved = await _browser.PostAsJsonAsync("/api/progress/events", new { events = new[] { answered } });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await JoinAsync(_browser, key, guest)).Status);
+        Assert.Equal((HttpStatusCode.OK, "no-account"), await JoinAsync(_browser, key, guest));
 
         await SignInAsync(_browser, _ona);
 

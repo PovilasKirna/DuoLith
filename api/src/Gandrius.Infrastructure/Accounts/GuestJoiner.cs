@@ -11,18 +11,25 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
 {
     public Task<GuestOutcome?> JoinAsync(
         RememberedLearner account, GuestKey guest, bool? add, DateTimeOffset now, CancellationToken cancellationToken) =>
-        database.InTransactionAsync(
+        database.InTransactionAsync<GuestOutcome?>(
             async cancellation =>
-                await database.LockLearnerAsync(account.Id, cancellation) is { } learner
-                && learner.Stamp == account.Stamp
-                && await database.Users.AnyAsync(user => user.LearnerId == learner.Id, cancellation)
+            {
+                if (await database.LockLearnerAsync(account.Id, cancellation) is not { } learner
+                    || learner.Stamp != account.Stamp)
+                {
+                    return null;
+                }
+
+                return await database.Users.AnyAsync(user => user.LearnerId == learner.Id, cancellation)
                     ? await JoinAsync(learner, guest, add, now.ToUniversalTime(), cancellation)
-                    : (GuestOutcome?)null,
+                    : GuestOutcome.NoAccount;
+            },
             cancellationToken);
 
     private async Task<GuestOutcome> JoinAsync(
         Learner account, GuestKey key, bool? add, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        await database.LockGuestKeyAsync(key, cancellationToken);
         var guest = await database.Learners
             .FromSql($"SELECT * FROM progress.learners WHERE guest_key_hash = {key.Hash} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
@@ -31,7 +38,13 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
             // Settled before, or the browser never sent anything with this key, so there is nothing to add.
             var ended = await database.EndedGuestKeys.AsNoTracking()
                 .SingleOrDefaultAsync(row => row.Hash == key.Hash, cancellationToken);
-            return ended is null || ended.LearnerId == account.Id ? GuestOutcome.Joined : GuestOutcome.LeftOut;
+            if (ended is null)
+            {
+                ended = database.Add(new EndedGuestKey(key.Hash, account.Id, now)).Entity;
+                await database.SaveChangesAsync(cancellationToken);
+            }
+
+            return ended.LearnerId == account.Id ? GuestOutcome.Joined : GuestOutcome.LeftOut;
         }
 
         var hasProgress = await HasProgressAsync(guest, cancellationToken);

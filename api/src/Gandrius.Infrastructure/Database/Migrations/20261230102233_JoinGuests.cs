@@ -82,15 +82,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // Without the new columns, nobody could tell the copies from the originals, which stay.
+            // The totals of an account have the history of its guests in them, and nothing could take them apart again.
             migrationBuilder.Sql(
                 Views("")
                 + """
 
-                DELETE FROM progress.answers WHERE guest_id IS NOT NULL;
-                DELETE FROM progress.placement_answers WHERE guest_id IS NOT NULL;
-                DELETE FROM progress.finished_lessons WHERE guest_id IS NOT NULL;
-                DELETE FROM progress.imports WHERE guest_id IS NOT NULL;
+                DO $$ BEGIN
+                    IF EXISTS (SELECT FROM progress.learners WHERE joined_id IS NOT NULL) THEN
+                        RAISE EXCEPTION 'A guest has joined an account already, so this can''t be undone.';
+                    END IF;
+                END $$;
                 """);
 
             migrationBuilder.DropForeignKey(

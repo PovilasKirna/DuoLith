@@ -22,12 +22,13 @@ internal sealed record JoinResponse(JoinOutcome Outcome)
     {
         GuestOutcome.Ask => JoinOutcome.Ask,
         GuestOutcome.Joined => JoinOutcome.Joined,
+        GuestOutcome.NoAccount => JoinOutcome.NoAccount,
         _ => JoinOutcome.LeftOut,
     });
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<JoinOutcome>))]
-[Description("With “ask”, the learner has to say whether to add the progress. Otherwise the guest key has ended.")]
+[Description("With “ask”, the learner has to say whether to add the progress. With “no-account”, nobody has signed in, and nothing has changed. Otherwise the guest key has ended.")]
 internal enum JoinOutcome
 {
     [JsonStringEnumMemberName("ask")]
@@ -38,4 +39,7 @@ internal enum JoinOutcome
 
     [JsonStringEnumMemberName("left-out")]
     LeftOut,
+
+    [JsonStringEnumMemberName("no-account")]
+    NoAccount,
 }

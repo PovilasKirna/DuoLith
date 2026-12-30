@@ -1,6 +1,7 @@
 using Gandrius.Infrastructure.Database;
 using Gandrius.Tests.Support;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Gandrius.Infrastructure.Tests.Database;
 
@@ -25,20 +26,31 @@ public sealed class MigrationTests : DatabaseTest
             SELECT gen_random_uuid(), gen_random_uuid(), now(), now(), 0, 0, 5, 20, true, true FROM generate_series(1, 2)
             """);
 
-        // One of them has the import of a guest who joined, next to their own.
-        await Database.ExecuteAsync(
-            """
-            INSERT INTO progress.imports (learner_id, import_id, progress, imported_at, guest_id)
-            SELECT (SELECT id FROM progress.learners LIMIT 1), gen_random_uuid(), '{}', now(), guest_id
-            FROM (VALUES (null), (gen_random_uuid())) AS guests (guest_id)
-            """);
-
         await RunAsync<GandriusDbContext>(database => database.Database.MigrateAsync("0"));
         Assert.Equal(0, await CountTablesAsync());
 
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
         Assert.Equal(22, await CountTablesAsync());
+    }
+
+    [PostgresFact]
+    public async Task IsNotUndoneOnceAGuestHasJoined()
+    {
+        // Their totals have both histories in them, and nothing could take them apart again.
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO progress.learners (id, stamp, created_at, last_seen_at, revision, event_count, hearts, daily_goal,
+                sound_effects, haptics)
+            SELECT gen_random_uuid(), gen_random_uuid(), now(), now(), 0, 0, 5, 20, true, true FROM generate_series(1, 2);
+            UPDATE progress.learners SET joined_id = (SELECT max(id::text)::uuid FROM progress.learners)
+            WHERE id = (SELECT min(id::text)::uuid FROM progress.learners);
+            """);
+
+        await Assert.ThrowsAsync<PostgresException>(
+            () => RunAsync<GandriusDbContext>(database => database.Database.MigrateAsync("0")));
+
+        Assert.Equal(1, await Database.QueryAsync<long>("SELECT count(joined_id) FROM progress.learners"));
     }
 
     [PostgresFact]
