@@ -109,6 +109,34 @@ public sealed class SaveEventsTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task AKnownWordKeepsItsStrengthUntilItIsMissedOrTakenBack()
+    {
+        var learner = await FindLearnerAsync();
+        await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-5)), Known("w-kava", at: Now.AddHours(-4)));
+
+        var known = new ItemMemory(1, Now.AddHours(18), Now.AddHours(-4));
+        Assert.Equal(known, (await ReadAsync(learner))!.Progress.Items["w-kava"]);
+
+        var right = await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-3)));
+        Assert.Equal((2, known.KnownAt), (right.Progress.Items["w-kava"].Strength, right.Progress.Items["w-kava"].KnownAt));
+
+        var missed = await SaveAsync(learner, Answered("w-kava", isRight: false, at: Now.AddHours(-2)));
+        Assert.Null(missed.Progress.Items["w-kava"].KnownAt);
+
+        await SaveAsync(learner, Known("w-kava", at: Now.AddHours(-1)));
+        await SaveAsync(learner, Known("w-kava", isKnown: false));
+        Assert.Null((await ReadAsync(learner))!.Progress.Items["w-kava"].KnownAt);
+    }
+
+    [PostgresFact]
+    public async Task AWordTheyHaveNeverMetCannotBeKnown()
+    {
+        var saved = await SaveAsync(await FindLearnerAsync(), Known("w-kava"));
+
+        Assert.Empty(saved.Progress.Items);
+    }
+
+    [PostgresFact]
     public async Task APlacementTestIsSavedOnceAndChangesNoProgress()
     {
         var learner = await FindLearnerAsync();
@@ -234,9 +262,12 @@ public sealed class SaveEventsTests : ProgressTest
         foreach (var batch in batches)
         {
             await SaveAsync(learner, batch);
-            expected = batch.Aggregate(expected, (progress, next) => next is ItemAnswered answered
-                ? progress.After(answered.Answer)
-                : progress.After(((LessonFinished)next).Lesson, release!.Course).Progress);
+            expected = batch.Aggregate(expected, (progress, next) => next switch
+            {
+                ItemAnswered answered => progress.After(answered.Answer),
+                KnownChanged known => progress.After(known.Change),
+                _ => progress.After(((LessonFinished)next).Lesson, release!.Course).Progress,
+            });
         }
 
         var saved = await ReadAsync(learner);

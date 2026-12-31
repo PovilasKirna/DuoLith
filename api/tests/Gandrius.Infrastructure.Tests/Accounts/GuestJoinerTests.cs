@@ -258,6 +258,23 @@ public sealed class GuestJoinerTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task AWordIsKnownIfEitherOfTwoImportsSaysSo()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        var mine = Totals(hearts: 5, ("w-kava", 1));
+        await ImportAsync(account.Id, mine with
+        {
+            Items = mine.Items.SetItem("w-kava", mine.Items["w-kava"] with { KnownAt = Now.AddDays(-4) }),
+        });
+        await ImportAsync(phone, Totals(hearts: 5, ("w-kava", 3)));
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        Assert.Equal(
+            new ItemMemory(3, Now.AddDays(3), Now.AddDays(-4)), (await ReadAsync(account.Id))!.Progress.Items["w-kava"]);
+    }
+
+    [PostgresFact]
     public async Task EarlierGoldKeepsItsXpAndItsDayWhenAnImportHasItLater()
     {
         var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));

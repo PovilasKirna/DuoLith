@@ -98,9 +98,10 @@ public sealed class WeeklySummaryTests : ReminderTest
         await Database.ExecuteAsync(
             $"""
             INSERT INTO progress.item_memory VALUES
-                ('{ona.Id}', 'w-kava', 1, '{MondayMorning}'),
-                ('{ona.Id}', 'p-skanu', 1, '2026-12-28T06:01Z'),
-                ('{ona.Id}', 'w-gone', 1, '2026-12-24T12:00Z')
+                ('{ona.Id}', 'w-kava', 1, '{MondayMorning}', NULL),
+                ('{ona.Id}', 'p-skanu', 1, '2026-12-28T06:01Z', NULL),
+                ('{ona.Id}', 'w-gone', 1, '2026-12-24T12:00Z', NULL),
+                ('{ona.Id}', 'w-arbata', 1, '2026-12-24T12:00Z', '2026-12-25T12:00Z')
             """);
 
         await RunAsync(MondayMorning);

@@ -14,6 +14,7 @@ internal sealed class ProgressTables :
     IEntityTypeConfiguration<StoredAnswer>,
     IEntityTypeConfiguration<StoredPlacementAnswer>,
     IEntityTypeConfiguration<StoredLesson>,
+    IEntityTypeConfiguration<StoredKnownChange>,
     IEntityTypeConfiguration<StoredSettings>,
     IEntityTypeConfiguration<StoredImport>,
     IEntityTypeConfiguration<StoredMemory>,
@@ -46,6 +47,9 @@ internal sealed class ProgressTables :
         // While a new version is going live, the one before it still adds rows, without this.
         builder.Property(lesson => lesson.IsHard).HasDefaultValue(false);
     }
+
+    public void Configure(EntityTypeBuilder<StoredKnownChange> builder) =>
+        BelongsToLearner(builder, "known_changes", change => new { change.LearnerId, change.EventId });
 
     public void Configure(EntityTypeBuilder<StoredSettings> builder) =>
         BelongsToLearner(builder, "settings_changes", change => new { change.LearnerId, change.EventId });

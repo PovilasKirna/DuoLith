@@ -226,6 +226,7 @@ internal sealed class AccountStore(
                 await database.Answers.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.PlacementAnswers.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.FinishedLessons.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
+                await database.KnownChanges.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.SettingsChanges.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.Imports.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.Memories.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);

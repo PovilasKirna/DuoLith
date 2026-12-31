@@ -88,6 +88,13 @@ public sealed record LearnerProgress(
             : Items.SetItem(answer.ItemId, ItemMemory.After(Items.GetValueOrDefault(answer.ItemId), answer)),
     };
 
+    /// <summary>Only the page of a word says it, so an item that the learner hasn't met stays unknown.</summary>
+    /// <inheritdoc cref="After(Answer, IReadOnlySet{string}?)" path="/param"/>
+    public LearnerProgress After(KnownChange change, IReadOnlySet<string>? knownLater = null) =>
+        knownLater?.Contains(change.ItemId) == true || !Items.TryGetValue(change.ItemId, out var memory)
+            ? this
+            : this with { Items = Items.SetItem(change.ItemId, memory with { KnownAt = change.IsKnown ? change.At : null }) };
+
     /// <param name="course">Says which steps come after this one.</param>
     /// <param name="keepsHearts">It's from before totals of another browser, which already say how many hearts there are.</param>
     public (LearnerProgress Progress, LessonReward Reward) After(
@@ -146,8 +153,8 @@ public sealed record LearnerProgress(
             lessonsDone,
             Add(XpByDay, other.XpByDay),
             otherHearts.Count < hearts.Count ? otherHearts : hearts,
-            Items.SetItems(other.Items.Where(
-                item => !Items.TryGetValue(item.Key, out var mine) || item.Value.DueAt > mine.DueAt)),
+            Items.SetItems(other.Items.Select(item => KeyValuePair.Create(
+                item.Key, Items.TryGetValue(item.Key, out var mine) ? mine.With(item.Value) : item.Value))),
             PartsDone.SetItems(other.PartsDone.Where(step => step.Value > PartsDone.GetValueOrDefault(step.Key)))
                 .RemoveRange(lessonsDone.Keys),
             GoldAt.SetItems(other.GoldAt.Where(

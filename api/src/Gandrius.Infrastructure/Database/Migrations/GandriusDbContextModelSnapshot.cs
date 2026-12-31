@@ -844,6 +844,43 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("imports", "progress");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredKnownChange", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid?>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<bool>("IsKnown")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_known");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("item_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("LearnerId", "EventId")
+                        .HasName("pk_known_changes");
+
+                    b.ToTable("known_changes", "progress");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredLesson", b =>
                 {
                     b.Property<Guid>("LearnerId")
@@ -924,6 +961,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<DateTimeOffset>("DueAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("due_at");
+
+                    b.Property<DateTimeOffset?>("KnownAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("known_at");
 
                     b.Property<int>("Strength")
                         .HasColumnType("integer")
@@ -1498,6 +1539,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_imports_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredKnownChange", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_known_changes_learners_learner_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredLesson", b =>
