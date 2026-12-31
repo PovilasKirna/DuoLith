@@ -54,6 +54,19 @@ public sealed class TaughtWordsTests(TaughtWordsTests.RealWords real) : IClassFi
         return new CourseChecker(real.Grammar).Check(draft).Problems.Select(problem => problem.ToString());
     }
 
+    [Fact]
+    public void ADrillThatTheRulesCantFinishStillTeachesItsWords()
+    {
+        var draft = SmallCourse.Create(new Line("p-cukrus", "maistas", 4, new Phrase("Be cukraus!", "Without sugar!", [], [])));
+        draft.Topics[0].ArrangePractice([[], ["p-cukrus"]]);
+        var drill = draft.Lines.Single(line => line.Id == "d-be-cukraus");
+        drill.Rewrite(((FramedDrill)drill.Content) with { Frame = "Kava be {cukrus:ins}." });
+
+        var problem = Assert.Single(new CourseChecker(real.Grammar).Check(draft).Problems);
+
+        Assert.Equal("d-be-cukraus: be takes the gen, the frame says ins", problem.ToString());
+    }
+
     public sealed class RealWords
     {
         internal GrammarRulesAdapter Grammar { get; } = new(new LithuanianDictionary());
