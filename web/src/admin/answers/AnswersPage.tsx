@@ -43,7 +43,7 @@ export function AnswersPage() {
   const say = async (answer: WrongAnswer | DecidedAnswer, isAccepted: boolean) => {
     await decide(answer, isAccepted);
     // The button that was pressed is gone.
-    list.current?.focus();
+    list.current?.focus({ preventScroll: true });
   };
   return (
     <div className="flex flex-1 flex-col gap-5 px-5 pt-4 pb-10 lg:gap-6 lg:px-8 lg:pt-7.5">
@@ -51,7 +51,14 @@ export function AnswersPage() {
         title="Answers"
         detail="Marked wrong, but given by several people. Is one of them right?"
       />
-      <Notice editing={editing} />
+      {editing === 'off' ? (
+        <p className="rounded-2xl bg-sun px-4 py-3 leading-snug text-sun-ink">
+          The course still comes from the files of the project, so nothing can be accepted here yet. You can
+          say that an answer is wrong.
+        </p>
+      ) : (
+        <Notice editing={editing} />
+      )}
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">Which answers</legend>
         {(Object.keys(names) as Part[]).map((one) => (
@@ -61,7 +68,7 @@ export function AnswersPage() {
         ))}
       </fieldset>
       <Messages problem={problem} news={news} />
-      <section ref={list} tabIndex={-1} aria-label={names[part]} className="outline-none">
+      <section ref={list} tabIndex={-1} aria-label={names[part]} className="rounded-3xl">
         {shown.length ? (
           <Card className="py-1">
             <ul>
