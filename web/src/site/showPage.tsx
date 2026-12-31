@@ -38,7 +38,7 @@ export async function showPage(root: HTMLElement) {
     if (!root.hasChildNodes()) shown.render(content);
   });
   lastPressed?.click();
-  if (page.path !== '/' || !(await isLearner())) return;
+  if (page.path !== '/' || location.hash === '#guides' || !(await isLearner())) return;
   const { showApp } = await loadApp();
   sound.close();
   leave();

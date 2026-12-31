@@ -6,7 +6,8 @@
     window.lastPressed = target.closest('button') ?? window.lastPressed;
   });
 
-  if (location.pathname !== '/') return;
+  // The link to the guides is for learners too.
+  if (location.pathname !== '/' || location.hash === '#guides') return;
   const asks = new URLSearchParams(location.search);
   const hasStarted = () => {
     try {
