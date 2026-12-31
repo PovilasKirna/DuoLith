@@ -59,15 +59,17 @@ public sealed class InsightViewsTests : ProgressTest
         Assert.Null(Assert.Single(await ListAsync()).Mistake);
     }
 
-    [PostgresFact]
-    public async Task APickedWordIsShownAsLearnersSawIt()
+    [PostgresTheory]
+    [InlineData("word", "kava (coffee)")]
+    [InlineData("typing", "w-kava")]
+    public async Task APickedWordIsShownAsLearnersSawIt(string exercise, string mistake)
     {
         for (var i = 0; i < 10; i++)
         {
-            await SaveAsync(await FindLearnerAsync(), Tried("w-kava", isRight: false, exercise: "word"));
+            await SaveAsync(await FindLearnerAsync(), Tried("w-kava", isRight: false, exercise: exercise));
         }
 
-        Assert.Equal("kava (coffee)", Assert.Single(await ListAsync()).Mistake);
+        Assert.Equal(mistake, Assert.Single(await ListAsync()).Mistake);
     }
 
     [PostgresFact]

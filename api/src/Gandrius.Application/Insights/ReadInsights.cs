@@ -28,28 +28,38 @@ public sealed class ReadInsights(IInsights insights, IReleaseStore releases, Tim
     /// <param name="fullWeeks">How many weeks count, next to this one. Null for all there are.</param>
     public async Task<IReadOnlyList<HardLine>> ListLinesAsync(int? fullWeeks, CancellationToken cancellationToken)
     {
-        if (await releases.FindLiveAsync(cancellationToken) is not { } live
-            || await releases.FindAsync(live.Number, cancellationToken) is not { Course: var course })
+        DateTimeOffset? from = fullWeeks is { } weeks
+            ? new DateTimeOffset(ThisMonday().AddDays(-7 * weeks), TimeOnly.MinValue, TimeSpan.Zero)
+            : null;
+        LiveRelease? live;
+        IReadOnlyList<LineTries> lines;
+        do
+        {
+            // The answers are those to the live version. When another one goes live in between, they'd be next to the wrong text.
+            live = await releases.FindLiveAsync(cancellationToken);
+            lines = await insights.ListLinesAsync(from, FewestTries, ReviewAnswers.FewestPeople, cancellationToken);
+        }
+        while ((await releases.FindLiveAsync(cancellationToken))?.Number != live?.Number);
+
+        if (live is null || await releases.FindAsync(live.Number, cancellationToken) is not { Course: var course })
         {
             return [];
         }
 
-        DateTimeOffset? from = fullWeeks is { } weeks
-            ? new DateTimeOffset(ThisMonday().AddDays(-7 * weeks), TimeOnly.MinValue, TimeSpan.Zero)
-            : null;
         var topics = TopicsOf(course);
         return
         [
-            .. from tries in await insights.ListLinesAsync(@from, FewestTries, ReviewAnswers.FewestPeople, cancellationToken)
+            .. from tries in lines
                let line = course.FindLine(tries.LineId)
                where line is not null && topics.ContainsKey(line.Id)
                let place = topics[line.Id]
-               select new HardLine(line, place.Topic, place.Level, tries, InWords(tries.Mistake)),
+               select new HardLine(line, place.Topic, place.Level, tries, MistakeIn(tries)),
         ];
 
-        string? InWords(string? given) => given is not null && course.FindLine(given)?.Content is { } picked
-            ? $"{picked.Lithuanian.First()} ({picked.Translation})"
-            : given;
+        // Everywhere else, it's what they typed or built.
+        string? MistakeIn(LineTries tries) => tries is { Exercise: "picture" or "word", Mistake: { } picked }
+            ? course.FindLine(picked)?.Content is { } content ? $"{content.Lithuanian.First()} ({content.Translation})" : null
+            : tries.Mistake;
     }
 
     private DateOnly ThisMonday()
