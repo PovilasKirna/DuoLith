@@ -53,7 +53,9 @@ export function problemWith({ way, reads, meaning }: HowMade, text: string): str
   const [said, wanted] = [normalise(reads), normalise(text)];
   const last = asSentence(text);
   // ElevenLabs takes what's in brackets as directions, such as [whispers].
-  if (/[[\]<>{}]/.test(reads + meaning)) return 'Leave out the brackets.';
+  const all = way === 'sentence' ? reads + meaning : reads;
+  if (/[[\]<>{}]/.test(all)) return 'Leave out the brackets.';
+  if (/\p{C}/u.test(all)) return 'There’s an invisible character in it. Type it instead of pasting it.';
   if (way === 'alone') return said === wanted ? null : `The voice has to read “${last}”`;
   if (way === 'words-before') {
     const sentences = clean(reads)
@@ -87,6 +89,10 @@ export const PROBLEMS: Record<NonNullable<RecordingProblem>, string> = {
   'not-cut': 'The words before it ran into the word, so it couldn’t be cut out. The credits are gone.',
   'not-saved': 'It was made, but it couldn’t be saved. The credits are gone.',
 };
+
+/** When the connection was gone for so long that the page gave up. */
+export const LOST =
+  'The connection was gone, so the new one may be there already. “Look again” finds out, and never pays twice.';
 
 /** Those from before the panel have a number. */
 export const nameOf = ({ voice, number }: Pick<Recording, 'voice' | 'number'>) =>

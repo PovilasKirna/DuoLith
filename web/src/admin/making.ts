@@ -15,11 +15,13 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 /**
  * Orders one recording, and stays with it until it's there. After a dropped connection it asks again with the same id, which
  * says what became of the first one and never pays twice.
+ *
+ * @returns Null when the connection was gone for too long. It may be there all the same, so keep the order and ask again.
  */
 export async function makeRecording(
   order: RecordingOrder,
   { send, wait = pause, clock = Date.now }: Options,
-): Promise<RecordingMade> {
+): Promise<RecordingMade | null> {
   const start = clock();
   do {
     try {
@@ -30,5 +32,5 @@ export async function makeRecording(
     }
     await wait(WAIT_MS);
   } while (clock() - start < LONGEST_MS);
-  return { recording: null, problem: 'no-answer', credits: order.credits };
+  return null;
 }

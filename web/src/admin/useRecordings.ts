@@ -5,13 +5,14 @@ import {
   orderRecording,
   PanelClosed,
   type RecordingOfText,
+  type RecordingOrder,
   readCredits,
   readRecordingsOf,
 } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { useCheck } from './CheckData';
 import { makeRecording } from './making';
-import { type HowMade, orderOf, PROBLEMS } from './order';
+import { type HowMade, LOST, orderOf, PROBLEMS } from './order';
 import { useAdmin } from './useAdmin';
 
 type Loaded = {
@@ -30,6 +31,8 @@ export function useRecordings(line: AdminLine) {
   const [busy, setBusy] = useState<'making' | 'choosing' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [news, setNews] = useState<string | null>(null);
+  /** Nobody knows what became of it, because the connection was gone. */
+  const [lost, setLost] = useState<RecordingOrder | null>(null);
 
   /** @returns Whether it went well. */
   async function attempt(what: () => Promise<unknown>, onFailed: () => void) {
@@ -61,12 +64,18 @@ export function useRecordings(line: AdminLine) {
   }
 
   /** @returns The hash of the new one, if there is one. */
-  async function make(how: HowMade): Promise<string | null> {
+  const make = (how: HowMade) => finish(orderOf(how, line.lt));
+  /** Asks what became of the one that was lost, which costs nothing if it was made. */
+  const lookAgain = () => (lost ? finish(lost) : Promise.resolve(null));
+
+  async function finish(order: RecordingOrder): Promise<string | null> {
     begin('making');
     let hash: string | null = null;
     await attempt(
       async () => {
-        const made = await makeRecording(orderOf(how, line.lt), { send: orderRecording });
+        const made = await makeRecording(order, { send: orderRecording });
+        setLost(made ? null : order);
+        if (!made) return setProblem(LOST);
         if (made.problem) setProblem(PROBLEMS[made.problem]);
         const { recording } = made;
         if (!recording) return;
@@ -77,7 +86,9 @@ export function useRecordings(line: AdminLine) {
         );
         noteNew(line);
         setNews('The new one is there.');
-        void sound.playFile(recording.hash);
+        void sound.playFile(recording.hash).then((isPlayed) => {
+          if (!isPlayed) setProblem('The sound didn’t load. Press its speaker to try again.');
+        });
       },
       () => setProblem('That didn’t work. Nothing was made, and it cost nothing.'),
     );
@@ -107,5 +118,5 @@ export function useRecordings(line: AdminLine) {
     setBusy(null);
   }
 
-  return { loaded, busy, problem, news, make, choose };
+  return { loaded, busy, problem, news, isLost: !!lost, make, lookAgain, choose };
 }
