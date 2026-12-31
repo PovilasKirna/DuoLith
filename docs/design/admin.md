@@ -1,6 +1,6 @@
 # The admin panel
 
-What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). We're building it now.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Everything with a **1** is built.
 
 One place to run Gandrius, for several people with different rights. The [course editor](course-editor.md) is its largest part and has its own document. **1**, **2** and **3** mean the same in both: the first version, straight after, and later or never.
 
@@ -95,7 +95,13 @@ Deleting an account takes its role away. Signing in again brings the account bac
 
 ## The screens
 
-The people and the numbers are made up. The ones of the course are in [its own document](course-editor.md#the-screens). Some show things from part 2 already, such as learners by week, so that there's a place for them.
+The people and the numbers are made up. The ones of the course are in [its own document](course-editor.md#the-screens). Some show things from part 2 already. Learners by week are built, and a line week by week isn't.
+
+Where the panel differs from the drawings:
+
+- **Insights:** the filters are with the hardest lines, because learners and lessons have no level or kind of exercise.
+- **A line:** its numbers are by kind of exercise, not by week. That's "Did it help?" from part 2.
+- **On a phone:** only the start, correcting a line, checking and new recordings are drawn. The other pages follow the [guidelines](guidelines.md).
 
 **Start:** what needs attention, most urgent first.
 

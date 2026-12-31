@@ -1,6 +1,6 @@
 # The course editor
 
-What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Nothing is built yet.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Everything with a **1** is built, and learners by week from part 2.
 
 This is one part of the [admin panel](admin.md), which has the rights, the people and the history.
 
@@ -22,7 +22,7 @@ A **clip** is the sound of one line: a short file with one of the four ElevenLab
 
 | | What | When |
 | --- | --- | --- |
-| Hardest lines | Each line and kind of exercise, with how often the first try is right and the most common mistake. By level, topic and exercise | 1 |
+| Hardest lines | Each line and kind of exercise, with how often the first try is right and the most common mistake. By level and exercise. The numbers of a whole topic are on its page in the course | 1 |
 | Wrong answers that many gave | One at a time: **accept it**, **it's wrong**, or open the line. What has been decided doesn't come back | 1 |
 | Numbers beside a line | The same numbers where the line is edited, counted since its text last changed | 1 |
 | Did it help? | One line week by week, with a mark at each release that changed it | 2 |
