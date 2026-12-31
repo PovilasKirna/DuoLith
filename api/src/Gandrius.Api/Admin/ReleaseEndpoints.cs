@@ -59,7 +59,9 @@ internal static class ReleaseEndpoints
                    where line.Change != LineChange.None
                    select new CourseChange(
                        line.ToLine(spoken, newOnes),
-                       LineDifference.Between(line.Live, line.Change == LineChange.TakenOut ? null : line.Finished ?? line.Written.Content),
+                       line.Change == LineChange.Changed && line.Finished is not null
+                           ? LineDifference.Between(line.Live, line.Finished)
+                           : [],
                        editors.GetValueOrDefault(line.Written.Id)),
             ],
             [.. next.Check.Problems.Select(problem => new ReleaseProblem(problem.Id, problem.Message))],
@@ -112,7 +114,7 @@ internal sealed record CourseChanges(
 
 internal sealed record LiveVersion(int Number, DateTimeOffset Since);
 
-/// <param name="Changes">What learners have now, and what they get. The other way round when it's taken out.</param>
+/// <param name="Changes">What learners have now, and what they get. Empty when only one of the two is there.</param>
 /// <param name="By">Who changed it last. Null when it came from git, or when their account was erased.</param>
 internal sealed record CourseChange(AdminLine Line, IReadOnlyList<FieldChange> Changes, string? By);
 
