@@ -1,6 +1,6 @@
 # A front page, and more ways to practise
 
-Agreed, 31 December 2026. Nothing is built yet. What the owner decided is [at the end](#what-the-owner-decided).
+Agreed, 31 December 2026. We build it in [this order](#order-of-work-one-pull-request-each). What the owner decided is [at the end](#what-the-owner-decided).
 
 **This does:** show visitors what Gandrius is, with an exercise they can try at once, and bring them here from a search. Then it gives learners what they miss today: a page for each word, a view of which endings they know, five new exercises, cards, and a way to tell us about a mistake.
 
@@ -38,7 +38,7 @@ A tap on a word in My words opens `/words/<id>`. It shows the picture, the sound
 - **The forms** come from the rules in C#, worked out when a version is released, as the drills are. Words without forms, such as *ačiū*, show none. An adjective has a table for each gender, and a name has no plural.
 - **The lines** only include those that surely say the word. *Miegu* is "I sleep" and also a form of *miegas*, and *gydytojai* can be one woman or several men, so lines with those are left out.
 - **"Practise this word"** asks the word and the lines with it that this person has met. When there are fewer than five, others go between, so that the same word doesn't come twice in a row.
-- **"Where you missed it"** shows the last three wrong answers, with what they wrote. They're saved already, but until now nothing in the app showed them. The page `/privacy` has to say so. Without a connection, this part is left out.
+- **"Where you missed it"** shows what they wrote or picked in the last three lines that they missed. They're saved already, but until now nothing in the app showed them. The page `/privacy` has to say so. Without a connection, this part is left out.
 - **The louder part of the word** is filled. Lithuanian doesn't write it, so somebody who knows has to say it for each word.
 
 ### "I know this"
@@ -168,7 +168,7 @@ So for each of these three, **one release learns to read it, and only the next o
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/course/{version}/words/{id}` | The word with its forms, syllables and the lines that have it in them, each with the form it uses. Can be cached for ever, like the rest of a version |
-| `GET /api/progress/mistakes/{id}` | This learner's last three wrong answers in the lines with this word. 401 without a cookie, never cached |
+| `GET /api/progress/mistakes/{id}` | The last three lines with this word that this learner missed, each with their last wrong answer. It says which version of the course is on the screen. 401 without a cookie, never cached |
 | `POST /api/reports` | Saves a report. Only from this site |
 | `POST /api/progress/events` | Takes one more kind of event, `known` |
 | `GET /api/course/{version}/items` | A drill also says its case or time, and its use. The new kinds of lines |

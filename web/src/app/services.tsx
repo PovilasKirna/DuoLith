@@ -56,6 +56,9 @@ export type WordNotes = {
   /** The sentences and drills that say it, with the form as the line says it, in small letters. */
   uses: { itemId: ItemId; form: string }[];
 };
+/** A wrong answer. For a picture or a meaning, `given` is the id of the word that they picked. */
+export type Mistake = { itemId: ItemId; exercise: string; given: string; at: string };
+
 /** Gets parts of the course when a page needs them. Null when there is no such lesson, topic or word. */
 export type CourseLoader = {
   lesson(id: string): Promise<LessonContent | null>;
@@ -314,6 +317,8 @@ export type Services = {
   switchEmailOff(key: string, kind: string): Promise<void>;
   /** False when there were too many from this address in the last hour. Throws without a connection. */
   sendReport(report: Report): Promise<boolean>;
+  /** Where they missed a word last. Throws without a connection. */
+  findMistakes(wordId: ItemId): Promise<Mistake[]>;
 };
 
 const ServicesContext = createContext<Services | null>(null);
@@ -332,5 +337,6 @@ export const useSound = () => useServices().sound;
 export const useProgress = () => useServices().progress;
 export const useJudge = () => useServices().judge;
 export const useAccountService = () => useServices().account;
+export const useFindMistakes = () => useServices().findMistakes;
 export const useSendReport = () => useServices().sendReport;
 export const useSwitchEmailOff = () => useServices().switchEmailOff;

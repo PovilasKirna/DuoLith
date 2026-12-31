@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createAccountService, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
 import { countEmailVisit, switchEmailOff } from './api/emails';
+import { mistakesOn } from './api/mistakes';
 import { progressServer } from './api/progress';
 import { loadRecordings } from './api/recordings';
 import { reportsOn } from './api/reports';
@@ -34,6 +35,7 @@ type Loaded = {
   sound: Sound;
   account: AccountService | null;
   sendReport: Services['sendReport'];
+  findMistakes: Services['findMistakes'];
   store: ProgressSource;
   router: ReturnType<typeof createAppRouter>;
 };
@@ -56,8 +58,8 @@ async function start(): Promise<Loaded> {
   };
   const router = createAppRouter({ load });
   const account = sync ? createAccountService(sync, problem) : null;
-  const sendReport = reportsOn(version);
-  return { course, store, router, account, sendReport, sound: { ...sound, effect } };
+  const versioned = { sendReport: reportsOn(version), findMistakes: mistakesOn(version) };
+  return { course, store, router, account, ...versioned, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
@@ -73,7 +75,7 @@ export function App() {
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, account, sendReport, store, router }: Loaded) {
+function Pages({ course, sound, account, sendReport, findMistakes, store, router }: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.
@@ -81,7 +83,9 @@ function Pages({ course, sound, account, sendReport, store, router }: Loaded) {
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff, sendReport }}>
+    <ServicesProvider
+      services={{ course, sound, progress, judge, account, switchEmailOff, sendReport, findMistakes }}
+    >
       <RouterProvider router={router} />
     </ServicesProvider>
   );

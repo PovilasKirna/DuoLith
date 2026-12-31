@@ -53,6 +53,18 @@ test('it can be heard slowly', async () => {
   expect(sound.say).toHaveBeenCalledWith('w-kate', { slow: true });
 });
 
+test('what was heard on one page is gone on the next', async () => {
+  const { go } = await renderAt('/words/w-kate', {
+    load,
+    sound: { saysMore: () => ({ says: 'Čia yra katė.', meaning: 'Here is a cat.' }) },
+  });
+  await userEvent.click(await screen.findByRole('button', { name: 'Listen to katė' }));
+  expect(screen.getByText(/^You heard:/)).toBeInTheDocument();
+  await go('/words/w-suo');
+  expect(await screen.findByRole('heading', { level: 1, name: 'šuo' })).toBeInTheDocument();
+  expect(screen.queryByText(/^You heard:/)).not.toBeInTheDocument();
+});
+
 test('an adjective has a table for each gender', async () => {
   await renderAt('/words/w-kate', { load: { word: async () => ({ forms: senas, uses: [] }) } });
   expect(await screen.findByRole('table', { name: 'With a masculine word' })).toHaveTextContent('seniems');

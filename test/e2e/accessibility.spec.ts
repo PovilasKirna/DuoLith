@@ -83,6 +83,14 @@ test('the pages around lessons', async ({ page }) => {
   await press(page, 'Continue');
   await inspect(page, 'streak');
 
+  // Words here have something under "Where you missed it".
+  const at = new Date().toISOString();
+  const mistakes = [
+    { itemId: 'd-cukraus', exercise: 'ending', given: 'ų', at },
+    { itemId: 'w-kate', exercise: 'picture', given: 'w-suo', at },
+  ];
+  await page.route('**/api/progress/mistakes/*', (route) => route.fulfill({ json: { mistakes } }));
+
   for (const [path, heading] of [
     ['/topic/raides', 'Raidės'],
     ['/topic/kambarys', 'Kambarys'],
@@ -97,6 +105,8 @@ test('the pages around lessons', async ({ page }) => {
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
+    if (path.startsWith('/words/'))
+      await expect(page.getByRole('heading', { name: 'Where you missed it' })).toBeVisible();
     await inspect(page, path);
   }
   await page.goto('/emails/off/AAAA/away');

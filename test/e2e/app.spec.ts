@@ -1,4 +1,4 @@
-import { devices, expect, type Locator, type Page, test } from '@playwright/test';
+import { devices, expect, type Locator, type Page, type Request, test } from '@playwright/test';
 import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment } from './learner';
 
 let problems: string[];
@@ -146,6 +146,28 @@ test('a learnt word has a page with its forms, and can be practised', async ({ p
   await expect(page).toHaveURL('/words/w-kate/practice');
   await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
 });
+
+test('the page of a word shows what someone answered wrong', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  const missed = page.waitForRequest((request) => !!missedWord(request));
+  await answerWrongly(page);
+  await press(page, 'Continue');
+  await playLesson(page, async () => {
+    await skipMoment(page);
+    if (await page.getByText('Let’s go over').isVisible()) await press(page, 'Continue');
+  });
+  const word = missedWord(await missed);
+  await page.goto(`/words/${word}`);
+  await expect(page.getByRole('heading', { name: 'Where you missed it' })).toBeVisible();
+  await expect(page.getByText(/^You (picked|wrote) .+ today\./)).toBeVisible();
+});
+
+/** The first word that these events say was answered wrong. */
+function missedWord(request: Request): string | undefined {
+  if (!request.url().endsWith('/api/progress/events')) return;
+  const { events } = request.postDataJSON() as { events: { itemId?: string; isRight?: boolean }[] };
+  return events.find(({ itemId, isRight }) => isRight === false && itemId?.startsWith('w-'))?.itemId;
+}
 
 test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
   await firstVisit(page, 'Start from zero');

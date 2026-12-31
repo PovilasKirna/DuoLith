@@ -114,6 +114,35 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
+    public async Task TheMistakesWithAWordAreOnlyForWhoMadeThem()
+    {
+        var other = NewBrowser(released.Api);
+        using var sent = await SendAsync(_browser, NewKey(), New(TypedAnswer));
+        using var sentByOther = await SendAsync(other, NewKey(), New(Lesson));
+
+        using var mine = await _browser.GetAsync("/api/progress/mistakes/w-kate?courseVersion=1");
+        using var theirs = await other.GetAsync("/api/progress/mistakes/w-kate?courseVersion=1");
+        using var stranger = await NewBrowser(released.Api).GetAsync("/api/progress/mistakes/w-kate?courseVersion=1");
+        using var unknown = await _browser.GetAsync("/api/progress/mistakes/w-gone?courseVersion=1");
+        using var noVersion = await _browser.GetAsync("/api/progress/mistakes/w-kate?courseVersion=99");
+
+        Assert.True(mine.Headers.CacheControl?.NoStore);
+        AssertJson(
+            """
+            {
+              "mistakes": [
+                { "itemId": "w-kate", "exercise": "typing", "given": "katė 🐈", "at": "2026-12-29T22:40:00+00:00" }
+              ]
+            }
+            """,
+            await mine.Content.ReadAsStringAsync());
+        AssertJson("""{ "mistakes": [] }""", await theirs.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, stranger.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, noVersion.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task AFirstRequestThatIsRepeatedCountsOnce()
     {
         var (key, answer, guests) = (NewKey(), New(Answer), await CountGuestsAsync());
