@@ -71,22 +71,50 @@ public sealed record LearnerProgress(
     }
 
     /// <summary>
-    /// Only the first answer in a lesson says how well an item is known. A miss costs a heart every time, but not in
-    /// practice.
+    /// Only the first answer in a lesson says how well an item is known, but any miss shows that a word they said they know
+    /// has to come back. A miss costs a heart every time, but not in practice.
     /// </summary>
     /// <param name="knownLater">
     /// The items of totals from another browser, if those are from after this answer. Nobody can say in which order things
-    /// happened before them, so an old answer changes neither the hearts nor these items.
+    /// happened before them, so an old answer changes neither the hearts nor how strong these items are.
     /// </param>
     public LearnerProgress After(Answer answer, IReadOnlySet<string>? knownLater = null) => this with
     {
         Hearts = knownLater is not null
             ? Hearts
             : answer.IsRight || answer.IsPractice ? Hearts.CatchUp(answer.At) : Hearts.LoseOne(answer.At),
-        Items = answer.IsRepeat || knownLater?.Contains(answer.ItemId) == true
-            ? Items
-            : Items.SetItem(answer.ItemId, ItemMemory.After(Items.GetValueOrDefault(answer.ItemId), answer)),
+        Items = ItemsAfter(answer, knownLater),
     };
+
+    private ImmutableDictionary<string, ItemMemory> ItemsAfter(Answer answer, IReadOnlySet<string>? knownLater)
+    {
+        var before = Items.GetValueOrDefault(answer.ItemId);
+        if (!answer.IsRepeat && knownLater?.Contains(answer.ItemId) != true)
+        {
+            return Items.SetItem(answer.ItemId, ItemMemory.After(before, answer));
+        }
+
+        return answer.IsRight || before is null || IsNewer(before.KnownAt, answer.At, answer.ItemId, knownLater)
+            ? Items
+            : Items.SetItem(answer.ItemId, before with { KnownAt = null });
+    }
+
+    /// <summary>
+    /// Only the page of a word says it, so an item that the learner hasn't met stays unknown.
+    /// </summary>
+    /// <param name="knownLater">The items of totals from another browser, if those are from after this change.</param>
+    public LearnerProgress After(KnownChange change, IReadOnlySet<string>? knownLater = null) =>
+        !Items.TryGetValue(change.ItemId, out var memory) || IsNewer(memory.KnownAt, change.At, change.ItemId, knownLater)
+            ? this
+            : this with { Items = Items.SetItem(change.ItemId, memory with { KnownAt = change.IsKnown ? change.At : null }) };
+
+    /// <summary>
+    /// Only a mark from another browser can be newer than what comes next. In one browser the order is clear, and a clock
+    /// that was put right can make the next thing look older.
+    /// </summary>
+    private static bool IsNewer(
+        DateTimeOffset? knownAt, DateTimeOffset at, string itemId, IReadOnlySet<string>? knownLater) =>
+        knownAt > at && knownLater?.Contains(itemId) == true;
 
     /// <param name="course">Says which steps come after this one.</param>
     /// <param name="keepsHearts">It's from before totals of another browser, which already say how many hearts there are.</param>
@@ -146,8 +174,8 @@ public sealed record LearnerProgress(
             lessonsDone,
             Add(XpByDay, other.XpByDay),
             otherHearts.Count < hearts.Count ? otherHearts : hearts,
-            Items.SetItems(other.Items.Where(
-                item => !Items.TryGetValue(item.Key, out var mine) || item.Value.DueAt > mine.DueAt)),
+            Items.SetItems(other.Items.Select(item => KeyValuePair.Create(
+                item.Key, Items.TryGetValue(item.Key, out var mine) ? mine.With(item.Value) : item.Value))),
             PartsDone.SetItems(other.PartsDone.Where(step => step.Value > PartsDone.GetValueOrDefault(step.Key)))
                 .RemoveRange(lessonsDone.Keys),
             GoldAt.SetItems(other.GoldAt.Where(

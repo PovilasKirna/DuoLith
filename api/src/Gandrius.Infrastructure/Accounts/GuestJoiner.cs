@@ -156,6 +156,12 @@ internal sealed class GuestJoiner(GandriusDbContext database, IReleaseStore rele
         database.AddRange(lessons.Select(
             row => row with { LearnerId = account.Id, Position = first + row.Position, GuestId = guest.Id }));
 
+        var knownChanges = await database.KnownChanges.AsNoTracking()
+            .Where(row => row.LearnerId == guest.Id && !known.Contains(row.EventId))
+            .ToListAsync(cancellationToken);
+        database.AddRange(knownChanges.Select(
+            row => row with { LearnerId = account.Id, Position = first + row.Position, GuestId = guest.Id }));
+
         var imports = await database.Imports.AsNoTracking()
             .Where(row => row.LearnerId == guest.Id
                 && !database.Imports.Any(own => own.LearnerId == account.Id && own.ImportId == row.ImportId))

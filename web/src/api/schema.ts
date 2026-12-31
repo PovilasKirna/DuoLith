@@ -1156,6 +1156,8 @@ export interface components {
       strength: number;
       /** Format: date-time */
       dueAt: string;
+      /** Format: date-time */
+      knownAt?: null | string;
     };
     ItemWord: {
       /** @enum {string} */
@@ -1474,6 +1476,7 @@ export interface components {
       | components['schemas']['SentEventSentAnswer']
       | components['schemas']['SentEventSentPlacementAnswer']
       | components['schemas']['SentEventSentLesson']
+      | components['schemas']['SentEventSentKnown']
       | components['schemas']['SentEventSentSettings'];
     SentEvents: {
       events: components['schemas']['SentEvent'][];
@@ -1491,6 +1494,16 @@ export interface components {
       exercise?: null | string;
       given?: null | string;
       lessonId?: null | string;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentEventSentKnown: {
+      /** @enum {string} */
+      kind: 'known';
+      itemId: string;
+      isKnown: boolean;
       /** Format: uuid */
       id: string;
       /** Format: date-time */

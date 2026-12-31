@@ -45,6 +45,17 @@ public sealed class LateEventsTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task OfTwoDevicesTheLastChangeCountsForAKnownWord()
+    {
+        var learner = await FindLearnerAsync();
+        await SaveAsync(learner, Answered("w-kava", at: Now.AddDays(-2)), Known("w-kava"));
+
+        var saved = await SaveAsync(learner, Known("w-kava", isKnown: false, at: Now.AddHours(-1)));
+
+        Assert.Equal(Now, saved.Progress.Items["w-kava"].KnownAt);
+    }
+
+    [PostgresFact]
     public async Task ALateFirstTimeTakesTheHigherXpToItsDay()
     {
         var learner = await FindLearnerAsync();

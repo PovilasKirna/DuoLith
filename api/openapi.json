@@ -4109,6 +4109,13 @@
           "dueAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "knownAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -5179,6 +5186,9 @@
             "$ref": "#/components/schemas/SentEventSentLesson"
           },
           {
+            "$ref": "#/components/schemas/SentEventSentKnown"
+          },
+          {
             "$ref": "#/components/schemas/SentEventSentSettings"
           }
         ],
@@ -5188,6 +5198,7 @@
             "answer": "#/components/schemas/SentEventSentAnswer",
             "placement": "#/components/schemas/SentEventSentPlacementAnswer",
             "lesson": "#/components/schemas/SentEventSentLesson",
+            "known": "#/components/schemas/SentEventSentKnown",
             "settings": "#/components/schemas/SentEventSentSettings"
           }
         }
@@ -5265,6 +5276,37 @@
               "null",
               "string"
             ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentKnown": {
+        "required": [
+          "itemId",
+          "isKnown",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "known"
+            ],
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "isKnown": {
+            "type": "boolean"
           },
           "id": {
             "type": "string",
