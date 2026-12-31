@@ -25,7 +25,7 @@ let server: {
   checks: SavedCheck[];
   changes: CourseChanges | number;
   answers: Answers | number;
-  history: HistoryEntry[];
+  history: HistoryEntry[] | number;
 };
 
 beforeEach(() => {
@@ -52,7 +52,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-async function open({ rights = EDITOR, wide = true } = {}) {
+async function open({ rights = EDITOR, wide = true, isOpen = true } = {}) {
   vi.stubGlobal('fetch', async (request: Request) => {
     const answers: Record<string, unknown> = {
       '/api/admin/me': { learner: ONA, name: 'Ona', role: 'editor', rights },
@@ -60,13 +60,14 @@ async function open({ rights = EDITOR, wide = true } = {}) {
       '/api/admin/checks': server.checks,
       '/api/admin/changes': server.changes,
       '/api/admin/answers': server.answers,
-      '/api/admin/history': { entries: server.history, before: null },
+      '/api/admin/history':
+        typeof server.history === 'number' ? server.history : { entries: server.history, before: null },
     };
     const answer = answers[new URL(request.url).pathname] ?? 404;
     return typeof answer === 'number' ? new Response(null, { status: answer }) : Response.json(answer);
   });
   await renderAt('/admin', { wide, account: fakeAccount(null).service });
-  await screen.findByRole('heading', { name: wide ? 'Start' : 'Admin' });
+  if (isOpen) await screen.findByRole('heading', { name: wide ? 'Start' : 'Admin' });
 }
 const main = () => within(screen.getByRole('main'));
 const tasks = () => main().queryAllByRole('listitem');
@@ -133,6 +134,15 @@ test('what did load is there, and the rest can be asked for again', async () => 
   expect(await main().findByText('One wrong answer to look at')).toBeInTheDocument();
   expect(main().queryByText('Not everything loaded.')).toBeNull();
 });
+
+test.each(['changes', 'answers', 'history'] as const)(
+  'someone whose sign-in is too old has to sign in again, also when only the %s say so',
+  async (part) => {
+    server[part] = 403;
+    await open({ rights: [...EDITOR, 'see-history'], isOpen: false });
+    expect(await screen.findByRole('heading', { name: 'Is it you?' })).toBeInTheDocument();
+  },
+);
 
 test('on a phone, the whole row leads there', async () => {
   await open({ wide: false });

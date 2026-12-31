@@ -156,6 +156,13 @@ async function openAccount(page: Page) {
   await page.route('**/api/account/passkeys', (route) =>
     route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
   );
+  // The menu of the admin panel asks for these. A test about them answers itself, which then counts.
+  await page.route('**/api/admin/changes', (route) =>
+    route.fulfill({ json: { live: null, seen: null, isSame: true, lines: [], newWords: [], problems: [] } }),
+  );
+  await page.route('**/api/admin/answers', (route) =>
+    route.fulfill({ json: { toDecide: [], decided: [], editing: 'on' } }),
+  );
   await page.goto('/privacy');
   await page.evaluate((id) => {
     const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');

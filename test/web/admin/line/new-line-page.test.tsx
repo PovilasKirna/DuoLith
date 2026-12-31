@@ -4,7 +4,7 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AdminLine, LinePreview, NewLine, WrittenLine } from '@/api/admin';
-import { line as listed, ONA, topic } from '../lines';
+import { line as listed, noChanges, ONA, topic } from '../lines';
 
 const ID = '1p-man-patinka-suris';
 const FOOD = {
@@ -65,6 +65,7 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
       },
       '/api/admin/checks': [],
       '/api/admin/rules': [],
+      '/api/admin/changes': noChanges,
       [`/api/admin/lines/${ID}`]: last && lineOf(last.line),
     };
     return answer(reads[pathname]);

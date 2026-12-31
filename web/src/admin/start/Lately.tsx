@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { type HistoryEntry, readHistory } from '@/api/admin';
+import { type HistoryEntry, PanelClosed, readHistory } from '@/api/admin';
 import { Button } from '@/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/ui/Card';
 import { inWords } from '../historyWords';
+import { useAdmin } from '../useAdmin';
 import { whenWas } from '../words';
 
 const FEW = 3;
@@ -11,15 +12,16 @@ const FEW = 3;
 /** The last things that someone did. */
 export function Lately() {
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
-  // Without them, the rest of the page is still of use.
-  useEffect(
-    () =>
-      void readHistory({}).then(
-        (page) => setEntries(page.entries.slice(0, FEW)),
-        () => {},
-      ),
-    [],
-  );
+  const { close } = useAdmin();
+  useEffect(() => {
+    readHistory({}).then(
+      (page) => setEntries(page.entries.slice(0, FEW)),
+      (error) => {
+        // Without them, the rest of the page is still of use.
+        if (error instanceof PanelClosed) close(error.why);
+      },
+    );
+  }, [close]);
   if (!entries.length) return null;
   return (
     <Card>
