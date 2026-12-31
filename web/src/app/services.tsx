@@ -53,8 +53,8 @@ export type WordForms = {
 export type WordNotes = {
   /** One for a noun, and one for each gender of an adjective, its own first. */
   forms: WordForms[];
-  /** The sentences and drills that say it, in any form. */
-  itemIds: ItemId[];
+  /** The sentences and drills that say it, with the form as the line says it, in small letters. */
+  uses: { itemId: ItemId; form: string }[];
 };
 /** Gets parts of the course when a page needs them. Null when there is no such lesson, topic or word. */
 export type CourseLoader = {

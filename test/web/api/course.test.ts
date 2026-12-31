@@ -53,12 +53,11 @@ test('the path, the lines, the lessons and the notes all come from one version',
 
 test('a word has its forms and the lines that this version of the site can show', async () => {
   const forms = [{ gender: 'feminine', one: null, many: null }];
-  serve({
-    ...start,
-    '/api/course/3/words/w-kate': { version: 3, forms, itemIds: ['w-zuvis', 'table-1'] },
-  });
+  const known = { itemId: 'w-zuvis', form: 'žuvis' };
+  const uses = [known, { itemId: 'table-1', form: 'katės' }];
+  serve({ ...start, '/api/course/3/words/w-kate': { version: 3, forms, uses } });
   const { load } = await loadCourse();
-  expect(await load.word('w-kate')).toEqual({ forms, itemIds: ['w-zuvis'] });
+  expect(await load.word('w-kate')).toEqual({ forms, uses: [known] });
   expect(await load.word('nothing')).toBeNull();
 });
 

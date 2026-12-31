@@ -29,17 +29,18 @@ public sealed class WordPagesTests
             $"{forms.Gender} {forms.One?.Genitive ?? "-"}/{forms.Many?.Genitive ?? "-"}")));
 
     [Theory]
-    [InlineData("miegas", "Miego metas.", true)]
-    [InlineData("oras", "Oras gražus.", true)]
-    [InlineData("oro uostas", "Esu oro uoste.", true)]
-    [InlineData("senas", "Matau seną pilį.", true)]
-    [InlineData("senas", "Senai jo laukiu.", false)] // For a long time
-    [InlineData("miegas", "Aš miegu.", false)] // I sleep
-    [InlineData("oras", "Noras yra.", false)]
-    [InlineData("gydytoja", "Skambinu gydytojai.", false)] // Or several men
-    [InlineData("gydytoja", "Skambinu gydytojoms.", true)]
-    public void OnlyALineThatSurelySaysItIsOnThePage(string word, string sentence, bool isThere) =>
-        Assert.Equal(isThere ? ["p-1"] : [], PageOf(word, sentence).LineIds);
+    [InlineData("miegas", "Miego metas.", "miego")]
+    [InlineData("oras", "Oras gražus.", "oras")]
+    [InlineData("oro uostas", "Esu oro uoste.", "oro uoste")]
+    [InlineData("senas", "Matau seną pilį.", "seną")]
+    [InlineData("senas", "Senai jo laukiu.", null)] // For a long time
+    [InlineData("senas", "Senai nemačiau senos pilies.", "senos")]
+    [InlineData("miegas", "Aš miegu.", null)] // I sleep
+    [InlineData("oras", "Noras yra.", null)]
+    [InlineData("gydytoja", "Skambinu gydytojai.", null)] // Or several men
+    [InlineData("gydytoja", "Skambinu gydytojoms.", "gydytojoms")]
+    public void OnlyALineThatSurelySaysItIsOnThePage(string word, string sentence, string? form) =>
+        Assert.Equal(form is null ? [] : [new WordUse("p-1", form)], PageOf(word, sentence).Uses);
 
     private static WordDetails PageOf(string word, string sentence = "")
     {

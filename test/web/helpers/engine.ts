@@ -34,7 +34,7 @@ export const load: CourseLoader = {
   // The forms come from the rules in C#, so a test that needs them brings its own.
   async word(id) {
     return course.items.some((item) => item.id === id && item.kind === 'word')
-      ? { forms: [], itemIds: [] }
+      ? { forms: [], uses: [] }
       : null;
   },
 };

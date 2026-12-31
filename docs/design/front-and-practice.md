@@ -167,7 +167,7 @@ So for each of these three, **one release learns to read it, and only the next o
 
 | Endpoint | Does |
 | --- | --- |
-| `GET /api/course/{version}/words/{id}` | The word with its forms, syllables and the lines that have it in them. Can be cached for ever, like the rest of a version |
+| `GET /api/course/{version}/words/{id}` | The word with its forms, syllables and the lines that have it in them, each with the form it uses. Can be cached for ever, like the rest of a version |
 | `GET /api/progress/mistakes/{id}` | This learner's last three wrong answers in the lines with this word. 401 without a cookie, never cached |
 | `POST /api/reports` | Saves a report. Only from this site |
 | `POST /api/progress/events` | Takes one more kind of event, `known` |

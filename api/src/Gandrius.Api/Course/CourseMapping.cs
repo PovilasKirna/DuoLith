@@ -29,7 +29,10 @@ internal static class CourseMapping
     public static WordNotes ToWordNotes(this Release release, ReleasedLine line) => new(
         release.Number,
         [.. (line.Word?.Forms ?? []).Select(ToForms)],
-        [.. (line.Word?.LineIds ?? []).Where(id => release.Course.FindLine(id) is not null)]);
+        [
+            .. (line.Word?.Uses ?? []).Where(use => release.Course.FindLine(use.LineId) is not null)
+                .Select(use => new WordUse(use.LineId, use.Form)),
+        ]);
 
     private static WordForms ToForms(Domain.Course.WordForms forms) => new(
         forms.Gender is Domain.Grammar.Gender.Feminine ? Gender.Feminine : Gender.Masculine,

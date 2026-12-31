@@ -4712,7 +4712,7 @@
         "required": [
           "version",
           "forms",
-          "itemIds"
+          "uses"
         ],
         "type": "object",
         "properties": {
@@ -4726,11 +4726,26 @@
               "$ref": "#/components/schemas/WordForms"
             }
           },
-          "itemIds": {
+          "uses": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/WordUse"
             }
+          }
+        }
+      },
+      "WordUse": {
+        "required": [
+          "itemId",
+          "form"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string"
           }
         }
       }

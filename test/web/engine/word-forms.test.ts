@@ -28,18 +28,21 @@ test('a word without one of the two has no forms there', () => {
 });
 
 test.each([
-  ['Čia yra kat[ė].', 'Čia yra ', 'ka', 'tė', '.'],
-  ['Katės miega.', '', 'Ka', 'tės', ' miega.'],
-  ['Matau katę!', 'Matau ', 'ka', 'tę', '!'],
-])('finds the word in %s', (line, before, stem, ending, after) => {
-  expect(endingIn(line, [kate])).toEqual({ before, stem, ending, after });
+  ['Čia yra kat[ė].', 'katė', 'Čia yra ', 'ka', 'tė', '.'],
+  ['Katės miega.', 'katės', '', 'Ka', 'tės', ' miega.'],
+  ['Akatės ir katės.', 'katės', 'Akatės ir ', 'ka', 'tės', '.'],
+])('the ending of the word in %s is apart', (line, form, before, stem, ending, after) => {
+  expect(endingIn(line, form, [kate])).toEqual({ before, stem, ending, after });
 });
 
-test('a word inside another one is not the word', () => {
-  expect(endingIn('Akatės nėra.', [kate])).toBeNull();
+test('a line that no longer says it stays whole', () => {
+  expect(endingIn('Šuo miega.', 'katė', [kate])).toBeNull();
 });
 
-test('an adjective is found in both genders', () => {
-  expect(endingIn('Matau seną pilį.', senas)).toMatchObject({ stem: 'sen', ending: 'ą' });
-  expect(endingIn('Senos pilys.', senas)).toMatchObject({ stem: 'Sen', ending: 'os' });
+test('an adjective can be in both genders', () => {
+  expect(endingIn('Matau seną pilį.', 'seną', senas)).toMatchObject({ stem: 'sen', ending: 'ą' });
+  expect(endingIn('Senai nemačiau senos pilies.', 'senos', senas)).toMatchObject({
+    before: 'Senai nemačiau ',
+    ending: 'os',
+  });
 });

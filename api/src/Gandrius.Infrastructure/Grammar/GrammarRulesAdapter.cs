@@ -42,7 +42,8 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
         if (lexicon.Adjectives.Contains(masculine) && Adjective.Decline(masculine).Value is { } adjective)
         {
             var gender = adjective.Lemma == word ? Gender.Masculine : Gender.Feminine;
-            return [.. new[] { gender, 1 - gender }.Select(each => new WordForms(
+            var other = gender is Gender.Masculine ? Gender.Feminine : Gender.Masculine;
+            return [.. new[] { gender, other }.Select(each => new WordForms(
                 each, After(adjective.In(each, GrammaticalNumber.Singular)), After(adjective.In(each, GrammaticalNumber.Plural))))];
         }
 

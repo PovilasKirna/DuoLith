@@ -25,15 +25,20 @@ internal sealed partial class WordPages(ICourseGrammar grammar, CourseLexicon le
         return
         [
             .. lines.Select(line => words.TryGetValue(line.Id, out var forms)
-                ? line with { Word = new WordDetails(forms, [.. LinesWith(forms, line.Content.Lithuanian.First())]) }
+                ? line with { Word = new WordDetails(forms, [.. UsesOf(forms, line.Content.Lithuanian.First())]) }
                 : line),
         ];
 
-        IEnumerable<string> LinesWith(IReadOnlyList<WordForms> forms, string word)
+        IEnumerable<WordUse> UsesOf(IReadOnlyList<WordForms> forms, string word)
         {
             var sure = forms.SelectMany(each => AllButAdverbs(each, isAdjective: forms.Count > 1)).Append(word)
                 .Select(Spaced).Where(form => !unsure.Contains(form)).ToHashSet();
-            return texts.Where(line => sure.Any(form => line.Text.Contains(form, StringComparison.Ordinal))).Select(line => line.Id);
+            return
+                from line in texts
+                let form = sure.Where(form => line.Text.Contains(form, StringComparison.Ordinal))
+                    .MinBy(form => line.Text.IndexOf(form, StringComparison.Ordinal))
+                where form is not null
+                select new WordUse(line.Id, form.Trim());
         }
     }
 

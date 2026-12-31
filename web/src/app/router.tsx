@@ -304,10 +304,11 @@ const wordPracticeRoute = createRoute({
   path: '/words/$wordId/practice',
   loader: ({ context, params }) => context.load.word(params.wordId),
   staleTime: Number.POSITIVE_INFINITY,
-  component: function WordPracticePlace() {
+  component: function WordPracticePlace(): ReactNode {
     const notes = wordPracticeRoute.useLoaderData();
     const { wordId } = wordPracticeRoute.useParams();
-    return <WordPractice wordId={wordId} saidIn={notes?.itemIds ?? []} />;
+    const saidIn = notes?.uses.map(({ itemId }) => itemId);
+    return saidIn ? <WordPractice wordId={wordId} saidIn={saidIn} /> : <NotFoundPage as="div" />;
   },
 });
 

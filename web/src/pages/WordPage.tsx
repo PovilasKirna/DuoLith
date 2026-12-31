@@ -24,7 +24,7 @@ const caseNames = {
 };
 
 /** One word: how well they know it, all its forms, and the lines that say it. */
-export function WordPage({ word, forms, itemIds }: { word: Word } & WordNotes) {
+export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
   const course = useCourse();
   const { progress } = useProgress();
   const [played, setPlayed] = useState(false);
@@ -88,11 +88,11 @@ export function WordPage({ word, forms, itemIds }: { word: Word } & WordNotes) {
           </Section>
         )}
 
-        {itemIds.length > 0 && (
+        {uses.length > 0 && (
           <Section title="In sentences">
             <ul>
-              {itemIds.map(course.item).map((item) => (
-                <Sentence key={item.id} item={item} forms={forms} />
+              {uses.map(({ itemId, form }) => (
+                <Sentence key={itemId} item={course.item(itemId)} form={form} forms={forms} />
               ))}
             </ul>
           </Section>
@@ -181,25 +181,25 @@ function FormTable({ forms, caption }: { forms: WordForms; caption: string | nul
 function FormCell({ form, className }: { form: Ending | null; className: string }) {
   return (
     <td lang="lt" className={cn(className, 'font-medium wrap-break-word hyphens-auto')}>
-      {form && <Form {...form} />}
+      {form && <Form {...form} canBreak />}
     </td>
   );
 }
 
-/** The part that changes is blue. A long word breaks before it where there's no room. */
-function Form({ stem, ending }: Ending) {
+/** The part that changes is blue. In a narrow table, a long word can break before it. */
+function Form({ stem, ending, canBreak = false }: Ending & { canBreak?: boolean }) {
   return (
     <>
       {stem}
-      <wbr />
+      {canBreak && <wbr />}
       <b className="text-pick-text">{ending}</b>
     </>
   );
 }
 
-function Sentence({ item, forms }: { item: Item; forms: WordForms[] }) {
+function Sentence({ item, form, forms }: { item: Item; form: string; forms: WordForms[] }) {
   const text = plain(item.lt);
-  const cut = endingIn(text, forms);
+  const cut = endingIn(text, form, forms);
   return (
     <li className="flex items-center gap-3 border-t-2 border-line py-3">
       <Speaker itemId={item.id} text={text} />

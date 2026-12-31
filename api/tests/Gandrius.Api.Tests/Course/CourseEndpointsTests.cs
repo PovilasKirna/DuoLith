@@ -149,7 +149,11 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
                   "instrumental": "lovomis", "locative": "lovose", "vocative": "lovos"
                 }
               }],
-              "itemIds": ["1d-prie-lovos", "2d-yra-lova", "3d-kloju-lova"]
+              "uses": [
+                { "itemId": "1d-prie-lovos", "form": "lovos" },
+                { "itemId": "2d-yra-lova", "form": "lova" },
+                { "itemId": "3d-kloju-lova", "form": "lovą" }
+              ]
             }
             """,
             await ReadForeverAsync("/api/course/1/words/1w-lova"));

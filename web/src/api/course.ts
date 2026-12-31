@@ -67,7 +67,7 @@ const loaderFor = (version: number, course: Course): CourseLoader => ({
     const answer = await api.GET('/api/course/{version}/words/{wordId}', { params });
     const notes = found(`Word ${wordId}`, answer);
     const known = new Set(course.items.map(({ id }) => id));
-    return notes && { forms: notes.forms, itemIds: notes.itemIds.filter((id) => known.has(id)) };
+    return notes && { forms: notes.forms, uses: notes.uses.filter(({ itemId }) => known.has(itemId)) };
   },
 });
 

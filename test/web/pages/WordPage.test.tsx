@@ -8,7 +8,8 @@ import { whenBack } from '@/pages/WordPage';
 
 const HOUR = 3_600_000;
 const catPhrase = course.items.find((item) => item.kind === 'phrase' && /(^| )katė/i.test(item.lt));
-const load = { word: async () => ({ forms: [kate], itemIds: catPhrase ? [catPhrase.id] : [] }) };
+const uses = catPhrase ? [{ itemId: catPhrase.id, form: 'katė' }] : [];
+const load = { word: async () => ({ forms: [kate], uses }) };
 const known = (hours: number) => ({
   items: { 'w-kate': { strength: 3, dueAt: Date.now() + hours * HOUR } },
 });
@@ -25,6 +26,7 @@ test('a word opens from My words, and shows its forms and sentences', async () =
   const sentence = screen.getByText('In sentences').parentElement as HTMLElement;
   expect(sentence).toHaveTextContent(catPhrase?.lt ?? '');
   expect(sentence).toHaveTextContent(catPhrase?.en ?? '');
+  expect(sentence.querySelector('wbr'), 'a break inside the word').toBeNull();
 
   await userEvent.click(screen.getByRole('link', { name: 'Back to my words' }));
   expect(await screen.findByRole('heading', { name: 'My words' })).toBeInTheDocument();
@@ -52,7 +54,7 @@ test('it can be heard slowly', async () => {
 });
 
 test('an adjective has a table for each gender', async () => {
-  await renderAt('/words/w-kate', { load: { word: async () => ({ forms: senas, itemIds: [] }) } });
+  await renderAt('/words/w-kate', { load: { word: async () => ({ forms: senas, uses: [] }) } });
   expect(await screen.findByRole('table', { name: 'With a masculine word' })).toHaveTextContent('seniems');
   expect(screen.getByRole('table', { name: 'With a feminine word' })).toHaveTextContent('senoms');
   expect(screen.getByText('cat')).toBeInTheDocument();
@@ -61,7 +63,7 @@ test('an adjective has a table for each gender', async () => {
 
 test('a word that is taught in the plural only has that column', async () => {
   await renderAt('/words/w-kate', {
-    load: { word: async () => ({ forms: [{ ...kate, one: null }], itemIds: [] }) },
+    load: { word: async () => ({ forms: [{ ...kate, one: null }], uses: [] }) },
   });
   expect(await screen.findByRole('columnheader', { name: 'Many' })).toBeInTheDocument();
   expect(screen.queryByRole('columnheader', { name: 'One' })).not.toBeInTheDocument();
@@ -85,7 +87,10 @@ test('a word that was never met has nothing to practise', async () => {
   expect(screen.queryByRole('img', { name: /Strength/ })).not.toBeInTheDocument();
 });
 
-test.each(['/words/nothing', '/words/p-labas'])('%s is no word', async (address) => {
-  await renderAt(address);
-  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
-});
+test.each(['/words/nothing', '/words/g-labas', '/words/g-labas/practice'])(
+  '%s is no word',
+  async (address) => {
+    await renderAt(address, { progress: { items: { 'g-labas': { strength: 1, dueAt: 1 } } } });
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  },
+);

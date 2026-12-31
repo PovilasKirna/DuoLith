@@ -32,25 +32,22 @@ export function formRows(forms: WordForms): FormRow[] {
   return cases.map((of) => ({ of, one: split(forms.one?.[of]), many: split(forms.many?.[of]) }));
 }
 
-/** A line cut around the ending of the word in it, or null when it only has another word that looks like it. */
+/** A line cut around the ending of the word in it. Null for a word without forms, or when the line has changed since. */
 export function endingIn(
   line: string,
+  form: string,
   forms: WordForms[],
 ): (Ending & { before: string; after: string }) | null {
+  const all = forms.map(formsIn).find((each) => each.some((one) => one.toLowerCase() === form));
+  const words = form.split(' ').join('\\P{L}+');
   const text = plain(line);
-  for (const each of forms) {
-    const all = formsIn(each);
-    const stem = stemOf(all).length;
-    // The longest first, for a form that begins with another one.
-    const words = [...new Set(all)].sort((a, b) => b.length - a.length).join('|');
-    const found = new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, 'iu').exec(text);
-    if (found)
-      return {
-        before: text.slice(0, found.index),
-        stem: found[0].slice(0, stem),
-        ending: found[0].slice(stem),
-        after: text.slice(found.index + found[0].length),
-      };
-  }
-  return null;
+  const found = new RegExp(`(?<!\\p{L})${words}(?!\\p{L})`, 'iu').exec(text);
+  if (!all || !found) return null;
+  const stem = stemOf(all).length;
+  return {
+    before: text.slice(0, found.index),
+    stem: found[0].slice(0, stem),
+    ending: found[0].slice(stem),
+    after: text.slice(found.index + found[0].length),
+  };
 }

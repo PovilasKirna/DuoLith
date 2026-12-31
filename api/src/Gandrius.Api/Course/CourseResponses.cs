@@ -58,8 +58,11 @@ internal sealed record TopicNotes(int Version, Topic Topic, IReadOnlyList<Item> 
 /// One for a noun, and one for each gender of an adjective, its own first. Empty for other words, and in a version from
 /// before words had pages.
 /// </param>
-/// <param name="ItemIds">The sentences and drills that say it, in any form, in the order of the course.</param>
-internal sealed record WordNotes(int Version, IReadOnlyList<WordForms> Forms, IReadOnlyList<string> ItemIds);
+/// <param name="Uses">The sentences and drills that say it, in any form, in the order of the course.</param>
+internal sealed record WordNotes(int Version, IReadOnlyList<WordForms> Forms, IReadOnlyList<WordUse> Uses);
+
+/// <param name="Form">As the line says it, in small letters: "senos" for senas.</param>
+internal sealed record WordUse(string ItemId, string Form);
 
 /// <param name="One">Null for a word that's taught in the plural, such as Kalėdos.</param>
 /// <param name="Many">Null for a name, such as Lietuva.</param>

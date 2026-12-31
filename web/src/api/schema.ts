@@ -1414,7 +1414,11 @@ export interface components {
       /** Format: int32 */
       version: number;
       forms: components['schemas']['WordForms'][];
-      itemIds: string[];
+      uses: components['schemas']['WordUse'][];
+    };
+    WordUse: {
+      itemId: string;
+      form: string;
     };
   };
   responses: never;
