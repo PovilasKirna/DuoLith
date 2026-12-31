@@ -30,6 +30,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                 });
 
             // An answer is there twice once its guest has joined an account. As everywhere, the texts are those of today.
+            // Only the answers of reports are sorted, because there are few of those and very many answers.
             migrationBuilder.Sql(
                 """
                 CREATE VIEW insights.reports AS
@@ -38,7 +39,8 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     CASE WHEN exercise IN ('picture', 'word') THEN coalesce(picked.lithuanian || ' (' || picked.english || ')', given)
                         ELSE given END AS given
                 FROM progress.reports
-                LEFT JOIN (SELECT DISTINCT ON (event_id, item_id) event_id, item_id, given, is_right FROM progress.answers) AS answers
+                LEFT JOIN (SELECT DISTINCT ON (event_id, item_id) event_id, item_id, given, is_right FROM progress.answers
+                        WHERE event_id IN (SELECT answer_id FROM progress.reports)) AS answers
                     ON answers.event_id = answer_id AND answers.item_id = reports.item_id
                 LEFT JOIN insights.live_lines AS asked ON asked.line = reports.item_id
                 LEFT JOIN insights.live_lines AS picked ON picked.line = given AND exercise IN ('picture', 'word')

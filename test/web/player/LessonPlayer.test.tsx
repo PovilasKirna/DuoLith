@@ -201,6 +201,7 @@ test('a wrong answer can be reported, and the lesson waits', async () => {
     answerId: 'an-answer',
   });
   expect(screen.getByRole('dialog', { name: 'Thank you' })).toBeInTheDocument();
+  expect(button('Go on')).toHaveFocus();
   await click(button('Go on'));
   expect(onContinue).not.toHaveBeenCalled();
   await waitFor(() => expect(button('Report a mistake')).toHaveFocus());
@@ -215,10 +216,27 @@ test('a report that didn’t arrive is sent again as the same one', async () => 
   await click(button('The sound is wrong'));
   await click(button('Send'));
   expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.');
+  // It can have arrived, so what it says can't change any more.
+  expect(button('The English has a mistake')).toBeDisabled();
   await click(button('Try again'));
   expect(screen.getByRole('dialog', { name: 'Thank you' })).toBeInTheDocument();
   const [first, second] = sendReport.mock.calls;
   expect(second).toEqual(first);
+});
+
+test.each<[Step, string]>([
+  [{ type: 'tapHear', itemId: 'g-labas', tiles: ['labas', 'namas'] }, 'tap-hear'],
+  [{ ...typing, heard: true } as Step, 'dictation'],
+])('a report names the exercise as a saved answer does', async (step, exercise) => {
+  const sendReport = vi.fn(async (_: Report) => {});
+  show(step, { answerId: null }, { sendReport });
+  if (step.type === 'tapHear') await click(button('labas'));
+  else await userEvent.type(screen.getByLabelText('Your answer'), 'labas');
+  await click(button('Check'));
+  await click(button('Report a mistake'));
+  await click(button('The Lithuanian has a mistake'));
+  await click(button('Send'));
+  expect(sendReport).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ exercise }));
 });
 
 test('only what can be wrong is offered', async () => {

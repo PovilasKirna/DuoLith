@@ -79,11 +79,13 @@ public abstract class ProgressTest : DatabaseTest
         INSERT INTO progress.item_memory VALUES ('{learner}', 'w-kate', 1, '2026-12-30 17:30Z');
         """);
 
-    /// <summary>Every table there is, so that a new one that isn't tied to a learner is noticed.</summary>
+    /// <summary>
+    /// Every table there is, so that a new one that isn't tied to a learner is noticed. Reports aren't on purpose.
+    /// </summary>
     protected Task<string[]> ReadTablesAsync() => Database.QueryAsync<string[]>(
         """
-        SELECT array_agg(table_name::text) FROM information_schema.columns
-        WHERE table_schema = 'progress' AND column_name = 'learner_id'
+        SELECT array_agg(table_name::text) FROM information_schema.tables
+        WHERE table_schema = 'progress' AND table_name NOT IN ('learners', 'reports')
         """);
 
     /// <summary>What a cookie made at this moment says.</summary>

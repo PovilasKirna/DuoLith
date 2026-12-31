@@ -203,7 +203,12 @@ function StepScreen({
             )}
           </ScrollArea>
           {verdict && !paused && answerId !== undefined && step.type !== 'match' && (
-            <ReportDialog step={step} verdict={verdict} answerId={answerId} />
+            <ReportDialog
+              itemId={step.itemId}
+              exercise={attemptOf(step, null).exercise}
+              verdict={verdict}
+              answerId={answerId}
+            />
           )}
           {over ? (
             <ContinueButton tone={tone} onClick={onContinue} />

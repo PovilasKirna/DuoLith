@@ -16,8 +16,9 @@ import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
 
 type Props = {
-  /** Any step about one line. */
-  step: { type: string; itemId: ItemId };
+  itemId: ItemId;
+  /** Its name in a saved answer. */
+  exercise: string;
   verdict: Verdict;
   answerId: string | null;
 };
@@ -46,7 +47,7 @@ export function ReportDialog(props: Props) {
   );
 }
 
-function Question({ step: { type, itemId }, verdict, answerId }: Props) {
+function Question({ itemId, exercise, verdict, answerId }: Props) {
   const send = useSendReport();
   const canHear = useSound().canHear(itemId);
   const [id] = useState(() => crypto.randomUUID());
@@ -63,7 +64,7 @@ function Question({ step: { type, itemId }, verdict, answerId }: Props) {
     if (!problem) return;
     setState('sending');
     try {
-      await send({ id, itemId, exercise: type, problem, answerId });
+      await send({ id, itemId, exercise, problem, answerId });
       setState('sent');
     } catch {
       setState('failed');
@@ -79,7 +80,7 @@ function Question({ step: { type, itemId }, verdict, answerId }: Props) {
         </DialogDescription>
         <Buttons>
           <DialogClose asChild>
-            <Button>Go on</Button>
+            <Button autoFocus>Go on</Button>
           </DialogClose>
         </Buttons>
       </>
@@ -94,6 +95,8 @@ function Question({ step: { type, itemId }, verdict, answerId }: Props) {
             key={name}
             size="row"
             state={problem === name ? 'picked' : 'open'}
+            // The first try can have arrived, and the server keeps what that said.
+            disabled={state !== 'asking' && problem !== name}
             onClick={() => setProblem(name)}
           >
             {text}

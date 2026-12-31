@@ -122,7 +122,8 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
         </p>
         <p>
           To have everything erased for good, write to us. We do it within a month. Only a scrambled form of
-          your browser’s key stays, so that an old browser can’t bring anything back.
+          your browser’s key stays, so that an old browser can’t bring anything back. Mistakes you reported
+          stay too, without what you answered.
         </p>
         {learner && isGuest && (
           <p>
