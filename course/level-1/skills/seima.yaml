@@ -53,6 +53,78 @@ Phrases:
       - Turiu sesę.
       - Aš turiu seserį.
       - Turiu seserį.
+  - Id: 1p-ar-cia-tavo-mama
+    Phrase: Ar čia tavo mama?
+    Translation: Is this your mum?
+    Alternative versions:
+      - Ar tai tavo mama?
+    Not ready: true
+  - Id: 1p-mano-senelis-namie
+    Phrase: Mano senelis namie.
+    Translation: My grandpa is at home.
+    Alternative versions:
+      - Mano senelis yra namie.
+      - Mano senelis namuose.
+    Not ready: true
+  - Id: 1p-ar-tavo-senele-namie
+    Phrase: Ar tavo senelė namie?
+    Translation: Is your grandma at home?
+    Alternative versions:
+      - Ar tavo senelė yra namie?
+      - Ar tavo senelė namuose?
+    Not ready: true
+  - Id: 1p-ar-tavo-tetis-namie
+    Phrase: Ar tavo tėtis namie?
+    Translation: Is your dad at home?
+    Alternative versions:
+      - Ar tavo tėtis yra namie?
+      - Ar tavo tėtis namuose?
+    Not ready: true
+  - Id: 1p-cia-mano-senelis
+    Phrase: Čia mano senelis.
+    Translation: This is my grandpa.
+    Alternative versions:
+      - Tai mano senelis.
+    Not ready: true
+  - Id: 1p-cia-mano-brolis
+    Phrase: Čia mano brolis.
+    Translation: This is my brother.
+    Alternative versions:
+      - Tai mano brolis.
+    Not ready: true
+  - Id: 1p-mano-sese-namie
+    Phrase: Mano sesė namie.
+    Translation: My sister is at home.
+    Alternative versions:
+      - Mano sesė yra namie.
+      - Mano sesė namuose.
+      - Mano sesuo namie.
+    Not ready: true
+  - Id: 1p-cia-mano-draugas-tomas
+    Phrase: Čia mano draugas Tomas.
+    Translation: This is my friend Tomas.
+    Alternative versions:
+      - Tai mano draugas Tomas.
+    Not ready: true
+  - Id: 1p-cia-mano-sese-ona
+    Phrase: Čia mano sesė Ona.
+    Translation: This is my sister Ona.
+    Alternative versions:
+      - Tai mano sesė Ona.
+      - Čia mano sesuo Ona.
+    Not ready: true
+  - Id: 1p-cia-mano-geras-draugas
+    Phrase: Čia mano geras draugas.
+    Translation: This is my good friend. (a boy)
+    Alternative versions:
+      - Tai mano geras draugas.
+    Not ready: true
+  - Id: 1p-ar-cia-tavo-drauge
+    Phrase: Ar čia tavo draugė?
+    Translation: Is this your friend? (a girl)
+    Alternative versions:
+      - Ar tai tavo draugė?
+    Not ready: true
 Drills:
   - Id: 1d-geras-draugas
     Frame: '{geras@draugas:nom} draugas'
@@ -77,3 +149,15 @@ Lessons:
     - 1w-drauge
     - 1d-geras-draugas
     - 1d-gera-drauge
+Practice:
+  - - 1p-ar-cia-tavo-mama
+    - 1p-mano-senelis-namie
+    - 1p-ar-tavo-senele-namie
+    - 1p-ar-tavo-tetis-namie
+    - 1p-cia-mano-senelis
+  - - 1p-cia-mano-brolis
+    - 1p-mano-sese-namie
+    - 1p-cia-mano-draugas-tomas
+    - 1p-cia-mano-sese-ona
+    - 1p-cia-mano-geras-draugas
+    - 1p-ar-cia-tavo-drauge
