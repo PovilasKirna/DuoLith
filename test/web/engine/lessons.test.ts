@@ -74,11 +74,8 @@ function answer(step: Step, right: boolean): Verdict {
     }
     case 'table': {
       const table = item as Table;
-      return markTable(
-        table,
-        step.gaps,
-        right ? step.gaps.map((at) => table.forms[at] ?? '') : step.tiles.toReversed(),
-      );
+      const forms = step.gaps.map((at) => table.forms[at] ?? '');
+      return markTable(table, step.gaps, right ? forms : forms.toReversed());
     }
     case 'card':
       throw new Error('Only a practice has cards');
