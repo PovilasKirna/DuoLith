@@ -95,6 +95,7 @@ No tables change. The history has two new kinds: a topic was made, and a topic w
 | Two people change the same topic | The second is told and sees it as it is now |
 | The page is closed with a list in it | The browser asks first, and the list is still there in that tab |
 | Someone is past the place of a new topic | They aren't sent back. It's open to them, and their path goes on where it was |
+| Someone has finished the whole level, and hasn't started the next one | The new topic comes next, as a step that they skipped would. Nothing says whether they skipped it or it wasn't there. The next level is open to them too |
 | A new topic was a bad idea | Its lines are taken out or stay as they are. It never goes out |
 | All lines of a new topic are ready, but one has a problem | The release stops at it, as for any other line |
 | The previous version of the site runs again on the same database | It doesn't know the rule about new topics, so its release stops at an empty lesson. Its history can't show the new kinds, so that page fails until the newer version is back |

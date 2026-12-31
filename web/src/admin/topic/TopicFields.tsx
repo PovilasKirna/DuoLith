@@ -6,7 +6,7 @@ import { Field } from '../Field';
 import { Letters } from '../line/Letters';
 import { MAX_LENGTH, MOST_LESSONS, othersIn } from './plan';
 
-const LESSONS = Array.from({ length: MOST_LESSONS }, (_, place) => place + 1);
+const NUMBERS = Array.from({ length: MOST_LESSONS }, (_, place) => place + 1);
 
 type Props = {
   /** Null for a new one. */
@@ -24,6 +24,8 @@ export function TopicFields({ topic, topics, plan, onChange, isFixed }: Props) {
   const isLive = topic?.state === 'live';
   const levels = [...new Set(topics.map(({ level }) => level))];
   const others = othersIn(topics, plan.level, topic?.id);
+  // One that is only planned has no lessons yet.
+  const lessons = [...new Set([topic?.lessons.length ?? 1, ...NUMBERS])].sort((one, other) => one - other);
   const text = { autoComplete: 'off', maxLength: MAX_LENGTH, readOnly: isFixed };
   return (
     <>
@@ -83,7 +85,7 @@ export function TopicFields({ topic, topics, plan, onChange, isFixed }: Props) {
                 value={plan.lessons}
                 onChange={({ target }) => onChange({ ...plan, lessons: Number(target.value) })}
               >
-                {LESSONS.map((number) => (
+                {lessons.map((number) => (
                   <option key={number}>{number}</option>
                 ))}
               </Select>

@@ -7287,7 +7287,7 @@
           "changed-since",
           "not-possible"
         ],
-        "description": "Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have the topic already."
+        "description": "Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have had the topic already."
       },
       "TopicState": {
         "enum": [
@@ -7732,6 +7732,9 @@
             "format": "int32"
           },
           "isFilledIn": {
+            "type": "boolean"
+          },
+          "hasFewLessons": {
             "type": "boolean"
           }
         }

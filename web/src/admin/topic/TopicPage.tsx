@@ -24,7 +24,7 @@ import { TopicFields } from './TopicFields';
 const FAILED = 'That didn’t work. Try again.';
 const REFUSED = 'The server can’t save a topic like this. Check that nothing is empty.';
 const NOT_POSSIBLE =
-  'That isn’t possible. Only an empty lesson at the end can go, and the topic before it has to be in the same level.';
+  'That isn’t possible. Only an empty lesson at the end can go, and a topic that learners have had stays where it is.';
 const CHANGED = 'Someone has just changed this topic, so yours wasn’t saved. This is how it is now.';
 
 const DETAIL = {
@@ -64,10 +64,14 @@ function TopicEditor({ topic, start, back }: Props) {
   const navigate = useNavigate();
   const { close } = useAdmin();
   const { topics, reload, editing } = useCheck();
-  const [written, setWritten] = useState<TopicPlan | null>(null);
+  /** With the topic as it was when they began, so that nothing of someone else is written over. */
+  const [draft, setDraft] = useState<{ plan: TopicPlan; seen: TopicPlan } | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const plan = written ?? start;
+  const seen = draft?.seen ?? start;
+  const { level, after, lessons } = start;
+  // Learners can have got it in the meantime, and then only its texts can change.
+  const plan = { ...(draft?.plan ?? start), ...(topic?.state === 'live' && { level, after, lessons }) };
   const isUnsaved = !isSame(plan, start);
   useStayOnPage(isUnsaved);
 
@@ -75,12 +79,12 @@ function TopicEditor({ topic, start, back }: Props) {
     setBusy(true);
     setProblem(null);
     try {
-      const answer = topic ? await changeTopic(topic.id, start, plan) : await addTopic(plan);
+      const answer = topic ? await changeTopic(topic.id, seen, plan) : await addTopic(plan);
       if (answer === 'not-possible') setProblem(NOT_POSSIBLE);
       // Also when nobody can change the course here any more, and then the page says so.
       await reload();
       if (answer === 'changed-since') {
-        setWritten(null);
+        setDraft(null);
         setProblem(CHANGED);
       }
       const id = typeof answer === 'object' ? answer.id : answer === 'saved' && topic?.id;
@@ -113,7 +117,13 @@ function TopicEditor({ topic, start, back }: Props) {
         </Button>
       }
       fields={
-        <TopicFields topic={topic} topics={topics} plan={plan} onChange={setWritten} isFixed={isFixed} />
+        <TopicFields
+          topic={topic}
+          topics={topics}
+          plan={plan}
+          onChange={(plan) => setDraft({ plan, seen })}
+          isFixed={isFixed}
+        />
       }
       found={null}
       tried={topic?.state !== 'live' && <WhenLearnersGetIt />}
@@ -126,7 +136,8 @@ const WhenLearnersGetIt = () => (
     <CardTitle>When learners get it</CardTitle>
     <p>
       A new topic stays out of every release until each lesson has lines, and all of them are ready. Someone
-      who is further along isn’t sent back: it’s open to them, and their path goes on where it was.
+      who is further along in the level isn’t sent back: it’s open to them, and their path goes on where it
+      was. For someone who has just finished the level, it comes next.
     </p>
   </Card>
 );

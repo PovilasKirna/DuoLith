@@ -161,6 +161,37 @@ test('someone else’s change isn’t written over', async () => {
   expect(button('Save')).toBeDisabled();
 });
 
+test('a second try still compares with the topic as it was at the start', async () => {
+  server.topics = [FOOD, NUMBERS];
+  await open('/admin/course/topic/skaiciai');
+  await write('English', 'All numbers');
+  await userEvent.selectOptions(choice('Lessons'), '2');
+  server.answer = { status: 409, json: { problem: 'not-possible' } };
+  server.topics = [FOOD, { ...NUMBERS, name: 'Kiek', state: 'live' }];
+  await userEvent.click(button('Save'));
+  expect(await screen.findByText(/^Learners have this topic, so its place/)).toBeInTheDocument();
+  expect(field('English')).toHaveValue('All numbers');
+  await userEvent.click(button('Save'));
+
+  await waitFor(() => expect(server.sent).toHaveLength(2));
+  expect(server.sent[1]?.body).toMatchObject({
+    seen: { name: NUMBERS.name, lessons: NUMBERS.lessons.length },
+    topic: { translation: 'All numbers', lessons: NUMBERS.lessons.length },
+  });
+});
+
+test('a topic that is only planned can get another name before it has lessons', async () => {
+  server.topics = [FOOD, { ...NUMBERS, lessons: [] }];
+  await open('/admin/course/topic/skaiciai');
+  expect(choice('Lessons')).toHaveDisplayValue('0');
+  await write('English', 'All numbers');
+  server.answer = { status: 204 };
+  await userEvent.click(button('Save'));
+  await waitFor(() =>
+    expect(server.sent[0]?.body).toMatchObject({ topic: { translation: 'All numbers', lessons: 0 } }),
+  );
+});
+
 test('what can’t be saved stays on the screen, with the reason', async () => {
   server.topics = [FOOD, NUMBERS];
   await open('/admin/course/topic/skaiciai');
