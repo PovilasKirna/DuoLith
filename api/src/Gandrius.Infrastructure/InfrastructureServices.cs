@@ -4,6 +4,7 @@ using Gandrius.Application.Answers;
 using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
 using Gandrius.Application.Emails;
+using Gandrius.Application.Insights;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Recordings;
 using Gandrius.Application.Reminders;
@@ -16,6 +17,7 @@ using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Grammar;
+using Gandrius.Infrastructure.Insights;
 using Gandrius.Infrastructure.Progress;
 using Gandrius.Infrastructure.Recordings;
 using Gandrius.Infrastructure.Reminders;
@@ -94,6 +96,7 @@ public static class InfrastructureServices
         .AddScoped<IRecordingOrderStore, RecordingOrderStore>()
         .AddScoped<ICheckStore, CheckStore>()
         .AddScoped<IWrongAnswers, WrongAnswers>()
+        .AddScoped<IInsights, InsightViews>()
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IReportStore, ReportStore>()
         .AddScoped<IAccountStore, AccountStore>()

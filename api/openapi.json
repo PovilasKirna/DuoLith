@@ -2515,6 +2515,114 @@
         }
       }
     },
+    "/api/admin/insights/weeks": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The last eight weeks and the one that isn't over yet, the oldest first.",
+        "operationId": "GetWeeks",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WeekResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/insights/lines": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How often the first try is right for each line and kind of exercise, the hardest first. A line with fewer than 10 first tries isn't there.",
+        "operationId": "GetHardLines",
+        "parameters": [
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HardLineResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/changes": {
       "get": {
         "tags": [
@@ -4439,6 +4547,55 @@
           "masculine",
           "feminine"
         ]
+      },
+      "HardLineResponse": {
+        "required": [
+          "id",
+          "lt",
+          "en",
+          "topic",
+          "level",
+          "exercise",
+          "firstTries",
+          "percentRight",
+          "mistake"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "firstTries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percentRight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mistake": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "HealthResponse": {
         "required": [
@@ -6552,6 +6709,46 @@
               "string"
             ],
             "description": "The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it."
+          }
+        }
+      },
+      "WeekResponse": {
+        "required": [
+          "monday",
+          "learners",
+          "newLearners",
+          "backFromLastWeek",
+          "lessonsFinished",
+          "percentRight"
+        ],
+        "type": "object",
+        "properties": {
+          "monday": {
+            "type": "string",
+            "format": "date"
+          },
+          "learners": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newLearners": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "backFromLastWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lessonsFinished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percentRight": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

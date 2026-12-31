@@ -163,7 +163,8 @@ All under `/api/admin`, never cached, and only from this site.
 | `POST /words` | "This word is right" | `EditCourse` |
 | `GET /changes` | What the next release changes, and what stops it | `EditCourse` |
 | `GET /releases`, `POST /releases`, `POST /releases/{number}/live` | The versions, a new one, and going back. A new one names the draft that was on the screen, so nothing goes out that nobody saw | `EditCourse` to read, `Release` for the others |
-| `GET /insights` | From the views in `insights`. With fewer than ten answers there's no percentage | `SeeInsights` |
+| `GET /insights/weeks` | The last eight weeks and the one that isn't over yet. With fewer than ten first tries there's no percentage | `SeeInsights` |
+| `GET /insights/lines?weeks=` | How often the first try is right for each line and kind of exercise as they are now, the hardest first. Only from ten first tries on, and a mistake only when three people made it | `SeeInsights` |
 | `GET /answers` | Wrong answers that at least three people gave to a sentence as it is now, by typing it or with tiles. Also what was decided about earlier ones | `SeeInsights` |
 | `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong. The draft says whether an answer is right: one that was accepted and later taken out of the line comes back, and one that the line has can't be wrong. Deciding on a line that has changed since the list was read is a 409 | `DecideAnswers` |
 | `GET /people`, `PUT /people/{account}`, `DELETE /people/{account}` | Who has a role, giving one and taking it | `ManagePeople` |
