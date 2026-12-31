@@ -14,8 +14,16 @@ const HASH_LENGTH = 64;
 const recordings = load(readFileSync('course/recordings.yaml', 'utf8')) as Record<string, { hash: string }>;
 const textByHash = new Map(Object.entries(recordings).map(([text, { hash }]) => [hash, text]));
 
+/** Tells the learner about a line that only a test has, and which recording says it. */
+export function teach(item: Item, hash?: string) {
+  items.push(item);
+  if (hash) textByHash.set(hash, item.lt);
+}
+
 const plain = (text: string) => text.replace(/[[\]]/g, '');
 const wordsOf = (text: string) => plain(text).match(/[\p{L}\p{N}’'-]+/gu) ?? [];
+const sameWords = (a: string, b: string) =>
+  wordsOf(a).join(' ').toLowerCase() === wordsOf(b).join(' ').toLowerCase();
 const gapOf = (item: Item) => /\[(.*?)\]/.exec(item.lt)?.[1] ?? '';
 
 function find(what: string, test: (item: Item) => boolean): Item {
@@ -70,9 +78,9 @@ const prompt = async (page: Page, lang: 'lt' | 'en') =>
 const options = (page: Page) => main(page).locator('button[aria-pressed]');
 const option = (page: Page, text: string) =>
   options(page).filter({ has: page.getByText(text, { exact: true }) });
-/** An option without its number key. */
-const optionTexts = (page: Page) =>
-  options(page).locator('span:not([aria-hidden]):not(:has(span))').allInnerTexts();
+/** The options without their number keys and drawings. */
+const optionTexts = async (page: Page) =>
+  (await options(page).locator('span:not([aria-hidden]):not(:has(span))').allInnerTexts()).filter(Boolean);
 const tiles = (page: Page) => main(page).getByRole('group', { name: 'Words to use' }).getByRole('button');
 
 async function build(page: Page, words: string[]) {
@@ -107,7 +115,29 @@ async function rightOption(page: Page, title: string): Promise<string> {
     const lt = await prompt(page, 'lt');
     return find(lt, (i) => i.kind === 'word' && i.lt === lt && shown.includes(i.en)).en;
   }
+  const isPair = items.some((i) => i.kind === 'pair' && i.question === title);
+  if (isPair) {
+    const lt = await prompt(page, 'lt');
+    return find(lt, (i) => i.kind === 'pair' && plain(i.lt) === lt).en;
+  }
+  if (items.some((i) => i.kind === 'number' && i.question === title)) {
+    const isWritten = await main(page).locator('p[lang=lt]').count();
+    const said = isWritten ? await prompt(page, 'lt') : await hear(page);
+    const number = find(said, (i) => i.kind === 'number' && sameWords(i.lt, said));
+    return number.kind === 'number' ? number.shows : '';
+  }
   return rightEnding(page, shown);
+}
+
+/** The forms that are missing in the table on screen, from top to bottom. */
+async function missingForms(page: Page): Promise<string[]> {
+  const verb = await main(page).locator('b[lang=lt]').innerText();
+  const rows = await main(page).locator('tbody td').allInnerTexts();
+  const shown = rows.filter((text) => text !== 'Empty');
+  const fits = (i: Item) =>
+    i.kind === 'table' && i.lt === verb && shown.every((form) => i.forms.includes(form));
+  const table = find(verb, fits);
+  return table.kind === 'table' ? table.forms.filter((_, at) => rows[at] === 'Empty') : [];
 }
 
 const check = (page: Page) => page.getByRole('button', { name: 'Check', exact: true }).click();
@@ -135,6 +165,7 @@ export async function answer(page: Page): Promise<string> {
   else if (title === 'Tap what you hear') await build(page, wordsOf(await hear(page)));
   else if (title === 'Say it in Lithuanian')
     await build(page, wordsOf(phraseMeaning(await prompt(page, 'en'))));
+  else if (title === 'Fill in the table') await build(page, await missingForms(page));
   else if (await options(page).count()) await option(page, await rightOption(page, title)).click();
   else {
     const lt = await prompt(page, 'lt');

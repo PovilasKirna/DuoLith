@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import type { Pair, SaidNumber, Table } from '../../web/src/types';
 import { checkButtons } from './buttons';
-import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment } from './learner';
+import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment, teach } from './learner';
 
 /*
  * Runs axe on every page and exercise, in light and dark, and measures the buttons, also on the smallest phone. Axe
@@ -1425,7 +1426,7 @@ test('building a word, and its louder part', async ({ page, isMobile }) => {
   await inspect(page, 'a word with its syllables');
 });
 
-const gerti = {
+const gerti: Table = {
   kind: 'table',
   id: 't-gerti',
   lt: 'gerti',
@@ -1435,7 +1436,7 @@ const gerti = {
   decoys: ['gerk', 'gėrė'],
 };
 
-const suniMatoKate = {
+const suniMatoKate: Pair = {
   kind: 'pair',
   id: 'r-suni',
   lt: 'Šunį mato katė.',
@@ -1448,7 +1449,7 @@ const suniMatoKate = {
   form: 'accusative',
 };
 
-const puseKeturiu = {
+const puseKeturiu: SaidNumber = {
   kind: 'number',
   id: 'n-puse',
   lt: 'Pusė keturių.',
@@ -1458,7 +1459,7 @@ const puseKeturiu = {
   question: 'What time is it?',
   tip: 'It says that half of the fourth hour has gone.',
 };
-const penkiolika = {
+const penkiolika: SaidNumber = {
   ...puseKeturiu,
   id: 'n-penkiolika',
   lt: 'Penkiolika eurų.',
@@ -1469,8 +1470,21 @@ const penkiolika = {
   tip: 'Numbers from 11 to 19 end in -lika.',
 };
 
+/** The learner knows the answer to the next exercise, also of a new kind. */
+async function answerNext(page: Page) {
+  await press(page, 'Continue');
+  const goingOver = page.getByText('Let’s go over');
+  await expect(page.getByRole('button', { name: 'Check' }).or(goingOver)).toBeVisible();
+  if (await goingOver.isVisible()) await press(page, 'Continue');
+  await answer(page);
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+  await expect(page.getByText('Not quite')).toHaveCount(0);
+}
+
 // Nobody has written lines like these yet, so the course gets them here, in place of two drills.
 test('a table to fill in, and in the notes, and who sees whom', async ({ page, isMobile }) => {
+  teach(gerti);
+  teach(suniMatoKate);
   await page.route(/\/api\/course/, async (route) => {
     const answer = await route.fetch();
     const text = (await answer.text())
@@ -1491,13 +1505,14 @@ test('a table to fill in, and in the notes, and who sees whom', async ({ page, i
   await inspect(page, 'fill in the table, full');
   await press(page, 'Check');
   if (isMobile) await inspect(page, 'fill in the table, answered');
+  await answerNext(page);
 
   await page.goto('/lesson/parduotuve-2');
   await expect(page.getByRole('heading', { name: 'Who sees whom?' })).toBeVisible();
   await inspect(page, 'who sees whom');
-  await press(page, 'The dog sees the cat.');
-  await press(page, 'Check');
+  await answerWrongly(page);
   await inspect(page, 'who sees whom, answered');
+  await answerNext(page);
 
   await page.goto('/topic/parduotuve');
   await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
@@ -1505,6 +1520,9 @@ test('a table to fill in, and in the notes, and who sees whom', async ({ page, i
 });
 
 test('a price and a time', async ({ page }) => {
+  const hashes = ['a'.repeat(64), 'b'.repeat(64)];
+  teach(penkiolika, hashes[0]);
+  teach(puseKeturiu, hashes[1]);
   await page.route(/\/api\/course/, async (route) => {
     const answer = await route.fetch();
     const text = (await answer.text())
@@ -1520,15 +1538,15 @@ test('a price and a time', async ({ page }) => {
   await page.route('**/api/recordings', async (route) => {
     const answer = await route.fetch();
     const [one] = await answer.json();
-    const said = ['penkiolika eurų', 'pusė keturių'].map((text) => ({ ...one, text }));
+    const said = ['penkiolika eurų', 'pusė keturių'].map((text, i) => ({ ...one, text, hash: hashes[i] }));
     await route.fulfill({ response: answer, json: [one, ...said] });
   });
   await page.goto('/lesson/parduotuve-1');
   await expect(page.getByRole('heading', { name: 'How much is it?' })).toBeVisible();
   await inspect(page, 'how much is it?');
-  await press(page, '50 €');
-  await press(page, 'Check');
+  await answerWrongly(page);
   await inspect(page, 'how much is it?, answered');
+  await answerNext(page);
 
   await page.goto('/lesson/parduotuve-2');
   await expect(page.getByRole('heading', { name: 'What time is it?' })).toBeVisible();
@@ -1537,8 +1555,8 @@ test('a price and a time', async ({ page }) => {
   await press(page, 'Continue');
   await expect(page.getByText(puseKeturiu.lt)).toBeVisible();
   await inspect(page, 'a time to read');
-  await press(page, '3:30');
-  await press(page, 'Check');
+  await answer(page);
+  await expect(page.getByText('Not quite')).toHaveCount(0);
   await inspect(page, 'what time is it?, answered');
 });
 

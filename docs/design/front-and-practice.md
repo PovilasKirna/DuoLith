@@ -137,7 +137,7 @@ I write drafts. **A Lithuanian speaker checks every line before it's merged,** a
 | The same report arrives twice | It has an id from the browser. The second one is skipped |
 | Somebody sends hundreds of reports | 20 an hour from one address. After that, a 429 |
 | The answer hasn't reached the server yet, or was erased | The report is there without it, and shows it once it has arrived |
-| They can't listen now, or a line has no clip yet | Prices and times are shown in writing instead: *Pusė keturių* over four clocks |
+| They can't listen now, or a line can't be played | Prices and times are shown in writing instead: *Pusė keturių* over four clocks |
 | The version from before gets something new: a line of a new kind, a strength above 5, or "I know this" | It knows them already, see [Two releases](#two-releases) |
 
 ## Tables

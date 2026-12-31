@@ -29,7 +29,9 @@ export function practiceItems(kind: PracticeKind, { course, sound, store }: Serv
   return course.items
     .filter(({ id }) => store.progress.items[id] && !isKnown(store.progress.items, id))
     .filter((item) => kind !== 'cards' || item.kind === 'word')
-    .filter((item) => kind !== 'listening' || (byEar(item) && sound.canHear(item.id)))
+    .filter(
+      (item) => kind !== 'listening' || (byEar(item) && sound.canHear(item.id) && !sound.saysMore(item.id)),
+    )
     .map((item) => item.id);
 }
 
