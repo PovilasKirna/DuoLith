@@ -114,6 +114,7 @@ The test, and the hard lesson at the end of any other step, give 20 XP until the
 - **In the lesson:** what someone got wrong comes again at the end of the same lesson.
 - **In the next section:** the Reminder.
 - **Later:** each line has a strength for each person. A right answer makes it stronger, and it's due again after 1, 2, 4, 8 or 16 days. A wrong one makes it weaker, and it's due now. What's due comes up in Practise and in Reminders.
+- **On cards,** in Practise, people turn over words they've met and judge themselves. "I knew it" counts as a right answer, and "Not yet" as a wrong one.
 
 ## How we know it works
 

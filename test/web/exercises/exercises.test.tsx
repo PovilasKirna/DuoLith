@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import type { Services } from '@/app/services';
 import { judge } from '@/engine/judge';
-import { Exercise } from '@/exercises/Exercise';
-import type { Reply, Step } from '@/types';
+import { Exercise, type ExerciseType } from '@/exercises/Exercise';
+import type { Reply, StepOf } from '@/types';
+
+type Step = StepOf<ExerciseType>;
 
 /** Shows an exercise by itself. `mark` and `given` are about the current answer, or null while there is none. */
 function show(step: Step, services: Partial<Services> = {}) {

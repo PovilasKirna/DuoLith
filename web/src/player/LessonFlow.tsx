@@ -3,6 +3,7 @@ import { KeepProgress, useSignInOffer } from '@/account/KeepProgress';
 import { type LessonResult, type LessonReward, useCourse, useProgress, useSound } from '@/app/services';
 import { dayOf } from '@/engine/progress';
 import { progressShare, type Session, stepsToRepeat } from '@/engine/session';
+import type { PracticeWay } from '@/engine/steps';
 import { currentLesson, findTopic, lessonsIn } from '@/layout/coursePath';
 import { useMoment } from '@/moments/useMoment';
 import { practiceLesson } from '@/pages/practiceKinds';
@@ -25,8 +26,7 @@ type Props = {
   visit?: string;
   /** Where it's kept for that. A practice for a heart has its own place, so that the lesson keeps its own too. */
   saveAs?: string;
-  /** Phrases are typed as heard. */
-  byEar?: boolean;
+  way?: PracticeWay;
   /** Left before the end. */
   onLeave: () => void;
   /** What it returns can be a promise, for when the next page is there. */
@@ -40,7 +40,7 @@ export function LessonFlow({
   hard,
   visit: visitNow,
   saveAs,
-  byEar,
+  way,
   onLeave,
   onDone,
 }: Props) {
@@ -113,7 +113,7 @@ export function LessonFlow({
           lesson={lesson}
           wrongOptions={wrongOptions}
           hard={hard}
-          byEar={byEar}
+          way={way}
           saved={saved?.session}
           onChange={save}
           onQuit={onLeave}

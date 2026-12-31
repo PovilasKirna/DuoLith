@@ -22,7 +22,7 @@ class Component extends DCLogic {
 state = { at: 0, back: true };
 renderVals() {
 const { at, back } = this.state; const [lt, en] = [['lempa', 'lamp'], ['langas', 'window'], ['knyga', 'book']][at];
-return { lt, en, back, front: !back, c0: at === 0, c1: at === 1, c2: at === 2, at: at + 1, share: Math.round((100 * (at + 1)) / 3) + '%', turn: () => this.setState({ back: true }), next: () => this.setState({ at: (at + 1) % 3, back: false }) };
+return { lt, en, back, front: !back, c0: at === 0, c1: at === 1, c2: at === 2, at: at + 1, share: Math.round((100 * at) / 3) + '%', turn: () => this.setState({ back: true }), next: () => this.setState({ at: (at + 1) % 3, back: false }) };
 }
 }
 </script>

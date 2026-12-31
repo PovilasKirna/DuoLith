@@ -8,7 +8,10 @@ import { PickMeaning } from './PickMeaning';
 import { PickPicture } from './PickPicture';
 import { Typing } from './Typing';
 
-const exercises: { [T in StepType]: ComponentType<ExerciseProps<T>> } = {
+/** All but the cards, which have a screen of their own. */
+export type ExerciseType = Exclude<StepType, 'card'>;
+
+const exercises: { [T in ExerciseType]: ComponentType<ExerciseProps<T>> } = {
   letter: Letter,
   picture: PickPicture,
   word: PickMeaning,
@@ -21,7 +24,7 @@ const exercises: { [T in StepType]: ComponentType<ExerciseProps<T>> } = {
 };
 
 /** Shows the exercise for any step. */
-export function Exercise(props: ExerciseProps<StepType>) {
-  const Component = exercises[props.step.type] as ComponentType<ExerciseProps<StepType>>;
+export function Exercise(props: ExerciseProps<ExerciseType>) {
+  const Component = exercises[props.step.type] as ComponentType<ExerciseProps<ExerciseType>>;
   return <Component {...props} />;
 }

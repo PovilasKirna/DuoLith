@@ -171,6 +171,21 @@ test('your endings', async ({ page }) => {
   await inspect(page, 'the genitive');
 });
 
+test('cards', async ({ page }) => {
+  const items = Object.fromEntries(
+    ['4w-ranksluostis', 'w-kate'].map((id) => [id, { strength: 2, dueAt: 1 }]),
+  );
+  await saveProgress(page, { items });
+  await page.goto('/practice/cards');
+  for (const judged of ['Not yet', 'I knew it']) {
+    const word = await page.getByRole('heading', { level: 1 }).innerText();
+    await inspect(page, `the front of ${word}`);
+    await press(page, 'Turn it over');
+    await inspect(page, `the back of ${word}`);
+    await press(page, judged);
+  }
+});
+
 test('without a connection', async ({ page }) => {
   let hasCourse = true;
   await page.route(/\/api\/course/, (route) => {

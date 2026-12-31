@@ -2,13 +2,14 @@ import { MotionConfig, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { attemptOf } from '@/engine/attempt';
-import { Exercise } from '@/exercises/Exercise';
-import { useLessonKeys } from '@/exercises/keys';
+import { Exercise, type ExerciseType } from '@/exercises/Exercise';
+import { hasOwnUseForEnter, useLessonKeys } from '@/exercises/keys';
 import { isListening, lineAfterAnswer, useSayOnce, useSpeech } from '@/exercises/speech';
 import { cn } from '@/lib/cn';
-import type { Attempt, Reply, Step, Verdict } from '@/types';
+import type { Attempt, Reply, Step, StepOf, Verdict } from '@/types';
 import { Button } from '@/ui/Button';
 import { ScrollArea } from '@/ui/ScrollArea';
+import { CardScreen } from './CardScreen';
 import { AnswerFeedback, PausedFeedback } from './Feedback';
 import { KeyHint } from './KeyHint';
 import { canReport, ReportDialog } from './ReportDialog';
@@ -20,6 +21,8 @@ export type LessonPlayerProps = {
   step: Step;
   /** Counts every step shown, repeats included. A new number starts a fresh exercise, even for the same step. */
   position: number;
+  /** The same for people, such as "2 of 12". */
+  count?: string;
   /** The step was missed earlier in this lesson. */
   repeat: boolean;
   /** Missed steps are asked again at the end, and the learner is told so. */
@@ -72,22 +75,36 @@ export function LessonPlayer(props: LessonPlayerProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-dvh flex-col overflow-hidden bg-ground text-ink">
-        <TopBar progress={props.progress} hearts={props.hearts} run={props.run} onQuit={props.onQuit} />
-        <StepScreen
-          key={`${position}.${screen}`}
-          step={step}
-          praise={position}
-          repeat={props.repeat}
-          repeatsMisses={props.repeatsMisses}
-          verdict={props.verdict}
-          answerId={props.answerId}
-          goldIsGone={props.goldIsGone}
-          paused={!!here?.paused}
-          onCheck={props.onCheck}
-          onContinue={goOn}
-          onPauseListening={pauseListening}
-          onTypeInstead={typeInstead}
+        <TopBar
+          progress={props.progress}
+          hearts={props.hearts}
+          run={props.run}
+          count={step.type === 'card' ? props.count : undefined}
+          onQuit={props.onQuit}
         />
+        {step.type === 'card' ? (
+          <CardScreen
+            key={position}
+            itemId={step.itemId}
+            onAnswer={(ok) => props.onCheck({ ok }, attemptOf(step, null))}
+          />
+        ) : (
+          <StepScreen
+            key={`${position}.${screen}`}
+            step={step}
+            praise={position}
+            repeat={props.repeat}
+            repeatsMisses={props.repeatsMisses}
+            verdict={props.verdict}
+            answerId={props.answerId}
+            goldIsGone={props.goldIsGone}
+            paused={!!here?.paused}
+            onCheck={props.onCheck}
+            onContinue={goOn}
+            onPauseListening={pauseListening}
+            onTypeInstead={typeInstead}
+          />
+        )}
       </div>
     </MotionConfig>
   );
@@ -95,8 +112,9 @@ export function LessonPlayer(props: LessonPlayerProps) {
 
 type StepScreenProps = Pick<
   LessonPlayerProps,
-  'step' | 'repeat' | 'repeatsMisses' | 'verdict' | 'answerId' | 'goldIsGone' | 'onCheck' | 'onContinue'
+  'repeat' | 'repeatsMisses' | 'verdict' | 'answerId' | 'goldIsGone' | 'onCheck' | 'onContinue'
 > & {
+  step: StepOf<ExerciseType>;
   praise: number;
   /** Shows that listening is off instead of taking an answer. */
   paused: boolean;
@@ -261,17 +279,5 @@ function ContinueButton({ tone, onClick }: { tone: keyof typeof buttonVariant; o
     <Button ref={button} variant={buttonVariant[tone]} size="fit" onClick={onClick}>
       Continue
     </Button>
-  );
-}
-
-/**
- * Enter presses a button that was reached with the keyboard. After a tap or click, focus is only left over on the
- * button, and on an option that is already picked there is nothing more to press, so there Enter checks the answer.
- */
-function hasOwnUseForEnter(element: Element | null): boolean {
-  return (
-    element instanceof HTMLButtonElement &&
-    element.matches(':focus-visible') &&
-    element.getAttribute('aria-pressed') !== 'true'
   );
 }

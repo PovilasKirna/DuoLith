@@ -7,6 +7,12 @@ import { strengthOf } from './progress';
 import { type Random, shuffle } from './random';
 import { englishTiles, lithuanianTiles, lithuanianWords } from './tiles';
 
+/**
+ * A practice with only one exercise: every phrase is typed as heard, or every word is a card to turn over. Practice by
+ * ear was asked for, so it goes before `listeningPaused`.
+ */
+export type PracticeWay = 'byEar' | 'onCards';
+
 export type StepContext = {
   course: Course;
   /** What came with the lesson as wrong answers. Without it, as in practice, they come from the whole course. */
@@ -14,8 +20,7 @@ export type StepContext = {
   /** Whether a line can be played, and says exactly what is written. */
   canHear(id: ItemId): boolean;
   listeningPaused: boolean;
-  /** Practice by ear: every phrase is typed as heard. It was asked for, so it goes before `listeningPaused`. */
-  byEar?: boolean;
+  way?: PracticeWay;
   /** Strength 0 to 5, or null for a line that the learner has never met. */
   strengthOf(id: ItemId): number | null;
   /** Lines to repeat, the one that has waited longest first. */
@@ -98,7 +103,9 @@ export function apart(steps: Step[]): Step[] {
 
 /** The exercises of one lesson of a step. `play` says which lesson, and is null for practice. */
 export function buildSteps(lesson: Lesson, play: Play | null, context: StepContext): Step[] {
-  const { course, random, drawing, byEar, strengthOf } = context;
+  if (context.way === 'onCards') return lesson.itemIds.map((itemId) => ({ type: 'card', itemId }));
+  const { course, random, drawing, strengthOf } = context;
+  const byEar = context.way === 'byEar';
   const mix = <T>(list: readonly T[]) => shuffle(list, random);
   const canHear = (id: ItemId) => (byEar || !context.listeningPaused) && context.canHear(id);
 

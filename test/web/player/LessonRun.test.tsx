@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { judge } from '@/engine/judge';
+import type { Session } from '@/engine/session';
 import { LessonRun } from '@/player/LessonRun';
 import type { Lesson } from '@/types';
 
@@ -146,4 +147,61 @@ test('the sound of every line in it is loaded first, also of older ones', () => 
 test('practice has no hearts', () => {
   start('practice');
   expect(screen.queryByText('hearts left')).toBeNull();
+});
+
+const cards: Lesson = { ...letters('practice'), itemIds: ['w-kate', 'w-suo'] };
+const startCards = () => {
+  const renderPhase = ({ phase, result }: Session, goOn: () => void) => (
+    <button type="button" onClick={goOn}>
+      {phase} {result?.mistakes}
+    </button>
+  );
+  return renderWith(<LessonRun lesson={cards} way="onCards" onQuit={vi.fn()} renderPhase={renderPhase} />)
+    .services;
+};
+const word = () => screen.getByRole('heading', { level: 1 });
+
+test('a card shows its meaning when it’s turned, and one they didn’t know comes back', async () => {
+  const { progress } = startCards();
+  expect(word()).toHaveTextContent('katė');
+  expect(screen.getByText('1 of 2')).toBeInTheDocument();
+  expect(screen.queryByText('cat')).not.toBeInTheDocument();
+  await press('Turn it over');
+  expect(screen.getByText('cat')).toBeInTheDocument();
+  await press('Not yet');
+
+  const saved = (itemId: string, ok: boolean, repeat: boolean) => [
+    { itemId, ok, repeat, attempt: { exercise: 'card', given: null }, lessonId: 'letters' },
+    'practice',
+  ];
+  expect(progress.recordAnswer).toHaveBeenLastCalledWith(...saved('w-kate', false, false));
+  // The next card is there at once, on its front.
+  expect(word()).toHaveTextContent('šuo');
+  expect(screen.getByText('2 of 3')).toBeInTheDocument();
+  await press('Turn it over');
+  await press('I knew it');
+  expect(progress.recordAnswer).toHaveBeenLastCalledWith(...saved('w-suo', true, false));
+
+  await press('interlude');
+  expect(word()).toHaveTextContent('katė');
+  await press('Turn it over');
+  await press('I knew it');
+  expect(progress.recordAnswer).toHaveBeenLastCalledWith(...saved('w-kate', true, true));
+  expect(screen.getByRole('button', { name: 'finished 1' })).toBeInTheDocument();
+});
+
+test('cards work with the keyboard, and the focus stays on the card', async () => {
+  const { progress } = startCards();
+  expect(document.activeElement).toContainElement(word());
+  await userEvent.keyboard('1');
+  expect(progress.recordAnswer).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Enter}');
+  expect(document.activeElement).toHaveTextContent('katėcat');
+  // Pressed once too often, it doesn't answer for them.
+  await userEvent.keyboard('{Enter}');
+  expect(progress.recordAnswer).not.toHaveBeenCalled();
+  await userEvent.keyboard('2');
+  expect(progress.recordAnswer).toHaveBeenCalledOnce();
+  expect(word()).toHaveTextContent('šuo');
+  expect(document.activeElement).toContainElement(word());
 });

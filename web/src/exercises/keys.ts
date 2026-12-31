@@ -33,3 +33,15 @@ export function useNumberKeys<T>(options: T[], pick: (option: T) => void, active
     pick(option);
   });
 }
+
+/**
+ * Enter presses a button that was reached with the keyboard. After a tap or click, focus is only left over on the
+ * button, and on an option that is already picked there is nothing more to press, so there Enter checks the answer.
+ */
+export function hasOwnUseForEnter(element: Element | null): boolean {
+  return (
+    element instanceof HTMLButtonElement &&
+    element.matches(':focus-visible') &&
+    element.getAttribute('aria-pressed') !== 'true'
+  );
+}
