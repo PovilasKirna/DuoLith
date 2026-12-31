@@ -181,9 +181,9 @@ test('listening steps turn into reading and writing with the same options', () =
   });
 });
 
-test('a line that a later version knows better doesn’t come after the ones at the top of this one', () => {
+test('a line that can wait longer is stronger, and one they never met has no strength', () => {
   const items = { 'w-kate': { strength: 9, dueAt: 0 }, 'w-suo': { strength: 5, dueAt: 0 } };
   const progress = fakeProgress({ items });
   const { strengthOf } = stepContext({ course, sound: fakeSound(), progress });
-  expect([strengthOf('w-kate'), strengthOf('w-suo'), strengthOf('w-zuvis')]).toEqual([5, 5, null]);
+  expect([strengthOf('w-kate'), strengthOf('w-suo'), strengthOf('w-zuvis')]).toEqual([9, 5, null]);
 });

@@ -156,7 +156,8 @@ So today, someone who finishes level 7 has met the grammar of B1 and a little of
 
 - **In the lesson:** what someone got wrong comes again at the end of the same lesson.
 - **In the next section:** the Reminder.
-- **Later:** each line has a strength for each person. A right answer makes it stronger, and it's due again after 1, 2, 4, 8 or 16 days. A wrong one makes it weaker, and it's due now. What's due comes up in Practise and in Reminders.
+- **Later:** each line has a strength for each person. A right answer makes it stronger, and it's due again after 1, 2, 4, 8, 16, 32, 64, 128 or 256 days. From 16 days on, it only gets stronger when it was due. A wrong answer makes it weaker, back to the strength of 8 days at most, and it's due now. What's due comes up in Practise and in Reminders.
+- **"I know this"** on the page of a word keeps it out of Practise, and out of a Reminder as long as that has five other lines. It still comes in the lessons and tests of its own section. The next miss brings it back.
 - **On cards,** in Practise, people turn over words they've met and judge themselves. "I knew it" counts as a right answer, and "Not yet" as a wrong one.
 
 ## How we know it works

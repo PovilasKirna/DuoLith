@@ -58,7 +58,7 @@ It's counted in the browser, from what is there already. Only what they missed l
 Today a line that someone knows well comes back every 16 days, for ever. With 1,000 lines that's more than 60 reviews a day. So it goes on: 1, 2, 4, 8, 16, 32, 64, 128 and 256 days.
 
 - **From 16 days on, a line only gets stronger when it was due.** Practising the same line ten times in an evening proves nothing about half a year.
-- **After a miss it starts again from 8 days at most,** and is due now.
+- **After a miss it goes back to the strength of 8 days at most,** and is due now. So the next right answer gives it 16 days again.
 - The bars in My words stay full from 16 days on.
 
 ## New exercises

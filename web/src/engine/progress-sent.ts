@@ -50,7 +50,11 @@ export const progressToImport = (progress: Progress): SentProgress => ({
   partsDone: pick(progress.partsDone, isId, (parts) => whole(parts, 100)),
   goldAt: pick(progress.goldAt, isId, isoTime),
   xpByDay: pick(progress.xpByDay, isDay, (xp) => whole(xp, 1_000_000)),
-  items: pick(progress.items, isId, ({ strength, dueAt }) => ({ strength, dueAt: isoTime(dueAt) })),
+  items: pick(progress.items, isId, ({ strength, dueAt, knownAt }) => ({
+    strength,
+    dueAt: isoTime(dueAt),
+    ...(knownAt && { knownAt: isoTime(knownAt) }),
+  })),
   settings: settingsOf(progress),
 });
 
@@ -68,7 +72,11 @@ export const progressFrom = (snapshot: Snapshot, current: Progress): Progress =>
   items: pick(
     snapshot.items,
     () => true,
-    ({ strength, dueAt }) => ({ strength, dueAt: Date.parse(dueAt) }),
+    ({ strength, dueAt, knownAt }) => ({
+      strength,
+      dueAt: Date.parse(dueAt),
+      ...(knownAt && { knownAt: Date.parse(knownAt) }),
+    }),
   ),
   ...snapshot.settings,
   start: startFrom(snapshot.settings.start),

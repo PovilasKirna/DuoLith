@@ -23,7 +23,7 @@ import {
 } from './courseSearch';
 import { Field } from './Field';
 import { useInsight } from './insights/useInsight';
-import { whatWaits } from './topic/plan';
+import { isWaiting, whatWaits } from './topic/plan';
 
 const AT_ONCE = 100;
 const count = (lines: number) => (lines === 1 ? '1 line' : `${lines.toLocaleString('en-GB')} lines`);
@@ -137,19 +137,19 @@ function TopicList({ topics, current }: TopicsProps) {
     <nav aria-label={`Topics of level ${current.level}`} className="flex flex-col gap-0.5">
       {topics
         .filter(({ level }) => level === current.level)
-        .map(({ id, name, translation, state }) => (
+        .map((topic) => (
           <Link
-            key={id}
+            key={topic.id}
             to="/admin/course"
-            search={{ topic: id }}
-            aria-current={id === current.id ? 'true' : undefined}
-            className={cn('rounded-xl px-3 py-2 leading-snug', id === current.id && 'bg-soft')}
+            search={{ topic: topic.id }}
+            aria-current={topic.id === current.id ? 'true' : undefined}
+            className={cn('rounded-xl px-3 py-2 leading-snug', topic.id === current.id && 'bg-soft')}
           >
-            <span lang="lt" className={cn('block font-medium', id === current.id && 'font-bold')}>
-              {name}
+            <span lang="lt" className={cn('block font-medium', topic.id === current.id && 'font-bold')}>
+              {topic.name}
             </span>
-            <span className="text-sm text-muted">{translation}</span>
-            {state === 'waiting' && <span className="block text-sm font-semibold">Not ready yet</span>}
+            <span className="text-sm text-muted">{topic.translation}</span>
+            {isWaiting(topic) && <span className="block text-sm font-semibold">Not ready yet</span>}
           </Link>
         ))}
     </nav>
@@ -267,7 +267,7 @@ function TopicLines({
 
 function WhetherLive({ topic, lines }: { topic: AdminTopic; lines: AdminLine[] }) {
   if (topic.state === 'live') return null;
-  const why = topic.state === 'waiting' && whatWaits(topic, lines);
+  const why = isWaiting(topic) && whatWaits(topic, lines);
   return (
     <p className="font-semibold">
       {why
