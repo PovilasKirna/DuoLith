@@ -11,7 +11,7 @@ const changed = (id: string, lt: string, more: Partial<AdminLine> = {}): AdminLi
   ...{ change: 'changed', ...more },
 });
 const change = (one: AdminLine, changes: CourseChange['changes'] = []): CourseChange => ({
-  ...{ line: one, live: one.lt, changes, by: 'Jonas', isGone: false },
+  ...{ line: one, live: one.lt, changes, by: 'Jonas', isGone: false, waits: one.isHeld },
 });
 const ASK = change(silent(changed('kiek', 'Kiek tai kainuoja?')), [
   { field: 'lithuanian', before: 'Kiek kainuoja?', after: 'Kiek tai kainuoja?' },
@@ -28,6 +28,12 @@ const release = (number: number, more: Partial<ReleaseSummary> = {}): ReleaseSum
   ...{ note: null, changedLines: 1, ...more },
 });
 
+const NUMBERS = {
+  ...topic('skaiciai', 'Skaičiai', 'Numbers'),
+  lessons: [['du'], []],
+  state: 'waiting' as const,
+};
+
 type Server = {
   changes: CourseChanges;
   releases: ReleaseSummary[];
@@ -40,7 +46,7 @@ beforeEach(() => {
   server = {
     changes: {
       live: { number: 14, since: '2025-12-28T10:00:00Z' },
-      ...{ seen: 'seen-1', isSame: false, newWords: [], problems: [], editing: 'on' },
+      ...{ seen: 'seen-1', isSame: false, topics: [], newWords: [], problems: [], editing: 'on' },
       lines: [ICE, ASK, GONE, HELD],
     },
     releases: [release(14, { note: 'New words' }), release(13, { by: null, isByServer: true }), release(12)],
@@ -68,7 +74,7 @@ async function open(rights = ['check-lines', 'edit-course', 'release']) {
     const answers: Record<string, unknown> = {
       '/api/admin/me': { learner: ONA, name: 'Ona', role: 'admin', rights },
       '/api/admin/lines': {
-        topics: [topic('maistas', 'Maistas', 'Food')],
+        topics: [topic('maistas', 'Maistas', 'Food'), NUMBERS],
         ...{ lines: server.changes.lines.map((each) => each.line), editing: 'on' },
       },
       '/api/admin/checks': [],
@@ -98,6 +104,61 @@ test('the old text is next to the new one, and what waits is on its own', async 
     'Kokia kaina?English of kainaPhrase in Maistas, by JonasNewTake it along',
   ]);
   expect(screen.getByText(/^One line has no sound yet\. You can still release\.$/)).toBeInTheDocument();
+});
+
+test('a new topic that waits is one row, whatever is in it', async () => {
+  const { id, name, translation } = NUMBERS;
+  const two = change({ ...changed('du', 'du', { change: 'new', isHeld: true }), topicId: id });
+  const three = { ...change({ ...changed('trys', 'trys', { change: 'new' }), topicId: id }), waits: true };
+  server.changes = {
+    ...server.changes,
+    lines: [ICE, two, three],
+    topics: [
+      { ...{ id, name, translation }, state: 'waiting', changes: [] },
+      {
+        ...{ id: 'maistas', name: 'Maistas', translation: 'Food and drink', state: 'live' },
+        changes: [{ field: 'english', before: 'Food', after: 'Food and drink' }],
+      },
+    ],
+  };
+  await open();
+  expect(screen.getByText('2 changes, 1 waits')).toBeInTheDocument();
+  expect(rows().slice(0, 3)).toEqual([
+    'MaistasEnglishBefore: FoodFood and drinkTopic',
+    expect.stringMatching(/^Aš mėgstu ledus/),
+    'SkaičiaiNumbersTopic: one line isn’t ready yet, and lesson 2 is emptyNew',
+  ]);
+  expect(screen.getByRole('link', { name: 'Skaičiai' })).toHaveAttribute(
+    ...['href', '/admin/course?topic=skaiciai'],
+  );
+});
+
+test('many lines of a topic that wait are one row, until someone opens it', async () => {
+  const held = ['du', 'trys', 'keturi', 'penki'].map((id) =>
+    change(changed(id, id, { change: 'new', isHeld: true })),
+  );
+  server.changes = { ...server.changes, lines: [ICE, ...held] };
+  await open();
+  expect(screen.getByText('One change, 4 wait')).toBeInTheDocument();
+  expect(rows()[1]).toBe('Maistas4 lines aren’t ready yetShow');
+  expect(screen.queryByText('keturi')).not.toBeInTheDocument();
+
+  await press('Show the lines of Maistas');
+  server.answer.json = { id: 'keturi' };
+  await press('Take it along: keturi');
+  expect(await screen.findByText('“keturi” goes along.')).toBeInTheDocument();
+  await press('Hide the lines of Maistas');
+  expect(screen.queryByRole('link', { name: 'keturi' })).not.toBeInTheDocument();
+});
+
+test('lines of a topic that was made after the page was loaded are there too', async () => {
+  const held = ['du', 'trys', 'keturi', 'penki'].map((id) =>
+    change({ ...changed(id, id, { change: 'new', isHeld: true }), topicId: 'laikas' }),
+  );
+  server.changes = { ...server.changes, lines: held };
+  await open();
+  await press('Show the lines of A new topic');
+  expect(screen.getByRole('link', { name: 'keturi' })).toBeInTheDocument();
 });
 
 test('what was on the screen goes out, with the note', async () => {

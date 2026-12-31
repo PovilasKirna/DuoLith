@@ -92,7 +92,8 @@ It also means that a clip can go online before its text does. So the usual order
 | Add a line | The editor makes the id, and it never changes | 1 |
 | Take a line out | It's only marked, so it can come back and its id isn't used again. It shows every lesson that uses it, other topics' too | 1 |
 | Arrange the lessons | Put lines in order, move them to another lesson, add a lesson | 2 |
-| Topics | Name, English, what grammar it teaches, where it comes from. New ones stay hidden until they have a lesson | 2 |
+| Topics | Name, English, what grammar it teaches, and its place. How that works is in [new content](new-content.md) | 2 |
+| Many lines at once | A pasted list, and one button that marks a topic as ready | 2 |
 | Order of topics, names of levels | | 2 |
 | Advice | A lesson that uses a word before it's taught, or is much longer than the others | 2 |
 | Pictures | Which drawing goes with a word. The drawings themselves stay in the code | 3 |
@@ -137,7 +138,7 @@ Editors and admins, see the [admin panel](admin.md#who-may-do-what). Everything 
 ## Left out on purpose
 
 - Editing how exercises work, the colours or the grammar rules. That's code.
-- Lines or translations written by AI. A Lithuanian speaker has to check every line, and there are already 1,000 waiting.
+- Sending out lines or translations written by AI that nobody has read. They can come in as "Not ready yet", and [a Lithuanian speaker has to mark each one as right](new-content.md#mark-as-ready) first.
 - Other languages than Lithuanian.
 
 ## Settled

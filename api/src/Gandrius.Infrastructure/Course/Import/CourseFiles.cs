@@ -32,7 +32,7 @@ public static partial class CourseFiles
                 }
 
                 topics.Add(ToTopic(topic, level.Number, position));
-                lines.AddRange(ContentOf(topic, path).Select((line, i) => new Line(line.Id, topic.Skill.Id, i, line.Content)));
+                lines.AddRange(ContentOf(topic, path).Select((line, i) => ToLine(line.Entry, line.Content, topic.Skill.Id, i)));
             }
         }
 
@@ -47,21 +47,30 @@ public static partial class CourseFiles
         file.Lessons,
         file.Practice);
 
-    private static IEnumerable<(string Id, LineContent Content)> ContentOf(TopicFile file, string path) =>
+    private static Line ToLine(TopicFile.LineEntry entry, LineContent content, string topicId, int position)
+    {
+        var line = new Line(entry.Id, topicId, position, content);
+        line.Hold(entry.IsHeld);
+        return line;
+    }
+
+    private static IEnumerable<(TopicFile.LineEntry Entry, LineContent Content)> ContentOf(TopicFile file, string path) =>
     [
-        .. file.Words.Select(word => (word.Id, (LineContent)new Word(word.Word, word.Translation, word.Syllables))),
+        .. file.Words.Select(word => ((TopicFile.LineEntry)word, (LineContent)new Word(word.Word, word.Translation, word.Syllables))),
         .. file.Phrases.Select(phrase => (
-            phrase.Id,
+            (TopicFile.LineEntry)phrase,
             (LineContent)new Phrase(phrase.Phrase, phrase.Translation, phrase.Alternatives, phrase.Decoys))),
-        .. file.Drills.Select(drill => (drill.Id, ToDrill(drill, path))),
-        .. file.Tables.Select(table => (table.Id, (LineContent)new Table(table.Word, table.Translation, table.Form))),
+        .. file.Drills.Select(drill => ((TopicFile.LineEntry)drill, ToDrill(drill, path))),
+        .. file.Tables.Select(table => ((TopicFile.LineEntry)table, (LineContent)new Table(table.Word, table.Translation, table.Form))),
+        .. file.Pairs.Select(pair => ((TopicFile.LineEntry)pair, (LineContent)new Pair(pair.Phrase, pair.Translation, pair.Who, pair.Whom))),
+        .. file.Numbers.Select(number => ((TopicFile.LineEntry)number, (LineContent)new Number(number.Phrase, number.Translation, number.Shows))),
     ];
 
     private static LineContent ToDrill(TopicFile.DrillEntry drill, string path) => drill switch
     {
-        { Frame: { } frame, Rule: { } rule } => new FramedDrill(frame, drill.Translation, rule, drill.Avoid),
+        { Frame: { } frame, Rule: { } rule } => new FramedDrill(frame, drill.Translation, rule, drill.Avoid, drill.Syllables),
         { Phrase: { } text, Tip: { } tip } =>
-            new WrittenDrill(text, drill.Translation, [.. drill.Options.Select(ToOption)], tip),
+            new WrittenDrill(text, drill.Translation, [.. drill.Options.Select(ToOption)], tip, drill.Syllables),
         _ => throw new InvalidDataException($"{path}: {drill.Id} needs Frame and Rule, or Phrase, Options and Tip"),
     };
 

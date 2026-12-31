@@ -1,4 +1,4 @@
-import { course, gerti } from '@test/helpers/engine';
+import { course, gerti, withSyllables } from '@test/helpers/engine';
 import { renderAt } from '@test/helpers/renderAt';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -35,6 +35,22 @@ test('a table is there with all its forms', async () => {
     'jis, jigeria',
     'mesgeriame',
     'jūsgeriate',
+  ]);
+});
+
+test('forms with the same letters show which part is louder', async () => {
+  const items = [
+    withSyllables('d-negeriu', 'Negeriu kav[os].', ['ka', 'vos'], 1),
+    withSyllables('d-dvi', 'Dvi kav[os].', ['ka', 'vos'], 0),
+    course.item('d-cukraus'),
+  ];
+  const topic = async () => ({ topic: findTopic(course, 'parduotuve')?.topic as Topic, items });
+  await renderAt('/topic/parduotuve', { load: { topic } });
+  const heading = await screen.findByRole('heading', { name: 'Same letters, another stress' });
+  const lines = within(heading.closest('section') as HTMLElement).getAllByRole('listitem');
+  expect(lines.map((line) => line.textContent)).toEqual([
+    expect.stringContaining('In parts: ka, vos. Part 2, vos, is louder.'),
+    expect.stringContaining('In parts: ka, vos. Part 1, ka, is louder.'),
   ]);
 });
 

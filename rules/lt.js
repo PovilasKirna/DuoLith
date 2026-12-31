@@ -105,7 +105,7 @@ const GOV={
   job:['ins','What someone is or becomes, after būti and tapti, is in the instrumental'],
   who:['dat','With patinka, the person who likes it is in the dative'],needs:['dat','With reikia, the person who needs it is in the dative'],hurts:['dat','With skauda, the person who is hurting is in the dative'],
   name:['gen','In a name like this, the first word is in the genitive'],
-  many:['nom','After two to nine, use the plural'],lots:['gen','After ten and more, and after kiek or daug, use the genitive plural']};
+  many:['nom','After two to nine, use the plural'],lots:['gen','After ten to twenty, and after kiek or daug, use the genitive plural']};
 for(const v of Object.keys(GOV))if(/ti(s)?$/.test(v)&&GOV[v][0]==='acc'&&!v.startsWith('ne')&&v!=='skaudėti')GOV['ne'+v]??=['gen','Say no, and the accusative turns into the genitive'];
 const WHEN={pernai:['pst','pernai (last year) needs the past'],seniau:['pst','seniau (in the old days) needs the past'],vakar:['pst','vakar (yesterday) needs the past'],rytoj:['fut','rytoj (tomorrow) goes with the future'],dabar:['prs','dabar (now) needs the present']};
 const PRON={'1sg':['aš','I'],'2sg':['tu','you'],'3':['jis, ji and jie','he, she and they'],'1pl':['mes','we'],'2pl':['jūs','you all']};

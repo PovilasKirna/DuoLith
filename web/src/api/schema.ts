@@ -728,6 +728,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/topics/{id}/lines/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What the grammar rules and the dictionary make of many lines together. It saves nothing. */
+    post: operations['PreviewLines'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/answers': {
     parameters: {
       query?: never;
@@ -954,6 +971,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/topics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Makes a topic. The answer has its id, which never changes. Learners get it once all of it is ready. */
+    post: operations['AddTopic'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/topics/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Changes a topic. Its place and its number of lessons only while learners don't have it. */
+    put: operations['ChangeTopic'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/topics/{id}/lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Puts many lines into a topic, all of them or none. They wait until someone says that they're ready. */
+    post: operations['AddLines'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/topics/{id}/ready': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says that lines of a topic are ready for learners. Only those whose text someone marked as right, and without problems. */
+    post: operations['MarkLinesReady'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/releases/{number}/live': {
     parameters: {
       query?: never;
@@ -1099,6 +1184,11 @@ export interface components {
       id: string;
       /** @description The topic that teaches it. Lessons of others can use it too. */
       topicId: string;
+      /**
+       * Format: uint32
+       * @description Another one after each change.
+       */
+      version: number;
       kind: components['schemas']['AdminLineKind'];
       /** @description With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it. */
       lt: string;
@@ -1121,7 +1211,7 @@ export interface components {
       problems: string[];
     };
     /** @enum {unknown} */
-    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table';
+    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table' | 'pair' | 'number';
     AdminLines: {
       topics: components['schemas']['AdminTopic'][];
       lines: components['schemas']['AdminLine'][];
@@ -1136,6 +1226,7 @@ export interface components {
       level: number;
       lessons: string[][];
       practice: string[][];
+      state: components['schemas']['TopicState'];
       problems: string[];
     };
     AnswerConflict: {
@@ -1171,11 +1262,22 @@ export interface components {
       locative: string;
       vocative: string;
     };
+    ChangedTopic: {
+      id: string;
+      name: string;
+      translation: string;
+      state: components['schemas']['TopicState'];
+      changes: components['schemas']['FieldChange'][];
+    };
     ChangeLineRequest: {
       /** Format: uint32 */
       version: number;
       line: components['schemas']['WrittenLine'];
       isHeld: boolean;
+    };
+    ChangeTopicRequest: {
+      seen: components['schemas']['WrittenTopic'];
+      topic: components['schemas']['WrittenTopic'];
     };
     CheckRequest: {
       /** Format: uuid */
@@ -1242,6 +1344,7 @@ export interface components {
       live: null | string;
       changes: components['schemas']['FieldChange'][];
       by: null | string;
+      waits: boolean;
       isGone: boolean;
     };
     CourseChanges: {
@@ -1249,6 +1352,7 @@ export interface components {
       seen: null | string;
       isSame: boolean;
       lines: components['schemas']['CourseChange'][];
+      topics: components['schemas']['ChangedTopic'][];
       newWords: string[];
       problems: components['schemas']['ReleaseProblem'][];
       editing: components['schemas']['EditingState'];
@@ -1400,6 +1504,7 @@ export interface components {
       recordingBefore?: null | components['schemas']['Recording'];
       recordingAfter?: null | components['schemas']['Recording'];
       lineId?: null | string;
+      topicId?: null | string;
       changes?: null | components['schemas']['FieldChange'][];
       /** Format: int32 */
       lines?: null | number;
@@ -1418,6 +1523,8 @@ export interface components {
       | 'line-taken-out'
       | 'line-brought-back'
       | 'word-allowed'
+      | 'topic-added'
+      | 'topic-changed'
       | 'lines-checked'
       | 'release-made-live'
       | 'went-back-to-release';
@@ -1430,7 +1537,9 @@ export interface components {
       | components['schemas']['ItemWord']
       | components['schemas']['ItemPhrase']
       | components['schemas']['ItemDrill']
-      | components['schemas']['ItemTable'];
+      | components['schemas']['ItemTable']
+      | components['schemas']['ItemPair']
+      | components['schemas']['ItemNumber'];
     ItemDrill: {
       /** @enum {string} */
       kind: 'drill';
@@ -1438,6 +1547,31 @@ export interface components {
       tip: string;
       form: null | components['schemas']['DrillForm'];
       use: null | string;
+      syllables: null | components['schemas']['Syllables'];
+      id: string;
+      lt: string;
+      en: string;
+    };
+    ItemNumber: {
+      /** @enum {string} */
+      kind: 'number';
+      shows: string;
+      decoys: string[];
+      question: string;
+      tip: null | string;
+      id: string;
+      lt: string;
+      en: string;
+    };
+    ItemPair: {
+      /** @enum {string} */
+      kind: 'pair';
+      swapped: string;
+      question: string;
+      who: string;
+      whom: string;
+      tip: string;
+      form: components['schemas']['DrillForm'];
       id: string;
       lt: string;
       en: string;
@@ -1544,7 +1678,24 @@ export interface components {
       | 'tip'
       | 'form'
       | 'forms'
-      | 'ready';
+      | 'who'
+      | 'whom'
+      | 'swapped'
+      | 'shows'
+      | 'ready'
+      | 'name'
+      | 'grammar'
+      | 'place'
+      | 'lessons';
+    LineInList: {
+      /** Format: int32 */
+      lesson: number;
+      isPractice: boolean;
+      line: components['schemas']['WrittenLine'];
+    };
+    LineListRequest: {
+      lines: components['schemas']['LineInList'][];
+    };
     LinePreview: {
       finished: null | components['schemas']['Item'];
       problems: components['schemas']['LineProblem'][];
@@ -1570,11 +1721,24 @@ export interface components {
       history: components['schemas']['LineEventResponse'][];
       editing: components['schemas']['EditingState'];
     };
+    LinesAdded: {
+      /** Format: int32 */
+      number: number;
+    };
+    LinesReady: {
+      /** Format: int32 */
+      number: number;
+    };
     LineUse: {
       topicId: string;
       /** Format: int32 */
       lesson: number;
       isPractice: boolean;
+    };
+    LineVersion: {
+      id: string;
+      /** Format: uint32 */
+      version: number;
     };
     LiveVersion: {
       /** Format: int32 */
@@ -1638,6 +1802,10 @@ export interface components {
        */
       lastHereAt: null | string;
     };
+    PreviewInList: {
+      isNew: boolean;
+      problems: components['schemas']['LineProblem'][];
+    };
     PreviewRequest: {
       id: string;
       line: components['schemas']['WrittenLine'];
@@ -1675,6 +1843,9 @@ export interface components {
         [key: string]: components['schemas']['ItemStrength'];
       };
       settings: components['schemas']['Settings'];
+    };
+    ReadyRequest: {
+      lines: components['schemas']['LineVersion'][];
     };
     Recording: {
       text: string;
@@ -2008,12 +2179,25 @@ export interface components {
       grammar: string;
       lessons: components['schemas']['Lesson'][];
     };
+    TopicConflict: {
+      problem: components['schemas']['TopicProblem'];
+    };
+    TopicMade: {
+      id: string;
+    };
     TopicNotes: {
       /** Format: int32 */
       version: number;
       topic: components['schemas']['Topic'];
       items: components['schemas']['Item'][];
     };
+    /**
+     * @description Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have had the topic already.
+     * @enum {unknown}
+     */
+    TopicProblem: 'editing-off' | 'changed-since' | 'not-possible';
+    /** @enum {unknown} */
+    TopicState: 'live' | 'ready' | 'waiting';
     TwoStepResponse: {
       result: components['schemas']['TwoStepResult'];
       /** @description Once it’s on. Each works once instead of the app, and nobody can see them again. */
@@ -2069,13 +2253,16 @@ export interface components {
       | components['schemas']['WrittenLineWrittenPhrase']
       | components['schemas']['WrittenLineHandDrill']
       | components['schemas']['WrittenLineFrameDrill']
-      | components['schemas']['WrittenLineWrittenTable'];
+      | components['schemas']['WrittenLineWrittenTable']
+      | components['schemas']['WrittenLineWrittenPair']
+      | components['schemas']['WrittenLineWrittenNumber'];
     WrittenLineFrameDrill: {
       /** @enum {string} */
       kind: 'frame';
       frame: string;
       rule: string;
       avoid: string[];
+      syllables?: null | string;
       en: string;
     };
     WrittenLineHandDrill: {
@@ -2084,6 +2271,22 @@ export interface components {
       lt: string;
       options: components['schemas']['DrillOption'][];
       tip: string;
+      syllables?: null | string;
+      en: string;
+    };
+    WrittenLineWrittenNumber: {
+      /** @enum {string} */
+      kind: 'number';
+      lt: string;
+      shows: string;
+      en: string;
+    };
+    WrittenLineWrittenPair: {
+      /** @enum {string} */
+      kind: 'pair';
+      lt: string;
+      who: string;
+      whom: string;
       en: string;
     };
     WrittenLineWrittenPhrase: {
@@ -2107,6 +2310,18 @@ export interface components {
       lt: string;
       syllables?: null | string;
       en: string;
+    };
+    WrittenTopic: {
+      name: string;
+      translation: string;
+      grammar: string;
+      /** Format: int32 */
+      level: number;
+      after: null | string;
+      /** Format: int32 */
+      lessons: number;
+      isFilledIn?: boolean;
+      hasFewLessons?: boolean;
     };
     WrongAnswerResponse: {
       line: components['schemas']['AnsweredLine'];
@@ -4235,6 +4450,57 @@ export interface operations {
       };
     };
   };
+  PreviewLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LineListRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PreviewInList'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   GetWrongAnswers: {
     parameters: {
       query?: never;
@@ -4928,6 +5194,246 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  AddTopic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WrittenTopic'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicMade'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
+        };
+      };
+    };
+  };
+  ChangeTopic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeTopicRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
+        };
+      };
+    };
+  };
+  AddLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LineListRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinesAdded'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
+        };
+      };
+    };
+  };
+  MarkLinesReady: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReadyRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinesReady'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
         };
       };
     };

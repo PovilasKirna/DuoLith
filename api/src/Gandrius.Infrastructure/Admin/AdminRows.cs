@@ -62,6 +62,15 @@ internal sealed record StoredChange(
         DateTimeOffset at, Guid by, ChangeKind kind, string lineId, LineState? before, LineState after) =>
         new(Id: 0, at.ToUniversalTime(), by, kind, lineId, before?.ToJson(), after.ToJson());
 
+    public static StoredChange OfTopic(DateTimeOffset at, Guid by, string topicId, TopicPlan? before, TopicPlan after) => new(
+        Id: 0,
+        at.ToUniversalTime(),
+        by,
+        before is null ? ChangeKind.TopicAdded : ChangeKind.TopicChanged,
+        topicId,
+        before is null ? null : CourseJson.Write(before),
+        CourseJson.Write(after));
+
     public static StoredChange OfWord(DateTimeOffset at, Guid by, string word) =>
         new(Id: 0, at.ToUniversalTime(), by, ChangeKind.WordAllowed, word, Before: null, After: null);
 
@@ -79,10 +88,14 @@ internal sealed record StoredChange(
         static string IsReady(LineState state) => state.IsHeld ? "Not yet" : "Yes";
     }
 
+    /// <summary>What a change of a topic did. Nothing when it was new.</summary>
+    /// <param name="nameOf">The name of a topic.</param>
+    public IReadOnlyList<FieldChange> ReadTopicChanges(Func<string, string> nameOf) => Before is null || After is null
+        ? []
+        : TopicDifference.Between(CourseJson.Read<TopicPlan>(Before), CourseJson.Read<TopicPlan>(After), nameOf);
+
     /// <summary>What a line said after a change of it.</summary>
-    public string? ReadLineText() => LineState.Read(After)?.Line is { } line
-        ? line is FramedDrill drill ? drill.Frame : line.Lithuanian.FirstOrDefault()
-        : null;
+    public string? ReadLineText() => LineState.Read(After)?.Line.ToWrittenText();
 
     private static string? JsonOf(Role? role) =>
         role is null ? null : JsonSerializer.Serialize(new { role = role.ToString() });
@@ -106,4 +119,8 @@ internal enum ChangeKind
 
     /// <summary>A word is right, although the dictionary doesn't have it.</summary>
     WordAllowed,
+    TopicAdded,
+
+    /// <summary>Its texts, its place, or how many lessons it has.</summary>
+    TopicChanged,
 }

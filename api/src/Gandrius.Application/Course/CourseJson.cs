@@ -46,6 +46,10 @@ public static class CourseJson
                     new JsonDerivedType(typeof(FramedDrill), "frame"),
                     new JsonDerivedType(typeof(Table), "table"),
                     new JsonDerivedType(typeof(FilledTable), "filledTable"),
+                    new JsonDerivedType(typeof(Pair), "pair"),
+                    new JsonDerivedType(typeof(FinishedPair), "finishedPair"),
+                    new JsonDerivedType(typeof(Number), "number"),
+                    new JsonDerivedType(typeof(FinishedNumber), "finishedNumber"),
                 },
             };
         }
@@ -77,12 +81,13 @@ public static class CourseJson
     }
 
     /// <summary>
-    /// Only words have a page or syllables, and only drills and tables an aim. A release from before is written as it was.
+    /// Only words have a page, only words and drills have syllables, and only drills, tables and pairs an aim. A release from
+    /// before is written as it was.
     /// </summary>
     private static void LeaveOutMissingDetails(JsonTypeInfo type)
     {
         var details = type.Type == typeof(ReleasedLine) ? type.Properties.Where(property => property.Name is "word" or "aim")
-            : type.Type == typeof(Word) ? type.Properties.Where(property => property.Name == "syllables")
+            : type.Type == typeof(Word) || type.Type == typeof(WrittenDrill) || type.Type == typeof(FramedDrill) ? type.Properties.Where(property => property.Name == "syllables")
             : [];
         foreach (var property in details)
         {

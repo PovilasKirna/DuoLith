@@ -11,8 +11,18 @@ public sealed class CourseJsonTests
     [Fact]
     public void ReadsBackEverySortOfLine()
     {
-        LineContent[] tables = [new Table("gerti", "to drink", "prs"), new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu"], ["gerk"])];
-        foreach (var content in SmallCourse.Create().Lines.Select(line => line.Content).Concat(tables))
+        var pair = new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo");
+        var number = new Number("Pusė keturių.", "Half past three.", "3:30");
+        LineContent[] others =
+        [
+            new Table("gerti", "to drink", "prs"),
+            new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu"], ["gerk"]),
+            pair,
+            pair.Finish(),
+            number,
+            number.Finish(),
+        ];
+        foreach (var content in SmallCourse.Create().Lines.Select(line => line.Content).Concat(others))
         {
             var json = CourseJson.Write(content);
             var read = CourseJson.Read<LineContent>(json);
@@ -63,6 +73,19 @@ public sealed class CourseJsonTests
         Assert.Equal("""{"kind":"word","text":"kava","translation":"coffee"}""", CourseJson.Write<LineContent>(word));
         var spoken = word with { Syllables = "ka-VA" };
         Assert.Equal(spoken, CourseJson.Read<LineContent>(CourseJson.Write<LineContent>(spoken)));
+    }
+
+    [Fact]
+    public void SoIsADrill()
+    {
+        var framed = new FramedDrill("Be {kava:gen}.", "Without coffee.", "be", []);
+        var written = new WrittenDrill("Be kav[os].", "Without coffee.", [], "Tip.");
+
+        Assert.All(
+            new LineContent[] { framed, written },
+            drill => Assert.DoesNotContain("syllables", CourseJson.Write(drill), StringComparison.Ordinal));
+        Assert.Contains("ka-VOS", CourseJson.Write<LineContent>(framed with { Syllables = "ka-VOS" }), StringComparison.Ordinal);
+        Assert.Contains("ka-VOS", CourseJson.Write<LineContent>(written with { Syllables = "ka-VOS" }), StringComparison.Ordinal);
     }
 
     [Fact]

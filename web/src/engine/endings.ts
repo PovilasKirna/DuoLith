@@ -1,10 +1,10 @@
 import type { Course } from '@/app/services';
-import type { Drill, DrillForm, Progress, Table } from '@/types';
+import type { DrillForm, Progress } from '@/types';
 import { isStrong } from './progress';
-import { isTraining } from './tables';
+import { formOf, isTraining, type Training } from './training';
 
 /** How many of the lines that someone has met are strong. */
-export type Standing = { met: (Drill | Table)[]; strong: number };
+export type Standing = { met: Training[]; strong: number };
 export type UseStanding = Standing & { use: string };
 export type FormStanding = Standing & { form: DrillForm; uses: UseStanding[] };
 
@@ -14,14 +14,14 @@ export function standings(
   course: Course,
   items: Progress['items'],
 ): FormStanding[] {
-  const met = course.items.filter((item): item is Drill | Table => isTraining(item) && !!items[item.id]);
+  const met = course.items.filter((item): item is Training => isTraining(item) && !!items[item.id]);
   const standing = (drills: Standing['met']): Standing => ({
     met: drills,
     strong: drills.filter(({ id }) => isStrong(items, id)).length,
   });
   return forms
     .map((form) => {
-      const drills = met.filter((drill) => drill.form === form);
+      const drills = met.filter((drill) => formOf(drill) === form);
       const uses = new Set(drills.flatMap((drill) => useOf(drill) ?? []));
       return {
         form,
@@ -34,8 +34,8 @@ export function standings(
     .sort(weakestFirst);
 }
 
-/** A table has every person at once, so it counts only for its time. */
-const useOf = (line: Drill | Table) => (line.kind === 'drill' ? line.use : null);
+/** A table has every person at once, and a pair is about its verb, so they count only for their form. */
+const useOf = (line: Training) => (line.kind === 'drill' ? line.use : null);
 
 const share = ({ met, strong }: Standing) => (met.length ? strong / met.length : Number.POSITIVE_INFINITY);
 

@@ -36,7 +36,7 @@ test.each(items.map((item) => item.name))('%s installs with everything it import
 });
 
 test('every component is in the registry, except those with the stork or the course’s drawings', () => {
-  const ours = ['Bubble.tsx', 'Picture.tsx', 'Screen.tsx', 'Stork.tsx', 'StorkParts.tsx'];
+  const ours = ['Bubble.tsx', 'Picture.tsx', 'Scene.tsx', 'Screen.tsx', 'Stork.tsx', 'StorkParts.tsx'];
   const listed = items.flatMap((item) => item.files.map((file) => file.path));
   const components = readdirSync('web/src/ui').filter((name) => !ours.includes(name));
   for (const name of components) expect(listed).toContain(`web/src/ui/${name}`);

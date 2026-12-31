@@ -4,7 +4,7 @@ A Duolingo-style app for learning Lithuanian: a React site in `web/`, a C# API i
 
 - `README.md`: the folders, every command, and how the parts fit together.
 - `docs/plan.md`: what we're building, in what order.
-- `docs/learning.md`: how Gandrius teaches: the four kinds of steps, what comes back when, and the rules for new lines. **Read it before you change the course, the exercises or the path.**
+- `docs/learning.md`: how Gandrius teaches: the four kinds of steps, how hard each level can be (A1 to B2), what comes back when, and the rules for new lines. **Read it before you change the course, the exercises or the path.**
 - `docs/adr/`: why things are the way they are. Read the ones that touch your change.
 - `docs/design/`: designs for larger features.
 - `docs/design/canvas/`: a copy of the boards on the design canvas. Whoever changes a board also updates its copy, in the same pull request.

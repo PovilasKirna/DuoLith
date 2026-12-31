@@ -15,9 +15,15 @@ public sealed record CourseDraft(
     /// out is a decision of its own, so it counts whether its text is ready or not.
     /// </summary>
     /// <param name="live">What the live version was made of, by the ids of its lines.</param>
-    public CourseDraft ForRelease(IReadOnlyDictionary<string, LineContent> live)
+    /// <param name="liveTopics">The topics that learners have. Null before the first release, when nothing can wait for a later one.</param>
+    public CourseDraft ForRelease(IReadOnlyDictionary<string, LineContent> live, IReadOnlySet<string>? liveTopics = null)
     {
-        var draft = Without(line => line.TakenOutAt is not null || (line.IsHeld && !live.ContainsKey(line.Id)));
+        var waiting = FindWaitingTopics(liveTopics);
+        var draft = (waiting.Count == 0 ? this : this with
+        {
+            Topics = [.. Topics.Where(topic => !waiting.Contains(topic.Id))],
+            Lines = [.. Lines.Where(line => !waiting.Contains(line.TopicId))],
+        }).Without(line => line.TakenOutAt is not null || (line.IsHeld && !live.ContainsKey(line.Id)));
         return draft with
         {
             Lines =
@@ -29,8 +35,27 @@ public sealed record CourseDraft(
     }
 
     /// <summary>
-    /// Each topic has its words first, then its phrases, then its drills, then its tables, as the files in course/ do. A line that was added
-    /// in the panel comes last in its topic otherwise, and then the copy in git would be a different course.
+    /// The topics that learners don't have yet, and don't get with the next release either: one of their lines isn't ready,
+    /// or one of their lessons is empty. Otherwise a release would have half a topic. One without lessons is only a plan.
+    /// </summary>
+    public IReadOnlySet<string> FindWaitingTopics(IReadOnlySet<string>? liveTopics)
+    {
+        if (liveTopics is null)
+        {
+            return new HashSet<string>();
+        }
+
+        var held = Lines.Where(line => line.IsHeld && line.TakenOutAt is null).Select(line => line.TopicId).ToHashSet();
+        return WithoutTakenOut().Topics
+            .Where(topic => !liveTopics.Contains(topic.Id) && topic.Lessons.Count > 0)
+            .Where(topic => held.Contains(topic.Id) || topic.Lessons.Any(lesson => lesson.Count == 0))
+            .Select(topic => topic.Id)
+            .ToHashSet();
+    }
+
+    /// <summary>
+    /// Each topic has its words first, then its phrases, then its drills, its tables, its pairs and its numbers, as the files in course/ do. A line
+    /// that was added in the panel comes last in its topic otherwise, and then the copy in git would be a different course.
     /// </summary>
     private static IEnumerable<Line> InFileOrder(IEnumerable<Line> lines) =>
         lines.GroupBy(line => line.TopicId).SelectMany(topic => topic.OrderBy(line => line.Content switch
@@ -38,6 +63,8 @@ public sealed record CourseDraft(
             Word => 0,
             Phrase => 1,
             Table => 3,
+            Pair => 4,
+            Number => 5,
             _ => 2,
         }));
 

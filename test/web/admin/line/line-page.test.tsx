@@ -24,7 +24,7 @@ const FRAME: WrittenLine = {
 };
 const FINISHED: LinePreview['finished'] = {
   ...{ kind: 'drill', id: 'ledus', lt: 'Kava be cukr[aus].', en: 'Coffee without sugar.' },
-  ...{ form: 'genitive', use: 'be' },
+  ...{ form: 'genitive', use: 'be', syllables: null },
   options: [
     { text: 'us', name: 'nominative' },
     { text: 'aus', name: 'genitive' },
@@ -463,6 +463,18 @@ test('the parts of a drill become its sentence with the gap', async () => {
   });
 });
 
+test('a drill can say which part of its word is louder', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  await open();
+  await userEvent.type(
+    screen.getByRole('textbox', { name: /^Syllables of the word with the gap/ }),
+    'cuk-RAUS',
+  );
+  await press('Save');
+  await waitFor(() => expect(saves()).toHaveLength(1));
+  expect(saves()[0]?.body).toMatchObject({ line: { ...FRAME, syllables: 'cuk-RAUS' } });
+});
+
 test('a drill can’t get longer than the server takes, all of it together', async () => {
   server.line = lineWith({ finished: FINISHED }, FRAME);
   await open();
@@ -501,7 +513,10 @@ test('a drill that was written by hand has its own choices', async () => {
       { text: 's', name: 'plain' },
     ],
   };
-  server.line = lineWith({ finished: { id: 'ledus', ...hand, form: null, use: null } }, hand);
+  server.line = lineWith(
+    { finished: { id: 'ledus', ...hand, form: null, use: null, syllables: null } },
+    hand,
+  );
   await open();
   expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
     'šuoRight',

@@ -6,12 +6,14 @@ import { Card, CardHeader, CardTitle } from '@/ui/Card';
 import { AdminHeader } from '../AdminFrame';
 import { Messages, Notice } from '../line/LineLayout';
 import { useAdmin } from '../useAdmin';
-import { goingIn } from '../useNews';
+import { goingIn, topicsGoingIn } from '../useNews';
 import { dayOf } from '../words';
 import { ChangeList } from './ChangeList';
 import { EarlierVersions } from './EarlierVersions';
 import { ReleaseCard } from './ReleaseCard';
+import { TopicChanges } from './TopicChanges';
 import { useReleases } from './useReleases';
+import { WaitingLines } from './WaitingLines';
 
 /** What learners get next, and the versions that they had before. */
 export function ReleasesPage() {
@@ -26,7 +28,13 @@ export function ReleasesPage() {
   const { live, editing, newWords } = changes;
   const next = (releases[0]?.number ?? 0) + 1;
   const going = goingIn(changes);
-  const waiting = changes.lines.filter((change) => !going.includes(change));
+  const newTopics = topicsGoingIn(changes);
+  const topicsWaiting = changes.topics.filter((topic) => !newTopics.includes(topic));
+  // A new topic that waits is one row, not one for each of its lines.
+  const waiting = changes.lines.filter(
+    ({ waits, line }) => waits && !topicsWaiting.some(({ id }) => id === line.topicId),
+  );
+  const [goes, stays] = [going.length + newTopics.length, waiting.length + topicsWaiting.length];
   const isOff = editing === 'off';
   return (
     <div className="flex flex-1 flex-col gap-6 px-5 pt-4 pb-10 lg:px-8 lg:pt-7.5">
@@ -41,8 +49,9 @@ export function ReleasesPage() {
           <Card className="gap-1">
             <CardHeader className="flex-wrap items-baseline">
               <CardTitle>What changes with version {next}</CardTitle>
-              <p className="text-sm text-muted">{inNumbers(going.length, waiting.length)}</p>
+              <p className="text-sm text-muted">{inNumbers(goes, stays)}</p>
             </CardHeader>
+            <TopicChanges topics={newTopics} />
             {going.length > 0 ? (
               <ChangeList
                 changes={going}
@@ -59,9 +68,13 @@ export function ReleasesPage() {
                 }
               />
             ) : (
-              <p className="text-muted">
-                {changes.isSame ? 'Nothing. Learners have all of it already.' : 'No line that learners see.'}
-              </p>
+              !newTopics.length && (
+                <p className="text-muted">
+                  {changes.isSame
+                    ? 'Nothing. Learners have all of it already.'
+                    : 'No line that learners see.'}
+                </p>
+              )
             )}
             {newWords.length > 0 && (
               <p className="pt-3 wrap-anywhere">
@@ -70,10 +83,11 @@ export function ReleasesPage() {
               </p>
             )}
           </Card>
-          {waiting.length > 0 && (
+          {stays > 0 && (
             <Card className="gap-1">
               <CardTitle>Waits for a later one</CardTitle>
-              <ChangeList
+              <TopicChanges topics={topicsWaiting} />
+              <WaitingLines
                 changes={waiting}
                 isBusy={isBusy}
                 action={

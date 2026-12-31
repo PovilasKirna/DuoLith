@@ -108,9 +108,15 @@ const closed = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verdict }) {
-  // Its note says what belongs in the gaps.
-  if (step.type === 'table') return null;
+  // Their notes say it all.
+  if (step.type === 'table' || step.type === 'pair') return null;
   const lt = plain(item.lt);
+  if (step.type === 'number')
+    return (
+      <>
+        <b lang="lt">{closed(lt)}</b> {closed(item.en)}
+      </>
+    );
   if (step.type === 'ending')
     return (
       <>

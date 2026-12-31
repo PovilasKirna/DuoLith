@@ -1,7 +1,7 @@
 import type { Course, StepProgress } from '@/app/services';
 import type { ItemId, Lesson, Play } from '@/types';
 import { type Random, shuffle } from './random';
-import { isTraining } from './tables';
+import { isTraining } from './training';
 
 /* Which lines come in which lesson of a step. What is asked about them is in steps.ts. */
 
@@ -18,8 +18,10 @@ export type Plan = {
 
 type PlanContext = {
   course: Course;
-  /** Strength 0 to 5, or null for a line that the learner has never met. */
+  /** Strength 0 to 9, or null for a line that the learner has never met. */
   strengthOf(id: ItemId): number | null;
+  /** They said that they know it. */
+  isKnown(id: ItemId): boolean;
   /** Lines to repeat, the one that has waited longest first. */
   dueItems: ItemId[];
   random: Random;
@@ -31,6 +33,8 @@ const PRACTICE = 9;
 /** Lines from other steps in a lesson of the usual length, about a third. */
 const OTHERS = 3;
 const OTHERS_IN_HARD = 5;
+/** With fewer lines, a Reminder would ask the same thing again and again. */
+const FEWEST_IN_REMINDER = 5;
 const DRILLS_IN_PRACTICE = 3;
 const MIN_SENTENCES_IN_TEST = 5;
 
@@ -60,7 +64,7 @@ function sectionsOf({ topicId }: Lesson, course: Course) {
 export function planLesson(
   lesson: Lesson,
   play: Play | null,
-  { course, strengthOf, dueItems, random }: PlanContext,
+  { course, strengthOf, isKnown, dueItems, random }: PlanContext,
 ): Plan {
   const { kind, itemIds } = lesson;
   if (kind === 'practice' || !play)
@@ -104,11 +108,14 @@ export function planLesson(
       return { lines: itemIds, help: part === 3 ? 'build' : 'write', count };
     }
     case 'reminder': {
+      const learning = itemIds.filter((id) => !isKnown(id));
+      const missing = Math.max(0, FEWEST_IN_REMINDER - learning.length);
+      const own = [...mostNeeded(learning), ...some(itemIds.filter(isKnown), missing)];
       const older = new Set(linesOf(sectionsBefore));
       const others = dueItems.filter((id) => older.has(id) && !itemIds.includes(id)).slice(0, OTHERS);
       if (isHard) others.push(...fromEarlierSteps(itemIds, OTHERS));
       return {
-        lines: [...mostNeeded(itemIds).slice(0, count - others.length), ...others],
+        lines: [...own.slice(0, count - others.length), ...others],
         help: isHard ? 'none' : part === 1 ? 'build' : 'write',
         count,
       };

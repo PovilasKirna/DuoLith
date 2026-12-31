@@ -13,7 +13,7 @@ import { AdminHeader } from '../AdminFrame';
 import { useCheck } from '../CheckData';
 import { placeOf } from '../problems';
 import { useAdmin } from '../useAdmin';
-import { goingIn, useNews } from '../useNews';
+import { goingIn, topicsGoingIn, useNews } from '../useNews';
 import { dayOf } from '../words';
 import { Lately } from './Lately';
 
@@ -75,7 +75,13 @@ function useTasks(): Task[] {
   const { changes, answers } = useNews();
   const problems = changes?.problems ?? [];
   const wrong = answers?.toDecide.length ?? 0;
-  const silent = lines.filter(({ recording }) => !recording).length;
+  const { me } = useAdmin();
+  const held = me.rights.includes('edit-course') ? lines.filter(({ isHeld }) => isHeld).length : 0;
+  // What learners have, or get next. The others can wait until someone has read them.
+  const waiting = new Set(topics.flatMap(({ id, state }) => (state === 'waiting' ? id : [])));
+  const silent = lines.filter(
+    ({ recording, isHeld, topicId }) => !recording && !isHeld && !waiting.has(topicId),
+  ).length;
   const left = lines.filter((line) => said.stateOf(line).isLeft).length;
   const tasks: Task[] = [];
   const [first] = problems;
@@ -101,6 +107,16 @@ function useTasks(): Task[] {
       ...{
         button: silent === 1 ? 'See it' : 'See them',
         link: linkOptions({ to: '/admin/check/list', search: { show: 'silent' } }),
+      },
+    });
+  if (held)
+    tasks.push({
+      ...{ icon: 'clock', look: 'bg-soft text-muted' },
+      title: `${counted(held, 'line')} ${held === 1 ? 'isn’t' : 'aren’t'} ready yet`,
+      detail: `Learners get ${held === 1 ? 'it' : 'them'} once someone has checked the text and marked it as ready`,
+      ...{
+        button: held === 1 ? 'See it' : 'See them',
+        link: linkOptions({ to: '/admin/course', search: { show: 'held' } }),
       },
     });
   if (left)
@@ -164,7 +180,7 @@ function NextRelease() {
   const { changes } = useNews();
   const wide = useIsWide();
   if (!changes) return null;
-  const number = goingIn(changes).length;
+  const number = goingIn(changes).length + topicsGoingIn(changes).length;
   const since = changes.live
     ? ` since version ${changes.live.number}, which has been live since ${dayOf(changes.live.since)}`
     : '';

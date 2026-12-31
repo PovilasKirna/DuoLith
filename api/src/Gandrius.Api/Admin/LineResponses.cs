@@ -13,6 +13,7 @@ internal sealed record AdminLines(IReadOnlyList<AdminTopic> Topics, IReadOnlyLis
 
 /// <param name="Lessons">Line ids of each New step.</param>
 /// <param name="Practice">Line ids of the sentences to practise after each New step, or nothing.</param>
+/// <param name="State">Whether learners have it.</param>
 /// <param name="Problems">What's wrong with its lessons, and would stop a release.</param>
 internal sealed record AdminTopic(
     string Id,
@@ -22,11 +23,13 @@ internal sealed record AdminTopic(
     int Level,
     IReadOnlyList<IReadOnlyList<string>> Lessons,
     IReadOnlyList<IReadOnlyList<string>> Practice,
+    TopicState State,
     IReadOnlyList<string> Problems);
 
 internal sealed record AdminLine(
     string Id,
     [property: Description("The topic that teaches it. Lessons of others can use it too.")] string TopicId,
+    [property: Description("Another one after each change.")] uint Version,
     AdminLineKind Kind,
     [property: Description("With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it.")]
     string Lt,
@@ -45,6 +48,8 @@ internal enum AdminLineKind
     Phrase,
     Drill,
     Table,
+    Pair,
+    Number,
 }
 
 /// <param name="Version">To send back with a change, so that nobody writes over someone else's.</param>
@@ -91,6 +96,8 @@ internal sealed record LinePreview(Item? Finished, IReadOnlyList<LineProblem> Pr
 [JsonDerivedType(typeof(HandDrill), "drill")]
 [JsonDerivedType(typeof(FrameDrill), "frame")]
 [JsonDerivedType(typeof(WrittenTable), "table")]
+[JsonDerivedType(typeof(WrittenPair), "pair")]
+[JsonDerivedType(typeof(WrittenNumber), "number")]
 internal abstract record WrittenLine(string En)
 {
     public const string Limits = "A line has text on both sides, at most 200 letters in each, and at most 20 answers or tiles.";
@@ -114,15 +121,20 @@ internal abstract record WrittenLine(string En)
 
     /// <summary>Without spaces around it, and with č as one letter, however it was typed.</summary>
     protected static string Tidy(string text) => text.Trim().Normalize();
+
+    /// <summary>A text that nobody has to write, or nothing.</summary>
+    protected static IEnumerable<string> IfWritten(string? text) => string.IsNullOrWhiteSpace(text) ? [] : [text];
+
+    protected static string? TidyIfWritten(string? text) => IfWritten(text).Select(Tidy).SingleOrDefault();
 }
 
 /// <param name="Syllables">With the louder one in capitals: "šy-KREP-šis". Null or empty when nobody has said it yet.</param>
 internal sealed record WrittenWord(string Lt, string En, string? Syllables = null) : WrittenLine(En)
 {
-    protected override IEnumerable<string> Texts => string.IsNullOrWhiteSpace(Syllables) ? [Lt] : [Lt, Syllables];
+    protected override IEnumerable<string> Texts => [Lt, .. IfWritten(Syllables)];
 
     protected override LineContent ToContent() =>
-        new Domain.Course.Word(Tidy(Lt), Tidy(En), string.IsNullOrWhiteSpace(Syllables) ? null : Tidy(Syllables));
+        new Domain.Course.Word(Tidy(Lt), Tidy(En), TidyIfWritten(Syllables));
 }
 
 internal sealed record WrittenPhrase(
@@ -137,27 +149,36 @@ internal sealed record WrittenPhrase(
 }
 
 /// <param name="Lt">Holds the answer in square brackets: "Kava be cukr[aus]."</param>
-internal sealed record HandDrill(string Lt, string En, IReadOnlyList<Course.DrillOption> Options, string Tip) : WrittenLine(En)
+/// <param name="Syllables">Of the word with the answer, like those of a <see cref="WrittenWord"/>.</param>
+internal sealed record HandDrill(
+    string Lt, string En, IReadOnlyList<Course.DrillOption> Options, string Tip, string? Syllables = null) : WrittenLine(En)
 {
     // The framework lets a null through inside a list. As an empty text it's refused.
     protected override IEnumerable<string> Texts =>
-        [Lt, Tip, .. Options.SelectMany(option => new[] { option?.Text ?? "", option?.Name ?? "-" })];
+        [Lt, Tip, .. Options.SelectMany(option => new[] { option?.Text ?? "", option?.Name ?? "-" }), .. IfWritten(Syllables)];
 
     protected override IEnumerable<IReadOnlyCollection<object?>> Lists => [Options];
 
     protected override LineContent ToContent() => new WrittenDrill(
-        Tidy(Lt), Tidy(En), [.. Options.Select(option => new Domain.Course.DrillOption(Tidy(option.Text), option.Name))], Tidy(Tip));
+        Tidy(Lt),
+        Tidy(En),
+        [.. Options.Select(option => new Domain.Course.DrillOption(Tidy(option.Text), option.Name))],
+        Tidy(Tip),
+        TidyIfWritten(Syllables));
 }
 
 /// <param name="Frame">Names a word and a form: "Kava be {cukrus:gen}."</param>
 /// <param name="Avoid">Cases that would also be right here, so they can't be wrong options.</param>
-internal sealed record FrameDrill(string Frame, string En, string Rule, IReadOnlyList<string> Avoid) : WrittenLine(En)
+/// <param name="Syllables">As in a <see cref="HandDrill"/>.</param>
+internal sealed record FrameDrill(
+    string Frame, string En, string Rule, IReadOnlyList<string> Avoid, string? Syllables = null) : WrittenLine(En)
 {
-    protected override IEnumerable<string> Texts => [Frame, Rule, .. Avoid];
+    protected override IEnumerable<string> Texts => [Frame, Rule, .. Avoid, .. IfWritten(Syllables)];
 
     protected override IEnumerable<IReadOnlyCollection<object?>> Lists => [Avoid];
 
-    protected override LineContent ToContent() => new FramedDrill(Tidy(Frame), Tidy(En), Tidy(Rule), Avoid);
+    protected override LineContent ToContent() => new FramedDrill(
+        Tidy(Frame), Tidy(En), Tidy(Rule), Avoid, TidyIfWritten(Syllables));
 }
 
 /// <param name="Lt">The verb as a dictionary has it: "gerti".</param>
@@ -167,4 +188,23 @@ internal sealed record WrittenTable(string Lt, string En, string Form) : Written
     protected override IEnumerable<string> Texts => [Lt, Form];
 
     protected override LineContent ToContent() => new Domain.Course.Table(Tidy(Lt), Tidy(En), Tidy(Form));
+}
+
+/// <param name="Lt">The one it's done to stands in square brackets: "[Šunį] mato katė."</param>
+/// <param name="En">The verb stands in square brackets: "The cat [sees] the dog."</param>
+/// <param name="Who">The line of the word whose picture does it.</param>
+/// <param name="Whom">The line of the word for the other picture.</param>
+internal sealed record WrittenPair(string Lt, string En, string Who, string Whom) : WrittenLine(En)
+{
+    protected override IEnumerable<string> Texts => [Lt, Who, Whom];
+
+    protected override LineContent ToContent() => new Domain.Course.Pair(Tidy(Lt), Tidy(En), Tidy(Who), Tidy(Whom));
+}
+
+/// <param name="Shows">What it means, in digits: "15 €", "3:30" or "15".</param>
+internal sealed record WrittenNumber(string Lt, string En, string Shows) : WrittenLine(En)
+{
+    protected override IEnumerable<string> Texts => [Lt, Shows];
+
+    protected override LineContent ToContent() => new Domain.Course.Number(Tidy(Lt), Tidy(En), Tidy(Shows));
 }

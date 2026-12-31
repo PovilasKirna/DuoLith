@@ -40,7 +40,8 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
             typed, whether it was right, and when
           </li>
           <li>
-            The lessons you finished, what turned to gold, your XP, your hearts, and when each word comes back
+            The lessons you finished, what turned to gold, your XP, your hearts, when each word comes back,
+            and the words you say you know
           </li>
           <li>Your settings, and what you said on your first visit</li>
           <li>

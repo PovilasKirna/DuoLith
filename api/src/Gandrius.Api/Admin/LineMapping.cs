@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Gandrius.Api.Course;
-using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
 using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
@@ -23,7 +22,9 @@ internal static class LineMapping
                     topic.LevelNumber,
                     topic.Lessons,
                     topic.Practice,
-                    [.. problems[topic.Id]])),
+                    compared.StateOf(topic.Id),
+                    // An empty lesson is no mistake while a new topic is being written. It stays out of the release.
+                    compared.StateOf(topic.Id) == TopicState.Waiting ? [] : [.. problems[topic.Id]])),
             ],
             [.. compared.Lines.Select(line => ToLine(line, spoken, newOnes))],
             editing);
@@ -59,23 +60,24 @@ internal static class LineMapping
         this ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
     {
         var content = line.Written.Content;
-        var text = line.Finished?.Lithuanian.First()
-            ?? (content is FramedDrill drill ? drill.Frame : content.Lithuanian.First());
-        var key = SpokenText.KeyOf(text);
+        var key = SpokenText.KeyOf(line.Text);
         return new AdminLine(
             line.Written.Id,
             line.Written.TopicId,
+            line.Written.Version,
             content switch
             {
                 Domain.Course.Word => AdminLineKind.Word,
                 Domain.Course.Phrase => AdminLineKind.Phrase,
                 WrittenDrill or FramedDrill => AdminLineKind.Drill,
                 Domain.Course.Table or FilledTable => AdminLineKind.Table,
+                Domain.Course.Pair or FinishedPair => AdminLineKind.Pair,
+                Domain.Course.Number or FinishedNumber => AdminLineKind.Number,
                 _ => throw NotKnown(content),
             },
-            text,
+            line.Text,
             content.Translation,
-            CheckedText.HashOf(text, content.Translation),
+            line.TextHash,
             spoken.GetValueOrDefault(key),
             newOnes.GetValueOrDefault(key),
             line.Change,
@@ -99,9 +101,12 @@ internal static class LineMapping
             drill.Text,
             drill.Translation,
             [.. drill.Options.Select(option => new Course.DrillOption(option.Text, option.Name))],
-            drill.Tip),
-        FramedDrill drill => new FrameDrill(drill.Frame, drill.Translation, drill.Rule, drill.Avoid),
+            drill.Tip,
+            drill.Syllables),
+        FramedDrill drill => new FrameDrill(drill.Frame, drill.Translation, drill.Rule, drill.Avoid, drill.Syllables),
         Domain.Course.Table table => new WrittenTable(table.Text, table.Translation, table.Form),
+        Domain.Course.Pair pair => new WrittenPair(pair.Text, pair.Translation, pair.Who, pair.Whom),
+        Domain.Course.Number number => new WrittenNumber(number.Text, number.Translation, number.Shows),
         _ => throw NotKnown(content),
     };
 

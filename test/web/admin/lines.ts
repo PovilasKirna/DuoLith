@@ -7,6 +7,7 @@ export const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
 export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis', sound = id): AdminLine => ({
   id,
   topicId,
+  version: 1,
   kind: 'phrase',
   lt,
   en,
@@ -23,7 +24,7 @@ export const silent = (one: AdminLine): AdminLine => ({ ...one, recording: null 
 
 export const topic = (id: string, name: string, translation: string, level = 1): AdminTopic => ({
   ...{ id, name, translation, level },
-  ...{ grammar: '', lessons: [], practice: [], problems: [] },
+  ...{ grammar: '', lessons: [], practice: [], state: 'live' as const, problems: [] },
 });
 
 export const topics: AdminTopic[] = [
@@ -54,5 +55,5 @@ export const saved = (
 export const noAnswers: Answers = { toDecide: [], decided: [], editing: 'on' };
 export const noChanges: CourseChanges = {
   live: { number: 14, since: '2025-12-28T10:00:00Z' },
-  ...{ seen: 'seen-1', isSame: true, lines: [], newWords: [], problems: [], editing: 'on' },
+  ...{ seen: 'seen-1', isSame: true, lines: [], topics: [], newWords: [], problems: [], editing: 'on' },
 };

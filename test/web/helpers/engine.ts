@@ -4,7 +4,7 @@ import { createCourse } from '@/engine/course';
 import type { Random } from '@/engine/random';
 import type { StepContext } from '@/engine/steps';
 import { findTopic } from '@/layout/coursePath';
-import type { CourseData, Drill, ItemId, Lesson, Phrase, Play, Table, Word } from '@/types';
+import type { CourseData, Drill, ItemId, Lesson, Pair, Phrase, Play, SaidNumber, Table, Word } from '@/types';
 
 /** What a drill trains comes from the rules in C#, and the file doesn't have it. These are the ones that tests ask about. */
 const trains: Record<ItemId, Pick<Drill, 'form' | 'use'>> = {
@@ -23,7 +23,8 @@ const { levels, items } = data as unknown as CourseData;
 export const course = createCourse({
   levels,
   items: items.map((item) => {
-    if (item.kind === 'drill') return { ...item, ...(trains[item.id] ?? { form: null, use: null }) };
+    if (item.kind === 'drill')
+      return { ...item, ...(trains[item.id] ?? { form: null, use: null }), syllables: null };
     return item.kind === 'word' ? { ...item, syllables: said[item.id] ?? null } : item;
   }),
 });
@@ -76,6 +77,7 @@ export const contextWith = (changes: Partial<StepContext> = {}): StepContext => 
   canHear: () => true,
   listeningPaused: false,
   strengthOf: () => null,
+  isKnown: () => false,
   dueItems: [],
   drawing: (id) => (course.items.findIndex((item) => item.id === id) % 2 ? id : undefined),
   random: seeded(1),
@@ -106,9 +108,17 @@ export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): 
   tip,
   form: null,
   use: null,
+  syllables: null,
 });
 
-/** Nobody has written a table yet, so the tests bring their own. */
+/** Nobody has written a table, a pair or a number yet, so the tests bring their own. */
+/** A drill whose word is said in these parts. */
+export const withSyllables = (id: ItemId, lt: string, parts: string[], louder: number): Drill => ({
+  ...drillItem(lt, []),
+  id,
+  syllables: { parts, louder },
+});
+
 export const gerti: Table = {
   kind: 'table',
   id: '4t-gerti-prs',
@@ -117,6 +127,30 @@ export const gerti: Table = {
   form: 'present',
   forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'],
   decoys: ['gerk', 'gėrė'],
+};
+
+export const suniMatoKate: Pair = {
+  kind: 'pair',
+  id: '4r-suni-mato-kate',
+  lt: 'Šunį mato katė.',
+  en: 'The cat sees the dog.',
+  swapped: 'The dog sees the cat.',
+  question: 'Who sees whom?',
+  who: 'w-kate',
+  whom: 'w-suo',
+  tip: 'The accusative, šunį, says whom. The order of the words doesn’t change that.',
+  form: 'accusative',
+};
+
+export const puseKeturiu: SaidNumber = {
+  kind: 'number',
+  id: '4n-puse-keturiu',
+  lt: 'Pusė keturių.',
+  en: 'Half past three.',
+  shows: '3:30',
+  decoys: ['4:30', '4:00', '3:00'],
+  question: 'What time is it?',
+  tip: 'It says that half of the fourth hour has gone.',
 };
 
 export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({

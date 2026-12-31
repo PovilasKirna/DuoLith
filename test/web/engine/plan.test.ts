@@ -1,6 +1,14 @@
 // @vitest-environment node
 
-import { contextWith, gerti, phraseItem, seeded, wordItem } from '@test/helpers/engine';
+import {
+  contextWith,
+  gerti,
+  phraseItem,
+  puseKeturiu,
+  seeded,
+  suniMatoKate,
+  wordItem,
+} from '@test/helpers/engine';
 import { describe, expect, test } from 'vitest';
 import { createCourse } from '@/engine/course';
 import { nextPlay, planLesson } from '@/engine/plan';
@@ -20,6 +28,7 @@ const drill = (id: ItemId): Drill => ({
   tip: 'Tip.',
   form: null,
   use: null,
+  syllables: null,
 });
 const many = (count: number, name: string) => Array.from({ length: count }, (_, i) => `${name}${i + 1}`);
 const kinds: [string, number, (id: ItemId) => Item][] = [
@@ -33,6 +42,8 @@ const kinds: [string, number, (id: ItemId) => Item][] = [
   ['two-p', 1, phrase],
   ['two-d', 1, drill],
   ['two-dt', 1, (id) => ({ ...gerti, id })],
+  ['two-dr', 1, (id) => ({ ...suniMatoKate, id })],
+  ['two-dn', 1, (id) => ({ ...puseKeturiu, id })],
   ['two-s', 10, phrase],
   ['old-w', 5, word],
   ['later-w', 4, word],
@@ -130,6 +141,17 @@ describe('Reminder', () => {
     for (const id of strong) expect(chosen).not.toContain(id);
   });
 
+  test('leaves out what they said they know, unless hardly anything else is left', () => {
+    const known = lines('before').slice(0, 2);
+    const chosen = plan(steps.reminder, play(1, 2), { isKnown: (id) => known.includes(id) });
+    for (const id of known) expect(chosen).not.toContain(id);
+
+    const [last = ''] = lines('before');
+    const few = plan(steps.reminder, play(1, 2), { isKnown: (id) => id !== last });
+    expect(few).toHaveLength(5);
+    expect(few).toContain(last);
+  });
+
   test('has up to three older lines that are due, and none that are newer', () => {
     const chosen = plan(steps.reminder, play(1, 2), { dueItems: lines('one', 'later', 'before', 'old') });
     expect(chosen).toHaveLength(8);
@@ -182,7 +204,7 @@ describe('the hard lesson', () => {
     expect(chosen).toEqual(
       expect.arrayContaining(lines('one-w', 'one-p', 'one-d', 'two-w', 'two-p', 'two-d')),
     );
-    expect(from(chosen, 'one-s', 'two-s')).toHaveLength(7);
+    expect(from(chosen, 'one-s', 'two-s')).toHaveLength(5);
 
     const asked = buildSteps(lesson, play(1, 1, true), contextWith({ course, random: seeded(4) }));
     expect(asked).toHaveLength(15);

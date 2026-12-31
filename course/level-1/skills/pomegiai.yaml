@@ -42,6 +42,84 @@ Phrases:
     Decoys:
       - kas
       - mėgstu
+  - Id: 1p-po-pamoku-megstu-piesti
+    Phrase: Po pamokų mėgstu piešti.
+    Translation: After lessons I like to draw.
+    Alternative versions:
+      - Po pamokų aš mėgstu piešti.
+      - Mėgstu piešti po pamokų.
+      - Po pamokų man patinka piešti.
+    Not ready: true
+  - Id: 1p-po-pamoku-zaidziu-futbola
+    Phrase: Po pamokų žaidžiu futbolą.
+    Translation: After lessons I play football.
+    Alternative versions:
+      - Po pamokų aš žaidžiu futbolą.
+      - Žaidžiu futbolą po pamokų.
+    Not ready: true
+  - Id: 1p-kur-mano-kamuolys
+    Phrase: Kur mano kamuolys?
+    Translation: Where is my ball?
+    Alternative versions:
+      - Kur yra mano kamuolys?
+    Not ready: true
+  - Id: 1p-kamuolys-yra-prie-lovos
+    Phrase: Kamuolys yra prie lovos.
+    Translation: The ball is next to the bed.
+    Alternative versions:
+      - Kamuolys prie lovos.
+      - Kamuolys yra šalia lovos.
+    Not ready: true
+  - Id: 1p-zaidziu-futbola-su-draugais
+    Phrase: Žaidžiu futbolą su draugais.
+    Translation: I play football with friends.
+    Alternative versions:
+      - Aš žaidžiu futbolą su draugais.
+      - Su draugais žaidžiu futbolą.
+    Not ready: true
+  - Id: 1p-ar-megsti-sokti
+    Phrase: Ar mėgsti šokti?
+    Translation: Do you like to dance?
+    Alternative versions:
+      - Ar tu mėgsti šokti?
+      - Ar tau patinka šokti?
+    Not ready: true
+  - Id: 1p-nemegstu-sokti
+    Phrase: Nemėgstu šokti.
+    Translation: I don’t like to dance.
+    Alternative versions:
+      - Aš nemėgstu šokti.
+      - Man nepatinka šokti.
+    Not ready: true
+  - Id: 1p-zaidziu-futbola-su-broliu
+    Phrase: Žaidžiu futbolą su broliu.
+    Translation: I play football with my brother.
+    Alternative versions:
+      - Aš žaidžiu futbolą su broliu.
+      - Žaidžiu futbolą su savo broliu.
+      - Su broliu žaidžiu futbolą.
+    Not ready: true
+  - Id: 1p-zaidziu-krepsini-su-draugais
+    Phrase: Žaidžiu krepšinį su draugais.
+    Translation: I play basketball with friends.
+    Alternative versions:
+      - Aš žaidžiu krepšinį su draugais.
+      - Su draugais žaidžiu krepšinį.
+    Not ready: true
+  - Id: 1p-ar-megsti-krepsini
+    Phrase: Ar mėgsti krepšinį?
+    Translation: Do you like basketball?
+    Alternative versions:
+      - Ar tu mėgsti krepšinį?
+      - Ar tau patinka krepšinis?
+    Not ready: true
+  - Id: 1p-zaidziu-su-seneliu
+    Phrase: Žaidžiu su seneliu.
+    Translation: I play with my grandpa.
+    Alternative versions:
+      - Aš žaidžiu su seneliu.
+      - Žaidžiu su savo seneliu.
+    Not ready: true
 Drills:
   - Id: 1d-futbola
     Frame: Žaidžiu {futbolas:acc}.
@@ -70,3 +148,15 @@ Lessons:
     - 1p-ka-megsti
     - 1d-krepsini
     - 1d-su-broliu
+Practice:
+  - - 1p-po-pamoku-megstu-piesti
+    - 1p-po-pamoku-zaidziu-futbola
+    - 1p-kur-mano-kamuolys
+    - 1p-kamuolys-yra-prie-lovos
+    - 1p-zaidziu-futbola-su-draugais
+  - - 1p-ar-megsti-sokti
+    - 1p-nemegstu-sokti
+    - 1p-zaidziu-futbola-su-broliu
+    - 1p-zaidziu-krepsini-su-draugais
+    - 1p-ar-megsti-krepsini
+    - 1p-zaidziu-su-seneliu

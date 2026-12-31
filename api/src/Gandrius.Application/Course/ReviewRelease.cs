@@ -18,11 +18,39 @@ public sealed class ReviewRelease(ICourseDraftStore drafts, IReleaseStore releas
     }
 
     /// <summary>The whole draft next to what learners have, also with what waits.</summary>
-    public ReleaseChanges Compare(NextRelease next) => new(
-        new ComparedDraft(
-            next.Draft, checker.CheckLines(next.Draft.WithoutTakenOut()), next.LiveRelease, next.LiveSource).Lines,
-        next.LiveRelease is null ? [] : [.. GoneFrom(next.Draft, next.LiveRelease.Course)],
-        [.. next.Source.Lexicon.CheckedByHand.Except(next.LiveSource?.Lexicon.CheckedByHand ?? next.Source.Lexicon.CheckedByHand)]);
+    public ReleaseChanges Compare(NextRelease next)
+    {
+        var compared = new ComparedDraft(
+            next.Draft, checker.CheckLines(next.Draft.WithoutTakenOut()), next.LiveRelease, next.LiveSource);
+        return new ReleaseChanges(
+            [
+                .. compared.Lines.Select(line => new ReleaseLine(
+                    line,
+                    Waits: line.Change != LineChange.TakenOut
+                        && (line.Written.IsHeld || compared.StateOf(line.Written.TopicId) == TopicState.Waiting))),
+            ],
+            next.LiveRelease is null ? [] : [.. GoneFrom(next.Draft, next.LiveRelease.Course)],
+            next.LiveRelease is null ? [] : [.. TopicsOf(next.Draft, compared, next.LiveRelease.Course)],
+            [.. next.Source.Lexicon.CheckedByHand.Except(next.LiveSource?.Lexicon.CheckedByHand ?? next.Source.Lexicon.CheckedByHand)]);
+    }
+
+    /// <summary>Before the first release, everything is new, and nobody has to be told.</summary>
+    private static IEnumerable<TopicChange> TopicsOf(CourseDraft draft, ComparedDraft compared, ReleasedCourse live)
+    {
+        foreach (var topic in draft.Topics.Where(topic => topic.Lessons.Count > 0))
+        {
+            var plan = TopicPlan.Of(topic, draft.Topics);
+            if (live.FindTopic(topic.Id) is not { } now)
+            {
+                yield return new TopicChange(topic.Id, plan, compared.StateOf(topic.Id), []);
+            }
+            else if (TopicDifference.Between(
+                plan with { Name = now.Name, Translation = now.Translation, Grammar = now.Grammar }, plan, id => id) is { Count: > 0 } changes)
+            {
+                yield return new TopicChange(topic.Id, plan, TopicState.Live, changes);
+            }
+        }
+    }
 
     private static IEnumerable<ComparedLine> GoneFrom(CourseDraft draft, ReleasedCourse live)
     {
@@ -70,7 +98,17 @@ public sealed record NextRelease(
 }
 
 /// <param name="Lines">In the order in which learners meet them, also the ones that didn't change.</param>
+/// <param name="Topics">The ones that learners don't have yet, and the ones with another text.</param>
 /// <param name="Gone">Lines that learners have, and that nobody can bring back: an import has removed them from the draft.</param>
 /// <param name="NewWords">Words that someone allowed. They don't change what learners see.</param>
 public sealed record ReleaseChanges(
-    IReadOnlyList<ComparedLine> Lines, IReadOnlyList<ComparedLine> Gone, IReadOnlyList<string> NewWords);
+    IReadOnlyList<ReleaseLine> Lines,
+    IReadOnlyList<ComparedLine> Gone,
+    IReadOnlyList<TopicChange> Topics,
+    IReadOnlyList<string> NewWords);
+
+/// <param name="Waits">The next release leaves it as it is: it isn't ready, or its new topic isn't.</param>
+public sealed record ReleaseLine(ComparedLine Line, bool Waits);
+
+/// <param name="Changes">What learners read now, and what they get. Empty for a new one.</param>
+public sealed record TopicChange(string Id, TopicPlan Plan, TopicState State, IReadOnlyList<FieldChange> Changes);

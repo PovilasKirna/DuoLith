@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import type { Pair, SaidNumber, Table } from '../../web/src/types';
 import { checkButtons } from './buttons';
-import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment } from './learner';
+import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment, teach } from './learner';
 
 /*
  * Runs axe on every page and exercise, in light and dark, and measures the buttons, also on the smallest phone. Axe
@@ -142,6 +143,13 @@ test('the pages around lessons', async ({ page }) => {
       await expect(page.getByRole('heading', { name: 'Where you missed it' })).toBeVisible();
     await inspect(page, path);
   }
+  await page.goto('/words/w-kate');
+  await press(page, 'I know this');
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
+  await inspect(page, 'a word that they know');
+  await page.getByRole('link', { name: 'Back to my words' }).click();
+  await expect(page.getByText('You know it')).toBeAttached();
+  await inspect(page, 'my words with one that they know');
   await page.goto('/emails/off/AAAA/away');
   await press(page, 'Switch them off');
   await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();
@@ -239,7 +247,9 @@ async function openAccount(page: Page) {
   );
   // The menu of the admin panel asks for these. A test about them answers itself, which then counts.
   await page.route('**/api/admin/changes', (route) =>
-    route.fulfill({ json: { live: null, seen: null, isSame: true, lines: [], newWords: [], problems: [] } }),
+    route.fulfill({
+      json: { live: null, seen: null, isSame: true, lines: [], topics: [], newWords: [], problems: [] },
+    }),
   );
   await page.route('**/api/admin/answers', (route) =>
     route.fulfill({ json: { toDecide: [], decided: [], editing: 'on' } }),
@@ -514,7 +524,7 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   );
   const topic = (id: string, name: string, translation: string, level: number, lessons: string[][]) => ({
     ...{ id, name, translation, level, lessons, practice: [] },
-    ...{ grammar: 'mėgstu + accusative, nemėgstu + genitive', problems: [] },
+    ...{ grammar: 'mėgstu + accusative, nemėgstu + genitive', problems: [], state: 'live' },
   });
   const line = (id: string, lt: string, en: string, more: object = {}) => ({
     ...{ id, lt, en, topicId: 'maistas', kind: 'phrase', textHash: id.padEnd(64, '0'), newRecordings: 0 },
@@ -526,7 +536,7 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
       ['l1', 'l2', 'l3'],
       ['l4', 'l5'],
     ]),
-    topic('gimtadienis', 'Mano gimimo diena', 'My birthday', 1, [['l1']]),
+    { ...topic('gimtadienis', 'Mano gimimo diena', 'My birthday', 1, [['l1'], []]), state: 'waiting' },
     ...[2, 3, 4, 5, 6, 7].map((level) => topic(`t${level}`, 'Orai', 'The weather', level, [['l1']])),
   ];
   const lines = [
@@ -537,6 +547,8 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
     }),
     line('l4', 'obuolys', 'apple', { isOut: true, change: 'taken-out' }),
     line('l5', 'Ar mėgsti pieną?', 'Do you like milk?'),
+    line('w-kate', 'katė', 'cat', { topicId: 'gimtadienis', kind: 'word', isHeld: true, recording: null }),
+    line('w-suo', 'šuo', 'dog', { topicId: 'gimtadienis', kind: 'word', isHeld: true }),
   ];
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({ json: { topics, lines, editing: 'on' } }),
@@ -548,6 +560,7 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
       json: [
         { ...check, id: '1', subject: 'text', hash: 'l5'.padEnd(64, '0') },
         { ...check, id: '2', subject: 'sound', hash: 'l5'.padEnd(64, '1') },
+        { ...check, id: '3', subject: 'text', hash: 'w-kate'.padEnd(64, '0'), lineId: 'w-kate' },
       ],
     }),
   );
@@ -562,6 +575,15 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await expect(page.getByText('1 line', { exact: true })).toBeVisible();
   await inspect(page, 'lines with a problem');
 
+  await page.goto('/admin/course?topic=gimtadienis');
+  await expect(page.getByText(/^Learners don’t have this topic yet/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mark 1 as ready' })).toBeVisible();
+  await inspect(page, 'a topic that waits');
+  await page.getByRole('link', { name: 'Change the topic' }).click();
+  await expect(page.getByRole('combobox', { name: 'Comes after' })).toBeVisible();
+  await inspect(page, 'changing a topic');
+  await page.goto('/admin/course');
+
   const written = {
     kind: 'phrase',
     lt: 'Man patinka sūris.',
@@ -571,11 +593,12 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   };
   const forms = ['geriu', 'geri', 'geria', 'geriame', 'geriate'];
   const table = { kind: 'table', lt: 'gerti', en: 'to drink', form: 'present', forms, decoys: ['gerk'] };
+  const pair = suniMatoKate;
+  const number = puseKeturiu;
   await page.route('**/api/admin/lines/preview', (route) => {
-    const line = route.request().postDataJSON().line.kind === 'table' ? table : written;
+    const line = { table, pair, number }[route.request().postDataJSON().line.kind as string] ?? written;
     return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
   });
-  await press(page, 'All');
   await page.getByRole('link', { name: 'Add a line' }).click();
   await page.getByRole('textbox', { name: 'Lithuanian' }).fill(written.lt);
   await page.getByRole('textbox', { name: 'English' }).fill(written.en);
@@ -590,6 +613,69 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await page.getByRole('textbox', { name: 'The verb' }).fill(table.lt);
   await expect(page.getByRole('row', { name: 'mes geriame' })).toBeVisible();
   await inspect(page, 'a new table');
+
+  await press(page, 'Who and whom');
+  await page.getByRole('textbox', { name: /^Lithuanian/ }).fill('[Šunį] mato katė.');
+  await page.getByRole('textbox', { name: /^English/ }).fill('The cat [sees] the dog.');
+  await page.getByRole('combobox', { name: 'Who does it' }).selectOption('katė (cat)');
+  await page.getByRole('combobox', { name: 'Whom it’s done to' }).selectOption('šuo (dog)');
+  await expect(page.getByText('Wrong: The dog sees the cat.')).toBeVisible();
+  await inspect(page, 'a new pair');
+
+  await press(page, 'Price, time or number');
+  await page.getByRole('textbox', { name: 'Lithuanian' }).fill(puseKeturiu.lt);
+  await page.getByRole('textbox', { name: 'English' }).fill(puseKeturiu.en);
+  await page.getByRole('textbox', { name: /^In digits/ }).fill(puseKeturiu.shows);
+  await expect(page.getByRole('heading', { name: puseKeturiu.question })).toBeVisible();
+  await inspect(page, 'a new number');
+});
+
+test('many lines at once in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'editor', rights: ['check-lines', 'edit-course'] },
+    }),
+  );
+  const family = { id: 'seima', name: 'Mano šeima', translation: 'My family', level: 1, grammar: '' };
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [{ ...family, lessons: [['mama'], []], practice: [], problems: [], state: 'waiting' }],
+        ...{ lines: [], editing: 'on' },
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/admin/rules', (route) =>
+    route.fulfill({ json: [{ name: 'turėti', reason: 'After turėti', forms: ['acc'] }] }),
+  );
+  const unknown = {
+    message: 'not in the dictionary: brrolis',
+    unknownWord: 'brrolis',
+    suggestions: ['brolis'],
+  };
+  await page.route('**/api/admin/topics/seima/lines/preview', (route) =>
+    route.fulfill({
+      json: [
+        { isNew: false, problems: [] },
+        { isNew: true, problems: [] },
+        { isNew: true, problems: [unknown] },
+      ],
+    }),
+  );
+  await page.goto('/admin/course/add-many?topic=seima');
+  await expect(page.getByText('The rules: turėti.')).toBeVisible();
+  await inspect(page, 'a page for many lines');
+  await page
+    .getByRole('textbox', { name: 'The list' })
+    .fill(
+      'mama = mother\nTuriu {brolis:acc}. = I have a brother.\n  rule: turėti\n' +
+        'Practice 1\nMano brrolis yra gydytojas. = My brother is a doctor.\nsesuo',
+    );
+  await expect(page.getByText('There already')).toBeVisible();
+  await inspect(page, 'a list with problems');
 });
 
 test('releases in the admin panel', async ({ page }) => {
@@ -612,7 +698,7 @@ test('releases in the admin panel', async ({ page }) => {
       recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
       ...{ change: 'changed', problems: [], isHeld: false, isOut: false, ...more },
     },
-    ...{ live: lt, changes, by: 'Jonas', isGone: false },
+    ...{ live: lt, changes, by: 'Jonas', isGone: false, waits: 'isHeld' in more },
   });
   const lines = [
     changed('l1', 'Aš mėgstu ledus.', {}, [
@@ -624,12 +710,20 @@ test('releases in the admin panel', async ({ page }) => {
     ]),
     changed('l3', 'Nemegstu kavos.', { change: 'new', kind: 'drill', problems: ['bad'], recording: null }),
     changed('l4', 'Ar turite lojalumo kortelę?', { change: 'taken-out', isOut: true }),
-    changed('l5', 'Mokėsite kortele ar grynaisiais?', { change: 'new', isHeld: true }),
+    ...['Mokėsite kortele ar grynaisiais?', 'Kokia kaina?', 'Man reikia čekio.', 'Tai per brangu.'].map(
+      (lt, at) => changed(`l${at + 5}`, lt, { change: 'new', isHeld: true }),
+    ),
   ];
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({
       json: {
-        topics: [{ ...food, level: 1, lessons: [], practice: [], grammar: '', problems: [] }],
+        topics: [
+          { ...food, level: 1, lessons: [], practice: [], grammar: '', problems: [], state: 'live' },
+          {
+            ...{ id: 'skaiciai', name: 'Skaičiai', translation: 'Numbers', level: 1, grammar: '' },
+            ...{ lessons: [[], []], practice: [], problems: [], state: 'waiting' },
+          },
+        ],
         ...{ lines: lines.map(({ line }) => line), editing: 'on' },
       },
     }),
@@ -643,6 +737,9 @@ test('releases in the admin panel', async ({ page }) => {
           seen: null,
           isSame: false,
           lines,
+          topics: [
+            { id: 'skaiciai', name: 'Skaičiai', translation: 'Numbers', state: 'waiting', changes: [] },
+          ],
           newWords: ['Rima'],
           editing: 'on',
           problems: [{ id: 'l3', message: 'bad' }],
@@ -666,6 +763,8 @@ test('releases in the admin panel', async ({ page }) => {
   await page.goto('/admin/releases');
   await expect(page.getByRole('heading', { name: 'Release version 15' })).toBeVisible();
   await inspect(page, 'the next release');
+  await press(page, 'Show the lines of Ką aš mėgstu valgyti?');
+  await inspect(page, 'the lines that wait');
   await press(page, 'Go back to it: version 13');
   await inspect(page, 'going back to a version');
 });
@@ -702,11 +801,11 @@ test('the start of the admin panel', async ({ page }) => {
     checks: [],
     changes: {
       live: { number: 14, since: '2025-12-28T10:00:00Z' },
-      ...{ seen: 'a', isSame: false, newWords: [], editing: 'on' },
+      ...{ seen: 'a', isSame: false, topics: [], newWords: [], editing: 'on' },
       problems: [{ id: 'd1', message: 'The dictionary doesn’t know a word.' }],
       lines: lines
         .slice(0, 7)
-        .map((one) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false })),
+        .map((one) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false, waits: false })),
     },
     answers: { toDecide: Array.from({ length: 9 }, () => ({})), decided: [], editing: 'on' },
     history: {
@@ -845,7 +944,7 @@ test('correcting a line in the admin panel', async ({ page }) => {
         topics: [
           {
             ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
-            ...{ level: 1, lessons: [['p-ledus']], practice: [], grammar: '', problems: [] },
+            ...{ level: 1, lessons: [['p-ledus']], practice: [], grammar: '', problems: [], state: 'live' },
           },
         ],
         lines: [
@@ -942,7 +1041,14 @@ test('an ending drill in the admin panel', async ({ page }) => {
       topics: [
         {
           ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
-          ...{ level: 1, lessons: [['d-kava', 'd-suo']], practice: [], grammar: '', problems: [] },
+          ...{
+            level: 1,
+            lessons: [['d-kava', 'd-suo']],
+            practice: [],
+            grammar: '',
+            problems: [],
+            state: 'live',
+          },
         },
       ],
       lines: [listed('d-kava', 'Nemėgstu kavos.'), listed('d-suo', 'šuo')],
@@ -1399,7 +1505,7 @@ test('building a word, and its louder part', async ({ page, isMobile }) => {
   await inspect(page, 'a word with its syllables');
 });
 
-const gerti = {
+const gerti: Table = {
   kind: 'table',
   id: 't-gerti',
   lt: 'gerti',
@@ -1409,14 +1515,65 @@ const gerti = {
   decoys: ['gerk', 'gėrė'],
 };
 
-// Nobody has written a table yet, so the course gets one here, in place of a drill.
-test('a table to fill in, and in the notes', async ({ page, isMobile }) => {
+const suniMatoKate: Pair = {
+  kind: 'pair',
+  id: 'r-suni',
+  lt: 'Šunį mato katė.',
+  en: 'The cat sees the dog.',
+  swapped: 'The dog sees the cat.',
+  question: 'Who sees whom?',
+  who: 'w-kate',
+  whom: 'w-suo',
+  tip: 'The accusative, šunį, says whom. The order of the words doesn’t change that.',
+  form: 'accusative',
+};
+
+const puseKeturiu: SaidNumber = {
+  kind: 'number',
+  id: 'n-puse',
+  lt: 'Pusė keturių.',
+  en: 'Half past three.',
+  shows: '3:30',
+  decoys: ['4:30', '4:00', '3:00'],
+  question: 'What time is it?',
+  tip: 'It says that half of the fourth hour has gone.',
+};
+const penkiolika: SaidNumber = {
+  ...puseKeturiu,
+  id: 'n-penkiolika',
+  lt: 'Penkiolika eurų.',
+  en: 'Fifteen euros.',
+  shows: '15 €',
+  decoys: ['5 €', '50 €', '55 €'],
+  question: 'How much is it?',
+  tip: 'Numbers from 11 to 19 end in -lika.',
+};
+
+/** The learner knows the answer to the next exercise, also of a new kind. */
+async function answerNext(page: Page) {
+  await press(page, 'Continue');
+  const goingOver = page.getByText('Let’s go over');
+  await expect(page.getByRole('button', { name: 'Check' }).or(goingOver)).toBeVisible();
+  if (await goingOver.isVisible()) await press(page, 'Continue');
+  await answer(page);
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+  await expect(page.getByText('Not quite')).toHaveCount(0);
+}
+
+// Nobody has written lines like these yet, so the course gets them here, in place of two drills.
+test('a table to fill in, and in the notes, and who sees whom', async ({ page, isMobile }) => {
+  teach(gerti);
+  teach(suniMatoKate);
   await page.route(/\/api\/course/, async (route) => {
     const answer = await route.fetch();
-    const text = (await answer.text()).replaceAll('"d-cukraus"', '"t-gerti"');
+    const text = (await answer.text())
+      .replaceAll('"d-cukraus"', '"t-gerti"')
+      .replaceAll('"d-maiselio"', '"r-suni"');
     const swapped = JSON.parse(text, (_, each) => {
       if (each?.id === 'parduotuve-1') return { ...each, itemIds: [gerti.id] };
-      return each?.id === gerti.id ? gerti : each;
+      if (each?.id === 'parduotuve-2') return { ...each, itemIds: [suniMatoKate.id] };
+      if (each?.id === 'd-pienu') return { ...each, syllables: { parts: ['pie', 'nu'], louder: 0 } };
+      return [gerti, suniMatoKate].find(({ id }) => id === each?.id) ?? each;
     });
     await route.fulfill({ response: answer, json: swapped });
   });
@@ -1428,9 +1585,68 @@ test('a table to fill in, and in the notes', async ({ page, isMobile }) => {
   await inspect(page, 'fill in the table, full');
   await press(page, 'Check');
   if (isMobile) await inspect(page, 'fill in the table, answered');
+  await answerNext(page);
+
+  await page.goto('/lesson/parduotuve-2');
+  await expect(page.getByRole('heading', { name: 'Who sees whom?' })).toBeVisible();
+  await inspect(page, 'who sees whom');
+  await answerWrongly(page);
+  await inspect(page, 'who sees whom, answered');
+  await answerNext(page);
+
   await page.goto('/topic/parduotuve');
   await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Same letters, another stress' })).toBeVisible();
   await inspect(page, 'notes with a table');
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  const fillingOf = (part: string) =>
+    page
+      .locator('[aria-hidden=true] > span', { hasText: new RegExp(`^${part}$`) })
+      .first()
+      .evaluate((one) => getComputedStyle(one).backgroundColor);
+  expect(await fillingOf('pie')).not.toBe(await fillingOf('nu'));
+});
+
+test('a price and a time', async ({ page }) => {
+  const hashes = ['a'.repeat(64), 'b'.repeat(64)];
+  teach(penkiolika, hashes[0]);
+  teach(puseKeturiu, hashes[1]);
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const text = (await answer.text())
+      .replaceAll('"2d-desimt-euru"', '"n-penkiolika"')
+      .replaceAll('"2d-trys-eurai"', '"n-puse"');
+    const swapped = JSON.parse(text, (_, each) => {
+      if (each?.id === 'parduotuve-1') return { ...each, itemIds: [penkiolika.id] };
+      if (each?.id === 'parduotuve-2') return { ...each, itemIds: [puseKeturiu.id] };
+      return [penkiolika, puseKeturiu].find(({ id }) => id === each?.id) ?? each;
+    });
+    await route.fulfill({ response: answer, json: swapped });
+  });
+  await page.route('**/api/recordings', async (route) => {
+    const answer = await route.fetch();
+    const [one] = await answer.json();
+    const said = ['penkiolika eurų', 'pusė keturių'].map((text, i) => ({ ...one, text, hash: hashes[i] }));
+    await route.fulfill({ response: answer, json: [one, ...said] });
+  });
+  await page.goto('/lesson/parduotuve-1');
+  await expect(page.getByRole('heading', { name: 'How much is it?' })).toBeVisible();
+  await inspect(page, 'how much is it?');
+  await answerWrongly(page);
+  await inspect(page, 'how much is it?, answered');
+  await answerNext(page);
+
+  await page.goto('/lesson/parduotuve-2');
+  await expect(page.getByRole('heading', { name: 'What time is it?' })).toBeVisible();
+  await inspect(page, 'what time is it?');
+  await press(page, 'Can’t listen now');
+  await press(page, 'Continue');
+  await expect(page.getByText(puseKeturiu.lt)).toBeVisible();
+  await inspect(page, 'a time to read');
+  await answer(page);
+  await expect(page.getByText('Not quite')).toHaveCount(0);
+  await inspect(page, 'what time is it?, answered');
 });
 
 test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {

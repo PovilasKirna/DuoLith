@@ -31,6 +31,8 @@ public sealed class StepPlanTests
         // Records compare lists by reference, so they're compared as JSON.
         Assert.Equal(Cases.Steps.Select(Write), steps.Select(step => Write(new SharedStep(
             step.Id, step.Name, step.Kind, step.Parts, step.LineIds))));
+        // A new topic can't take the id of one of them.
+        Assert.All(steps, step => Assert.NotEqual(step.Id, CourseId.ForTopic(step.Id, [step.TopicId])));
         Assert.Equal(("darbai", 2), (steps[^1].TopicId, steps[^1].LevelNumber));
     }
 

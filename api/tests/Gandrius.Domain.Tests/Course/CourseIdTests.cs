@@ -11,6 +11,8 @@ public sealed class CourseIdTests
         { new WrittenDrill("Mėgstu sūr[į].", "I like cheese.", [], ""), "4d-megstu-suri" },
         { new FramedDrill("Nemėgstu {pienas:gen}.", "I don’t like milk.", "nemėgti", []), "4d-nemegstu-pienas" },
         { new Table("gerti", "to drink", "prs"), "4t-gerti-prs" },
+        { new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo"), "4r-suni-mato-kate" },
+        { new Number("Penkiolika eurų.", "Fifteen euros.", "15 €"), "4n-penkiolika-euru" },
         { new Word("…", "…"), "4w" },
     };
 
@@ -25,6 +27,22 @@ public sealed class CourseIdTests
     [Fact]
     public void ATakenIdGetsANumber() =>
         Assert.Equal("1w-kava-3", CourseId.ForLine(1, new Word("kava", "coffee"), id => id is "1w-kava" or "1w-kava-2"));
+
+    [Theory]
+    [InlineData("Mano gimtadienis", "mano-gimtadienis")]
+    [InlineData("Skaičiai: 1–10", "skaiciai-1-10")]
+    [InlineData("…", "tema")]
+    [InlineData("Raidės", "raides-t2")]
+    [InlineData("Namai", "namai-t2")]
+    [InlineData("Raidės 2", "raides-2-t2")]
+    [InlineData("Raidės R", "raides-r-t2")]
+    [InlineData("Raidės ir garsai", "raides-ir-garsai")]
+    public void ATopicGetsAnIdThatNoStepHas(string name, string id)
+    {
+        // The second lesson of "namai" would have the id of a topic.
+        Assert.Equal(id, CourseId.ForTopic(name, ["raides", "namai-2"]));
+        Assert.True(CourseId.IsValid(id));
+    }
 
     [Fact]
     public void ALongLineGetsAShortId()

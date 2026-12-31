@@ -131,7 +131,7 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
             },
             cancellationToken);
 
-    public Task<bool> EditInPanelAsync(ReleaseSource inGit, CancellationToken cancellationToken) =>
+    public Task<bool> EditInPanelAsync(CourseDraft inGit, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>
@@ -144,7 +144,8 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
                 }
 
                 if (await FindLiveAsync(cancellation) is not { } live
-                    || !inGit.IsSameAs(await FindSourceAsync(live.Number, cancellation)))
+                    || await FindSourceAsync(live.Number, cancellation) is not { } source
+                    || !ReleaseSource.OfFiles(inGit, source).IsSameAs(source))
                 {
                     return false;
                 }

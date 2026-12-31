@@ -6,6 +6,7 @@ export const COURSE_FILTERS = {
   problems: 'Problems',
   silent: 'No sound',
   unchecked: 'To check',
+  held: 'Not ready',
   changed: 'Changed',
 };
 export type CourseFilter = keyof typeof COURSE_FILTERS;
@@ -36,6 +37,7 @@ export function findLines(lines: AdminLine[], { show, words }: CourseSearch, { s
     problems: ({ problems }) => problems.length > 0,
     silent: ({ recording, isOut }) => !recording && !isOut,
     unchecked: (line) => stateOf(line).isLeft && !line.isOut,
+    held: ({ isHeld, isOut }) => isHeld && !isOut,
     changed: ({ change, isHeld }) => change !== 'none' || isHeld,
   };
   const hasWords = ({ id, lt, en }: AdminLine) => {

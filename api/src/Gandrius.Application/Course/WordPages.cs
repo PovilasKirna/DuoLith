@@ -12,7 +12,7 @@ internal sealed partial class WordPages(ICourseGrammar grammar, CourseLexicon le
     {
         var words = lines.Where(line => line.Content is Word)
             .ToDictionary(line => line.Id, line => grammar.FormsOf(((Word)line.Content).Text, lexicon));
-        var texts = lines.Where(line => line.Content is Phrase or WrittenDrill)
+        var texts = lines.Where(line => line.Content is Phrase or WrittenDrill or FinishedPair or FinishedNumber)
             .Select(line => (line.Id, Text: Spaced(line.Content.Lithuanian.First()))).ToList();
 
         // A page may miss a sentence, but it may not show one about something else: "miegu" is "I sleep" as well as a

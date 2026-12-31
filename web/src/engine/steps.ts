@@ -1,9 +1,9 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
 import art from '@/content/art.json';
-import type { Drill, Item, ItemId, Lesson, Phrase, Play, Step, Table, Word } from '@/types';
+import type { Drill, Item, ItemId, Lesson, Pair, Phrase, Play, SaidNumber, Step, Table, Word } from '@/types';
 import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
-import { strengthOf } from './progress';
+import { isKnown, strengthOf } from './progress';
 import { type Random, shuffle } from './random';
 import { syllablesOf, syllableTiles } from './syllables';
 import { tableGaps } from './tables';
@@ -23,8 +23,10 @@ export type StepContext = {
   canHear(id: ItemId): boolean;
   listeningPaused: boolean;
   way?: PracticeWay;
-  /** Strength 0 to 5, or null for a line that the learner has never met. */
+  /** Strength 0 to 9, or null for a line that the learner has never met. */
   strengthOf(id: ItemId): number | null;
+  /** They said that they know it. */
+  isKnown(id: ItemId): boolean;
   /** Lines to repeat, the one that has waited longest first. */
   dueItems: ItemId[];
   /** The drawing of a word, for telling drawings apart. */
@@ -45,6 +47,7 @@ export function stepContext(
     canHear: (id) => sound.canHear(id) && !sound.saysMore(id),
     listeningPaused: (progress.progress.noListeningUntil ?? 0) > now,
     strengthOf: (id) => strengthOf(progress.progress.items, id),
+    isKnown: (id) => isKnown(progress.progress.items, id),
     dueItems: progress.dueItems,
     drawing: (id) => drawings[id],
     random,
@@ -172,6 +175,19 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
     ...tableGaps(table, random),
   });
 
+  const pairStep = (pair: Pair): Step => ({
+    type: 'pair',
+    itemId: pair.id,
+    options: mix([pair.en, pair.swapped]),
+  });
+
+  const numberStep = (number: SaidNumber): Step => ({
+    type: 'number',
+    itemId: number.id,
+    options: mix([number.shows, ...number.decoys]),
+    heard: canHear(number.id),
+  });
+
   const phraseSteps: Record<Help, (phrase: Phrase) => Step[]> = {
     meet: (phrase) => [
       meaningStep(phrase),
@@ -195,6 +211,8 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
   const waysToAsk = (item: Item, position: number): Step[] => {
     if (item.kind === 'drill') return [drillStep(item), drillStep(item)];
     if (item.kind === 'table') return [tableStep(item), tableStep(item)];
+    if (item.kind === 'pair') return [pairStep(item), pairStep(item)];
+    if (item.kind === 'number') return [numberStep(item), numberStep(item)];
     if (item.kind === 'phrase') {
       if (byEar) return [typingStep(item, true)];
       const ways = phraseSteps[help](item);
@@ -236,7 +254,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
 export function withoutListening(step: Step): Step {
   if (step.type === 'letter') return { ...step, type: 'ending' };
   if (step.type === 'tapHear') return { ...step, type: 'sentence' };
-  if (step.type === 'typing') return { ...step, heard: false };
+  if (step.type === 'typing' || step.type === 'number') return { ...step, heard: false };
   return step;
 }
 

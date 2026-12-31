@@ -58,7 +58,7 @@ It's counted in the browser, from what is there already. Only what they missed l
 Today a line that someone knows well comes back every 16 days, for ever. With 1,000 lines that's more than 60 reviews a day. So it goes on: 1, 2, 4, 8, 16, 32, 64, 128 and 256 days.
 
 - **From 16 days on, a line only gets stronger when it was due.** Practising the same line ten times in an evening proves nothing about half a year.
-- **After a miss it starts again from 8 days at most,** and is due now.
+- **After a miss it goes back to the strength of 8 days at most,** and is due now. So the next right answer gives it 16 days again.
 - The bars in My words stay full from 16 days on.
 
 ## New exercises
@@ -68,8 +68,8 @@ Today a line that someone knows well comes back every 16 days, for ever. With 1,
 | Exercise | Trains | Comes from |
 | --- | --- | --- |
 | Fill in the table | All forms of one word side by side | A new kind of line, `Tables`: a verb and a time. The rules fill it in. Not for nouns yet: in one case a noun only has two forms, which is too few for a table |
-| Who sees whom? | That the ending says who does it, not the order of the words | A new kind, `Pairs`: a sentence and its two pictures. The wrong answer is the same two, swapped |
-| How much is it? | Numbers and money by ear | A new kind, `Numbers`: what is said, and the price. The wrong ones sound alike: 5, 15, 50, 55 |
+| Who sees whom? | That the ending says who does it, not the order of the words | A new kind, `Pairs`: a sentence and the words for its two pictures. The wrong answer is the same two, swapped |
+| How much is it? | Numbers and money by ear | A new kind, `Numbers`: what is said, and the price. The wrong ones are worked out from it and sound alike: 5, 15, 50, 55 |
 | What time is it? | Times by ear, above all *pusė*, which counts towards the next hour | `Numbers` too, with a time |
 | Build the word | Spelling | Words, once their syllables are in the course |
 | Cards | Quick review of many words | Any word they've met. Only in Practise |
@@ -137,7 +137,7 @@ I write drafts. **A Lithuanian speaker checks every line before it's merged,** a
 | The same report arrives twice | It has an id from the browser. The second one is skipped |
 | Somebody sends hundreds of reports | 20 an hour from one address. After that, a 429 |
 | The answer hasn't reached the server yet, or was erased | The report is there without it, and shows it once it has arrived |
-| They can't listen now | Prices and times are left out, as other exercises by ear are |
+| They can't listen now, or a line can't be played | Prices and times are shown in writing instead: *Pusė keturių* over four clocks |
 | The version from before gets something new: a line of a new kind, a strength above 5, or "I know this" | It knows them already, see [Two releases](#two-releases) |
 
 ## Tables

@@ -177,7 +177,7 @@ public sealed class ReleaseCourseTests
         var drill = draft.Lines.First(line => line.Content is FramedDrill);
         drill.Rewrite((await _releases.FindAsync(1, default))!.Course.FindLine(drill.Id)!.Content);
 
-        var line = Assert.Single((await CompareAsync(draft)).Lines, line => line.Change != LineChange.None);
+        var line = Assert.Single((await CompareAsync(draft)).Lines.Select(each => each.Line), line => line.Change != LineChange.None);
 
         Assert.Equal((drill.Id, LineChange.Changed), (line.Written.Id, line.Change));
         Assert.Contains(line.Differences, field => field.Field == LineField.Rule && field.After is null);
@@ -208,7 +208,7 @@ public sealed class ReleaseCourseTests
         var drill = draft.Lines.First(line => line.Content is FramedDrill);
         drill.Rewrite((FramedDrill)drill.Content with { Frame = "Kava be cukraus." });
 
-        var line = Assert.Single((await CompareAsync(draft)).Lines, line => line.Change != LineChange.None);
+        var line = Assert.Single((await CompareAsync(draft)).Lines.Select(each => each.Line), line => line.Change != LineChange.None);
 
         Assert.Null(line.Finished);
         Assert.Equal(
@@ -230,6 +230,58 @@ public sealed class ReleaseCourseTests
         Assert.Equal(["Rima"], (await CompareAsync(draft)).NewWords);
         Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(draft, before.Seen!));
         Assert.Equal(new CourseReleased(2), await ReleaseAsync(draft, after.Seen!));
+    }
+
+    [Fact]
+    public async Task ANewTopicIsLeftOutUntilAllOfItIsReady()
+    {
+        await ReleaseAsync(SmallCourse.Create());
+        var draft = WithNumbers(["w-vienas"], []);
+        draft.Lines[^1].Hold(isHeld: true);
+
+        Assert.True((await Review(draft).ExecuteAsync(default)).IsSame);
+        await AssertStateAsync(TopicState.Waiting);
+
+        draft.Lines[^1].Hold(isHeld: false);
+        await AssertStateAsync(TopicState.Waiting); // Its second lesson is still empty.
+
+        draft.Topics[^1].ArrangeLessons([["w-vienas"]]);
+        await AssertStateAsync(TopicState.Ready);
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync(draft));
+        Assert.NotNull((await _releases.FindAsync(2, default))!.Course.FindTopic("skaiciai"));
+        Assert.Empty((await CompareAsync(draft)).Topics);
+
+        async Task AssertStateAsync(TopicState state)
+        {
+            var changes = await CompareAsync(draft);
+            Assert.Equal(("skaiciai", state), Assert.Single(changes.Topics.Select(topic => (topic.Id, topic.State))));
+            Assert.Equal(state == TopicState.Waiting, changes.Lines.Single(each => each.Line.Written.Id == "w-vienas").Waits);
+        }
+    }
+
+    [Fact]
+    public async Task ANewTopicThatIsReadyButHasAProblemStopsTheRelease()
+    {
+        await ReleaseAsync(SmallCourse.Create());
+
+        var refused = Assert.IsType<CourseRefused>(
+            await ReleaseAsync(WithNumbers(["w-vienas"]), new FakeGrammar("vienas")));
+
+        Assert.Equal("w-vienas", refused.Problems[0].Id);
+    }
+
+    [Fact]
+    public async Task AnotherNameOfATopicIsSomethingToSee()
+    {
+        var draft = SmallCourse.Create();
+        await ReleaseAsync(draft);
+        draft.Topics[0].Describe(draft.Topics[0].Description with { Translation = "Food and drink" });
+
+        var topic = Assert.Single((await CompareAsync(draft)).Topics);
+
+        Assert.Equal(("maistas", TopicState.Live), (topic.Id, topic.State));
+        Assert.Equal([new FieldChange(LineField.English, "Food", "Food and drink")], topic.Changes);
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync(draft));
     }
 
     [Fact]
@@ -265,6 +317,20 @@ public sealed class ReleaseCourseTests
         var source = CourseJson.Read<ReleaseSource>(CourseJson.Write((await _releases.FindSourceAsync(1, default))!));
 
         Assert.Equal(new CourseUnchanged(1), await ReleaseAsync(source.ToDraft()));
+    }
+
+    /// <summary>The course with one more topic, whose only line is the last one.</summary>
+    private static CourseDraft WithNumbers(params string[][] lessons)
+    {
+        var draft = SmallCourse.Create(new Line("w-vienas", "skaiciai", 0, new Word("vienas", "one")));
+        return draft with
+        {
+            Topics =
+            [
+                .. draft.Topics,
+                new Topic("skaiciai", 1, 2, new TopicDescription("Skaičiai", "Numbers", "", "intro"), lessons, []),
+            ],
+        };
     }
 
     private static Line Sentence(string id, string text) =>

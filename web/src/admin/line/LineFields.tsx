@@ -8,9 +8,15 @@ import { Chips } from './Chips';
 import { FrameFields, HandFields } from './DrillFields';
 import { TIMES } from './frame';
 import { Letters } from './Letters';
+import { PairFields } from './PairFields';
 import { MAX_LENGTH, MOST_TEXTS } from './written';
 
 type Props = { line: WrittenLine; onChange: (line: WrittenLine) => void; isFixed: boolean };
+
+const LITHUANIAN: Partial<Record<WrittenLine['kind'], string>> = {
+  table: 'The verb, as in a dictionary',
+  pair: 'Lithuanian, with whom it’s done to in brackets: [Šunį] mato katė.',
+};
 
 /** Everything that an editor writes for a line. */
 export function LineFields({ line, onChange, isFixed }: Props) {
@@ -19,12 +25,9 @@ export function LineFields({ line, onChange, isFixed }: Props) {
   const chips = { isFixed, maxLength: MAX_LENGTH, most: MOST_TEXTS };
   return (
     <>
-      {(line.kind === 'word' || line.kind === 'phrase' || line.kind === 'table') && (
+      {line.kind !== 'frame' && line.kind !== 'drill' && (
         <>
-          <Field
-            id={`${id}-lt`}
-            label={line.kind === 'table' ? 'The verb, as in a dictionary' : 'Lithuanian'}
-          >
+          <Field id={`${id}-lt`} label={LITHUANIAN[line.kind] ?? 'Lithuanian'}>
             <Input
               ref={lithuanian}
               id={`${id}-lt`}
@@ -41,7 +44,12 @@ export function LineFields({ line, onChange, isFixed }: Props) {
       )}
       {line.kind === 'frame' && <FrameFields line={line} onChange={onChange} isFixed={isFixed} />}
       {line.kind === 'drill' && <HandFields line={line} onChange={onChange} isFixed={isFixed} />}
-      <Field id={`${id}-en`} label="English">
+      <Field
+        id={`${id}-en`}
+        label={
+          line.kind === 'pair' ? 'English, with the verb in brackets: The cat [sees] the dog.' : 'English'
+        }
+      >
         <Input
           id={`${id}-en`}
           autoComplete="off"
@@ -67,13 +75,33 @@ export function LineFields({ line, onChange, isFixed }: Props) {
           </Select>
         </Field>
       )}
-      {line.kind === 'word' && (
-        <Field id={`${id}-syllables`} label="Syllables, with the louder one in capitals">
+      {line.kind === 'number' && (
+        <Field id={`${id}-shows`} label="In digits: 15 €, 3:30 or 15">
+          <Input
+            id={`${id}-shows`}
+            autoComplete="off"
+            maxLength={MAX_LENGTH}
+            readOnly={isFixed}
+            value={line.shows}
+            onChange={({ target }) => onChange({ ...line, shows: target.value })}
+          />
+        </Field>
+      )}
+      {line.kind === 'pair' && <PairFields line={line} onChange={onChange} isFixed={isFixed} />}
+      {(line.kind === 'word' || line.kind === 'drill' || line.kind === 'frame') && (
+        <Field
+          id={`${id}-syllables`}
+          label={
+            line.kind === 'word'
+              ? 'Syllables, with the louder one in capitals'
+              : 'Syllables of the word with the gap, if another form is written the same: ka-VOS'
+          }
+        >
           <Input
             id={`${id}-syllables`}
             lang="lt"
             autoComplete="off"
-            placeholder="ka-VA"
+            placeholder={line.kind === 'word' ? 'ka-VA' : 'Nothing'}
             maxLength={MAX_LENGTH}
             readOnly={isFixed}
             value={line.syllables ?? ''}

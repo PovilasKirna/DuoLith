@@ -2,7 +2,8 @@
 const fs = require('node:fs'),
   path = require('node:path'),
   Y = require('js-yaml'),
-  R = require('../rules/lt.js');
+  R = require('../rules/lt.js'),
+  finishNumber = require('./numbers.js');
 const root = path.join(__dirname, '..'),
   rd = (p) => Y.load(fs.readFileSync(path.join(root, p), 'utf8'));
 const lex = rd('rules/lexicon.yaml'),
@@ -263,10 +264,27 @@ function table({ Word, Form }) {
     others = [v.imp['2sg'], v[Form === 'pst' ? 'prs' : 'pst']['3']];
   return { form: Form, forms, x: others.filter((other) => !forms.includes(other)) };
 }
+/** Who does something to whom, the wrong answer too. The API does the same, and checks the words. */
+function pair({ Phrase, Translation, Who, Whom }) {
+  const done = /^[^[\]]*\[(\p{L}+)\][^[\]]*$/u.exec(Phrase)?.[1];
+  const [, who, verb, whom, end] = /^([^[\]]+) \[([^[\]]+)\] ([^[\]]+?)([.!]?)$/.exec(Translation) || [];
+  if (!done || !verb) throw Error('a pair needs square brackets around whom, and around the English verb');
+  return {
+    lt: Phrase.replace(/[[\]]/g, ''),
+    en: Translation.replace(/[[\]]/g, ''),
+    swapped: `${cap(whom)} ${verb} ${who[0].toLowerCase()}${who.slice(1)}${end}`,
+    question: `Who ${verb} whom?`,
+    tip: `The accusative, ${done.toLowerCase()}, says whom. The order of the words doesn’t change that.`,
+    who: Who,
+    whom: Whom,
+  };
+}
 const ITEMS = [],
   BOOKS = [],
   ids = new Set(),
   src = rd('course/sources.yaml');
+// Lines that wait in the admin panel. Learners don't get them, so nothing here does.
+const waiting = new Set();
 let generated = 0;
 const course = rd('course/course.yaml');
 for (const mod of course.Modules) {
@@ -284,14 +302,16 @@ for (const mod of course.Modules) {
       !src[S.Source.replace(/\.\d+$/, '')]
     )
       errs.push(`${S.Id}: unknown source ${S.Source}`);
+    for (const kind of ['New words', 'Phrases', 'Drills', 'Tables', 'Pairs', 'Numbers'])
+      s[kind] = (s[kind] || []).filter((line) => !line['Not ready'] || !waiting.add(line.Id));
     const push = (o) => {
       if (ids.has(o.id)) errs.push(`duplicate id ${o.id}`);
       ids.add(o.id);
       ITEMS.push(o);
     };
-    for (const w of s['New words'] || [])
+    for (const w of s['New words'])
       push({ id: w.Id, k: 'w', lt: w.Word, en: w.Translation, ...(w.Syllables && { sy: w.Syllables }) });
-    for (const p of s.Phrases || [])
+    for (const p of s.Phrases)
       push({
         id: p.Id,
         k: 'p',
@@ -300,28 +320,55 @@ for (const mod of course.Modules) {
         alt: (p['Alternative versions'] || []).join('; '),
         ...(p.Decoys ? { x: p.Decoys } : {}),
       });
-    for (const d of s.Drills || [])
+    for (const d of s.Drills)
       try {
+        const said = d.Syllables && { sy: d.Syllables };
         if (d.Frame) {
           generated++;
-          push({ id: d.Id, k: 'd', en: d.Translation, ...drill(d) });
+          push({ id: d.Id, k: 'd', en: d.Translation, ...drill(d), ...said });
         } else
-          push({ id: d.Id, k: 'd', lt: d.Phrase, en: d.Translation, opts: d.Options.join(', '), tip: d.Tip });
+          push({
+            id: d.Id,
+            k: 'd',
+            lt: d.Phrase,
+            en: d.Translation,
+            opts: d.Options.join(', '),
+            tip: d.Tip,
+            ...said,
+          });
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
-    for (const d of s.Tables || [])
+    for (const d of s.Tables)
       try {
         push({ id: d.Id, k: 't', lt: d.Word, en: d.Translation, ...table(d) });
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
+    for (const d of s.Pairs)
+      try {
+        push({ id: d.Id, k: 'r', ...pair(d) });
+      } catch (e) {
+        errs.push(`${S.Id}/${d.Id}: ${e.message}`);
+      }
+    for (const { Id, Phrase, Translation, Shows } of s.Numbers)
+      try {
+        const shows = String(Shows);
+        push({ id: Id, k: 'n', lt: Phrase, en: Translation, shows, ...finishNumber(Phrase, shows) });
+      } catch (e) {
+        errs.push(`${S.Id}/${Id}: ${e.message}`);
+      }
     if (s.Lessons) t.ls = s.Lessons;
     if (s.Practice) t.pr = s.Practice;
   }
 }
+// A lesson can have a line of a later topic, so this comes when every topic has been read.
+const ready = (lists) => lists.map((ids) => ids.filter((id) => !waiting.has(id)));
 for (const b of BOOKS)
   for (const t of b.t) {
+    if (t.ls) t.ls = ready(t.ls);
+    if (t.pr) t.pr = ready(t.pr);
+    if (!t.pr?.flat().length) delete t.pr;
     for (const i of (t.ls || []).flat()) if (!ids.has(i)) errs.push(`${t.id}: lesson uses unknown line ${i}`);
     for (const i of (t.pr || []).flat())
       if (!ids.has(i)) errs.push(`${t.id}: Practice uses unknown line ${i}`);
@@ -364,5 +411,5 @@ fs.writeFileSync(
     ';\n',
 );
 console.log(
-  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length : 0), 0)} New steps, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.pr || []).flat().length, 0)} Practice sentences`,
+  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length : 0), 0)} New steps, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.pr || []).flat().length, 0)} Practice sentences, and ${waiting.size} lines wait`,
 );

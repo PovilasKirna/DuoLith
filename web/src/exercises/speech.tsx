@@ -15,7 +15,7 @@ import type { ItemId, Step, Verdict } from '@/types';
 /*
  * When a line is spoken without a tap on the speaker:
  *   letter, tapHear, heard typing, word, meaning,
- *   syllables                                      once, when the exercise opens
+ *   syllables, pair, heard number                  once, when the exercise opens
  *   sentence, typing                               once, after the answer
  *   picture                                        the word you pick; after a wrong pick, the right one
  *   ending, match                                  never
@@ -23,7 +23,7 @@ import type { ItemId, Step, Verdict } from '@/types';
 
 /** Exercises that can't be done without sound. */
 export const isListening = (step: Step) =>
-  step.type === 'letter' || step.type === 'tapHear' || (step.type === 'typing' && step.heard);
+  step.type === 'letter' || step.type === 'tapHear' || ('heard' in step && step.heard);
 
 /** The line to say once the answer is checked. */
 export function lineAfterAnswer(step: Step, verdict: Verdict): ItemId | null {

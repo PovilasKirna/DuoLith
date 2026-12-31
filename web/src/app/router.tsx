@@ -37,11 +37,14 @@ import {
   CheckData,
   CheckPage,
   CoursePage,
+  EditTopicPage,
   HistoryPage,
   InsightsPage,
   LinePage,
   LinesPage,
+  ManyLinesPage,
   NewLinePage,
+  NewTopicPage,
   PeoplePage,
   ReleasesPage,
   SoundPage,
@@ -581,6 +584,24 @@ const lineRoute = createRoute({
 
 const newLineRoute = createRoute({ getParentRoute: () => courseRoute, path: '/add', component: NewLinePage });
 
+const manyLinesRoute = createRoute({
+  getParentRoute: () => courseRoute,
+  path: '/add-many',
+  component: ManyLinesPage,
+});
+
+const newTopicRoute = createRoute({
+  getParentRoute: () => courseRoute,
+  path: '/new-topic',
+  component: NewTopicPage,
+});
+
+const topicPageRoute = createRoute({
+  getParentRoute: () => courseRoute,
+  path: '/topic/$topicId',
+  component: EditTopicPage,
+});
+
 const checkRoute = createRoute({
   getParentRoute: () => linesRoute,
   path: '/check',
@@ -653,7 +674,14 @@ const routeTree = rootRoute.addChildren([
   adminRoute.addChildren([
     linesRoute.addChildren([
       adminHomeRoute,
-      courseRoute.addChildren([courseHomeRoute, lineRoute, newLineRoute]),
+      courseRoute.addChildren([
+        courseHomeRoute,
+        lineRoute,
+        newLineRoute,
+        manyLinesRoute,
+        newTopicRoute,
+        topicPageRoute,
+      ]),
       checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
       releasesRoute,
     ]),

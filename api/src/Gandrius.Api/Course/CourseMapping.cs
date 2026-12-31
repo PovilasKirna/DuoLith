@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar.Drills;
 
 namespace Gandrius.Api.Course;
 
@@ -67,12 +68,12 @@ internal static class CourseMapping
         lesson.TopicId,
         lesson.LevelNumber);
 
-    private static Syllables? SyllablesOf(Domain.Course.Word word) =>
-        word.Syllables is { } text && Domain.Course.Syllables.Read(text) is var (parts, louder) ? new Syllables(parts, louder) : null;
+    private static Syllables? ToSyllables(string? text) =>
+        text is not null && Domain.Course.Syllables.Read(text) is var (parts, louder) ? new Syllables(parts, louder) : null;
 
     public static Item ToItem(this ReleasedLine line) => line.Content switch
     {
-        Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation, SyllablesOf(word)),
+        Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation, ToSyllables(word.Syllables)),
         Domain.Course.Phrase phrase =>
             new Phrase(line.Id, phrase.Text, phrase.Translation, phrase.Alternatives, phrase.Decoys),
         WrittenDrill drill => new Drill(
@@ -82,8 +83,13 @@ internal static class CourseMapping
             [.. drill.Options.Select(option => new DrillOption(option.Text, option.Name))],
             drill.Tip,
             line.Aim?.Form,
-            line.Aim?.Use),
+            line.Aim?.Use,
+            ToSyllables(drill.Syllables)),
         FilledTable table => new Table(line.Id, table.Text, table.Translation, table.Form, table.Forms, table.Decoys),
+        FinishedPair pair => new Pair(
+            line.Id, pair.Text, pair.Translation, pair.Swapped, pair.Question, pair.Who, pair.Whom, pair.Tip, DrillForm.Accusative),
+        FinishedNumber number => new Number(
+            line.Id, number.Text, number.Translation, number.Shows, number.Decoys, number.Question, number.Tip),
         _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
     };
 }

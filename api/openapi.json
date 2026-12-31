@@ -2543,6 +2543,73 @@
         }
       }
     },
+    "/api/admin/topics/{id}/lines/preview": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What the grammar rules and the dictionary make of many lines together. It saves nothing.",
+        "operationId": "PreviewLines",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreviewInList"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/answers": {
       "get": {
         "tags": [
@@ -3370,6 +3437,299 @@
         }
       }
     },
+    "/api/admin/topics": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes a topic. The answer has its id, which never changes. Learners get it once all of it is ready.",
+        "operationId": "AddTopic",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WrittenTopic"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicMade"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics/{id}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Changes a topic. Its place and its number of lessons only while learners don't have it.",
+        "operationId": "ChangeTopic",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics/{id}/lines": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Puts many lines into a topic, all of them or none. They wait until someone says that they're ready.",
+        "operationId": "AddLines",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinesAdded"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics/{id}/ready": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Says that lines of a topic are ready for learners. Only those whose text someone marked as right, and without problems.",
+        "operationId": "MarkLinesReady",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinesReady"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/releases/{number}/live": {
       "post": {
         "tags": [
@@ -3803,6 +4163,7 @@
         "required": [
           "id",
           "topicId",
+          "version",
           "kind",
           "lt",
           "en",
@@ -3822,6 +4183,11 @@
           "topicId": {
             "type": "string",
             "description": "The topic that teaches it. Lessons of others can use it too."
+          },
+          "version": {
+            "type": "integer",
+            "description": "Another one after each change.",
+            "format": "uint32"
           },
           "kind": {
             "$ref": "#/components/schemas/AdminLineKind"
@@ -3879,7 +4245,9 @@
           "word",
           "phrase",
           "drill",
-          "table"
+          "table",
+          "pair",
+          "number"
         ]
       },
       "AdminLines": {
@@ -3916,6 +4284,7 @@
           "level",
           "lessons",
           "practice",
+          "state",
           "problems"
         ],
         "type": "object",
@@ -3953,6 +4322,9 @@
                 "type": "string"
               }
             }
+          },
+          "state": {
+            "$ref": "#/components/schemas/TopicState"
           },
           "problems": {
             "type": "array",
@@ -4083,6 +4455,36 @@
           }
         }
       },
+      "ChangedTopic": {
+        "required": [
+          "id",
+          "name",
+          "translation",
+          "state",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TopicState"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          }
+        }
+      },
       "ChangeLineRequest": {
         "required": [
           "version",
@@ -4100,6 +4502,21 @@
           },
           "isHeld": {
             "type": "boolean"
+          }
+        }
+      },
+      "ChangeTopicRequest": {
+        "required": [
+          "seen",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/WrittenTopic"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/WrittenTopic"
           }
         }
       },
@@ -4286,6 +4703,7 @@
           "live",
           "changes",
           "by",
+          "waits",
           "isGone"
         ],
         "type": "object",
@@ -4311,6 +4729,9 @@
               "string"
             ]
           },
+          "waits": {
+            "type": "boolean"
+          },
           "isGone": {
             "type": "boolean"
           }
@@ -4322,6 +4743,7 @@
           "seen",
           "isSame",
           "lines",
+          "topics",
           "newWords",
           "problems",
           "editing"
@@ -4351,6 +4773,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseChange"
+            }
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangedTopic"
             }
           },
           "newWords": {
@@ -4902,6 +5330,12 @@
               "string"
             ]
           },
+          "topicId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "changes": {
             "type": [
               "null",
@@ -4944,6 +5378,8 @@
           "line-taken-out",
           "line-brought-back",
           "word-allowed",
+          "topic-added",
+          "topic-changed",
           "lines-checked",
           "release-made-live",
           "went-back-to-release"
@@ -4988,6 +5424,12 @@
           },
           {
             "$ref": "#/components/schemas/ItemTable"
+          },
+          {
+            "$ref": "#/components/schemas/ItemPair"
+          },
+          {
+            "$ref": "#/components/schemas/ItemNumber"
           }
         ],
         "discriminator": {
@@ -4996,7 +5438,9 @@
             "word": "#/components/schemas/ItemWord",
             "phrase": "#/components/schemas/ItemPhrase",
             "drill": "#/components/schemas/ItemDrill",
-            "table": "#/components/schemas/ItemTable"
+            "table": "#/components/schemas/ItemTable",
+            "pair": "#/components/schemas/ItemPair",
+            "number": "#/components/schemas/ItemNumber"
           }
         }
       },
@@ -5006,6 +5450,7 @@
           "tip",
           "form",
           "use",
+          "syllables",
           "id",
           "lt",
           "en",
@@ -5042,6 +5487,112 @@
               "null",
               "string"
             ]
+          },
+          "syllables": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Syllables"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemNumber": {
+        "required": [
+          "shows",
+          "decoys",
+          "question",
+          "tip",
+          "id",
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "number"
+            ],
+            "type": "string"
+          },
+          "shows": {
+            "type": "string"
+          },
+          "decoys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "question": {
+            "type": "string"
+          },
+          "tip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemPair": {
+        "required": [
+          "swapped",
+          "question",
+          "who",
+          "whom",
+          "tip",
+          "form",
+          "id",
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "pair"
+            ],
+            "type": "string"
+          },
+          "swapped": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "whom": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/DrillForm"
           },
           "id": {
             "type": "string"
@@ -5424,8 +5975,50 @@
           "tip",
           "form",
           "forms",
-          "ready"
+          "who",
+          "whom",
+          "swapped",
+          "shows",
+          "ready",
+          "name",
+          "grammar",
+          "place",
+          "lessons"
         ]
+      },
+      "LineInList": {
+        "required": [
+          "lesson",
+          "isPractice",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "lesson": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
+          }
+        }
+      },
+      "LineListRequest": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInList"
+            }
+          }
+        }
       },
       "LinePreview": {
         "required": [
@@ -5560,6 +6153,30 @@
           }
         }
       },
+      "LinesAdded": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LinesReady": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "LineUse": {
         "required": [
           "topicId",
@@ -5577,6 +6194,22 @@
           },
           "isPractice": {
             "type": "boolean"
+          }
+        }
+      },
+      "LineVersion": {
+        "required": [
+          "id",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -5776,6 +6409,24 @@
           }
         }
       },
+      "PreviewInList": {
+        "required": [
+          "isNew",
+          "problems"
+        ],
+        "type": "object",
+        "properties": {
+          "isNew": {
+            "type": "boolean"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineProblem"
+            }
+          }
+        }
+      },
       "PreviewRequest": {
         "required": [
           "id",
@@ -5897,6 +6548,20 @@
           },
           "settings": {
             "$ref": "#/components/schemas/Settings"
+          }
+        }
+      },
+      "ReadyRequest": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineVersion"
+            }
           }
         }
       },
@@ -6969,6 +7634,28 @@
           }
         }
       },
+      "TopicConflict": {
+        "required": [
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "problem": {
+            "$ref": "#/components/schemas/TopicProblem"
+          }
+        }
+      },
+      "TopicMade": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
       "TopicNotes": {
         "required": [
           "version",
@@ -6991,6 +7678,21 @@
             }
           }
         }
+      },
+      "TopicProblem": {
+        "enum": [
+          "editing-off",
+          "changed-since",
+          "not-possible"
+        ],
+        "description": "Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have had the topic already."
+      },
+      "TopicState": {
+        "enum": [
+          "live",
+          "ready",
+          "waiting"
+        ]
       },
       "TwoStepResponse": {
         "required": [
@@ -7196,6 +7898,12 @@
           },
           {
             "$ref": "#/components/schemas/WrittenLineWrittenTable"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenPair"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenNumber"
           }
         ],
         "discriminator": {
@@ -7205,7 +7913,9 @@
             "phrase": "#/components/schemas/WrittenLineWrittenPhrase",
             "drill": "#/components/schemas/WrittenLineHandDrill",
             "frame": "#/components/schemas/WrittenLineFrameDrill",
-            "table": "#/components/schemas/WrittenLineWrittenTable"
+            "table": "#/components/schemas/WrittenLineWrittenTable",
+            "pair": "#/components/schemas/WrittenLineWrittenPair",
+            "number": "#/components/schemas/WrittenLineWrittenNumber"
           }
         }
       },
@@ -7235,6 +7945,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "syllables": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "en": {
             "type": "string"
@@ -7266,6 +7982,66 @@
             }
           },
           "tip": {
+            "type": "string"
+          },
+          "syllables": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenNumber": {
+        "required": [
+          "lt",
+          "shows",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "number"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "shows": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenPair": {
+        "required": [
+          "lt",
+          "who",
+          "whom",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "pair"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "whom": {
             "type": "string"
           },
           "en": {
@@ -7357,6 +8133,48 @@
           },
           "en": {
             "type": "string"
+          }
+        }
+      },
+      "WrittenTopic": {
+        "required": [
+          "name",
+          "translation",
+          "grammar",
+          "level",
+          "after",
+          "lessons"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "grammar": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lessons": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isFilledIn": {
+            "type": "boolean"
+          },
+          "hasFewLessons": {
+            "type": "boolean"
           }
         }
       },

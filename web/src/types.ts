@@ -5,9 +5,11 @@ export type ItemId = string;
 type ItemBase = { id: ItemId; lt: string; en: string };
 export type Word = ItemBase & {
   kind: 'word';
-  /** `louder` is the place of the one that's said louder. Null until somebody has checked it. */
-  syllables: { parts: string[]; louder: number } | null;
+  /** Null until somebody has checked them. */
+  syllables: Syllables | null;
 };
+/** How a word is said. `louder` is the place of the part that's said louder. */
+export type Syllables = { parts: string[]; louder: number };
 export type Phrase = ItemBase & { kind: 'phrase'; alternatives: string[]; decoys: string[] };
 /** `lt` holds the answer in square brackets: "Kava be cukr[aus]." */
 export type Drill = ItemBase & {
@@ -18,6 +20,8 @@ export type Drill = ItemBase & {
   form: DrillForm | null;
   /** Why that form is needed, such as "be", "tool" or "1sg". */
   use: string | null;
+  /** Of the word with the answer, when only the louder part tells it from another form. */
+  syllables: Syllables | null;
 };
 export type DrillForm =
   | 'nominative'
@@ -41,8 +45,32 @@ export type Table = ItemBase & {
   /** Forms of the same verb that have no place in the table. */
   decoys: string[];
 };
+/** Who does something to whom. Only an ending says which. */
+export type Pair = ItemBase & {
+  kind: 'pair';
+  /** The wrong answer, the other way round. */
+  swapped: string;
+  /** Such as "Who sees whom?" */
+  question: string;
+  /** Words with a picture. They can be from another lesson. */
+  who: ItemId;
+  whom: ItemId;
+  tip: string;
+  form: DrillForm;
+};
+/** Someone says a price, a time or just a number, and learners pick what it is. */
+export type SaidNumber = ItemBase & {
+  kind: 'number';
+  /** In digits, such as "15 €", "3:30" or "15". */
+  shows: string;
+  /** Three others that are easy to mix up with it. */
+  decoys: string[];
+  /** Such as "How much is it?" */
+  question: string;
+  tip: string | null;
+};
 export type DrillOption = { text: string; name: string | null };
-export type Item = Word | Phrase | Drill | Table;
+export type Item = Word | Phrase | Drill | Table | Pair | SaidNumber;
 
 export type Topic = {
   id: string;
@@ -96,6 +124,10 @@ export type Step =
   | { type: 'ending'; itemId: ItemId; options: string[] }
   /** `gaps` are the places of the forms that are missing, from the top. */
   | { type: 'table'; itemId: ItemId; gaps: number[]; tiles: string[] }
+  /** `options` are what it says and the other way round, mixed. */
+  | { type: 'pair'; itemId: ItemId; options: string[] }
+  /** `heard`: they only hear it. Otherwise it's written, for someone who can't listen now. */
+  | { type: 'number'; itemId: ItemId; options: string[]; heard: boolean }
   | { type: 'match'; itemIds: ItemId[] }
   /** Only in practice. They say themselves whether they knew the word. */
   | { type: 'card'; itemId: ItemId };
@@ -143,8 +175,11 @@ export type Progress = {
   dailyGoal: number;
   hearts: number;
   nextHeartAt: number | null;
-  /** Strength 0 to 5, and when the item is due again. A later version can have saved up to 9, which counts as 5. */
-  items: Record<ItemId, { strength: number; dueAt: number }>;
+  /**
+   * Strength 0 to 9, and when the item is due again. `knownAt` is when they said that they know it. It isn't there when
+   * they didn't, or have missed it since.
+   */
+  items: Record<ItemId, { strength: number; dueAt: number; knownAt?: number }>;
   soundEffects: boolean;
   haptics: boolean;
   /** Listening exercises are skipped until this time. */

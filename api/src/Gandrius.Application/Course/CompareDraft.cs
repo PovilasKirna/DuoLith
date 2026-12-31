@@ -1,3 +1,4 @@
+using Gandrius.Application.Checks;
 using Gandrius.Domain.Course;
 
 namespace Gandrius.Application.Course;
@@ -20,11 +21,15 @@ public sealed class CompareDraft(ICourseDraftStore drafts, IReleaseStore release
 public sealed class ComparedDraft
 {
     private readonly Dictionary<string, Line> _written;
+    private readonly IReadOnlySet<string>? _liveTopics;
+    private readonly IReadOnlySet<string> _waitingTopics;
 
     internal ComparedDraft(CourseDraft draft, CheckedLines check, Release? live, ReleaseSource? liveSource)
     {
         Draft = draft;
         Problems = check.Problems;
+        _liveTopics = live.TopicIds();
+        _waitingTopics = draft.FindWaitingTopics(_liveTopics);
         var finished = check.Lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.Content);
         var liveLines = live.ContentsById();
         var liveWritten = liveSource?.Lines.ToDictionary(line => line.Id, line => line.Content);
@@ -45,6 +50,11 @@ public sealed class ComparedDraft
 
     /// <summary>Of lines and of topics.</summary>
     public IReadOnlyList<CourseProblem> Problems { get; }
+
+    public TopicState StateOf(string topicId) =>
+        _liveTopics?.Contains(topicId) == true ? TopicState.Live
+        : _waitingTopics.Contains(topicId) ? TopicState.Waiting
+        : TopicState.Ready;
 
     private IEnumerable<Line> InOrder(CourseDraft draft)
     {
@@ -71,6 +81,12 @@ public sealed record ComparedLine(
     LineContent? LiveWritten,
     IReadOnlyList<CourseProblem> Problems)
 {
+    /// <summary>What someone reads who checks it: with the right ending, or with the gap when the rules can't fill it.</summary>
+    public string Text => Finished?.Lithuanian.First() ?? Written.Content.ToWrittenText();
+
+    /// <summary>What a check of the text names.</summary>
+    public string TextHash => CheckedText.HashOf(Text, Written.Content.Translation);
+
     private bool LooksTheSame => Finished is not null && CourseJson.Write(Finished) == CourseJson.Write(Live);
 
     private bool IsWrittenTheSame => LiveWritten is null || CourseJson.Write(LiveWritten) == CourseJson.Write(Written.Content);

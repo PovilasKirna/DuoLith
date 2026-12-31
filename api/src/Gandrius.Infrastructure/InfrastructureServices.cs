@@ -89,6 +89,7 @@ public static class InfrastructureServices
         .AddScoped(provider => new DeploymentTurn(provider.GetRequiredService<GandriusDbContext>()))
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
         .AddScoped<ICourseEditor, CourseEditor>()
+        .AddScoped<ITopicEditor, TopicEditor>()
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()
         .AddScoped<IRecordingStore, RecordingStore>()

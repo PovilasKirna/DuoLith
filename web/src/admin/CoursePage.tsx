@@ -23,6 +23,8 @@ import {
 } from './courseSearch';
 import { Field } from './Field';
 import { useInsight } from './insights/useInsight';
+import { MarkReady } from './topic/MarkReady';
+import { isWaiting, whatWaits } from './topic/plan';
 
 const AT_ONCE = 100;
 const count = (lines: number) => (lines === 1 ? '1 line' : `${lines.toLocaleString('en-GB')} lines`);
@@ -86,9 +88,15 @@ export function CoursePage() {
       ) : (
         <div className="flex gap-7 max-lg:flex-col max-lg:gap-5">
           {wide ? (
-            <TopicList topics={topics} current={topic} />
+            <div className="flex w-62 flex-none flex-col gap-3">
+              <TopicList topics={topics} current={topic} />
+              <NewTopic after={topic} />
+            </div>
           ) : (
-            <PickTopic topics={topics} current={topic} />
+            <>
+              <PickTopic topics={topics} current={topic} />
+              <NewTopic after={topic} />
+            </>
           )}
           <TopicLines tries={tries} key={topic.id} topic={topic} lines={everyLine} />
         </div>
@@ -127,26 +135,36 @@ type TopicsProps = { topics: AdminTopic[]; current: AdminTopic };
 
 function TopicList({ topics, current }: TopicsProps) {
   return (
-    <nav aria-label={`Topics of level ${current.level}`} className="flex w-62 flex-none flex-col gap-0.5">
+    <nav aria-label={`Topics of level ${current.level}`} className="flex flex-col gap-0.5">
       {topics
         .filter(({ level }) => level === current.level)
-        .map(({ id, name, translation }) => (
+        .map((topic) => (
           <Link
-            key={id}
+            key={topic.id}
             to="/admin/course"
-            search={{ topic: id }}
-            aria-current={id === current.id ? 'true' : undefined}
-            className={cn('rounded-xl px-3 py-2 leading-snug', id === current.id && 'bg-soft')}
+            search={{ topic: topic.id }}
+            aria-current={topic.id === current.id ? 'true' : undefined}
+            className={cn('rounded-xl px-3 py-2 leading-snug', topic.id === current.id && 'bg-soft')}
           >
-            <span lang="lt" className={cn('block font-medium', id === current.id && 'font-bold')}>
-              {name}
+            <span lang="lt" className={cn('block font-medium', topic.id === current.id && 'font-bold')}>
+              {topic.name}
             </span>
-            <span className="text-sm text-muted">{translation}</span>
+            <span className="text-sm text-muted">{topic.translation}</span>
+            {isWaiting(topic) && <span className="block text-sm font-semibold">Not ready yet</span>}
           </Link>
         ))}
     </nav>
   );
 }
+
+const NewTopic = ({ after }: { after: AdminTopic }) => (
+  <Button asChild variant="secondary" size="side">
+    <Link to="/admin/course/new-topic" search={{ topic: after.id }}>
+      <Icon name="plus" size={20} weight={3} />
+      New topic
+    </Link>
+  </Button>
+);
 
 function PickTopic({ topics, current }: TopicsProps) {
   const id = useId();
@@ -206,26 +224,58 @@ function TopicLines({
             {/[.?!…]$/.test(topic.translation) ? topic.translation : `${topic.translation}.`}
             {topic.grammar && ` Teaches: ${topic.grammar}.`}
           </p>
+          <WhetherLive topic={topic} lines={lines} />
           {topic.problems.map((problem) => (
             <p key={problem} className="font-semibold text-wrong-ink">
               This stops the next release: {problem}.
             </p>
           ))}
         </div>
-        {topic.lessons.length > 0 && (
-          <Button asChild size="side">
-            <Link to="/admin/course/add" search={{ topic: topic.id }}>
-              <Icon name="plus" size={20} weight={3} />
-              Add a line
+        <div className="flex flex-none flex-wrap gap-3">
+          <Button asChild variant="secondary" size="side">
+            <Link
+              to="/admin/course/topic/$topicId"
+              params={{ topicId: topic.id }}
+              aria-label="Change the topic"
+            >
+              Change
             </Link>
           </Button>
-        )}
+          {topic.lessons.length > 0 && (
+            <>
+              <Button asChild variant="secondary" size="side">
+                <Link to="/admin/course/add-many" search={{ topic: topic.id }}>
+                  Add many
+                </Link>
+              </Button>
+              <Button asChild size="side">
+                <Link to="/admin/course/add" search={{ topic: topic.id }}>
+                  <Icon name="plus" size={20} weight={3} />
+                  Add a line
+                </Link>
+              </Button>
+            </>
+          )}
+        </div>
       </div>
+      <MarkReady topic={topic} lines={lines} />
       {parts.map((part) => (
         <LinesTable key={part.name} {...part} tries={tries} detail={detail(part.lines)} />
       ))}
       {!parts.length && <p>It has no lines yet.</p>}
     </div>
+  );
+}
+
+function WhetherLive({ topic, lines }: { topic: AdminTopic; lines: AdminLine[] }) {
+  if (topic.state === 'live') return null;
+  const why = isWaiting(topic) && whatWaits(topic, lines);
+  return (
+    <p className="font-semibold">
+      {why
+        ? `Learners don’t have this topic yet: ${why}.`
+        : 'This topic is new. Learners get it with the next release.'}
+    </p>
   );
 }
 

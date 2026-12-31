@@ -34,6 +34,76 @@ Phrases:
     Decoys:
       - namas
       - eina
+  - Id: 1p-ar-eini-i-parduotuve
+    Phrase: Ar eini į parduotuvę?
+    Translation: Are you going to the shop?
+    Alternative versions:
+      - Ar tu eini į parduotuvę?
+    Not ready: true
+  - Id: 1p-i-darba-vaziuoju-autobusu
+    Phrase: Į darbą važiuoju autobusu.
+    Translation: I go to work by bus.
+    Alternative versions:
+      - Į darbą aš važiuoju autobusu.
+      - Aš važiuoju į darbą autobusu.
+      - Važiuoju į darbą autobusu.
+    Not ready: true
+  - Id: 1p-ar-tu-eini-namo
+    Phrase: Ar tu eini namo?
+    Translation: Are you going home?
+    Alternative versions:
+      - Ar eini namo?
+    Not ready: true
+  - Id: 1p-kur-mano-dviratis
+    Phrase: Kur mano dviratis?
+    Translation: Where is my bicycle?
+    Alternative versions:
+      - Kur yra mano dviratis?
+    Not ready: true
+  - Id: 1p-vakare-einu-i-parduotuve
+    Phrase: Vakare einu į parduotuvę.
+    Translation: In the evening I go to the shop.
+    Alternative versions:
+      - Vakare aš einu į parduotuvę.
+      - Einu į parduotuvę vakare.
+    Not ready: true
+  - Id: 1p-kur-mano-masina
+    Phrase: Kur mano mašina?
+    Translation: Where is my car?
+    Alternative versions:
+      - Kur yra mano mašina?
+      - Kur mano automobilis?
+    Not ready: true
+  - Id: 1p-i-mokykla-vaziuoju-dviraciu
+    Phrase: Į mokyklą važiuoju dviračiu.
+    Translation: I go to school by bicycle.
+    Alternative versions:
+      - Į mokyklą aš važiuoju dviračiu.
+      - Aš važiuoju į mokyklą dviračiu.
+      - Važiuoju į mokyklą dviračiu.
+    Not ready: true
+  - Id: 1p-einu-pas-senele
+    Phrase: Einu pas senelę.
+    Translation: I am going to my grandma’s place.
+    Alternative versions:
+      - Aš einu pas senelę.
+      - Einu pas savo senelę.
+    Not ready: true
+  - Id: 1p-po-pamoku-einu-pas
+    Phrase: Po pamokų einu pas draugą.
+    Translation: After lessons I go to a friend’s place.
+    Alternative versions:
+      - Po pamokų aš einu pas draugą.
+      - Einu pas draugą po pamokų.
+    Not ready: true
+  - Id: 1p-masina-yra-prie-parduotuves
+    Phrase: Mašina yra prie parduotuvės.
+    Translation: The car is by the shop.
+    Alternative versions:
+      - Mašina prie parduotuvės.
+      - Mašina yra šalia parduotuvės.
+      - Automobilis yra prie parduotuvės.
+    Not ready: true
 Drills:
   - Id: 1d-autobusu
     Frame: Važiuoju {autobusas:ins}.
@@ -62,3 +132,14 @@ Lessons:
     - 1p-einu-namo
     - 1d-dviraciu
     - 1d-pas-drauga
+Practice:
+  - - 1p-ar-eini-i-parduotuve
+    - 1p-i-darba-vaziuoju-autobusu
+    - 1p-ar-tu-eini-namo
+    - 1p-kur-mano-dviratis
+    - 1p-vakare-einu-i-parduotuve
+  - - 1p-kur-mano-masina
+    - 1p-i-mokykla-vaziuoju-dviraciu
+    - 1p-einu-pas-senele
+    - 1p-po-pamoku-einu-pas
+    - 1p-masina-yra-prie-parduotuves

@@ -1,5 +1,5 @@
 import type { Judge } from '@/app/services';
-import type { Drill, Item, Verdict, Word } from '@/types';
+import type { Drill, Item, Pair, SaidNumber, Verdict, Word } from '@/types';
 import { fold, normalise, plain } from './text';
 
 const acceptedAnswers = (item: Item) => [
@@ -92,3 +92,11 @@ export function markMeaning(word: Word, picked: Word): Verdict {
     ? { ok: true, showAnswer: true }
     : { ok: false, showAnswer: true, note: `“${picked.en}” is ${picked.lt}.` };
 }
+
+/** The tip explains it either way, because half of the guesses are right. */
+export const markPair = (pair: Pair, picked: string): Verdict => ({ ok: picked === pair.en, note: pair.tip });
+
+export const markNumber = (number: SaidNumber, picked: string): Verdict => ({
+  ok: picked === number.shows,
+  note: number.tip ?? undefined,
+});

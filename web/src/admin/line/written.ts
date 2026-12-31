@@ -10,9 +10,13 @@ export const MOST_TEXTS = 20;
 /** The Lithuanian as it's written, which has a gap when it's a drill. */
 export const lithuanianOf = (line: WrittenLine) => (line.kind === 'frame' ? line.frame : line.lt);
 
-/** The server puts the fields in an order of its own. */
+/** The server puts the fields in an order of its own. One without a value is the same as one that isn't there. */
 const inOrder = (line: WrittenLine) =>
-  JSON.stringify(Object.entries(line).sort(([a], [b]) => (a < b ? -1 : 1)));
+  JSON.stringify(
+    Object.entries(line)
+      .filter(([, value]) => value !== null)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
 export const isSame = (one: WrittenLine, other: WrittenLine) => inOrder(one) === inOrder(other);
 
 /** The server takes no line with something empty in it. */
@@ -21,21 +25,29 @@ export function isFilledIn(line: WrittenLine): boolean {
   // A gap without its word still has its marks.
   if (line.kind === 'frame') texts.push(line.rule, readFrame(line.frame)?.word ?? '?');
   if (line.kind === 'drill') texts.push(line.tip, ...line.options.map(({ text }) => text));
+  if (line.kind === 'pair') texts.push(line.who, line.whom);
+  if (line.kind === 'number') texts.push(line.shows);
   return texts.every((text) => text.trim());
+}
+
+/** Changes one word in a text, and keeps its capital. */
+export function replaceIn(text: string, wrong: string, right: string): string {
+  const word = new RegExp(`(?<!\\p{L})${wrong}(?!\\p{L})`, 'giu');
+  const isCapital = (found: string) => found !== found.toLowerCase();
+  return text.replace(word, (found) =>
+    isCapital(found) ? right.slice(0, 1).toUpperCase() + right.slice(1) : right.toLowerCase(),
+  );
 }
 
 /** Changes one word in every Lithuanian text of a line, and leaves words alone that only have it inside. */
 export function replaceWord(line: WrittenLine, wrong: string, right: string): WrittenLine {
-  const word = new RegExp(`(?<!\\p{L})${wrong}(?!\\p{L})`, 'giu');
-  const isCapital = (text: string) => text !== text.toLowerCase();
-  const fix = (text: string) =>
-    text.replace(word, (found) =>
-      isCapital(found) ? right.slice(0, 1).toUpperCase() + right.slice(1) : right.toLowerCase(),
-    );
+  const fix = (text: string) => replaceIn(text, wrong, right);
   switch (line.kind) {
     case 'word':
     case 'drill':
     case 'table':
+    case 'pair':
+    case 'number':
       return { ...line, lt: fix(line.lt) };
     case 'phrase':
       return {

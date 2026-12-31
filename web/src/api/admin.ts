@@ -146,6 +146,87 @@ export const changeLine = (id: string, version: number, line: WrittenLine, isHel
     }),
   );
 
+/** What an editor decides about a topic. */
+export type TopicPlan = Schema<'WrittenTopic'>;
+/** `not-possible` is when there's no such place any more, or learners have the topic by now. */
+export type TopicOutcome = Schema<'TopicProblem'>;
+
+/** @returns The id of the new topic, or why there is none. */
+export async function addTopic(topic: TopicPlan): Promise<{ id: string } | TopicOutcome> {
+  const answer = await api.POST('/api/admin/topics', { body: topic, signal: timeout() });
+  return refusalOf(answer) ?? ask(Promise.resolve(answer));
+}
+
+/** @param seen The topic as it was on the screen. */
+export async function changeTopic(
+  id: string,
+  seen: TopicPlan,
+  topic: TopicPlan,
+): Promise<'saved' | TopicOutcome> {
+  const answer = await api.PUT('/api/admin/topics/{id}', {
+    params: { path: { id } },
+    body: { seen, topic },
+    signal: timeout(),
+  });
+  const refusal = refusalOf(answer);
+  if (!refusal) await ask(Promise.resolve(answer));
+  return refusal ?? 'saved';
+}
+
+export type LineInList = Schema<'LineInList'>;
+export type PreviewInList = Schema<'PreviewInList'>;
+
+/**
+ * What the rules and the dictionary make of many lines together, in the same order.
+ * @returns Null when the topic or one of the lessons isn't there any more.
+ */
+export async function previewLines(topicId: string, lines: LineInList[]): Promise<PreviewInList[] | null> {
+  const answer = await api.POST('/api/admin/topics/{id}/lines/preview', {
+    params: { path: { id: topicId } },
+    body: { lines },
+    signal: timeout(),
+  });
+  return answer.response.status === 404 ? null : ask(Promise.resolve(answer));
+}
+
+/** Adds all of them or none. A second time does nothing, because their lessons have them by then. */
+export async function addLines(topicId: string, lines: LineInList[]): Promise<'added' | TopicOutcome> {
+  const answer = await api.POST('/api/admin/topics/{id}/lines', {
+    params: { path: { id: topicId } },
+    body: { lines },
+    signal: timeout(),
+  });
+  const refusal = refusalOf(answer);
+  if (!refusal) await ask(Promise.resolve(answer));
+  return refusal ?? 'added';
+}
+
+/** As many as the server takes at once. */
+const MOST_READY = 500;
+
+/**
+ * Says that lines of a topic are ready for learners.
+ * @returns How many of them are ready now. One that someone has changed since then stays as it is.
+ */
+export async function markReady(topicId: string, lines: AdminLine[]): Promise<number | TopicOutcome> {
+  let number = 0;
+  for (let from = 0; from < lines.length; from += MOST_READY) {
+    const part = lines.slice(from, from + MOST_READY).map(({ id, version }) => ({ id, version }));
+    const answer = await api.POST('/api/admin/topics/{id}/ready', {
+      params: { path: { id: topicId } },
+      body: { lines: part },
+      signal: timeout(),
+    });
+    const refusal = refusalOf(answer);
+    if (refusal) return refusal;
+    number += (await ask(Promise.resolve(answer))).number;
+  }
+  return number;
+}
+
+const refusalOf = ({ error, response }: { error?: unknown; response: Response }) =>
+  response.status === 409 ? (error as Partial<Schema<'TopicConflict'>> | undefined)?.problem : undefined;
+
 export type NewLine = Schema<'NewLineRequest'>;
 
 /** The answer has the id of the line. */
@@ -182,6 +263,7 @@ export async function allowWord(word: string): Promise<boolean> {
 
 export type CourseChanges = Schema<'CourseChanges'>;
 export type CourseChange = Schema<'CourseChange'>;
+export type ChangedTopic = Schema<'ChangedTopic'>;
 export type ReleaseSummary = Schema<'ReleaseSummary'>;
 
 export const readChanges = () => ask(api.GET('/api/admin/changes', { signal: timeout() }));

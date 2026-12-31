@@ -93,6 +93,8 @@ internal sealed record CaseForms(
 [JsonDerivedType(typeof(Phrase), "phrase")]
 [JsonDerivedType(typeof(Drill), "drill")]
 [JsonDerivedType(typeof(Table), "table")]
+[JsonDerivedType(typeof(Pair), "pair")]
+[JsonDerivedType(typeof(Number), "number")]
 internal abstract record Item(string Id, string Lt, string En);
 
 /// <param name="Syllables">Null until somebody has said which one is louder.</param>
@@ -111,7 +113,14 @@ internal sealed record Phrase(
 /// Why the form is needed: a word such as "be", a meaning such as "tool", or the person of a verb, such as "1sg".
 /// </param>
 internal sealed record Drill(
-    string Id, string Lt, string En, IReadOnlyList<DrillOption> Options, string Tip, DrillForm? Form, string? Use) : Item(Id, Lt, En);
+    string Id,
+    string Lt,
+    string En,
+    IReadOnlyList<DrillOption> Options,
+    string Tip,
+    DrillForm? Form,
+    string? Use,
+    Syllables? Syllables) : Item(Id, Lt, En);
 
 /// <param name="Name">The form it is, such as "genitive", or null for a letter.</param>
 internal sealed record DrillOption(string Text, string? Name);
@@ -122,6 +131,29 @@ internal sealed record DrillOption(string Text, string? Name);
 /// <param name="Decoys">Other forms of the verb, for wrong tiles.</param>
 internal sealed record Table(
     string Id, string Lt, string En, DrillForm Form, IReadOnlyList<string> Forms, IReadOnlyList<string> Decoys) : Item(Id, Lt, En);
+
+/// <param name="Swapped">The wrong answer, the other way round: "The dog sees the cat."</param>
+/// <param name="Question">"Who sees whom?"</param>
+/// <param name="Who">The word whose picture does it. It can be from another lesson, and only its picture is needed.</param>
+/// <param name="Whom">The word for the other picture.</param>
+/// <param name="Form">The case that says whom.</param>
+internal sealed record Pair(
+    string Id,
+    string Lt,
+    string En,
+    string Swapped,
+    string Question,
+    string Who,
+    string Whom,
+    string Tip,
+    DrillForm Form) : Item(Id, Lt, En);
+
+/// <param name="Shows">What it means, in digits: "15 €", "3:30" or "15".</param>
+/// <param name="Decoys">Three others that are easy to mix up with it.</param>
+/// <param name="Question">Such as "How much is it?"</param>
+/// <param name="Tip">Null when there's nothing to say about it.</param>
+internal sealed record Number(
+    string Id, string Lt, string En, string Shows, IReadOnlyList<string> Decoys, string Question, string? Tip) : Item(Id, Lt, En);
 
 /// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
 /// <param name="Live">Null before the first release.</param>

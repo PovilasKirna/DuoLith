@@ -8,18 +8,21 @@ import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
-import type { Drill, Phrase, Table } from '@/types';
+import type { Drill, Item, Table } from '@/types';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
+import { SameLetters } from './SameLetters';
 import { groupTips, splitTip, type TipGroup } from './tipGroups';
 
 /** Notes for one topic, made from its phrases and drills. */
 export function TopicPage({ topic, items }: TopicNotes) {
   const { stepProgress } = useProgress();
   const course = useCourse();
-  const phrases = items.filter((item): item is Phrase => item.kind === 'phrase');
-  const tips = groupTips(items.filter((item): item is Drill => item.kind === 'drill'));
+  const phrases = items.filter((item) => ['phrase', 'pair', 'number'].includes(item.kind));
+  const drills = items.filter((item) => item.kind === 'drill');
+  const tips = groupTips(drills);
+  const sameLetters = drills.filter(({ syllables }) => syllables);
   const tables = items.filter((item) => item.kind === 'table');
   const next = currentLesson(topic.lessons, stepProgress);
   const lesson = next ?? topic.lessons.at(-1);
@@ -69,6 +72,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
             {tables.map((table) => (
               <TableCard key={table.id} table={table} />
             ))}
+            {sameLetters.length > 0 && <SameLetters drills={sameLetters} />}
           </section>
         )}
       </div>
@@ -86,7 +90,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
   );
 }
 
-function PhraseCard({ phrase }: { phrase: Phrase }) {
+function PhraseCard({ phrase }: { phrase: Item }) {
   return (
     <Card
       asChild

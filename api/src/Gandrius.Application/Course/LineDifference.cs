@@ -40,12 +40,14 @@ public static class LineDifference
             WrittenDrill drill => new()
             {
                 [LineField.Lithuanian] = drill.Text,
+                [LineField.Syllables] = drill.Syllables ?? "",
                 [LineField.Options] = string.Join(", ", drill.Options.Select(InWords)),
                 [LineField.Tip] = drill.Tip,
             },
             FramedDrill drill => new()
             {
                 [LineField.Lithuanian] = drill.Frame,
+                [LineField.Syllables] = drill.Syllables ?? "",
                 [LineField.Rule] = drill.Rule,
                 [LineField.Avoid] = string.Join(", ", drill.Avoid),
             },
@@ -60,6 +62,32 @@ public static class LineDifference
                 [LineField.Lithuanian] = table.Text,
                 [LineField.Forms] = string.Join(", ", table.Forms),
                 [LineField.Decoys] = string.Join(", ", table.Decoys),
+            },
+            Pair pair => new()
+            {
+                [LineField.Lithuanian] = pair.Text,
+                [LineField.Who] = pair.Who,
+                [LineField.Whom] = pair.Whom,
+            },
+            FinishedPair pair => new()
+            {
+                [LineField.Lithuanian] = pair.Text,
+                [LineField.Who] = pair.Who,
+                [LineField.Whom] = pair.Whom,
+                [LineField.Swapped] = pair.Swapped,
+                [LineField.Tip] = pair.Tip,
+            },
+            Number number => new()
+            {
+                [LineField.Lithuanian] = number.Text,
+                [LineField.Shows] = number.Shows,
+            },
+            FinishedNumber number => new()
+            {
+                [LineField.Lithuanian] = number.Text,
+                [LineField.Shows] = number.Shows,
+                [LineField.Decoys] = string.Join(", ", number.Decoys),
+                [LineField.Tip] = number.Tip ?? "",
             },
             _ => [],
         };
@@ -81,7 +109,7 @@ public enum LineField
     Lithuanian,
     English,
 
-    /// <summary>Of a word, with the louder one in capitals.</summary>
+    /// <summary>Of a word, or of the one that a drill asks for. The louder one is in capitals.</summary>
     Syllables,
 
     /// <summary>Other right answers.</summary>
@@ -100,6 +128,28 @@ public enum LineField
     /// <summary>What stands in a finished table.</summary>
     Forms,
 
+    /// <summary>The line of the word whose picture does something in a pair.</summary>
+    Who,
+    Whom,
+
+    /// <summary>The wrong answer of a finished pair.</summary>
+    Swapped,
+
+    /// <summary>What a number means, in digits.</summary>
+    Shows,
+
     /// <summary>Whether the next release may have it.</summary>
     Ready,
+
+    /// <summary>Of a topic, in Lithuanian.</summary>
+    Name,
+
+    /// <summary>What a topic teaches.</summary>
+    Grammar,
+
+    /// <summary>The level of a topic, and which one it comes after.</summary>
+    Place,
+
+    /// <summary>How many a topic has.</summary>
+    Lessons,
 }

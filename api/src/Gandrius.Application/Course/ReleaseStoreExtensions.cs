@@ -12,4 +12,8 @@ internal static class ReleaseStoreExtensions
 
     public static Dictionary<string, LineContent> ContentsById(this Release? release) =>
         release?.Course.Lines.ToDictionary(line => line.Id, line => line.Content) ?? [];
+
+    /// <summary>The topics that learners have. Null before the first release.</summary>
+    public static IReadOnlySet<string>? TopicIds(this Release? release) =>
+        release?.Course.Levels.SelectMany(level => level.Topics).Select(topic => topic.Id).ToHashSet();
 }

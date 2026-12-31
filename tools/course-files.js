@@ -85,6 +85,19 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
       Translation: translation,
       Form: form,
     })),
+    Pairs: all(['pair'], (Id, { text, translation, who, whom }) => ({
+      Id,
+      Phrase: text,
+      Translation: translation,
+      Who: who,
+      Whom: whom,
+    })),
+    Numbers: all(['number'], (Id, { text, translation, shows }) => ({
+      Id,
+      Phrase: text,
+      Translation: translation,
+      Shows: shows,
+    })),
     Lessons: lessons,
     Practice: practice,
   });
@@ -92,13 +105,21 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
 
 const drillEntry = (Id, { kind, translation: Translation, ...drill }) =>
   kind === 'frame'
-    ? leaveOutEmpty({ Id, Frame: drill.frame, Translation, Rule: drill.rule, Avoid: drill.avoid })
+    ? leaveOutEmpty({
+        Id,
+        Frame: drill.frame,
+        Translation,
+        Rule: drill.rule,
+        Avoid: drill.avoid,
+        ...(drill.syllables && { Syllables: drill.syllables }),
+      })
     : {
         Id,
         Phrase: drill.text,
         Translation,
         Options: drill.options.map(({ text, name }) => (name === null ? text : `${text} = ${name}`)),
         Tip: drill.tip,
+        ...(drill.syllables && { Syllables: drill.syllables }),
       };
 
 const leaveOutEmpty = (entry) =>

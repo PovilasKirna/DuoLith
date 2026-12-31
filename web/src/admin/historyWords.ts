@@ -14,6 +14,8 @@ export function inWords({ kind, by, isByServer, roleAfter, lines, release }: His
     'line-changed': 'Changed a line',
     'line-taken-out': 'Took a line out',
     'line-brought-back': 'Brought a line back',
+    'topic-added': 'Made a topic',
+    'topic-changed': 'Changed a topic',
     'word-allowed': 'Said that a word is right',
     'lines-checked': lines === 1 ? 'Checked a line' : `Checked ${lines} lines`,
     'release-made-live': `Released version ${release}`,

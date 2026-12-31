@@ -1,10 +1,11 @@
 // @vitest-environment node
 
-import { allLessons, contextWith, course, playsOf, seeded } from '@test/helpers/engine';
+import { allLessons, contextWith, course, playsOf, puseKeturiu, seeded } from '@test/helpers/engine';
 import { fakeProgress, fakeSound } from '@test/helpers/fakes';
 import { describe, expect, test } from 'vitest';
+import { createCourse } from '@/engine/course';
 import { splitDrill } from '@/engine/judge';
-import { apart, buildSteps, stepContext, withoutListening } from '@/engine/steps';
+import { apart, buildSteps, type StepContext, stepContext, withoutListening } from '@/engine/steps';
 import type { Lesson, Play, Step, StepType } from '@/types';
 
 const lesson = (id: string) => course.lesson(id) as Lesson;
@@ -144,6 +145,20 @@ test('practice asks up to nine lines, each of them once', () => {
   expect(lines(1)).toHaveLength(1);
 });
 
+test('a number is heard, or read by someone who can’t listen now', () => {
+  const own = createCourse({ levels: [], items: [puseKeturiu] });
+  const practice: Lesson = { ...lesson('raides-1'), kind: 'practice', itemIds: [puseKeturiu.id] };
+  const heard = (now: Partial<StepContext>) => {
+    const [step] = buildSteps(practice, null, contextWith({ course: own, ...now }));
+    expect(step?.type === 'number' && [...step.options].sort()).toEqual(['3:00', '3:30', '4:00', '4:30']);
+    return step?.type === 'number' && step.heard;
+  };
+  expect(heard({})).toBe(true);
+  expect(heard({ canHear: () => false })).toBe(false);
+  expect(heard({ listeningPaused: true })).toBe(false);
+  expect(heard({ listeningPaused: true, way: 'byEar' })).toBe(true);
+});
+
 test('listening practice is typed as heard, also while listening is paused', () => {
   const itemIds = course.items.flatMap((item) => (item.kind === 'phrase' ? [item.id] : [])).slice(0, 5);
   const listening: Lesson = { ...lesson('raides-1'), kind: 'practice', itemIds };
@@ -181,9 +196,9 @@ test('listening steps turn into reading and writing with the same options', () =
   });
 });
 
-test('a line that a later version knows better doesn’t come after the ones at the top of this one', () => {
+test('a line that can wait longer is stronger, and one they never met has no strength', () => {
   const items = { 'w-kate': { strength: 9, dueAt: 0 }, 'w-suo': { strength: 5, dueAt: 0 } };
   const progress = fakeProgress({ items });
   const { strengthOf } = stepContext({ course, sound: fakeSound(), progress });
-  expect([strengthOf('w-kate'), strengthOf('w-suo'), strengthOf('w-zuvis')]).toEqual([5, 5, null]);
+  expect([strengthOf('w-kate'), strengthOf('w-suo'), strengthOf('w-zuvis')]).toEqual([9, 5, null]);
 });

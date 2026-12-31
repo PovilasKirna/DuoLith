@@ -54,18 +54,24 @@ internal static class ReleaseEndpoints
             next.Seen,
             next.IsSame,
             [
-                .. changes.Lines.Where(line => line.Change != LineChange.None).Select(line => ToChange(line, isGone: false)),
-                .. changes.Gone.Select(line => ToChange(line, isGone: true)),
+                .. changes.Lines.Where(each => each.Line.Change != LineChange.None)
+                    .Select(each => ToChange(each.Line, each.Waits, isGone: false)),
+                .. changes.Gone.Select(line => ToChange(line, waits: false, isGone: true)),
+            ],
+            [
+                .. changes.Topics.Select(topic => new ChangedTopic(
+                    topic.Id, topic.Plan.Name, topic.Plan.Translation, topic.State, topic.Changes)),
             ],
             changes.NewWords,
             [.. next.Check.Problems.Select(problem => new ReleaseProblem(problem.Id, problem.Message))],
             await editing.FindStateAsync(cancellationToken)));
 
-        CourseChange ToChange(ComparedLine line, bool isGone) => new(
+        CourseChange ToChange(ComparedLine line, bool waits, bool isGone) => new(
             line.ToLine(spoken, newOnes),
             line.Live?.Lithuanian.First(),
             line.Differences,
             editors.GetValueOrDefault(line.Written.Id),
+            waits,
             isGone);
     }
 
@@ -105,6 +111,7 @@ internal static class ReleaseEndpoints
 /// <param name="Seen">To send back with a release, so that nothing goes out that nobody saw. Null when there are problems.</param>
 /// <param name="IsSame">Learners have all of it already, so there's nothing to release.</param>
 /// <param name="Lines">In the order in which learners meet them, also the ones that wait.</param>
+/// <param name="Topics">The ones that learners don't have yet, and the ones with another text.</param>
 /// <param name="NewWords">Words that someone allowed since the live version. Learners don't see them.</param>
 /// <param name="Problems">What stops the release.</param>
 internal sealed record CourseChanges(
@@ -112,6 +119,7 @@ internal sealed record CourseChanges(
     string? Seen,
     bool IsSame,
     IReadOnlyList<CourseChange> Lines,
+    IReadOnlyList<ChangedTopic> Topics,
     IReadOnlyList<string> NewWords,
     IReadOnlyList<ReleaseProblem> Problems,
     EditingState Editing);
@@ -121,9 +129,15 @@ internal sealed record LiveVersion(int Number, DateTimeOffset Since);
 /// <param name="Live">The Lithuanian that learners have now. Null for a new line.</param>
 /// <param name="Changes">What learners have now, and what they get. Empty when only one of the two is there.</param>
 /// <param name="By">Who changed it last. Null when it came from git, or when their account was erased.</param>
+/// <param name="Waits">The next release leaves it as it is: it isn't ready, or its new topic isn't.</param>
 /// <param name="IsGone">The draft doesn't have the line at all any more, so it can't be brought back.</param>
 internal sealed record CourseChange(
-    AdminLine Line, string? Live, IReadOnlyList<FieldChange> Changes, string? By, bool IsGone);
+    AdminLine Line, string? Live, IReadOnlyList<FieldChange> Changes, string? By, bool Waits, bool IsGone);
+
+/// <param name="State">Live when only its text is another one.</param>
+/// <param name="Changes">What learners read now, and what they get. Empty for a new one.</param>
+internal sealed record ChangedTopic(
+    string Id, string Name, string Translation, TopicState State, IReadOnlyList<FieldChange> Changes);
 
 /// <param name="Id">Of a line or a topic.</param>
 internal sealed record ReleaseProblem(string Id, string Message);

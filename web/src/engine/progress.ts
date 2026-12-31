@@ -13,8 +13,10 @@ const DEFAULT_GOAL = 20;
 const XP = { lesson: 10, again: 5, hard: 20, practice: 10, perfect: 5 };
 
 /** Days until an item is due again, by strength. */
-const DAYS_BETWEEN = [0, 1, 2, 4, 8, 16] as const;
-const MAX_STRENGTH = DAYS_BETWEEN.length - 1;
+const DAYS_BETWEEN = [0, 1, 2, 4, 8, 16, 32, 64, 128, 256] as const;
+export const MAX_STRENGTH = DAYS_BETWEEN.length - 1;
+/** It can wait 16 days. */
+export const STRONG = 5;
 const WEAK_BELOW = 2;
 
 export const blankProgress = (): Progress => ({
@@ -74,31 +76,49 @@ export function catchUp(progress: Progress, now: number): Progress {
   return same ? progress : { ...progress, hearts, nextHeartAt, noListeningUntil };
 }
 
-/** From 0 to 5, or null for an item they haven't met. A later version can have saved more, which counts as 5. */
-/** It can wait 16 days or longer. */
-export const isStrong = (items: Progress['items'], itemId: ItemId) =>
-  strengthOf(items, itemId) === MAX_STRENGTH;
+/** From 0 to 9, or null for an item they haven't met. */
+export const strengthOf = (items: Progress['items'], itemId: ItemId): number | null =>
+  items[itemId]?.strength ?? null;
 
-export function strengthOf(items: Progress['items'], itemId: ItemId): number | null {
-  const saved = items[itemId];
-  return saved ? Math.min(MAX_STRENGTH, saved.strength) : null;
+export const isStrong = (items: Progress['items'], itemId: ItemId) =>
+  (strengthOf(items, itemId) ?? 0) >= STRONG;
+
+/** They said so, and haven't missed it since. It only comes up in the lessons of its own section. */
+export const isKnown = (items: Progress['items'], itemId: ItemId) => !!items[itemId]?.knownAt;
+
+/** The strength stays as it was, for when they take it back. An item that they haven't met stays unknown. */
+export function setKnown(progress: Progress, itemId: ItemId, known: boolean, now: number): Progress {
+  const { [itemId]: memory } = progress.items;
+  if (!memory) return progress;
+  const { knownAt: _, ...rest } = memory;
+  return { ...progress, items: { ...progress.items, [itemId]: known ? { ...rest, knownAt: now } : rest } };
 }
 
-/** Spaced repetition: a right answer makes an item stronger and its next review later, a wrong one brings it back now. */
+/**
+ * Spaced repetition: a right answer makes an item stronger and its next review later, a wrong one brings it back now. A
+ * strong item has to be due for that: ten right answers in one evening don't show what someone knows in half a year.
+ */
 function learn(progress: Progress, itemId: ItemId, ok: boolean, now: number): Progress {
-  const before = strengthOf(progress.items, itemId) ?? 0;
-  const strength = Math.min(MAX_STRENGTH, Math.max(0, before + (ok ? 1 : -1)));
-  // An hour early, so that a review done at the same time each day is never a little too soon.
-  const dueAt = ok ? now + (DAYS_BETWEEN[strength] ?? 0) * DAY - HOUR : now;
-  return { ...progress, items: { ...progress.items, [itemId]: { strength, dueAt } } };
+  const before: Progress['items'][ItemId] = progress.items[itemId] ?? { strength: 0, dueAt: now };
+  if (ok && before.strength >= STRONG && now < before.dueAt) return progress;
+  const strength = Math.min(MAX_STRENGTH, before.strength + 1);
+  const memory = ok
+    ? // An hour early, so that a review done at the same time each day is never a little too soon.
+      { ...before, strength, dueAt: now + (DAYS_BETWEEN[strength] ?? 0) * DAY - HOUR }
+    : { strength: Math.max(0, Math.min(STRONG, before.strength) - 1), dueAt: now };
+  return { ...progress, items: { ...progress.items, [itemId]: memory } };
 }
 
 export type Answer = { itemId: ItemId; ok: boolean; kind: LessonKind; repeat: boolean };
 
-/** Only the first answer in a lesson says how well an item is known. A miss costs a heart every time, but not in practice. */
+/**
+ * Only the first answer in a lesson says how well an item is known, but any miss shows that a word they said they know has
+ * to come back. A miss costs a heart every time, but not in practice.
+ */
 export function answer(progress: Progress, { itemId, ok, kind, repeat }: Answer, now: number): Progress {
   const current = catchUp(progress, now);
-  const learnt = repeat ? current : learn(current, itemId, ok, now);
+  const repeated = () => (ok ? current : setKnown(current, itemId, false, now));
+  const learnt = repeat ? repeated() : learn(current, itemId, ok, now);
   if (ok || kind === 'practice') return learnt;
   return {
     ...learnt,
@@ -203,19 +223,19 @@ export function isOpen(
   return position === 0 || done.has(id) || !!partsDone[id] || (!!previous && done.has(previous.id));
 }
 
-/** Items the learner has met that are still in the course. */
-const metItems = (progress: Progress, course: Course) =>
+/** Items the learner has met that are still in the course, without the ones they said they know. */
+const learningItems = (progress: Progress, course: Course) =>
   course.items.flatMap(({ id }) => {
     const memory = progress.items[id];
-    return memory ? [{ id, ...memory }] : [];
+    return memory && !memory.knownAt ? [{ id, ...memory }] : [];
   });
 
 /** The lines that have waited longest come first. */
 export const dueItems = (progress: Progress, course: Course, now: number): ItemId[] =>
-  metItems(progress, course)
+  learningItems(progress, course)
     .filter(({ dueAt }) => dueAt <= now)
     .sort((a, b) => a.dueAt - b.dueAt)
     .map(({ id }) => id);
 
 export const weakItems = (progress: Progress, course: Course): ItemId[] =>
-  metItems(progress, course).flatMap(({ id, strength }) => (strength < WEAK_BELOW ? [id] : []));
+  learningItems(progress, course).flatMap(({ id, strength }) => (strength < WEAK_BELOW ? [id] : []));

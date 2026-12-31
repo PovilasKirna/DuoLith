@@ -88,7 +88,7 @@ public static class RuleBook
     private static readonly GrammarRule.Government[] Numbers =
     [
         new("many", Nominative, "After two to nine, use the plural", new Cue.SmallNumber(), "many"),
-        new("lots", Genitive, "After ten and more, and after kiek or daug, use the genitive plural", new Cue.LargeNumber(), "lots"),
+        new("lots", Genitive, "After ten to twenty, and after kiek or daug, use the genitive plural", new Cue.LargeNumber(), "lots"),
     ];
 
     private static readonly GrammarRule.TimeWord[] TimeWords =

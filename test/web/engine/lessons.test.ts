@@ -2,13 +2,34 @@
 
 import { allLessons, contextWith, course, playsOf, seeded } from '@test/helpers/engine';
 import { describe, expect, test } from 'vitest';
-import { judge, markDrill, markMeaning, markPicture, markSpelling, splitDrill } from '@/engine/judge';
+import {
+  judge,
+  markDrill,
+  markMeaning,
+  markNumber,
+  markPair,
+  markPicture,
+  markSpelling,
+  splitDrill,
+} from '@/engine/judge';
 import { currentStep, progressShare, sessionReducer, startSession } from '@/engine/session';
 import { buildSteps, type StepContext } from '@/engine/steps';
 import { syllablesOf } from '@/engine/syllables';
 import { markTable } from '@/engine/tables';
 import { normalise, plain, wordsOf } from '@/engine/text';
-import type { Drill, Item, Lesson, Play, Step, StepType, Table, Verdict, Word } from '@/types';
+import type {
+  Drill,
+  Item,
+  Lesson,
+  Pair,
+  Play,
+  SaidNumber,
+  Step,
+  StepType,
+  Table,
+  Verdict,
+  Word,
+} from '@/types';
 
 /* Plays every lesson of every step as a learner would, using only what each step puts on the screen. */
 
@@ -76,6 +97,14 @@ function answer(step: Step, right: boolean): Verdict {
       const table = item as Table;
       const forms = step.gaps.map((at) => table.forms[at] ?? '');
       return markTable(table, step.gaps, right ? forms : forms.toReversed());
+    }
+    case 'pair': {
+      const pair = item as Pair;
+      return markPair(pair, right ? pair.en : pair.swapped);
+    }
+    case 'number': {
+      const number = item as SaidNumber;
+      return markNumber(number, right ? number.shows : (number.decoys[0] ?? ''));
     }
     case 'card':
       throw new Error('Only a practice has cards');

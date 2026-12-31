@@ -20,31 +20,45 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 /** The parts of a word, with the louder one filled. The writing doesn't show it, and a learner can't guess it. */
-export function Syllables({ word }: { word: Word }) {
-  const parts = syllablesOf(word);
-  const louder = word.syllables?.louder ?? 0;
-  if (parts.length < 2) return null;
+export function Syllables({ word }: { word: Said }) {
+  if (syllablesOf(word).length < 2) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span aria-hidden="true" lang="lt" className="flex flex-wrap gap-1 text-lg font-bold">
+      <LouderPart word={word} />
+      <p aria-hidden="true" className="text-muted">
+        The filled part is louder.
+      </p>
+    </div>
+  );
+}
+
+type Said = Pick<Word, 'lt' | 'syllables'>;
+
+/** Also filled for someone whose device picks the colours, which takes other fillings away. */
+const LOUDER =
+  'bg-ink text-ground forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none';
+
+export function LouderPart({ word }: { word: Said }) {
+  const parts = syllablesOf(word);
+  const louder = word.syllables?.louder ?? 0;
+  return (
+    <p className="font-bold">
+      <span aria-hidden="true" lang="lt" className="flex flex-wrap gap-1 text-lg">
         {parts.map((part, i) => (
           <span
             // biome-ignore lint/suspicious/noArrayIndexKey: the same part can come twice, and they never move
             key={i}
-            className={cn('rounded-lg px-2.5 py-0.5', i === louder ? 'bg-ink text-ground' : 'bg-soft')}
+            className={cn('rounded-lg px-2.5 py-0.5', i === louder ? LOUDER : 'bg-soft')}
           >
             {part}
           </span>
         ))}
       </span>
-      <p className="text-muted">
-        <span aria-hidden="true">The filled part is louder.</span>
-        <span className="sr-only">
-          In parts: <span lang="lt">{parts.join(', ')}</span>. Part {louder + 1},{' '}
-          <span lang="lt">{parts[louder]}</span>, is louder.
-        </span>
-      </p>
-    </div>
+      <span className="sr-only">
+        In parts: <span lang="lt">{parts.join(', ')}</span>. Part {louder + 1},{' '}
+        <span lang="lt">{parts[louder]}</span>, is louder.
+      </span>
+    </p>
   );
 }
 

@@ -76,6 +76,10 @@ Most sections look like this, with 15 or 16 lessons:
 
 **A table of a verb is filled in** where the course has one: two of its five forms are there, and the other three are tiles, with one more that has no place. Like an ending, it's asked in the same way in every lesson, also in the hard one.
 
+**Who sees whom?** has a sentence such as *Šunį mato katė*, and two pictures: the cat sees the dog, or the dog sees the cat. In English the first one does it. In Lithuanian the ending says so.
+
+**How much is it? What time is it?** Someone says a price or a time, and learners pick it. The wrong prices sound alike: 5, 15, 50 and 55. The wrong times have the hour before or after it, because *pusė keturių* is half past three. The same works for a number alone.
+
 Reminder and Practice go from tiles to hearing and writing in the same way.
 
 **The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.
@@ -96,10 +100,49 @@ The icon says what kind of step it is. The colour says how far someone is.
 
 The test, and the hard lesson at the end of any other step, give 20 XP until the step is gold. No mistakes gives 5 XP more, in any lesson.
 
+## From the first word to B2
+
+**People only get what they can manage.** Every word, sentence and topic has to be within reach of someone who has done everything before it, and nothing else. That decides where something goes in the course, however useful or nice it is.
+
+The course has seven levels, because its topics and rules come in the order of the practice books for grades 1 to 7. It should also take people from A1 to B2, the [European levels](https://www.coe.int/en/web/common-european-framework-reference-languages/level-descriptions) that courses and exams use. The books give the order. The European level says how hard it can be.
+
+| Level | Aims at | What someone can do at the end | What it's made of | Words people know there |
+| --- | --- | --- | --- | --- |
+| 1 and 2 | **A1** | Say who they are, and ask and answer simple questions about family, home, food and the day | Single words and short sentences, in the present | Up to 1,500 |
+| 3 and 4 | **A2** | Manage in a shop, at the doctor's or on the road, and say what happened and what they'll do | Longer sentences, the past and the future, short talks of two to four lines | 1,500 to 2,500 |
+| 5 and 6 | **B1** | Tell a story, explain a plan, and get by in most places in Lithuania | Sentences with two or three parts, and short texts with questions | 2,500 to 3,250 |
+| 7 | **B2**, the start of it | Follow a longer text or talk, say what they think, and why | Texts and talks on less familiar topics, and more than one way to say it | 3,250 and more |
+
+The numbers of words are from [research on learners of English](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf), so for Lithuanian they're only a guide. The lengths of sentences below are our own first choice. In Lithuania, the three categories of the state language exam are [A2, B1 and B2](https://www.nsa.smm.lt/wp-content/uploads/2022/11/Atmintine-laikantiems-I%E2%80%93III-kategoriju-valstybines-kalbos-mokejimo-egzaminus-ir-lietuviu-kalbos-mokejimo-A2-B1-B2-C1-lygiu-nustatymo-egzaminus.pdf).
+
+### What "can manage" means
+
+A line can go in a step when all of this is true:
+
+- **The words are known,** or they're the new words of this New step. The course check makes sure of this for Practice sentences.
+- **The form is known.** Someone has learned that ending on a word of the same kind. After *mokykloje*, people can work out *bibliotekoje*. After *klasėje* only, *mokykloje* still comes too early. No check finds this, so whoever writes the line has to look.
+- **The length fits.** About three words in level 1 and five in level 2. From level 3 on, a sentence can have a second part.
+- **The topic fits the level.** It starts with the person and their home, then goes to the town, and last to ideas and opinions. It works for learners of any age.
+
+What's too hard moves to a later step or gets easier words. It never stays because it's a good sentence.
+
+### Where the course is now
+
+The rules are in the right order, up to participles in level 7. The words and texts are not there yet:
+
+| End of level | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Words so far, about | 140 | 280 | 420 | 570 | 710 | 830 | 970 |
+
+`npm run content && node tools/count-words.js` counts them.
+
+So today, someone who finishes level 7 has met the grammar of B1 and a little of B2, but knows the words of A1. The sentences also stay short: 2.8 words on average in level 1, and 3.8 in level 7. **Don't tell learners that a level is A2, B1 or B2 until this is true.** It needs more words, longer sentences, and then short talks and texts. That's [a goal we keep coming back to](plan.md#a-goal-we-keep-coming-back-to).
+
 ## Rules for the content
 
 **For everything:**
 
+- **Only what people can manage** at that point. See [From the first word to B2](#from-the-first-word-to-b2).
 - **One new thing at a time.** A New step has new words or a new rule. If it needs a rule that isn't taught yet, it comes too early.
 - **Real Lithuanian.** What people say, not what fits the exercise. A Lithuanian speaker checks each line and each recording.
 - **For everyone.** Topics from daily life, for any age. Nothing that sounds as if it's for small children.
@@ -108,7 +151,7 @@ The test, and the hard lesson at the end of any other step, give 20 XP until the
 **For Practice sentences:**
 
 - **Only words that were taught** by then: in this New step or before it. Never a new one.
-- **Only patterns and endings that were taught** by then.
+- **Only patterns and endings that were taught** by then, on a word of [the same kind](#what-can-manage-means).
 - **Another sentence, not the same one.** It differs from every taught sentence in at least one word that matters.
 - **It's about something.** "Is grandma at home?" is better than "The grandma has the table."
 - **About five for each New step,** spread over its patterns. So about ten for a section.
@@ -117,7 +160,8 @@ The test, and the hard lesson at the end of any other step, give 20 XP until the
 
 - **In the lesson:** what someone got wrong comes again at the end of the same lesson.
 - **In the next section:** the Reminder.
-- **Later:** each line has a strength for each person. A right answer makes it stronger, and it's due again after 1, 2, 4, 8 or 16 days. A wrong one makes it weaker, and it's due now. What's due comes up in Practise and in Reminders.
+- **Later:** each line has a strength for each person. A right answer makes it stronger, and it's due again after 1, 2, 4, 8, 16, 32, 64, 128 or 256 days. From 16 days on, it only gets stronger when it was due. A wrong answer makes it weaker, back to the strength of 8 days at most, and it's due now. What's due comes up in Practise and in Reminders.
+- **"I know this"** on the page of a word keeps it out of Practise, and out of a Reminder as long as that has five other lines. It still comes in the lessons and tests of its own section. The next miss brings it back.
 - **On cards,** in Practise, people turn over words they've met and judge themselves. "I knew it" counts as a right answer, and "Not yet" as a wrong one.
 
 ## How we know it works
