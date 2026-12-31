@@ -37,6 +37,19 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
         (await database.ReleaseSources.AsNoTracking()
             .SingleOrDefaultAsync(row => row.ReleaseNumber == number, cancellationToken))?.Source;
 
+    public Task<string?> FindSourceTextAsync(int number, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<string?>(
+            $"SELECT content::text AS \"Value\" FROM course.release_sources WHERE release_number = {number}")
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<int?> FindLastFromGitAsync(CancellationToken cancellationToken) => (
+        from source in database.CourseSources
+        where source.Source == CourseSource.Panel
+        from activation in database.Activations
+        where activation.ActivatedAt <= source.Since
+        orderby activation.Id descending
+        select (int?)activation.ReleaseNumber).FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<int>> ListSourcesAsync(CancellationToken cancellationToken) =>
         await database.ReleaseSources.Select(row => row.ReleaseNumber).Order().ToListAsync(cancellationToken);
 

@@ -22,8 +22,8 @@ public sealed record CourseDraft(
         {
             Lines =
             [
-                .. InFileOrder(draft.Lines).Select(line =>
-                    line.IsHeld ? new Line(line.Id, line.TopicId, line.Position, live[line.Id]) : line),
+                .. InFileOrder(draft.Lines.Select(line =>
+                    line.IsHeld ? new Line(line.Id, line.TopicId, line.Position, live[line.Id]) : line)),
             ],
         };
     }

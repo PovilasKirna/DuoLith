@@ -1130,7 +1130,8 @@ export interface components {
       versions: number[];
       /** Format: int32 */
       live: null | number;
-      isEditedInPanel: boolean;
+      /** Format: int32 */
+      lastFromGit: null | number;
     };
     CreditsUsed: {
       /** @description False without the keys for ElevenLabs and the store. */
@@ -2144,7 +2145,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': string;
+          'application/json': components['schemas']['JsonElement'];
         };
       };
       /** @description Not Found */

@@ -346,7 +346,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/JsonElement"
                 }
               }
             }
@@ -3966,7 +3966,7 @@
         "required": [
           "versions",
           "live",
-          "isEditedInPanel"
+          "lastFromGit"
         ],
         "type": "object",
         "properties": {
@@ -3984,8 +3984,12 @@
             ],
             "format": "int32"
           },
-          "isEditedInPanel": {
-            "type": "boolean"
+          "lastFromGit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
