@@ -84,12 +84,8 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
                     return new CourseUnchanged(live.Number);
                 }
 
-                // Someone can have changed the draft, or gone back to another version, since this was made.
-                var next = ReleaseSource.ForRelease(
-                    await CourseDraftStore.ReadAsync(database, cancellation),
-                    live is null ? null : await FindAsync(live.Number, cancellation),
-                    liveSource);
-                if (live?.Number != made.InsteadOf || !made.Source.IsSameAs(ReleaseSource.Of(next)))
+                // Someone can have gone back to another version, or changed the draft, since this was made.
+                if (live?.Number != made.InsteadOf || (made.IsFromDraft && !await IsDraftAsync()))
                 {
                     return new CourseNotAsSeen();
                 }
@@ -105,6 +101,11 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
                     .Select(id => new StoredLineChange(id, release.Number)));
                 await database.SaveChangesAsync(cancellation);
                 return new CourseReleased(release.Number);
+
+                async Task<bool> IsDraftAsync() => made.Source.IsSameAs(ReleaseSource.Of(ReleaseSource.ForRelease(
+                    await CourseDraftStore.ReadAsync(database, cancellation),
+                    live is null ? null : await FindAsync(live.Number, cancellation),
+                    liveSource)));
             },
             cancellationToken);
 

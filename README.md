@@ -83,6 +83,7 @@ flowchart LR
   dictionary["Lithuanian<br>dictionary"] --> check
   check{"Every line<br>right?"} -- yes --> release["Numbered release<br>Postgres"]
   check -- no --> refused["Release refused,<br>with the reasons"]
+  panel["Corrections in<br>the admin panel"] --> check
   release --> api["REST API<br>ASP.NET Core"]
   course --> web["Website<br>React"]
   api -. "typed client,<br>generated" .-> web

@@ -9,10 +9,23 @@ internal sealed class InMemoryDraftStore(CourseDraft draft) : ICourseDraftStore
 
     public Task<CourseDraft> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(Draft);
 
-    public Task<DraftChanges> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken)
+    public bool IsEditedInPanel { get; private set; }
+
+    public Task<DraftChanges?> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken)
     {
+        if (IsEditedInPanel)
+        {
+            return Task.FromResult<DraftChanges?>(null);
+        }
+
         Draft = draft;
-        return Task.FromResult(new DraftChanges(draft.Lines.Count, 0, 0));
+        return Task.FromResult<DraftChanges?>(new DraftChanges(draft.Lines.Count, 0, 0));
+    }
+
+    public Task StopImportsAsync(DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        IsEditedInPanel = true;
+        return Task.CompletedTask;
     }
 }
 

@@ -40,8 +40,15 @@ public sealed record LiveRelease(int Number, string ContentHash, DateTimeOffset 
 /// <param name="InsteadOf">The version that was live when it was made. Null for the first release.</param>
 /// <param name="Note">What's new in it, for the others in the panel.</param>
 /// <param name="By">Null when a command or a deployment made it.</param>
+/// <param name="IsFromDraft">False when it's the live version once more, whatever the draft says by now.</param>
 public sealed record NewRelease(
-    ReleasedCourse Course, string ContentHash, ReleaseSource Source, int? InsteadOf, string? Note, Guid? By);
+    ReleasedCourse Course,
+    string ContentHash,
+    ReleaseSource Source,
+    int? InsteadOf,
+    string? Note,
+    Guid? By,
+    bool IsFromDraft = true);
 
 /// <param name="By">Their name in the panel. Null when their account was erased, or when it wasn't a person.</param>
 /// <param name="IsByServer">A command or a deployment made it.</param>

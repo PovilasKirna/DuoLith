@@ -8,7 +8,7 @@ The course can be corrected in the admin panel now. But each deployment makes th
 
 ## Decision
 
-- **The database says itself where its course comes from.** At first that is git, as before. One command, `edit-in-panel`, changes it for good. From then on nothing imports the course, and lines can be changed in the panel.
+- **The database says itself where its course comes from.** At first that is git, as before. One command, `edit-in-panel`, changes it for good, and refuses unless the live version is the same as the files. From then on nothing imports the course, and lines can be changed in the panel.
 - **A deployment releases the live version again,** from what that version was made from. So a better grammar rule reaches the drills, and nothing goes out that is still being written.
 - **Once a day, a job at GitHub copies the course back** into `course/` and `rules/lexicon.yaml`. It asks the live site which versions there are, makes one commit for each that git doesn't have, and opens a pull request. It copies which recording each text has too.
 - **A copy counts only when it can be read again.** The API reads the files, and they have to be the same course as the version, or the job fails.

@@ -40,8 +40,8 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     {
         var changes = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ReplaceAsync(SmallCourse.Create())));
 
-        Assert.Equal(1 + 2 + 4 + 1, changes.Sum(change => change.Added));
-        Assert.Equal(0, changes.Sum(change => change.Changed + change.Removed));
+        Assert.Equal(1 + 2 + 4 + 1, changes.Sum(change => change!.Added));
+        Assert.Equal(0, changes.Sum(change => change!.Changed + change.Removed));
         AssertSame(SmallCourse.Create(), await LoadAsync());
     }
 
@@ -84,8 +84,26 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     private Task<CourseDraft> LoadAsync() =>
         RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
 
-    private Task<DraftChanges> ReplaceAsync(CourseDraft course) =>
-        RunAsync<ICourseDraftStore, DraftChanges>(drafts => drafts.ReplaceAsync(course, default));
+    [PostgresFact]
+    public async Task NothingReplacesADraftThatIsEditedInThePanel()
+    {
+        await ReplaceAsync(SmallCourse.Create());
+        await StopImportsAsync();
+        var since = await Database.QueryAsync<DateTime>("SELECT since FROM course.source");
+
+        Assert.Null(await ReplaceAsync(SmallCourse.Create(new Line("w-new", "maistas", 4, new Word("nauja", "new")))));
+
+        var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
+        Assert.DoesNotContain(draft.Lines, line => line.Id == "w-new");
+        await StopImportsAsync();
+        Assert.Equal(since, await Database.QueryAsync<DateTime>("SELECT since FROM course.source"));
+
+        Task StopImportsAsync() =>
+            RunAsync<ICourseDraftStore>(drafts => drafts.StopImportsAsync(DateTimeOffset.UtcNow, default));
+    }
+
+    private Task<DraftChanges?> ReplaceAsync(CourseDraft course) =>
+        RunAsync<ICourseDraftStore, DraftChanges?>(drafts => drafts.ReplaceAsync(course, default));
 
     private async Task AssertRefusedAsync(string code, string sql) =>
         Assert.Equal(code, (await Assert.ThrowsAsync<PostgresException>(() => Database.ExecuteAsync(sql))).SqlState);

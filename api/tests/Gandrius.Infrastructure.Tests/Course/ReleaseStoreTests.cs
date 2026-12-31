@@ -185,6 +185,20 @@ public sealed class ReleaseStoreTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task TheLiveVersionCanBeMadeAgainWhateverTheDraftSays()
+    {
+        await ReleaseAsync();
+        var live = (await FindAsync(1))!;
+        var source = await RunAsync<IReleaseStore, ReleaseSource?>(releases => releases.FindSourceAsync(1, default));
+        await RewriteAsync("w-kava", NewCoffee);
+        // As better grammar rules would make it.
+        var better = new NewRelease(live.Course, "another hash", source!, InsteadOf: 1, Note: null, By: null, IsFromDraft: false);
+
+        Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(better with { InsteadOf = 7 }));
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync(better));
+    }
+
+    [PostgresFact]
     public async Task TheLastVersionFromGitIsTheOneThatWasLiveWhenThePanelTookOver()
     {
         await ReleaseAsync();

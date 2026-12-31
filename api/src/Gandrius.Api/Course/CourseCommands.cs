@@ -19,14 +19,19 @@ internal static class CourseCommands
 {
     private const string Usage = """
         Commands:
-          deploy <folder>     migrate, import, import-recordings and release, while other deployments wait
+          deploy <folder>     migrate, import, import-recordings and release, while other deployments wait. Once the
+                              course is edited in the panel, it isn't imported, and the live version is released again
           migrate             bring the database up to date
-          import <folder>     make the draft equal to the course in <folder>/course and <folder>/rules
+          import <folder>     make the draft equal to the course in <folder>/course and <folder>/rules, as long as it
+                              isn't edited in the panel
           import-recordings <folder>
                               give each text without a recording the one in <folder>/course/recordings.yaml
           release             check the draft and make it the live version
           compare <folder> <file>
                               whether the course in <folder> is the same as the source of a version, saved as <file>
+          edit-in-panel <folder>
+                              from now on the course is only edited in the admin panel, and git gets a copy. For good,
+                              and only when the live version is the same as the course in <folder>
           make-live <number>  go back to an earlier version, or forward again
           find <address>      the learners whose account has this email address
           erase <learner id>  remove a learner with everything about them, for good
@@ -49,6 +54,7 @@ internal static class CourseCommands
             ["import-recordings", var folder] => await ImportRecordingsAsync(scope.ServiceProvider, folder, output),
             ["release"] => await ReleaseAsync(scope.ServiceProvider, output),
             ["compare", var folder, var file] => await CompareAsync(folder, file, output),
+            ["edit-in-panel", var folder] => await EditInPanelAsync(scope.ServiceProvider, folder, output),
             ["make-live", var number] when int.TryParse(number, CultureInfo.InvariantCulture, out var parsed) =>
                 await MakeLiveAsync(scope.ServiceProvider, parsed, output),
             ["find", var address] => await EraseCommands.FindAsync(scope.ServiceProvider, address, output),
@@ -64,10 +70,24 @@ internal static class CourseCommands
         services.GetRequiredService<DeploymentTurn>().RunAsync(
             async () =>
             {
-                var exitCode = await MigrateAsync(services, output);
-                exitCode = exitCode == 0 ? await ImportAsync(services, folder, output) : exitCode;
-                exitCode = exitCode == 0 ? await ImportRecordingsAsync(services, folder, output) : exitCode;
-                return exitCode == 0 ? await ReleaseAsync(services, output) : exitCode;
+                if (await MigrateAsync(services, output) is not 0 and var notMigrated)
+                {
+                    return notMigrated;
+                }
+
+                var isFromGit =
+                    await services.GetRequiredService<ICourseEditor>().FindSourceAsync(CancellationToken.None) == CourseSource.Git;
+                if (isFromGit && await ImportAsync(services, folder, output) is not 0 and var notImported)
+                {
+                    return notImported;
+                }
+
+                if (await ImportRecordingsAsync(services, folder, output) is not 0 and var notAdded)
+                {
+                    return notAdded;
+                }
+
+                return isFromGit ? await ReleaseAsync(services, output) : await ReleaseLiveAgainAsync(services, output);
             },
             CancellationToken.None);
 
@@ -91,6 +111,11 @@ internal static class CourseCommands
         }
 
         var result = await services.GetRequiredService<ImportCourse>().ExecuteAsync(course, CancellationToken.None);
+        if (result.IsEditedInPanel)
+        {
+            return await FailAsync(output, "The course is edited in the admin panel. Nothing was imported.");
+        }
+
         if (result.Changes is not { } changes)
         {
             return await FailAsync(output, [.. result.Problems, "Nothing was imported."]);
@@ -139,9 +164,34 @@ internal static class CourseCommands
         }
     }
 
-    private static async Task<int> ReleaseAsync(IServiceProvider services, TextWriter output)
+    private static async Task<int> EditInPanelAsync(IServiceProvider services, string folder, TextWriter output)
     {
-        switch (await services.GetRequiredService<ReleaseCourse>().ExecuteAsync(CancellationToken.None))
+        try
+        {
+            var inGit = ReleaseSource.Of(CourseFiles.Read(folder));
+            if (!await services.GetRequiredService<EditInPanel>().ExecuteAsync(inGit, CancellationToken.None))
+            {
+                return await FailAsync(output, $"The live version isn't the same as the course in {folder}. Nothing has changed.");
+            }
+
+            await output.WriteLineAsync("From now on, the course is edited in the admin panel. Deployments leave it alone.");
+            return 0;
+        }
+        catch (Exception problem) when (problem is InvalidDataException or IOException)
+        {
+            return await FailAsync(output, problem.Message, "Nothing has changed.");
+        }
+    }
+
+    private static async Task<int> ReleaseLiveAgainAsync(IServiceProvider services, TextWriter output) =>
+        await SayAsync(await services.GetRequiredService<ReleaseLiveAgain>().ExecuteAsync(CancellationToken.None), output);
+
+    private static async Task<int> ReleaseAsync(IServiceProvider services, TextWriter output) =>
+        await SayAsync(await services.GetRequiredService<ReleaseCourse>().ExecuteAsync(CancellationToken.None), output);
+
+    private static async Task<int> SayAsync(ReleaseResult result, TextWriter output)
+    {
+        switch (result)
         {
             case CourseReleased released:
                 await output.WriteLineAsync($"Version {released.Number} is live.");
@@ -152,7 +202,7 @@ internal static class CourseCommands
             case CourseRefused refused:
                 return await FailAsync(output, [.. refused.Problems, "Nothing was released."]);
             case CourseNotAsSeen:
-                return await FailAsync(output, "The draft changed at the same time. Nothing was released.");
+                return await FailAsync(output, "The course changed at the same time. Nothing was released.");
             default:
                 throw new InvalidOperationException("Unknown release result");
         }

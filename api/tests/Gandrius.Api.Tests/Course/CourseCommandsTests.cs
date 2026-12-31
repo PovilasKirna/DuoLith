@@ -122,6 +122,32 @@ public sealed class CourseCommandsTests : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task OnceTheCourseIsEditedInThePanelADeploymentLeavesItAlone()
+    {
+        const string rewriteCat =
+            """UPDATE course.lines SET content = jsonb_set(content, '{translation}', '"kitty"') WHERE id = 'w-kate'""";
+        await Api.RunAsync("deploy", RealCourse.Root);
+        await _database.ExecuteAsync(rewriteCat);
+        await Api.RunAsync("release");
+        var (exitCode, output) = await Api.RunAsync("edit-in-panel", RealCourse.Root);
+        Assert.Equal(1, exitCode);
+        Assert.Contains("isn't the same", output, StringComparison.Ordinal);
+
+        await Api.RunAsync("deploy", RealCourse.Root);
+        await AssertRunsAsync(
+            "From now on, the course is edited in the admin panel. Deployments leave it alone.", "edit-in-panel", RealCourse.Root);
+        await _database.ExecuteAsync(rewriteCat);
+
+        Assert.Equal(
+            (1, "The course is edited in the admin panel. Nothing was imported." + Environment.NewLine),
+            await Api.RunAsync("import", RealCourse.Root));
+        (exitCode, output) = await Api.RunAsync("deploy", RealCourse.Root);
+        Assert.Equal(0, exitCode);
+        Assert.EndsWith("Nothing has changed. Version 3 stays live." + Environment.NewLine, output, StringComparison.Ordinal);
+        await AssertRunsAsync("Version 4 is live.", "release");
+    }
+
+    [PostgresFact]
     public async Task ADeploymentWithoutACourseReleasesNothing()
     {
         var (exitCode, output) = await Api.RunAsync("deploy", "nowhere");
