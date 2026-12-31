@@ -53,8 +53,10 @@ export function partsOf(topic: AdminTopic, lines: AdminLine[]): Part[] {
   const byId = new Map(lines.map((line) => [line.id, line]));
   const linesOf = (ids: string[] = []) => ids.flatMap((id) => byId.get(id) ?? []);
   const used = new Set([...topic.lessons, ...topic.practice].flat());
-  const parts = topic.lessons.flatMap((ids, place) => [
-    { name: `Lesson ${place + 1}`, lines: linesOf(ids) },
+  // A draft can have more of the one than of the other. That's a mistake, and someone has to see it to correct it.
+  const steps = topic.lessons.length > topic.practice.length ? topic.lessons : topic.practice;
+  const parts = steps.flatMap((_, place) => [
+    { name: `Lesson ${place + 1}`, lines: linesOf(topic.lessons[place]) },
     { name: `Practice ${place + 1}`, lines: linesOf(topic.practice[place]) },
   ]);
   const spare = lines.filter(({ id, topicId }) => topicId === topic.id && !used.has(id));

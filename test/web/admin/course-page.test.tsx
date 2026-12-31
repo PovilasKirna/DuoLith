@@ -23,11 +23,16 @@ const SPARE = line('zuikis', 'zuikis', 'bunny', 'maistas');
 
 async function open(
   path = '/admin/course',
-  { lines = [DOG, BREAD, LIKE, ICE, SPARE], checks = [] as SavedCheck[], wide = true } = {},
+  {
+    lines = [DOG, BREAD, LIKE, ICE, SPARE],
+    topics = [LETTERS, FOOD, WEATHER],
+    checks = [] as SavedCheck[],
+    wide = true,
+  } = {},
 ) {
   const answers: Record<string, unknown> = {
     '/api/admin/me': { learner: ONA, name: 'Ona', role: 'editor', rights: ['check-lines', 'edit-course'] },
-    '/api/admin/lines': { topics: [LETTERS, FOOD, WEATHER], lines, editing: 'on' },
+    '/api/admin/lines': { topics, lines, editing: 'on' },
     '/api/admin/checks': checks,
   };
   vi.stubGlobal('fetch', async ({ url }: Request) => Response.json(answers[new URL(url).pathname]));
@@ -60,6 +65,18 @@ test('a topic has its lessons, its Practice sentences, and the lines that are in
   expect(rowsOf('Practice 1')).toEqual(['Aš mėgstu ledus. | I like ice cream. | To check']);
   expect(rowsOf('Lesson 2')).toEqual(['ledai | ice cream | To check']);
   expect(rowsOf('In no lesson')).toEqual(['zuikis | bunny | To check']);
+});
+
+test('sentences after a lesson that isn’t there can still be seen', async () => {
+  const lost = { ...FOOD, lessons: [['duona']], practice: [[], ['ledus']] };
+  await open('/admin/course?topic=maistas', { topics: [LETTERS, lost] });
+  expect(rowsOf('Practice 2')).toEqual(['Aš mėgstu ledus. | I like ice cream. | To check']);
+});
+
+test('a course without topics still has the menu', async () => {
+  await open('/admin/course', { topics: [], lines: [], wide: false });
+  expect(screen.getByText('The course has no topics yet.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
 });
 
 test('a level leads to its first topic, which says what stops the release', async () => {
