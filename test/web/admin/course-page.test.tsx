@@ -3,8 +3,8 @@ import { renderAt } from '@test/helpers/renderAt';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { AdminLine, SavedCheck } from '@/api/admin';
-import { line, ONA, saved, silent, topic } from './lines';
+import type { AdminLine, FirstTries, SavedCheck } from '@/api/admin';
+import { line, noAnswers, noChanges, ONA, saved, silent, topic } from './lines';
 
 const LETTERS = { ...topic('raides', 'Raidės', 'Letters'), lessons: [['suo']] };
 const FOOD = {
@@ -28,12 +28,21 @@ async function open(
     topics = [LETTERS, FOOD, WEATHER],
     checks = [] as SavedCheck[],
     wide = true,
+    tries = null as FirstTries[] | null,
   } = {},
 ) {
   const answers: Record<string, unknown> = {
-    '/api/admin/me': { learner: ONA, name: 'Ona', role: 'editor', rights: ['check-lines', 'edit-course'] },
+    '/api/admin/me': {
+      learner: ONA,
+      name: 'Ona',
+      role: 'editor',
+      rights: ['check-lines', 'edit-course', ...(tries ? ['see-insights'] : [])],
+    },
     '/api/admin/lines': { topics, lines, editing: 'on' },
     '/api/admin/checks': checks,
+    '/api/admin/insights/first-tries': tries,
+    '/api/admin/answers': noAnswers,
+    '/api/admin/changes': noChanges,
   };
   vi.stubGlobal('fetch', async ({ url }: Request) => Response.json(answers[new URL(url).pathname]));
   const page = await renderAt(path, { wide, account: fakeAccount(null).service });
@@ -113,6 +122,13 @@ test('each line says what someone has to know about it', async () => {
   expect(rowsOf('Lesson 2')).toEqual(['ledai | ice cream | Taken out']);
   expect(rowsOf('In no lesson')).toEqual(['zuikis | bunny | Checked']);
   expect(screen.getByText('4 lines in 3 topics.')).toBeInTheDocument();
+});
+
+test('someone who may see it gets how often the first try is right', async () => {
+  await open('/admin/course?topic=maistas', { tries: [{ id: LIKE.id, percentRight: 50 }] });
+  const row = (await screen.findByText('50%')).closest('tr');
+  expect(row).toHaveTextContent('Aš mėgstu ledus.');
+  expect(screen.getAllByText('Too few answers').length).toBeGreaterThan(0);
 });
 
 test('words are found in every topic, without their marks, in English and by id', async () => {

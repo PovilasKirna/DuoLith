@@ -454,7 +454,12 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   Object.assign(account, { hasRole: true });
   await page.route('**/api/admin/me', (route) =>
     route.fulfill({
-      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'see-insights'],
+      },
     }),
   );
   const topic = (id: string, name: string, translation: string, level: number, lessons: string[][]) => ({
@@ -495,6 +500,9 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
         { ...check, id: '2', subject: 'sound', hash: 'l5'.padEnd(64, '1') },
       ],
     }),
+  );
+  await page.route('**/api/admin/insights/first-tries', (route) =>
+    route.fulfill({ json: [{ id: 'l2', percentRight: 62 }] }),
   );
   await page.goto('/admin/course');
   await expect(page.getByRole('heading', { name: 'Lesson 2' })).toBeVisible();
@@ -748,7 +756,12 @@ test('correcting a line in the admin panel', async ({ page }) => {
   Object.assign(account, { hasRole: true });
   await page.route('**/api/admin/me', (route) =>
     route.fulfill({
-      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'see-insights'],
+      },
     }),
   );
   const text = {
@@ -799,6 +812,14 @@ test('correcting a line in the admin panel', async ({ page }) => {
   );
   await page.route('**/api/admin/lines/preview', (route) =>
     route.fulfill({ json: { finished: { id: 'p-ledus', ...text, lt: 'Aš mėgstu ledus.' }, problems: [] } }),
+  );
+  await page.route('**/api/admin/insights/lines', (route) =>
+    route.fulfill({
+      json: [
+        { id: 'p-ledus', exercise: 'typing', firstTries: 62, percentRight: 57, mistake: 'Aš mėgstu ledai.' },
+        { id: 'p-ledus', exercise: 'meaning', firstTries: 40, percentRight: 93, mistake: null },
+      ],
+    }),
   );
   await page.goto('/admin/course/line/p-ledus');
   await expect(page.getByRole('heading', { name: 'As learners get it' })).toBeVisible();

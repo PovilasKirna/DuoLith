@@ -236,6 +236,7 @@ export async function decideAnswer(
 export type Week = Schema<'WeekResponse'>;
 /** One line in one kind of exercise, with how often the first try was right. */
 export type HardLine = Schema<'HardLineResponse'>;
+export type FirstTries = Schema<'FirstTriesResponse'>;
 
 /** The last eight weeks and the one that isn't over yet, the oldest first. */
 export const readWeeks = () => ask(api.GET('/api/admin/insights/weeks', { signal: timeout() }));
@@ -243,3 +244,6 @@ export const readWeeks = () => ask(api.GET('/api/admin/insights/weeks', { signal
 /** @param weeks How many full weeks count, next to this one. Without it, everything counts. */
 export const readHardLines = (weeks?: number) =>
   ask(api.GET('/api/admin/insights/lines', { params: { query: { weeks } }, signal: timeout() }));
+
+/** For each line with enough answers, all kinds of exercise together. */
+export const readFirstTries = () => ask(api.GET('/api/admin/insights/first-tries', { signal: timeout() }));
