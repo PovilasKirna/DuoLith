@@ -50,10 +50,18 @@ public sealed class ReleaseEndpointsTests(ReleasedCourse released) : IClassFixtu
             [("went-back-to-release", "Ona", null), ("release-made-live", "Ona", "Better English"), ("release-made-live", null, null)],
             history.GetProperty("entries").EnumerateArray().Select(each => (Text(each, "kind"), Text(each, "by"), Text(each, "note"))));
 
+        Assert.Equal(2, await CountAsync("ona"));
+        Assert.Equal(1, await CountAsync("better ona"));
+        Assert.Equal(0, await CountAsync("jonas"));
+
         // The tests share one course.
         await SaveAsync(ona, "w-suo", new { kind = "word", lt = "šuo", en = "dog" });
         await SaveAsync(ona, "w-kate", new { kind = "word", lt = "katė", en = "cat" });
         Assert.True((await ChangesAsync(ona)).GetProperty("isSame").GetBoolean());
+
+        async Task<int> CountAsync(string words) =>
+            (await ona.Browser.GetFromJsonAsync<JsonElement>($"/api/admin/history?part=releases&words={words}"))
+                .GetProperty("entries").GetArrayLength();
 
         async Task<string> EnglishOfAsync(string id)
         {
@@ -103,9 +111,11 @@ public sealed class ReleaseEndpointsTests(ReleasedCourse released) : IClassFixtu
         var ona = await _panel!.NewMemberAsync(Role.Admin);
 
         using var back = await ona.Browser.PostAsync("/api/admin/releases/99/live", content: null);
-        using var release = await ReleaseAsync(ona, "x", new string('a', 201));
+        using var tooLong = await ReleaseAsync(ona, "x", new string('a', 201));
+        using var withZero = await ReleaseAsync(ona, "x", "a\0b");
 
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.BadRequest), (back.StatusCode, release.StatusCode));
+        Assert.Equal(HttpStatusCode.NotFound, back.StatusCode);
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (tooLong.StatusCode, withZero.StatusCode));
     }
 
     private static Task<JsonElement> ChangesAsync(Panel.Person person) =>

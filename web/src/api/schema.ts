@@ -1102,6 +1102,7 @@ export interface components {
     CodeResult: 'signed-in' | 'second-step' | 'no-account' | 'wrong' | 'ended';
     CourseChange: {
       line: components['schemas']['AdminLine'];
+      live: null | string;
       changes: components['schemas']['FieldChange'][];
       by: null | string;
       isGone: boolean;
@@ -1111,6 +1112,7 @@ export interface components {
       seen: null | string;
       isSame: boolean;
       lines: components['schemas']['CourseChange'][];
+      newWords: string[];
       problems: components['schemas']['ReleaseProblem'][];
       editing: components['schemas']['EditingState'];
     };

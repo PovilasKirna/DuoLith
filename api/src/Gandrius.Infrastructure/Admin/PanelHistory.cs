@@ -45,9 +45,9 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                 entries.AddRange(await ReadChecksAsync(from, limit, zone, names, course, search, cancellationToken));
             }
 
-            if (part is null or HistoryPart.Releases && search.Length == 0)
+            if (part is null or HistoryPart.Releases)
             {
-                entries.AddRange(await ReadReleasesAsync(from, limit, names, cancellationToken));
+                entries.AddRange(await ReadReleasesAsync(from, limit, names, search, cancellationToken));
             }
 
             limit = from;
@@ -183,7 +183,11 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
     }
 
     private async Task<IEnumerable<HistoryEntry>> ReadReleasesAsync(
-        DateTimeOffset start, DateTimeOffset end, IReadOnlyDictionary<Guid, string> names, CancellationToken cancellationToken) =>
+        DateTimeOffset start,
+        DateTimeOffset end,
+        Dictionary<Guid, string> names,
+        string[] search,
+        CancellationToken cancellationToken) =>
         (await (
             from activation in database.Activations
             where activation.ActivatedAt >= start && activation.ActivatedAt < end
@@ -207,7 +211,8 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
         {
             Release = row.ReleaseNumber,
             Note = row.IsFirst ? row.Note : null,
-        });
+        })
+        .Where(entry => Matches(search, entry.By, entry.Note));
 
     private IQueryable<StoredCheck> LastingChecks() => database.Checks.AsNoTracking().Where(check =>
         !database.ChecksTakenBack.Any(undone => undone.CheckId == check.Id && undone.By == check.By));

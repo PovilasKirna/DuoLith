@@ -502,7 +502,7 @@ test('releases in the admin panel', async ({ page }) => {
       recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
       ...{ change: 'changed', problems: [], isHeld: false, isOut: false, ...more },
     },
-    ...{ changes, by: 'Jonas', isGone: false },
+    ...{ live: lt, changes, by: 'Jonas', isGone: false },
   });
   const lines = [
     changed('l1', 'Aš mėgstu ledus.', {}, [
@@ -529,7 +529,14 @@ test('releases in the admin panel', async ({ page }) => {
     route.fulfill({
       json: {
         live: { number: 14, since: '2026-12-28T10:00:00Z' },
-        ...{ seen: null, isSame: false, lines, editing: 'on', problems: [{ id: 'l3', message: 'bad' }] },
+        ...{
+          seen: null,
+          isSame: false,
+          lines,
+          newWords: ['Rima'],
+          editing: 'on',
+          problems: [{ id: 'l3', message: 'bad' }],
+        },
       },
     }),
   );

@@ -50,10 +50,11 @@ export function ChangeList({ changes, action, isBusy }: Props) {
   );
 }
 
-function Texts({ change: { line, changes } }: { change: CourseChange }) {
+function Texts({ change: { line, live, changes } }: { change: CourseChange }) {
   const old =
-    line.change === 'taken-out' ? line.lt : changes.find(({ field }) => field === 'lithuanian')?.before;
-  const right = changes.find(({ field }) => field === 'alternatives')?.after;
+    line.change === 'taken-out' ? live : changes.find(({ field }) => field === 'lithuanian')?.before;
+  // When there were some before, both lists show which one is gone.
+  const right = changes.find(({ field, before }) => field === 'alternatives' && !before)?.after;
   const rest = changes.filter(({ field }) => field !== 'lithuanian' && !(field === 'alternatives' && right));
   return (
     <div className="flex flex-col gap-1 leading-snug wrap-anywhere">
