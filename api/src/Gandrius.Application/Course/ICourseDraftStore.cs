@@ -9,7 +9,8 @@ public interface ICourseDraftStore
     Task<CourseDraft> LoadAsync(CancellationToken cancellationToken);
 
     /// <summary>Makes the draft equal to another one, touching only what differs.</summary>
-    Task<DraftChanges> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken);
+    /// <returns>Null when it's edited in the panel, because then this would wipe out every correction.</returns>
+    Task<DraftChanges?> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken);
 }
 
 /// <summary>How many levels, topics, lines and word lists differed.</summary>

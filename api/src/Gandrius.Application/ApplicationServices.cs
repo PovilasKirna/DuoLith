@@ -21,6 +21,7 @@ public static class ApplicationServices
             .AddScoped<ImportCourse>()
             .AddScoped<ReviewRelease>()
             .AddScoped<ReleaseCourse>()
+            .AddScoped<ReleaseLiveAgain>()
             .AddScoped<MakeReleaseLive>()
             .AddScoped<ImportRecordings>()
             .AddScoped<MakeRecording>()

@@ -9,10 +9,10 @@ internal sealed class InMemoryDraftStore(CourseDraft draft) : ICourseDraftStore
 
     public Task<CourseDraft> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(Draft);
 
-    public Task<DraftChanges> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken)
+    public Task<DraftChanges?> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken)
     {
         Draft = draft;
-        return Task.FromResult(new DraftChanges(draft.Lines.Count, 0, 0));
+        return Task.FromResult<DraftChanges?>(new DraftChanges(draft.Lines.Count, 0, 0));
     }
 }
 
@@ -32,6 +32,9 @@ internal sealed class InMemoryReleaseStore : IReleaseStore
         Task.FromResult(_sources.ElementAtOrDefault(number - 1));
 
     public Task<string?> FindSourceTextAsync(int number, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> EditInPanelAsync(ReleaseSource inGit, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<int?> FindLastFromGitAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

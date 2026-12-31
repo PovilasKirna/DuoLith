@@ -243,6 +243,22 @@ public sealed class ReleaseCourseTests
     }
 
     [Fact]
+    public async Task ReleasingTheLiveVersionAgainTakesNothingFromTheDraft()
+    {
+        var draft = SmallCourse.Create();
+        await ReleaseAsync(draft);
+        draft.Lines[0].Rewrite(new Word("kava", "a coffee"));
+
+        Assert.Equal(new CourseUnchanged(1), await ReleaseLiveAgainAsync(new FakeGrammar()));
+
+        var refused = Assert.IsType<CourseRefused>(await ReleaseLiveAgainAsync(new FakeGrammar("kava")));
+        Assert.Equal("w-kava", refused.Problems[0].Id);
+
+        Task<ReleaseResult> ReleaseLiveAgainAsync(ICourseGrammar grammar) =>
+            new ReleaseLiveAgain(_releases, new CourseChecker(grammar)).ExecuteAsync(default);
+    }
+
+    [Fact]
     public async Task TheSameVersionCanBeMadeAgainFromItsSource()
     {
         await ReleaseAsync(SmallCourse.Create());

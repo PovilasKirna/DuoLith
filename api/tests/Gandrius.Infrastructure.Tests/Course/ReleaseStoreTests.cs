@@ -185,16 +185,66 @@ public sealed class ReleaseStoreTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task TheLiveVersionCanBeMadeAgainWhateverTheDraftSays()
+    {
+        await ReleaseAsync();
+        var live = (await FindAsync(1))!;
+        var source = await RunAsync<IReleaseStore, ReleaseSource?>(releases => releases.FindSourceAsync(1, default));
+        await RewriteAsync("w-kava", NewCoffee);
+        // As better grammar rules would make it.
+        var better = new NewRelease(live.Course, "another hash", source!, InsteadOf: 1, Note: null, By: null, IsFromDraft: false);
+
+        Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(better with { InsteadOf = 7 }));
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync(better));
+    }
+
+    [PostgresFact]
+    public async Task ThePanelOnlyTakesOverTheCourseThatIsLive()
+    {
+        await ReleaseAsync();
+        await RewriteAsync("w-kava", NewCoffee);
+        await ReleaseAsync();
+
+        Assert.False(await EditInPanelAsync());
+        Assert.NotNull(await ImportAsync());
+
+        await ReleaseAsync();
+        Assert.True(await EditInPanelAsync());
+        await RewriteAsync("w-kava", NewCoffee);
+        Assert.Null(await ImportAsync());
+        var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
+        Assert.Contains(draft.Lines, line => line.Content == NewCoffee);
+
+        Task<DraftChanges?> ImportAsync() => RunAsync<ICourseDraftStore, DraftChanges?>(
+            drafts => drafts.ReplaceAsync(SmallCourse.Create(), default));
+    }
+
+    [PostgresFact]
+    public async Task AVersionFromBeforeSourcesWereKeptStaysAsItIs()
+    {
+        await ReleaseAsync();
+        await Database.ExecuteAsync(
+            """
+            ALTER TABLE course.release_sources DISABLE TRIGGER USER;
+            DELETE FROM course.release_sources;
+            """);
+
+        Assert.Equal(
+            new CourseUnchanged(1),
+            await RunAsync<ReleaseLiveAgain, ReleaseResult>(release => release.ExecuteAsync(default)));
+    }
+
+    [PostgresFact]
     public async Task TheLastVersionFromGitIsTheOneThatWasLiveWhenThePanelTookOver()
     {
         await ReleaseAsync();
         Assert.Null(await FindLastFromGitAsync());
 
-        await Database.QueryAsync<int>(
-            "WITH now_panel AS (UPDATE course.source SET name = 'Panel', since = clock_timestamp()) SELECT 1");
+        Assert.True(await EditInPanelAsync());
         await RewriteAsync("w-kava", NewCoffee);
         await ReleaseAsync();
 
+        Assert.True(await EditInPanelAsync());
         Assert.Equal(1, await FindLastFromGitAsync());
 
         Task<int?> FindLastFromGitAsync() =>
@@ -249,6 +299,9 @@ public sealed class ReleaseStoreTests : DatabaseTest
             Assert.Equal(PostgresErrorCodes.IntegrityConstraintViolation, refused.SqlState);
         }
     }
+
+    private Task<bool> EditInPanelAsync() => RunAsync<IReleaseStore, bool>(
+        releases => releases.EditInPanelAsync(ReleaseSource.Of(SmallCourse.Create()), default));
 
     private Task<ReleaseResult> ReleaseAsync() =>
         RunAsync<ReleaseCourse, ReleaseResult>(release => release.ExecuteAsync(default));

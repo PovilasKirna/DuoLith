@@ -40,8 +40,8 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     {
         var changes = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ReplaceAsync(SmallCourse.Create())));
 
-        Assert.Equal(1 + 2 + 4 + 1, changes.Sum(change => change.Added));
-        Assert.Equal(0, changes.Sum(change => change.Changed + change.Removed));
+        Assert.Equal(1 + 2 + 4 + 1, changes.Sum(change => change!.Added));
+        Assert.Equal(0, changes.Sum(change => change!.Changed + change.Removed));
         AssertSame(SmallCourse.Create(), await LoadAsync());
     }
 
@@ -84,8 +84,8 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     private Task<CourseDraft> LoadAsync() =>
         RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
 
-    private Task<DraftChanges> ReplaceAsync(CourseDraft course) =>
-        RunAsync<ICourseDraftStore, DraftChanges>(drafts => drafts.ReplaceAsync(course, default));
+    private Task<DraftChanges?> ReplaceAsync(CourseDraft course) =>
+        RunAsync<ICourseDraftStore, DraftChanges?>(drafts => drafts.ReplaceAsync(course, default));
 
     private async Task AssertRefusedAsync(string code, string sql) =>
         Assert.Equal(code, (await Assert.ThrowsAsync<PostgresException>(() => Database.ExecuteAsync(sql))).SqlState);
