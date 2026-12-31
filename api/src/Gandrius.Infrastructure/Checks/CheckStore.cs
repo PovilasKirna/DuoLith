@@ -7,7 +7,7 @@ namespace Gandrius.Infrastructure.Checks;
 internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
 {
     // Any number will do, as long as nothing else in this database locks it.
-    private const long CheckLock = 7_201_006;
+    internal const long CheckLock = 7_201_006;
 
     public Task SaveAsync(
         Guid by,
