@@ -2,7 +2,8 @@ import { useId, useState } from 'react';
 import type { Week } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
 import { cn } from '@/lib/cn';
-import { Card, CardTitle } from '@/ui/Card';
+import { Button } from '@/ui/Button';
+import { Card, CardHeader, CardTitle } from '@/ui/Card';
 
 type Props = {
   title: string;
@@ -15,7 +16,9 @@ type Props = {
 /** One column for each week. The first and the last have their number on top, and so has the one under the pointer. */
 export function WeekChart({ title, weeks, numberOf, unit }: Props) {
   const [pointed, setPointed] = useState<number | null>(null);
+  const [isTable, setTable] = useState(false);
   const id = useId();
+  const other = isTable ? 'Chart' : 'Numbers';
   const values = weeks.map(numberOf);
   const top = unit ? 100 : roundTop(Math.max(...values.map((value) => value ?? 0)));
   const last = weeks.length - 1;
@@ -24,8 +27,13 @@ export function WeekChart({ title, weeks, numberOf, unit }: Props) {
   const inShort = (value: number | null) => (value === null ? 'Too few answers' : `${value}${unit ?? ''}`);
   return (
     <Card aria-labelledby={id} className="gap-5">
-      <CardTitle id={id}>{title}</CardTitle>
-      <div aria-hidden="true" className="relative mt-3 mb-7 h-49 pl-10">
+      <CardHeader className="items-baseline">
+        <CardTitle id={id}>{title}</CardTitle>
+        <Button variant="link" size="sm" aria-label={`${other}: ${title}`} onClick={() => setTable(!isTable)}>
+          {other}
+        </Button>
+      </CardHeader>
+      <div aria-hidden="true" className={cn('relative mt-3 mb-7 h-49 pl-10', isTable && 'hidden')}>
         {[top, top / 2, 0].map((line) => (
           <div
             key={line}
@@ -37,7 +45,10 @@ export function WeekChart({ title, weeks, numberOf, unit }: Props) {
             </span>
           </div>
         ))}
-        <div className="relative flex h-full" onPointerLeave={() => setPointed(null)}>
+        <div
+          className="relative flex h-full"
+          onPointerLeave={({ pointerType }) => pointerType === 'mouse' && setPointed(null)}
+        >
           {weeks.map(({ monday }, at) => {
             const value = values[at] ?? null;
             const isNamed = pointed === null ? at === 0 || at === last : at === pointed;
@@ -75,17 +86,19 @@ export function WeekChart({ title, weeks, numberOf, unit }: Props) {
           })}
         </div>
       </div>
-      <table className="sr-only">
+      <table className={isTable ? 'w-full text-left tabular-nums' : 'sr-only'}>
         <thead>
           <tr>
-            <th>Week from</th>
-            <th>{title}</th>
+            <th className="py-1 font-semibold">Week from</th>
+            <th className="py-1 font-semibold">{unit ? 'Right' : 'Number'}</th>
           </tr>
         </thead>
         <tbody>
           {weeks.map(({ monday }, at) => (
             <tr key={monday}>
-              <th scope="row">{shortDay(monday)}</th>
+              <th scope="row" className="py-1 font-normal">
+                {shortDay(monday)}
+              </th>
               <td>{inShort(values[at] ?? null)}</td>
             </tr>
           ))}

@@ -642,6 +642,8 @@ test('insights in the admin panel', async ({ page }) => {
   await page.goto('/admin/insights');
   await expect(page.getByRole('link', { name: 'Nemėgstu pieno.' })).toBeVisible();
   await inspect(page, 'insights');
+  await page.getByRole('button', { name: 'Numbers: Learners each week' }).click();
+  await inspect(page, 'the numbers of a chart');
 });
 
 test('correcting a line in the admin panel', async ({ page }) => {

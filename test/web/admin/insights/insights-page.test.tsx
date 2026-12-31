@@ -87,6 +87,15 @@ test('the last full week is in numbers, and the running one isn’t in the chart
   ]);
 });
 
+test('the numbers of a chart can also be seen as a table', async () => {
+  await open();
+  const chart = within(screen.getByRole('region', { name: 'Learners each week' }));
+  expect(chart.getByRole('table')).toHaveClass('sr-only');
+  await userEvent.click(chart.getByRole('button', { name: /^Numbers/ }));
+  expect(chart.getByRole('table')).not.toHaveClass('sr-only');
+  expect(chart.getByRole('button', { name: /^Chart/ })).toBeInTheDocument();
+});
+
 test('with very little data there are no charts, only this week so far', async () => {
   server.weeks = [week('2026-12-21', 0), week('2026-12-28', 3)];
   await open();
