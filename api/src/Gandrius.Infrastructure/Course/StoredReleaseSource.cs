@@ -13,7 +13,7 @@ internal sealed class StoredReleaseSource(int releaseNumber, ReleaseSource sourc
 }
 
 /// <summary>
-/// A release in which a line was new, or not the same as in the release numbered before it. So the text that a line had in
+/// A release in which a line was new, gone, or not the same as in the release numbered before it. So the text that a line had in
 /// any release is the one from its last change up to that number.
 /// </summary>
 internal sealed class StoredLineChange(string lineId, int releaseNumber)

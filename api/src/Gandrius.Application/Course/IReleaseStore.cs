@@ -15,7 +15,8 @@ public interface IReleaseStore
     Task<IReadOnlyList<ReleaseSummary>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Stores the course under the next number and makes it live, unless the live release already has this content.
+    /// Stores the course under the next number and makes it live, unless the live release already says the same. Nothing is
+    /// stored when the draft isn't what this release was made from any more.
     /// </summary>
     Task<ReleaseResult> ReleaseAsync(NewRelease release, CancellationToken cancellationToken);
 

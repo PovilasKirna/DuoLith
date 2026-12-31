@@ -36,7 +36,8 @@ internal sealed class InMemoryReleaseStore : IReleaseStore
 
     public async Task<ReleaseResult> ReleaseAsync(NewRelease release, CancellationToken cancellationToken)
     {
-        if (await FindLiveAsync(cancellationToken) is { } live && live.ContentHash == release.ContentHash)
+        if (await FindLiveAsync(cancellationToken) is { } live && live.ContentHash == release.ContentHash
+            && release.Source.IsSameAs(await FindSourceAsync(live.Number, cancellationToken)))
         {
             return new CourseUnchanged(live.Number);
         }

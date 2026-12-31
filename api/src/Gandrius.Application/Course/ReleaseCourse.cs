@@ -5,11 +5,21 @@ namespace Gandrius.Application.Course;
 /// <summary>Turns the draft into the next live version of the course, if nothing is wrong with it.</summary>
 public sealed class ReleaseCourse(ReviewRelease review, IReleaseStore releases, TimeProvider clock)
 {
-    /// <summary>For a command or a deployment: whatever the draft says.</summary>
-    public Task<ReleaseResult> ExecuteAsync(CancellationToken cancellationToken) =>
-        ReleaseAsync(seen: null, note: null, by: null, cancellationToken);
+    private const int MostTries = 3;
 
-    /// <param name="seen">The hash of what was on the screen, so that nothing goes out that nobody has seen.</param>
+    /// <summary>For a command or a deployment: whatever the draft says.</summary>
+    public async Task<ReleaseResult> ExecuteAsync(CancellationToken cancellationToken)
+    {
+        ReleaseResult result = new CourseNotAsSeen();
+        for (var tries = 0; result is CourseNotAsSeen && tries < MostTries; tries++)
+        {
+            result = await ReleaseAsync(seen: null, note: null, by: null, cancellationToken);
+        }
+
+        return result;
+    }
+
+    /// <param name="seen">What <see cref="NextRelease.Seen"/> was on the screen, so that nothing goes out that nobody has seen.</param>
     public Task<ReleaseResult> ExecuteAsync(string seen, string? note, Guid by, CancellationToken cancellationToken) =>
         ReleaseAsync(seen, note, by, cancellationToken);
 
@@ -19,10 +29,10 @@ public sealed class ReleaseCourse(ReviewRelease review, IReleaseStore releases, 
         return next switch
         {
             { ContentHash: null } => new CourseRefused(next.Check.Problems),
-            _ when seen is not null && seen != next.ContentHash => new CourseNotAsSeen(),
+            _ when seen is not null && seen != next.Seen => new CourseNotAsSeen(),
             _ => await releases.ReleaseAsync(
                 new NewRelease(
-                    next.Check.Course!, next.ContentHash, ReleaseSource.Of(next.Draft), note, by, clock.GetUtcNow()),
+                    next.Check.Course!, next.ContentHash, next.Source, note, by, clock.GetUtcNow()),
                 cancellationToken),
         };
     }

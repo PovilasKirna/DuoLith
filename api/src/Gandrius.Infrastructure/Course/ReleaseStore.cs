@@ -57,13 +57,25 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
 
     public Task<ReleaseResult> ReleaseAsync(NewRelease made, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync<ReleaseResult>(
-            ReleaseLock,
+            CourseDraftStore.DraftLock,
             async cancellation =>
             {
+                await database.LockAsync(ReleaseLock, cancellation);
                 var live = await FindLiveAsync(cancellation);
-                if (live?.ContentHash == made.ContentHash)
+                var liveSource = live is null ? null : await FindSourceAsync(live.Number, cancellation);
+                if (live?.ContentHash == made.ContentHash && made.Source.IsSameAs(liveSource))
                 {
                     return new CourseUnchanged(live.Number);
+                }
+
+                // Someone can have changed the draft, or gone back to another version, since this was made.
+                var next = ReleaseSource.ForRelease(
+                    await CourseDraftStore.ReadAsync(database, cancellation),
+                    live is null ? null : await FindAsync(live.Number, cancellation),
+                    liveSource);
+                if (!made.Source.IsSameAs(ReleaseSource.Of(next)))
+                {
+                    return new CourseNotAsSeen();
                 }
 
                 var last = await database.Releases.MaxAsync(release => (int?)release.Number, cancellation) ?? 0;
@@ -83,6 +95,12 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
             ReleaseLock,
             async cancellation =>
             {
+                // Whoever asks twice, because the first answer got lost, only goes back once.
+                if ((await FindLiveAsync(cancellation))?.Number == number)
+                {
+                    return true;
+                }
+
                 if (!await database.Releases.AnyAsync(release => release.Number == number, cancellation))
                 {
                     return false;
@@ -94,8 +112,12 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
             },
             cancellationToken);
 
+    /// <summary>Lines that are new, different or gone.</summary>
     private static IEnumerable<string> ChangedIn(ReleasedCourse course, ReleasedCourse? before) =>
-        from line in course.Lines
-        where before?.FindLine(line.Id) is not { } old || CourseJson.Write(old.Content) != CourseJson.Write(line.Content)
-        select line.Id;
+        from id in course.Lines.Concat(before?.Lines ?? []).Select(line => line.Id).Distinct()
+        where TextOf(course, id) != TextOf(before, id)
+        select id;
+
+    private static string? TextOf(ReleasedCourse? course, string id) =>
+        course?.FindLine(id) is { } line ? CourseJson.Write(line.Content) : null;
 }
