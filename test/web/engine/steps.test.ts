@@ -83,6 +83,22 @@ describe('the same line twice', () => {
   });
 });
 
+test('a long word that they have met is built from its syllables, while there are tiles', () => {
+  const withIt = everything.filter(([each]) => each.itemIds.includes('2w-sasiuvinis'));
+  const builtIn = (strength: number | null) => {
+    const lessons = withIt.flatMap(([each, now]) =>
+      [1, 2, 3, 4].flatMap((seed) =>
+        buildSteps(each, now, contextWith({ random: seeded(seed), strengthOf: () => strength }))
+          .filter((step) => step.type === 'syllables')
+          .map((step) => `${step.itemId} in lesson ${now.part} of ${each.id}`),
+      ),
+    );
+    return [...new Set(lessons)];
+  };
+  expect(builtIn(null)).toEqual([]);
+  expect(builtIn(1)).toEqual([1, 2, 3].map((part) => `2w-sasiuvinis in lesson ${part} of klase-1`));
+});
+
 test('no lesson needs listening while it is paused', () => {
   for (const [each, now] of everything)
     expect(buildSteps(each, now, contextWith({ listeningPaused: true })).filter(needsListening)).toEqual([]);

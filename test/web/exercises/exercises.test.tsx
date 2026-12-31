@@ -1,3 +1,4 @@
+import { course } from '@test/helpers/engine';
 import { fakeSound, renderWith } from '@test/helpers/fakes';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -53,6 +54,29 @@ test('letter: says the word once, and puts the picked letter in the gap', async 
   await click(button('s'));
   expect(mark()).toMatchObject({ ok: false, note: expect.stringContaining('ship') });
   expect(say).toHaveBeenCalledTimes(1);
+});
+
+test('syllables: they build the word, and nothing counts before the last place is filled', async () => {
+  const build: Step = {
+    type: 'syllables',
+    itemId: '2w-sasiuvinis',
+    tiles: ['vi', 'sa', 'są', 'nis', 'siu', 'nys'],
+  };
+  const { say, mark, given, button } = show(build, { course });
+  await waitFor(() => expect(say).toHaveBeenCalledWith('2w-sasiuvinis'));
+  expect(screen.getByRole('img', { name: 'notebook' })).toBeInTheDocument();
+  for (const part of ['są', 'siu', 'vi']) await click(button(part));
+  expect(mark()).toBeNull();
+  expect(screen.getByRole('group', { name: 'Your answer' })).toHaveAccessibleDescription('3 of 4 parts');
+  await click(button('nys'));
+  // Every place is taken, so another one doesn't fit.
+  await click(button('nis'));
+  expect(given()).toBe('sąsiuvinys');
+  expect(mark()?.ok).toBe(false);
+  await click(line().getByRole('button', { name: 'nys' }));
+  expect(mark()).toBeNull();
+  await click(button('nis'));
+  expect(mark()?.ok).toBe(true);
 });
 
 test('letter: the slow speaker plays it slowly', async () => {

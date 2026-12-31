@@ -5,6 +5,7 @@ import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
 import { strengthOf } from './progress';
 import { type Random, shuffle } from './random';
+import { syllablesOf, syllableTiles } from './syllables';
 import { englishTiles, lithuanianTiles, lithuanianWords } from './tiles';
 
 /**
@@ -52,6 +53,7 @@ export function stepContext(
 const MATCH_PAIRS = 5;
 const MATCH_AT = 4;
 const LETTER_OPTIONS = 4;
+const MIN_SYLLABLES = 3;
 
 const LOOK_ALIKES = ['sšzž', 'cč', 'eėę', 'iįy', 'uųū', 'aą'].map((letters) => [...letters]);
 /** Letters that sound the same, or can: ear alone can't choose between them. */
@@ -176,6 +178,12 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
     write: (phrase) => [typingStep(phrase, true), tilesStep(phrase, false)],
     none: (phrase) => [typingStep(phrase, false), typingStep(phrase, true)],
   };
+  /** A long word that they've met, in the lessons that still give tiles. */
+  const isBuilt = (word: Word) =>
+    lesson.kind === 'new' &&
+    (help === 'meet' || help === 'build') &&
+    strengthOf(word.id) !== null &&
+    syllablesOf(word).length >= MIN_SYLLABLES;
   /** How to ask for a line: the first time, the second time, and so on. Every other phrase begins with the last. */
   const waysToAsk = (item: Item, position: number): Step[] => {
     if (item.kind === 'drill') return [drillStep(item), drillStep(item)];
@@ -186,6 +194,8 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
     }
     // A picture where there is one, with every third word asked in writing first for variety.
     const [inWriting, picture] = [wordStep(item), drawing(item.id) ? pictureStep(item) : wordStep(item)];
+    if (isBuilt(item))
+      return [{ type: 'syllables', itemId: item.id, tiles: syllableTiles(item, random) }, picture];
     return position % 3 === 2 ? [inWriting, picture] : [picture, inWriting];
   };
 

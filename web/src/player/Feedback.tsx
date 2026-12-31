@@ -139,6 +139,7 @@ function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verd
     case 'picture':
     case 'letter':
     case 'word':
+    case 'syllables':
       return (
         <>
           <span lang="lt">{lt}</span> means {closed(item.en)}

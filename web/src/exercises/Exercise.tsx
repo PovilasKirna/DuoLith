@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ExerciseProps, StepType } from '@/types';
 import { Meaning, Sentence, TapHear } from './Build';
+import { BuildWord } from './BuildWord';
 import { Ending } from './Ending';
 import { Letter } from './Letter';
 import { Match } from './Match';
@@ -15,6 +16,7 @@ const exercises: { [T in ExerciseType]: ComponentType<ExerciseProps<T>> } = {
   letter: Letter,
   picture: PickPicture,
   word: PickMeaning,
+  syllables: BuildWord,
   meaning: Meaning,
   sentence: Sentence,
   tapHear: TapHear,

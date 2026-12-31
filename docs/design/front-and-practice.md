@@ -76,7 +76,7 @@ Today a line that someone knows well comes back every 16 days, for ever. With 1,
 
 - **A table, a pair and a number are lines like any other,** with an id, a strength and a recording where there's something to hear. So they come back when they're due, and "Your endings" counts the tables.
 - **They only ask what was taught.** The course check refuses a table of a time that its section hasn't reached yet, as it does for words.
-- **Building a word** is for the second lesson of a New step, with words of three syllables or more.
+- **Building a word** is for words of three syllables or more that someone has met, in the lessons of a New step that still give tiles.
 - **On a card, people judge themselves.** "I knew it" counts as a right answer, and "Not yet" as a wrong one.
 - **Everything works without a mouse,** and a clock says its time to a screen reader. So for someone who can't see it, it's the same as reading the time.
 
