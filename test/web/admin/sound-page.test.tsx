@@ -1,9 +1,10 @@
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Recording, RecordingMade, RecordingOrder, Right } from '@/api/admin';
+import type { Sound } from '@/app/services';
 import { line, ONA, saved, topics } from './lines';
 
 const CAKE = line('t', 'tortas', 'birthday cake');
@@ -15,11 +16,12 @@ type Options = {
   canMake?: boolean;
   /** What making one gives. */
   made?: Partial<RecordingMade>;
+  sound?: Partial<Sound>;
   wide?: boolean;
 };
 
 /** The page for "tortas", which has one recording that sounds wrong. */
-async function open({ rights, canMake = true, made, wide = true }: Options = {}) {
+async function open({ rights, canMake = true, made, sound, wide = true }: Options = {}) {
   const orders: RecordingOrder[] = [];
   const chosen: object[] = [];
   let spoken = first;
@@ -48,7 +50,11 @@ async function open({ rights, canMake = true, made, wide = true }: Options = {})
     };
     return Response.json(answers[pathname]);
   });
-  const page = await renderAt('/admin/check/list?show=sound', { wide, account: fakeAccount(null).service });
+  const page = await renderAt('/admin/check/list?show=sound', {
+    wide,
+    sound,
+    account: fakeAccount(null).service,
+  });
   if (!rights)
     await userEvent.click(
       await screen.findByRole('link', { name: `${wide ? 'Open' : 'Make one'} the recordings of tortas` }),
@@ -120,6 +126,27 @@ test('when it can’t be made, the page says why and what it cost', async () => 
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
 });
 
+test('when the connection was gone for too long, it asks for the same one instead of paying again', async () => {
+  const { orders } = await open({ made: { recording: null } });
+  const button = await screen.findByRole('button', { name: /^Make a new one/ });
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  fireEvent.click(button);
+  await act(() => vi.advanceTimersByTimeAsync(200_000));
+  vi.useRealTimers();
+  expect(screen.getByRole('alert')).toHaveTextContent('may be there already');
+  const before = orders.length;
+  await press('Look again');
+  await waitFor(() => expect(orders.length).toBeGreaterThan(before));
+  expect(new Set(orders.map(({ id }) => id)).size).toBe(1);
+});
+
+test('a new one that doesn’t play says so, and offers its speaker', async () => {
+  await open({ sound: { playFile: async () => false } });
+  await press(/^Make a new one/);
+  expect(await screen.findByRole('alert')).toHaveTextContent('The sound didn’t load.');
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+});
+
 test('without the key nothing can be made, and the page says so', async () => {
   await open({ canMake: false });
   expect(await screen.findByRole('button', { name: /^Make a new one/ })).toBeDisabled();
@@ -150,4 +177,11 @@ test('on a phone, the lowest button is always the next step, and never pays by a
   await press('Use this one');
   await waitFor(() => expect(lowest()).toHaveTextContent('Back to the list'));
   expect(orders).toHaveLength(1);
+});
+
+test('closing the panel goes back to the button that opened it', async () => {
+  await open({ wide: false });
+  await press('Change how it’s made');
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Change how it’s made' })).toHaveFocus());
 });

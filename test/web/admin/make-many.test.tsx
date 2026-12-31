@@ -1,6 +1,6 @@
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { AdminLine, RecordingMade, RecordingOrder } from '@/api/admin';
@@ -61,7 +61,13 @@ async function open({
   return { orders };
 }
 
-const button = (name: string | RegExp) => screen.findByRole('button', { name });
+/** It's off until the server has said whether it can be used. */
+const button = (name: string | RegExp) =>
+  waitFor(() => {
+    const found = screen.getByRole('button', { name });
+    expect(found).toBeEnabled();
+    return found;
+  });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -107,6 +113,28 @@ test('without credits it stops at once, but one that can’t be cut doesn’t ho
   await userEvent.click(await button(/^Make one for each/));
   expect(await screen.findByRole('alert')).toHaveTextContent('There are no credits left for this month');
   expect(orders).toHaveLength(2);
+});
+
+test('after a lost connection it goes on with the same order', async () => {
+  let isGone = true;
+  const { orders } = await open({
+    make: async () => {
+      if (isGone) throw new TypeError('Failed to fetch');
+      return {};
+    },
+  });
+  const start = await button(/^Make one for each/);
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  fireEvent.click(start);
+  await act(() => vi.advanceTimersByTimeAsync(200_000));
+  vi.useRealTimers();
+  expect(await screen.findByRole('alert')).toHaveTextContent('The connection was gone');
+  isGone = false;
+  await userEvent.click(await button(/^Make one for each/));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument());
+  const ids = new Map(orders.map(({ text, id }) => [text, id]));
+  expect(new Set(orders.map(({ id }) => id))).toEqual(new Set(ids.values()));
+  expect(ids.size).toBe(2);
 });
 
 test('more than 500 credits asks again, and the lowest button costs nothing', async () => {

@@ -22,8 +22,14 @@ public sealed partial class MakeRecording(
 
     /// <param name="by">Whose account it is.</param>
     /// <param name="cancellationToken">Only until it's ordered. After that it's paid, so it's also finished.</param>
-    public async Task<OrderedRecording> ExecuteAsync(RecordingOrder order, Guid by, CancellationToken cancellationToken)
+    /// <returns>Null without the keys, unless it was ordered while they were there.</returns>
+    public async Task<OrderedRecording?> ExecuteAsync(RecordingOrder order, Guid by, CancellationToken cancellationToken)
     {
+        if (!IsPossible)
+        {
+            return await orders.FindAsync(order.Id, cancellationToken) is { } earlier ? Judge(earlier) : null;
+        }
+
         if (await orders.AddAsync(order, by, clock.GetUtcNow(), cancellationToken))
         {
             await MakeAsync(order);
@@ -31,10 +37,13 @@ public sealed partial class MakeRecording(
 
         var ordered = await orders.FindAsync(order.Id, CancellationToken.None)
             ?? throw new InvalidOperationException($"The order {order.Id} is missing");
-        return ordered is { Recording: null, Problem: null } && clock.GetUtcNow() - ordered.At > Longest
+        return Judge(ordered);
+    }
+
+    private OrderedRecording Judge(OrderedRecording ordered) =>
+        ordered is { Recording: null, Problem: null } && clock.GetUtcNow() - ordered.At > Longest
             ? ordered with { Problem = RecordingProblem.NoAnswer }
             : ordered;
-    }
 
     private async Task MakeAsync(RecordingOrder order)
     {

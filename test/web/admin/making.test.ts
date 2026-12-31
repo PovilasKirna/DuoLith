@@ -30,9 +30,9 @@ test('after a dropped connection it asks for the same one again', async () => {
   expect(options.send.mock.calls).toEqual([[order], [order], [order]]);
 });
 
-test('it gives up at some point, and says that it may have cost something', async () => {
+test('it gives up at some point, without saying that nothing was made', async () => {
   const options = server(notYet);
-  expect(await makeRecording(order, options)).toEqual({ ...notYet, problem: 'no-answer' });
+  expect(await makeRecording(order, options)).toBeNull();
 });
 
 test.each([new PanelClosed('sign-in'), new NotAccepted('400')])(

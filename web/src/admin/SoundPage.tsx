@@ -38,7 +38,7 @@ function Recordings({ line }: { line: AdminLine }) {
   const id = `${useParams({ strict: false }).lineId}-recording`;
   const { said } = useCheck();
   const choice = useChoice();
-  const { loaded, busy, problem, news, make, choose } = useRecordings(line);
+  const { loaded, busy, problem, news, isLost, make, lookAgain, choose } = useRecordings(line);
   const [how, setHow] = useState(() => usualWay(line));
   const [picked, setPicked] = useState<string | null>(null);
   const [isTold, setTold] = useState(false);
@@ -51,17 +51,19 @@ function Recordings({ line }: { line: AdminLine }) {
   const { recordings, canMake } = loaded;
   const wrongWithHow = problemWith(how, line.lt);
   const price = inCredits(priceOf(how));
-  const label = busy === 'making' ? 'Making it…' : `Make a new one, ${price}`;
+  const label = busy === 'making' ? 'Making it…' : isLost ? 'Look again' : `Make a new one, ${price}`;
+
+  const pick = (hash: string | null) => hash && setPicked(hash);
 
   async function press() {
+    if (isLost) return pick(await lookAgain());
     if (wrongWithHow) {
       setTold(true);
       setChanging(true);
       return;
     }
     setChanging(false);
-    const hash = await make(how);
-    if (hash) setPicked(hash);
+    pick(await make(how));
   }
   const fields = (
     <HowFields text={line.lt} how={how} onChange={setHow} problem={isTold ? wrongWithHow : null} />
@@ -176,7 +178,7 @@ function Recordings({ line }: { line: AdminLine }) {
       <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 bg-ground px-5 pt-3 pb-6 text-center low:static">
         {messages}
         <Buttons>
-          <Button variant="link" disabled={!canMake || !!busy} onClick={() => setChanging(true)}>
+          <Button variant="link" disabled={!canMake || !!busy || isLost} onClick={() => setChanging(true)}>
             Change how it’s made
           </Button>
           <Button
@@ -184,7 +186,7 @@ function Recordings({ line }: { line: AdminLine }) {
             disabled={!canMake || !!busy}
             onClick={press}
           >
-            {busy !== 'making' && recordings.length > 1 ? `Try again, ${price}` : label}
+            {!busy && !isLost && recordings.length > 1 ? `Try again, ${price}` : label}
           </Button>
           {canUse && (
             <Button disabled={!!busy} onClick={() => choose(chosen.recording.hash)}>
@@ -202,7 +204,7 @@ function Recordings({ line }: { line: AdminLine }) {
         </Buttons>
       </div>
       <Dialog open={isChanging} onOpenChange={setChanging}>
-        <DialogContent aria-describedby={undefined}>
+        <DialogContent uninvited aria-describedby={undefined}>
           <DialogTitle>How to make it</DialogTitle>
           <div className="flex w-full flex-col gap-4.5 text-left">{fields}</div>
           <Button onClick={press}>{label}</Button>

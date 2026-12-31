@@ -83,6 +83,42 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
     }
 
     [PostgresFact]
+    public async Task ACheckThatIsBeingSavedIsNotMissed()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var made = await MakeAsync(ona, NewOrder());
+        var check = $"('{Guid.NewGuid()}', 'w-kava', 'Sound', '{made.Hash}', false, now(), '{ona.Learner}')";
+        var saving = _released.Database.ExecuteAsync(
+            $"""
+            SELECT pg_advisory_xact_lock(7201006);
+            INSERT INTO course.checks (id, line_id, subject, hash, is_right, at, "by") VALUES {check};
+            SELECT pg_sleep(1);
+            """);
+        await Task.Delay(300);
+
+        await ChooseAsync(ona, made.Hash);
+
+        await saving;
+        Assert.Equal(1, await _released.Database.QueryAsync<long>(
+            $"SELECT count(*) FROM course.checks WHERE hash = '{made.Hash}'"));
+    }
+
+    [PostgresFact]
+    public async Task ChoosingTheSameOneAgainSaysThatItSoundsRight()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var made = await MakeAsync(ona, NewOrder());
+        await _released.Database.ExecuteAsync(
+            $"INSERT INTO course.spoken (text, hash) VALUES ('{_text}', '{made.Hash}')");
+
+        await ChooseAsync(ona, made.Hash);
+
+        Assert.Equal((1L, 0L), (
+            await _released.Database.QueryAsync<long>($"SELECT count(*) FROM course.checks WHERE hash = '{made.Hash}'"),
+            await _released.Database.QueryAsync<long>($"SELECT count(*) FROM admin.changes WHERE subject = '{_text}'")));
+    }
+
+    [PostgresFact]
     public async Task ALineSaysHowManyNewOnesThereAre()
     {
         await _released.Api.RunAsync("import-recordings", RealCourse.Root);
@@ -232,6 +268,17 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         Assert.False((await ReadCreditsAsync(ona)).GetProperty("canMake").GetBoolean());
         Assert.Equal(0, await _released.Database.QueryAsync<long>(
             $"SELECT count(*) FROM course.recording_orders WHERE id = '{order.Id}'"));
+    }
+
+    [PostgresFact]
+    public async Task WithoutTheKeysAnEarlierOrderStillSaysWhatBecameOfIt()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var order = NewOrder();
+        var made = await MakeAsync(ona, order);
+        Voices.CanMake = false;
+
+        Assert.Equal(made, await MakeAsync(ona, order));
     }
 
     [PostgresFact]

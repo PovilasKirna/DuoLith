@@ -42,6 +42,12 @@ test.each<[string, Partial<HowMade>, string | null]>([
   ['alone, and something else', { reads: 'Skanus tortas.' }, 'The voice has to read “Tortas.”'],
   ['nothing', { reads: '' }, 'The voice has to read “Tortas.”'],
   ['a direction', { reads: '[whispers] Tortas.' }, 'Leave out the brackets.'],
+  [
+    'a character that nobody sees',
+    { reads: 'Tortas.\u200b' },
+    'There’s an invisible character in it. Type it instead of pasting it.',
+  ],
+  ['a meaning that isn’t sent', { meaning: '[old]' }, null],
   ['words before it', { way: 'words-before', reads: 'Koks skanus! Tortas.' }, null],
   ['no words before it', { way: 'words-before' }, 'Write another sentence first, and “Tortas.” at the end.'],
   [
