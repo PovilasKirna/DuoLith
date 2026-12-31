@@ -38,22 +38,20 @@ internal static class ReleaseEndpoints
 
     private static async Task<Ok<CourseChanges>> GetChangesAsync(
         ReviewRelease review,
-        IReleaseStore releases,
         IRecordingStore recordings,
         IRecordingChoices choices,
         ICourseEditor editor,
         CourseEditing editing,
         CancellationToken cancellationToken)
     {
-        var live = await releases.FindLiveAsync(cancellationToken);
         var next = await review.ExecuteAsync(cancellationToken);
         var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
         var newOnes = await choices.CountNewAsync(cancellationToken);
         var editors = await editor.FindLastEditorsAsync(cancellationToken);
         return TypedResults.Ok(new CourseChanges(
-            live is null ? null : new LiveVersion(live.Number, live.Since),
-            next.ContentHash,
-            next.ContentHash is not null && next.ContentHash == live?.ContentHash,
+            next.Live is { } live ? new LiveVersion(live.Number, live.Since) : null,
+            next.Seen,
+            next.IsSame,
             [
                 .. from line in next.Compared.Lines
                    where line.Change != LineChange.None
@@ -62,7 +60,9 @@ internal static class ReleaseEndpoints
                        line.Change == LineChange.Changed && line.Finished is not null
                            ? LineDifference.Between(line.Live, line.Finished)
                            : [],
-                       editors.GetValueOrDefault(line.Written.Id)),
+                       editors.GetValueOrDefault(line.Written.Id),
+                       IsGone: false),
+                .. next.Gone.Select(line => new CourseChange(line.ToLine(spoken, newOnes), [], By: null, IsGone: true)),
             ],
             [.. next.Check.Problems.Select(problem => new ReleaseProblem(problem.Id, problem.Message))],
             await editing.FindStateAsync(cancellationToken)));
@@ -116,7 +116,8 @@ internal sealed record LiveVersion(int Number, DateTimeOffset Since);
 
 /// <param name="Changes">What learners have now, and what they get. Empty when only one of the two is there.</param>
 /// <param name="By">Who changed it last. Null when it came from git, or when their account was erased.</param>
-internal sealed record CourseChange(AdminLine Line, IReadOnlyList<FieldChange> Changes, string? By);
+/// <param name="IsGone">The draft doesn't have the line at all any more, so it can't be brought back.</param>
+internal sealed record CourseChange(AdminLine Line, IReadOnlyList<FieldChange> Changes, string? By, bool IsGone);
 
 /// <param name="Id">Of a line or a topic.</param>
 internal sealed record ReleaseProblem(string Id, string Message);

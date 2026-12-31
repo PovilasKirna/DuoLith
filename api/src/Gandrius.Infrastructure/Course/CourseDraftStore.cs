@@ -17,14 +17,15 @@ internal sealed class CourseDraftStore(GandriusDbContext database) : ICourseDraf
             {
                 await using var moment =
                     await database.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellation);
-                return await ReadAsync(cancellation);
+                return await ReadAsync(database, cancellation);
             },
             cancellationToken);
 
     public Task<DraftChanges> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(DraftLock, cancellation => SyncAsync(draft, cancellation), cancellationToken);
 
-    private async Task<CourseDraft> ReadAsync(CancellationToken cancellationToken)
+    /// <summary>For a transaction in which nobody else can change the draft.</summary>
+    internal static async Task<CourseDraft> ReadAsync(GandriusDbContext database, CancellationToken cancellationToken)
     {
         var lexicon = await database.Lexicons.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
         return new CourseDraft(

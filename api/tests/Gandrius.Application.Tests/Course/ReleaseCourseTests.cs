@@ -143,11 +143,11 @@ public sealed class ReleaseCourseTests
     public async Task NothingGoesOutThatNobodyHasSeen()
     {
         var draft = SmallCourse.Create();
-        var seen = (await Review(draft).ExecuteAsync(default)).ContentHash!;
+        var seen = (await Review(draft).ExecuteAsync(default)).Seen!;
         draft.Lines[0].Rewrite(new Word("kava", "a coffee"));
 
         Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(draft, seen));
-        seen = (await Review(draft).ExecuteAsync(default)).ContentHash!;
+        seen = (await Review(draft).ExecuteAsync(default)).Seen!;
         Assert.Equal(new CourseReleased(1), await ReleaseAsync(draft, seen));
 
         // The answer got lost, so it's asked again.
@@ -169,6 +169,33 @@ public sealed class ReleaseCourseTests
 
         var source = await _releases.FindSourceAsync(2, default);
         Assert.Equal(CourseJson.Write(before), CourseJson.Write(source!.Lines.Single(line => line.Id == drill.Id).Content));
+    }
+
+    [Fact]
+    public async Task ANewWordInTheDictionaryIsSomethingToSee()
+    {
+        var draft = SmallCourse.Create();
+        await ReleaseAsync(draft);
+        var before = await Review(draft).ExecuteAsync(default);
+        Assert.True(before.IsSame);
+
+        draft = draft with { Lexicon = draft.Lexicon with { CheckedByHand = [.. draft.Lexicon.CheckedByHand, "Rima"] } };
+
+        var after = await Review(draft).ExecuteAsync(default);
+        Assert.Equal((before.ContentHash, false), (after.ContentHash, after.IsSame));
+        Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(draft, before.Seen!));
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync(draft, after.Seen!));
+    }
+
+    [Fact]
+    public async Task ALineThatTheDraftHasLostIsAChangeToo()
+    {
+        await ReleaseAsync(SmallCourse.Create(new Line("w-suo", "planas", 0, new Word("šuo", "dog"))));
+
+        var next = await Review(SmallCourse.Create()).ExecuteAsync(default);
+
+        var gone = Assert.Single(next.Gone);
+        Assert.Equal(("w-suo", LineChange.TakenOut), (gone.Written.Id, gone.Change));
     }
 
     [Fact]

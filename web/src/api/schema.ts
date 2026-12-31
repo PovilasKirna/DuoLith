@@ -1070,6 +1070,7 @@ export interface components {
       line: components['schemas']['AdminLine'];
       changes: components['schemas']['FieldChange'][];
       by: null | string;
+      isGone: boolean;
     };
     CourseChanges: {
       live: null | components['schemas']['LiveVersion'];

@@ -140,6 +140,61 @@ public sealed class ReleaseStoreTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task NothingIsStoredWhenTheDraftHasChangedSinceItWasRead()
+    {
+        await ReleaseAsync();
+        await RewriteAsync("w-kava", NewCoffee);
+        var next = await RunAsync<ReviewRelease, NextRelease>(review => review.ExecuteAsync(default));
+        var made = new NewRelease(
+            next.Check.Course!, next.ContentHash!, next.Source, Note: null, By: null, DateTimeOffset.UtcNow);
+        await RewriteAsync("w-kava", new Word("kava", "some coffee"));
+
+        Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(made));
+
+        await RewriteAsync("w-kava", NewCoffee);
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync(made));
+        Assert.Equal(new CourseUnchanged(2), await ReleaseAsync(made));
+    }
+
+    [PostgresFact]
+    public async Task AReleaseRemembersANewSourceAlsoWhenLearnersGetTheSame()
+    {
+        await ReleaseAsync();
+        var drill = (await FindAsync(1))!.Course.Lines.Single(line => line.Id == "d-be-cukraus").Content;
+        await RewriteAsync("d-be-cukraus", drill);
+
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync());
+
+        Assert.Equal((await FindAsync(1))!.ContentHash, (await FindAsync(2))!.ContentHash);
+        Assert.Equal(new CourseUnchanged(2), await ReleaseAsync());
+    }
+
+    [PostgresFact]
+    public async Task ALineThatIsGoneCountsAsChanged()
+    {
+        await RunAsync<ICourseDraftStore>(drafts =>
+            drafts.ReplaceAsync(SmallCourse.Create(new Line("w-suo", "planas", 0, new Word("kava", "dog"))), default));
+        await ReleaseAsync();
+        await RunAsync<ICourseDraftStore>(drafts => drafts.ReplaceAsync(SmallCourse.Create(), default));
+
+        await ReleaseAsync();
+
+        Assert.Equal("w-suo", await Database.QueryAsync<string>(
+            "SELECT string_agg(line_id, ',') FROM course.line_changes WHERE release_number = 2"));
+    }
+
+    [PostgresFact]
+    public async Task GoingBackTwiceToTheSameVersionIsOnce()
+    {
+        await ReleaseAsync();
+        var since = (await FindLiveAsync())!.Since;
+
+        Assert.True(await MakeLiveAsync(1));
+
+        Assert.Equal(since, (await FindLiveAsync())!.Since);
+    }
+
+    [PostgresFact]
     public async Task GoingBackWaitsForAReleaseThatIsBeingMade()
     {
         await ReleaseAsync();
@@ -179,6 +234,9 @@ public sealed class ReleaseStoreTests : DatabaseTest
 
     private Task<ReleaseResult> ReleaseAsync() =>
         RunAsync<ReleaseCourse, ReleaseResult>(release => release.ExecuteAsync(default));
+
+    private Task<ReleaseResult> ReleaseAsync(NewRelease made) =>
+        RunAsync<IReleaseStore, ReleaseResult>(releases => releases.ReleaseAsync(made, default));
 
     private Task<bool> MakeLiveAsync(int number) =>
         RunAsync<MakeReleaseLive, bool>(make => make.ExecuteAsync(number, by: null, default));
