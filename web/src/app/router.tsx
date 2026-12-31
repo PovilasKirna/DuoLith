@@ -33,6 +33,7 @@ import { useTimeZone } from '@/account/useTimeZone';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
 import {
   AdminGate,
+  AnswersPage,
   CheckData,
   CheckPage,
   CoursePage,
@@ -504,6 +505,12 @@ const releasesRoute = createRoute({
   component: ReleasesPage,
 });
 
+const answersRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/answers',
+  component: AnswersPage,
+});
+
 const peopleRoute = createRoute({ getParentRoute: () => adminRoute, path: '/people', component: PeoplePage });
 
 const historyRoute = createRoute({
@@ -541,6 +548,7 @@ const routeTree = rootRoute.addChildren([
       checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
       releasesRoute,
     ]),
+    answersRoute,
     peopleRoute,
     historyRoute,
   ]),
