@@ -75,6 +75,20 @@ public sealed class CourseFilesTests : IDisposable
         Assert.Equal([["p-kava"], []], CourseFiles.Read(_folder.FullName).Topics.Single().Practice);
     }
 
+    [Fact]
+    public void ALineThatIsNotReadyWaits()
+    {
+        WriteTopic(
+            "kz1.7",
+            "[]",
+            "New words: [{ Id: w-kava, Word: kava, Translation: coffee }, { Id: w-arbata, Word: arbata, Translation: tea, Not ready: true }]");
+
+        var course = CourseFiles.Read(_folder.FullName);
+
+        Assert.Equal([("w-kava", false), ("w-arbata", true)], course.Lines.Select(line => (line.Id, line.IsHeld)));
+        Assert.Equal(["w-kava"], ReleaseSource.OfFiles(course).Lines.Select(line => line.Id));
+    }
+
     // The same numbers as tools/build.js prints.
     [Fact]
     public void ReadsTheWholeRealCourse()
@@ -83,7 +97,7 @@ public sealed class CourseFilesTests : IDisposable
 
         Assert.Equal(7, course.Levels.Count);
         Assert.Equal(85, course.Topics.Count);
-        Assert.Equal(1046, course.Lines.Count);
+        Assert.Equal(1046, course.Lines.Count(line => !line.IsHeld));
         Assert.Equal(180, course.Topics.Sum(topic => topic.Lessons.Count));
         Assert.Equal(392, course.Lines.Count(line => line.Content is FramedDrill));
     }
@@ -94,9 +108,12 @@ public sealed class CourseFilesTests : IDisposable
     {
         var checker = new CourseChecker(new GrammarRulesAdapter(new LithuanianDictionary()));
 
-        var (course, problems, _) = checker.Check(CourseFiles.Read(RealCourse.Root));
+        var files = CourseFiles.Read(RealCourse.Root);
+        var (course, problems, _) = checker.Check(files.ForRelease(new Dictionary<string, LineContent>()));
 
         Assert.Empty(problems);
+        // Nor would the lines that aren't ready, and the import checks those too.
+        Assert.Empty(checker.CheckLines(files).Problems);
         var steps = course!.Levels.SelectMany(level => level.Topics).SelectMany(course.LessonsOf).ToList();
         Assert.Equal(
             [(LessonKind.New, 180), (LessonKind.Variations, 180), (LessonKind.Reminder, 84), (LessonKind.Review, 85)],

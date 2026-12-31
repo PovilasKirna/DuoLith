@@ -48,7 +48,7 @@ public sealed class CourseCommandsTests : IAsyncLifetime
     public async Task ComparesTheFilesWithTheSourceOfAVersion()
     {
         var file = Path.GetTempFileName();
-        var source = ReleaseSource.Of(CourseFiles.Read(RealCourse.Root));
+        var source = ReleaseSource.OfFiles(CourseFiles.Read(RealCourse.Root));
         await File.WriteAllTextAsync(file, CourseJson.Write(source));
         var (same, _) = await Api.RunAsync("compare", RealCourse.Root, file);
         await File.WriteAllTextAsync(file, CourseJson.Write(source with { Lines = [.. source.Lines.Skip(1)] }));
@@ -78,8 +78,9 @@ public sealed class CourseCommandsTests : IAsyncLifetime
         using var client = Api.CreateClient();
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/course")).StatusCode);
 
-        await AssertRunsAsync("1046 lines in 85 topics. Added 1139, changed 0, removed 0.", "import", RealCourse.Root);
-        await AssertRunsAsync("1046 lines in 85 topics. Added 0, changed 0, removed 0.", "import", RealCourse.Root);
+        var lines = CourseFiles.Read(RealCourse.Root).Lines.Count;
+        await AssertRunsAsync($"{lines} lines in 85 topics. Added {7 + 85 + lines + 1}, changed 0, removed 0.", "import", RealCourse.Root);
+        await AssertRunsAsync($"{lines} lines in 85 topics. Added 0, changed 0, removed 0.", "import", RealCourse.Root);
         await AssertRunsAsync("Version 1 is live.", "release");
         await AssertRunsAsync("Nothing has changed. Version 1 stays live.", "release");
         Assert.Equal((1, "There is no version 2." + Environment.NewLine), await Api.RunAsync("make-live", "2"));

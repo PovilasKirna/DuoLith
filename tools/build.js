@@ -267,6 +267,8 @@ const ITEMS = [],
   BOOKS = [],
   ids = new Set(),
   src = rd('course/sources.yaml');
+// Lines that wait in the admin panel. Learners don't get them, so nothing here does.
+const waiting = new Set();
 let generated = 0;
 const course = rd('course/course.yaml');
 for (const mod of course.Modules) {
@@ -284,14 +286,16 @@ for (const mod of course.Modules) {
       !src[S.Source.replace(/\.\d+$/, '')]
     )
       errs.push(`${S.Id}: unknown source ${S.Source}`);
+    for (const kind of ['New words', 'Phrases', 'Drills', 'Tables'])
+      s[kind] = (s[kind] || []).filter((line) => !line['Not ready'] || !waiting.add(line.Id));
     const push = (o) => {
       if (ids.has(o.id)) errs.push(`duplicate id ${o.id}`);
       ids.add(o.id);
       ITEMS.push(o);
     };
-    for (const w of s['New words'] || [])
+    for (const w of s['New words'])
       push({ id: w.Id, k: 'w', lt: w.Word, en: w.Translation, ...(w.Syllables && { sy: w.Syllables }) });
-    for (const p of s.Phrases || [])
+    for (const p of s.Phrases)
       push({
         id: p.Id,
         k: 'p',
@@ -300,7 +304,7 @@ for (const mod of course.Modules) {
         alt: (p['Alternative versions'] || []).join('; '),
         ...(p.Decoys ? { x: p.Decoys } : {}),
       });
-    for (const d of s.Drills || [])
+    for (const d of s.Drills)
       try {
         if (d.Frame) {
           generated++;
@@ -310,14 +314,15 @@ for (const mod of course.Modules) {
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
-    for (const d of s.Tables || [])
+    for (const d of s.Tables)
       try {
         push({ id: d.Id, k: 't', lt: d.Word, en: d.Translation, ...table(d) });
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
-    if (s.Lessons) t.ls = s.Lessons;
-    if (s.Practice) t.pr = s.Practice;
+    const ready = (lists) => lists.map((ids) => ids.filter((id) => !waiting.has(id)));
+    if (s.Lessons) t.ls = ready(s.Lessons);
+    if (s.Practice?.flat().some((id) => !waiting.has(id))) t.pr = ready(s.Practice);
   }
 }
 for (const b of BOOKS)
@@ -364,5 +369,5 @@ fs.writeFileSync(
     ';\n',
 );
 console.log(
-  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length : 0), 0)} New steps, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.pr || []).flat().length, 0)} Practice sentences`,
+  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length : 0), 0)} New steps, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.pr || []).flat().length, 0)} Practice sentences, and ${waiting.size} lines wait`,
 );
