@@ -341,6 +341,72 @@ test('the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'making one for each line');
 });
 
+test('people in the admin panel', async ({ page, isMobile }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true, hasJustSignedIn: true });
+  const lina = '01a2c310-fc40-7a0b-a501-315501960799';
+  const rights = ['check-lines', 'make-recordings', 'manage-people'];
+  const person = (learner: string, name: string, role: string) => ({
+    ...{
+      learner,
+      name,
+      role,
+      addresses: [`${name.toLowerCase()}@example.com`],
+      since: '2026-12-28T10:00:00Z',
+    },
+    ...{ givenBy: role === 'editor' ? 'Ona' : null, lastHereAt: null },
+  });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({ json: { learner: LEARNER, name: 'Ona', role: 'admin', rights } }),
+  );
+  await page.route('**/api/admin/people', (route) =>
+    route.fulfill({
+      json: {
+        people: [person(LEARNER, 'Ona', 'admin'), person(lina, 'Lina', 'editor')],
+        roles: [
+          { role: 'editor', rights: ['check-lines'] },
+          { role: 'admin', rights },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/admin/people/find', (route) =>
+    route.fulfill({
+      json: [
+        {
+          ...{
+            learner: lina,
+            addresses: ['someone.with.a.very.long.address@example.com'],
+            name: null,
+            role: null,
+          },
+          ...{ learningSince: '2026-11-03T10:00:00Z', lastSeenAt: '2026-12-30T10:00:00Z' },
+          ...{ hasPasskey: true, hasTwoSteps: true },
+        },
+      ],
+    }),
+  );
+  await page.goto('/admin/people');
+  await page.getByLabel('Their whole email address').fill('someone@example.com');
+  await press(page, 'Find them');
+  await page.getByLabel('Name that the others see').fill('Rūta');
+  await inspect(page, 'giving someone a role');
+  if (!isMobile)
+    await expect(page.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
+
+  await press(page, 'Change Lina');
+  await expect(page.getByRole('dialog', { name: 'Lina' })).toBeVisible();
+  await inspect(page, 'changing a role');
+  await press(page, 'Take the role away');
+  await inspect(page, 'taking a role away');
+  await press(page, 'Close');
+
+  Object.assign(account, { hasJustSignedIn: false });
+  await press(page, 'Change Lina');
+  await expect(page.getByRole('dialog', { name: 'Is it you?' })).toBeVisible();
+  await inspect(page, 'signing in again before changing a role');
+});
+
 test('what a signed-in person is asked', async ({ page }) => {
   const { account } = await openAccount(page);
   // Settings are saved like answers, and nothing can be sent.

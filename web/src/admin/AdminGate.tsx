@@ -13,6 +13,7 @@ const AdminFrame = lazy(async () => ({ default: (await panel()).AdminFrame }));
 export const CheckData = lazy(async () => ({ default: (await panel()).CheckData }));
 export const CheckPage = lazy(async () => ({ default: (await panel()).CheckPage }));
 export const LinesPage = lazy(async () => ({ default: (await panel()).LinesPage }));
+export const PeoplePage = lazy(async () => ({ default: (await panel()).PeoplePage }));
 export const SoundPage = lazy(async () => ({ default: (await panel()).SoundPage }));
 
 /** Asks the server who this is. Someone without a role gets the page for an unknown address. */

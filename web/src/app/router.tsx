@@ -23,7 +23,7 @@ import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
 import { useTimeZone } from '@/account/useTimeZone';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
-import { AdminGate, CheckData, CheckPage, LinesPage, SoundPage } from '@/admin/AdminGate';
+import { AdminGate, CheckData, CheckPage, LinesPage, PeoplePage, SoundPage } from '@/admin/AdminGate';
 import { readChoice } from '@/admin/choice';
 import { toLastPlace } from '@/admin/lastPlace';
 import { hasStarted } from '@/engine/progress';
@@ -408,6 +408,8 @@ const checkOneRoute = createRoute({ getParentRoute: () => checkRoute, path: '/',
 
 const checkListRoute = createRoute({ getParentRoute: () => checkRoute, path: '/list', component: LinesPage });
 
+const peopleRoute = createRoute({ getParentRoute: () => adminRoute, path: '/people', component: PeoplePage });
+
 const soundRoute = createRoute({
   getParentRoute: () => checkRoute,
   path: '/sound/$lineId',
@@ -431,6 +433,7 @@ const routeTree = rootRoute.addChildren([
   adminRoute.addChildren([
     adminHomeRoute,
     checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
+    peopleRoute,
   ]),
 ]);
 

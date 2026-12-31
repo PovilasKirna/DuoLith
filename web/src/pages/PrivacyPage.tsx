@@ -76,6 +76,10 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           your time zone.
         </p>
         <p>
+          The few people who run Gandrius can find your account by its address. They see the address, how you
+          sign in, since when you’ve been learning and when you were last here, but not what you answered.
+        </p>
+        <p>
           We count how often each of our emails is sent and how often its links are used, but not by whom.
         </p>
       </Part>

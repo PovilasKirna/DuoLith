@@ -38,7 +38,12 @@ export function whenWas(at: string, now = new Date()): string {
   const minutes = Math.floor((now.getTime() - then.getTime()) / MINUTE);
   if (minutes < 1) return 'just now';
   if (minutes < 60) return minutes === 1 ? 'a minute ago' : `${minutes} minutes ago`;
-  if (then.toDateString() === now.toDateString()) return 'today';
+  return then.toDateString() === now.toDateString() ? 'today' : dayOf(at, now);
+}
+
+/** Such as "12 December", with the year if it's another one. */
+export function dayOf(at: string, now = new Date()): string {
+  const then = new Date(at);
   const year = then.getFullYear() === now.getFullYear() ? undefined : 'numeric';
   return then.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year });
 }
