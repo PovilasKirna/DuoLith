@@ -1,4 +1,4 @@
-import type { LineInList, PreviewInList, WrittenLine } from '@/api/admin';
+import type { PreviewInList, WrittenLine } from '@/api/admin';
 import { Card, CardTitle } from '@/ui/Card';
 import { Badge } from '../CourseLines';
 import { nameOf } from '../line/places';
@@ -8,10 +8,11 @@ import type { ReadLine } from './readList';
 
 const KIND: Record<string, string> = { ...KINDS, frame: KINDS.drill };
 
-type Props = { read: ReadLine[]; find: (line: LineInList) => PreviewInList | undefined };
+/** @param found By the number of the line in the text. */
+type Props = { read: ReadLine[]; found: Map<number, PreviewInList | undefined> };
 
 /** Every line of the list as it was understood, with what's wrong with it. */
-export function ListRead({ read, find }: Props) {
+export function ListRead({ read, found }: Props) {
   if (!read.length) return null;
   const places = [...new Set(read.map(({ place }) => nameOf(place)))];
   return (
@@ -25,11 +26,7 @@ export function ListRead({ read, find }: Props) {
               .filter(({ place }) => nameOf(place) === name)
               .map((one) => (
                 <li key={one.number} className="border-b-2 border-line py-2.5 leading-snug last:border-0">
-                  {one.line ? (
-                    <Read line={one.line} found={find({ ...one.place, line: one.line })} />
-                  ) : (
-                    <NotRead {...one} />
-                  )}
+                  {one.line ? <Read line={one.line} found={found.get(one.number)} /> : <NotRead {...one} />}
                 </li>
               ))}
           </ul>

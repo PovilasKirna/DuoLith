@@ -6,9 +6,11 @@ import { useAdmin } from '../useAdmin';
 const PAUSE_MS = 700;
 
 /** Two lines with the same key are the same line, wherever they are in the text. */
-export const keyOf = (line: LineInList) => JSON.stringify([line.lesson, line.isPractice, line.line]);
+const keyOf = (line: LineInList) => JSON.stringify([line.lesson, line.isPractice, line.line]);
 
-type Seen = { key: string; found: Map<string, PreviewInList> | null };
+/** For each line, what was found every time that it's in the list. Only the first time can it be new. */
+type Found = Map<string, PreviewInList[]>;
+type Seen = { key: string; found: Found | null };
 
 /**
  * What the grammar rules and the dictionary make of the list on the screen.
@@ -26,9 +28,12 @@ export function useListPreview(topicId: string, lines: LineInList[], words: numb
       const asked: LineInList[] = JSON.parse(key.slice(key.indexOf(' ') + 1));
       try {
         const answers = await previewLines(topicId, asked);
-        // A line that's in the list twice is only new the first time. That one counts for both.
-        const pairs = asked.map((line, at) => [keyOf(line), answers[at]] as const).reverse();
-        if (!isGone) setSeen({ key, found: new Map(pairs.flatMap(([id, one]) => (one ? [[id, one]] : []))) });
+        const found: Found = new Map();
+        for (const [at, answer] of answers.entries()) {
+          const line = asked[at];
+          if (line) found.set(keyOf(line), [...(found.get(keyOf(line)) ?? []), answer]);
+        }
+        if (!isGone) setSeen({ key, found });
       } catch (error) {
         if (isGone) return;
         if (error instanceof PanelClosed) close(error.why);
@@ -41,9 +46,14 @@ export function useListPreview(topicId: string, lines: LineInList[], words: numb
     };
   }, [key, topicId, close]);
 
+  const times = new Map<string, number>();
   return {
-    /** Lines that didn't change keep what was found for them, until the next answer. */
-    find: (line: LineInList) => seen?.found?.get(keyOf(line)),
+    /** In the order of the lines. Those that didn't change keep what was found for them, until the next answer. */
+    found: lines.map((line) => {
+      const time = times.get(keyOf(line)) ?? 0;
+      times.set(keyOf(line), time + 1);
+      return seen?.found?.get(keyOf(line))?.[time];
+    }),
     isFailed: !!key && seen?.key === key && !seen.found,
   };
 }

@@ -29,8 +29,10 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-const find = ({ line }: LineInList): PreviewInList => ({
-  isNew: lithuanianOf(line) !== 'mama',
+const find = ({ line }: LineInList, at: number, all: LineInList[]): PreviewInList => ({
+  isNew:
+    lithuanianOf(line) !== 'mama' &&
+    all.findIndex((other) => lithuanianOf(other.line) === lithuanianOf(line)) === at,
   problems:
     lithuanianOf(line).includes('brrolis') && !server.allowed.includes('brrolis')
       ? [{ message: 'not in the dictionary: brrolis', unknownWord: 'brrolis', suggestions: ['brolis'] }]
@@ -109,6 +111,15 @@ test('a list says what it was read as, and goes in as a whole', async () => {
     ],
   ]);
   expect(sessionStorage).toHaveLength(0);
+});
+
+test('a line that’s in the list twice counts once', async () => {
+  await open();
+  await paste('brolis = brother\nbrolis = brother');
+  expect(await screen.findByRole('button', { name: 'Add one line' })).toBeEnabled();
+  const [first, second] = (await part('Lesson 1')).getAllByRole('listitem');
+  expect(first).toHaveTextContent('brolisbrotherWord');
+  expect(second).toHaveTextContent('brolisbrotherThere already');
 });
 
 test('a line that can’t be read has to be solved first', async () => {

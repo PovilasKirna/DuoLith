@@ -68,10 +68,11 @@ function ManyLines({ topic }: { topic: AdminTopic }) {
     () => readList(text, readPlace(place), topic.lessons.length),
     [text, place, topic.lessons.length],
   );
-  const lines = read.flatMap(({ line, place }) => (line ? { ...place, line } : []));
+  const readable = read.filter(({ line }) => line);
+  const lines = readable.flatMap(({ line, place }) => (line ? { ...place, line } : []));
   const isTooLong = lines.length > MOST_LINES;
-  const { find, isFailed } = useListPreview(topic.id, isTooLong ? [] : lines, words);
-  const number = lines.filter((line) => find(line)?.isNew !== false).length;
+  const { found, isFailed } = useListPreview(topic.id, isTooLong ? [] : lines, words);
+  const number = lines.filter((_, at) => found[at]?.isNew !== false).length;
   const isReadable = lines.length === read.length;
 
   const write = (next: string) => {
@@ -165,14 +166,14 @@ function ManyLines({ topic }: { topic: AdminTopic }) {
       }
       found={
         <LineProblems
-          problems={unknownWordsIn(lines.flatMap((line) => find(line)?.problems ?? []))}
+          problems={unknownWordsIn(found.flatMap((one) => one?.problems ?? []))}
           isFixed={isFixed}
           isHeld
           onReplace={(wrong, right) => write(replaceInList(text, wrong, right))}
           onAllow={allow}
         />
       }
-      tried={<ListRead read={read} find={find} />}
+      tried={<ListRead read={read} found={new Map(readable.map(({ number }, at) => [number, found[at]]))} />}
       links={<HowToWrite />}
     />
   );

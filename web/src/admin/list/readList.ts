@@ -23,6 +23,8 @@ export type ReadLine = {
 
 const HEADING = /^#*\s*(lesson|practice)\s+(\d+)\s*:?$/i;
 const EXTRA = /^(also|wrong tiles|syllables|rule|avoid)\s*:\s*(.*)$/i;
+/** These have several values with a comma between them. */
+const LISTS = ['wrong tiles', 'avoid'];
 const BULLET = /^[-*•]\s+/;
 const ENDS_SENTENCE = /[.?!…][”“"')]*$/;
 
@@ -79,7 +81,8 @@ function lineOf(text: string, { isPractice }: Place, extras: Draft['extras']): W
   const values = (name: string) => extras.filter((extra) => extra.name === name).map(({ value }) => value);
   const inParts = (name: string) =>
     values(name).flatMap((value) => value.split(',').flatMap((part) => part.trim() || []));
-  const isTooLong = [lt, en, ...extras.map(({ value }) => value)].some((each) => each.length > MAX_LENGTH);
+  const texts = extras.flatMap(({ name, value }) => (LISTS.includes(name) ? value.split(',') : [value]));
+  const isTooLong = [lt, en, ...texts].some((each) => each.trim().length > MAX_LENGTH);
   if (isTooLong) return `It’s longer than ${MAX_LENGTH} letters.`;
   const empty = extras.find(({ value }) => !value);
   if (empty) return `There’s nothing after “${empty.name}:”.`;
@@ -129,7 +132,8 @@ export const replaceInList = (text: string, wrong: string, right: string) =>
   text
     .split('\n')
     .map((whole) => {
-      if (/^\s*(also|wrong tiles)\s*:/i.test(whole)) return replaceIn(whole, wrong, right);
+      if (/^(also|wrong tiles)\s*:/i.test(whole.trim().replace(BULLET, '')))
+        return replaceIn(whole, wrong, right);
       const at = whole.search(whole.includes('\t') ? /\t/ : /=/);
       return at < 0 ? whole : replaceIn(whole.slice(0, at), wrong, right) + whole.slice(at);
     })

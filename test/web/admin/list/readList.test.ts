@@ -73,9 +73,18 @@ test.each([
   expect(linesOf(list)).toEqual([why]);
 });
 
+test('only one tile has to be short enough, not all of them together', () => {
+  const tiles = Array.from({ length: 20 }, (_, at) => `kepurėlės${at}`);
+  expect(linesOf(`Labas. = Hello.\nwrong tiles: ${tiles.join(', ')}`)).toMatchObject([{ decoys: tiles }]);
+  expect(linesOf(`Labas. = Hello.\nwrong tiles: ne, ${'a'.repeat(201)}`)).toEqual([
+    'It’s longer than 200 letters.',
+  ]);
+});
+
 test('a word is replaced in the Lithuanian, not in the English', () => {
-  const list = 'Rima geria. = Geria, she drinks.\n  also: Ji geria.\n  syllables: geria\ngeria\tgeria';
+  const list =
+    'Rima geria. = Geria, she drinks.\n  also: Ji geria.\n- wrong tiles: geria\n  syllables: geria\ngeria\tgeria';
   expect(replaceInList(list, 'geria', 'valgo')).toBe(
-    'Rima valgo. = Geria, she drinks.\n  also: Ji valgo.\n  syllables: geria\nvalgo\tgeria',
+    'Rima valgo. = Geria, she drinks.\n  also: Ji valgo.\n- wrong tiles: valgo\n  syllables: geria\nvalgo\tgeria',
   );
 });
