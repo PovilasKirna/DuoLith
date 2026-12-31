@@ -61,11 +61,13 @@ public sealed class LineEndpointsTests(ReleasedCourse released) : IClassFixture<
     {
         var editor = await _panel!.NewMemberAsync(Role.Editor);
 
-        var drill = await PreviewAsync(editor, new { kind = "frame", frame = "Nemegstu {kava:gen}.", en = "I don’t like coffee.", rule = "nemėgti", avoid = Array.Empty<string>() });
+        var drill = await PreviewAsync(editor, new { kind = "frame", frame = "Nemegstu {kava:xyz}.", en = "I don’t like coffee.", rule = "nemėgti", avoid = Array.Empty<string>() });
         var word = await PreviewAsync(editor, new { kind = "word", lt = "Gandriukas", en = "Little stork" });
 
-        // Without the right letter it isn't the verb either, so the rules can't use it.
-        Assert.Contains(drill.GetProperty("problems").EnumerateArray(), problem => Text(problem, "message")!.Length > 0);
+        // The rules can't finish it, and the word before the gap is wrong too.
+        var problems = drill.GetProperty("problems").EnumerateArray().ToList();
+        Assert.Equal([null, "Nemegstu"], problems.Select(problem => Text(problem, "unknownWord")));
+        Assert.Contains("Nemėgstu", TextsOf(problems[1], "suggestions"));
         Assert.Equal("Gandriukas", Text(word.GetProperty("finished"), "lt"));
         var lines = await editor.Browser.GetFromJsonAsync<JsonElement>("/api/admin/lines");
         Assert.DoesNotContain(lines.GetProperty("lines").EnumerateArray(), line => Text(line, "id") == "1x-new");
@@ -92,6 +94,18 @@ public sealed class LineEndpointsTests(ReleasedCourse released) : IClassFixture<
         var editor = await _panel!.NewMemberAsync(Role.Editor);
         using var answer = await editor.Browser.PostAsJsonAsync(
             "/api/admin/lines/preview", new { id = "1x-new", line = new { kind = "word", lt, en } });
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task ANullInAListIsRefused()
+    {
+        var editor = await _panel!.NewMemberAsync(Role.Editor);
+        using var answer = await editor.Browser.PostAsJsonAsync("/api/admin/lines/preview", new
+        {
+            id = "1x-new",
+            line = new { kind = "drill", lt = "kav[a]", en = "coffee", options = new object?[] { null }, tip = "-a" },
+        });
         Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
     }
 

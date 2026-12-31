@@ -10,6 +10,7 @@ using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Progress;
 using Gandrius.Infrastructure.Recordings;
 using Gandrius.Infrastructure.Reminders;
+using Gandrius.Infrastructure.Reports;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +65,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public DbSet<StepParts> StepParts => Set<StepParts>();
 
     public DbSet<DailyXp> DailyXp => Set<DailyXp>();
+
+    public DbSet<StoredReport> Reports => Set<StoredReport>();
 
     public DbSet<EndedGuestKey> EndedGuestKeys => Set<EndedGuestKey>();
 

@@ -1,4 +1,5 @@
 using Gandrius.Application.Progress;
+using Gandrius.Application.Reports;
 using Gandrius.Tests.Support;
 
 namespace Gandrius.Infrastructure.Tests.Progress;
@@ -60,6 +61,30 @@ public sealed class InsightsTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task ShowsReportsWithTheAnswerOnceItHasArrived()
+    {
+        var typed = Tried("p-skanu", "typing", "labai gardu", isRight: false);
+        var picked = Tried("w-kava", "picture", "w-kava", isRight: false);
+        await SaveReportAsync("p-skanu", "typing", ReportedProblem.Answer, typed.Id);
+        await SaveReportAsync("w-kava", "picture", ReportedProblem.English, picked.Id);
+        await SaveReportAsync("w-kava", "typing", ReportedProblem.Sound, answer: null);
+        await SaveAsync(await FindLearnerAsync(), typed, picked);
+
+        Assert.Equal(
+            """
+            Answer 1 Maistas: Labai skanu!|typing|labai gardu
+            English 1 Maistas: kava|picture|kava (coffee)
+            Sound 1 Maistas: kava|typing|-
+            """,
+            await ReadLinesAsync(
+                """
+                problem || ' ' || level || ' ' || topic || ': ' || lithuanian || '|' || exercise || '|' || coalesce(given, '-')
+                """,
+                "reports"),
+            ignoreLineEndingDifferences: true);
+    }
+
+    [PostgresFact]
     public async Task ShowsHowEachWeekWent()
     {
         var (lastWeek, between, longAgo) = (Now.AddDays(-7), Now.AddDays(-14), Now.AddDays(-21));
@@ -117,6 +142,10 @@ public sealed class InsightsTests : ProgressTest
             Attempt = new Attempt(exercise, given),
         };
     }
+
+    private Task SaveReportAsync(string line, string exercise, ReportedProblem problem, Guid? answer) =>
+        RunAsync<IReportStore>(reports =>
+            reports.SaveAsync(new Report(Guid.NewGuid(), line, exercise, problem, CourseVersion: 1, answer), Now, default));
 
     private Task<string> ReadLinesAsync(string line, string view) => Database.QueryAsync<string>(
         $"""

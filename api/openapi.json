@@ -53,6 +53,60 @@
         }
       }
     },
+    "/api/reports": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Says that a line has a mistake. It doesn't note who said it. Sending it again changes nothing.",
+        "operationId": "SaveReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/course": {
       "get": {
         "tags": [
@@ -4764,6 +4818,14 @@
           "sentence"
         ]
       },
+      "ReportedProblem": {
+        "enum": [
+          "Answer",
+          "Sound",
+          "Lithuanian",
+          "English"
+        ]
+      },
       "Right": {
         "enum": [
           "check-lines",
@@ -5332,6 +5394,45 @@
           }
         }
       },
+      "SentReport": {
+        "required": [
+          "id",
+          "lineId",
+          "exercise",
+          "problem",
+          "courseVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "string",
+            "description": "The kind of exercise, as in an answer."
+          },
+          "problem": {
+            "description": "What's wrong: their answer should be right, or a mistake in the sound or in one of the texts.",
+            "$ref": "#/components/schemas/ReportedProblem"
+          },
+          "courseVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "answerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The id of the event with the answer it's about.",
+            "format": "uuid"
+          }
+        }
+      },
       "SentSecondStep": {
         "required": [
           "code"
@@ -5683,6 +5784,9 @@
     },
     {
       "name": "Recordings"
+    },
+    {
+      "name": "Reports"
     },
     {
       "name": "Course"

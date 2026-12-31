@@ -65,10 +65,12 @@ export function LessonRun({
   useEffect(() => dispatch({ type: 'hearts', hearts }), [hearts]);
   useEffect(() => onChange?.(session), [onChange, session]);
 
+  /** Not known any more after a refresh. */
+  const [answerId, setAnswerId] = useState<string | null>(null);
   const check = (verdict: Verdict, attempt: Attempt) => {
     const action = { type: 'check', verdict } as const;
     for (const { itemId, ok, repeat } of checkedAnswers(sessionReducer(session, action), (id) => id in items))
-      store.recordAnswer({ itemId, ok, repeat, attempt, lessonId: lesson.id }, lesson.kind);
+      setAnswerId(store.recordAnswer({ itemId, ok, repeat, attempt, lessonId: lesson.id }, lesson.kind));
     dispatch(action);
   };
   const current = currentStep(session);
@@ -94,6 +96,7 @@ export function LessonRun({
           hearts={lesson.kind === 'practice' ? null : session.hearts}
           run={session.run}
           verdict={session.verdict}
+          answerId={answerId}
           goldIsGone={goldIsGone}
           onCheck={check}
           onContinue={goOn}

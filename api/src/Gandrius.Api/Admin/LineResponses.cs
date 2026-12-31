@@ -137,7 +137,9 @@ internal sealed record WrittenPhrase(
 /// <param name="Lt">Holds the answer in square brackets: "Kava be cukr[aus]."</param>
 internal sealed record HandDrill(string Lt, string En, IReadOnlyList<Course.DrillOption> Options, string Tip) : WrittenLine(En)
 {
-    protected override IEnumerable<string> Texts => [Lt, Tip, .. Options.SelectMany(option => new[] { option.Text, option.Name ?? "-" })];
+    // The framework lets a null through inside a list. As an empty text it's refused.
+    protected override IEnumerable<string> Texts =>
+        [Lt, Tip, .. Options.SelectMany(option => new[] { option?.Text ?? "", option?.Name ?? "-" })];
 
     protected override IEnumerable<IReadOnlyCollection<object?>> Lists => [Options];
 

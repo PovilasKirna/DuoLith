@@ -65,11 +65,11 @@ const loaderFor = (version: number, course: Course): CourseLoader => ({
 });
 
 /** The live version of the course. Everything comes from that version until the site is opened again. */
-export async function loadCourse(): Promise<{ course: Course; load: CourseLoader }> {
+export async function loadCourse(): Promise<{ version: number; course: Course; load: CourseLoader }> {
   const { version, levels } = needed('The course', await api.GET('/api/course'));
   const params = { path: { version } };
   const lines = needed('The lines', await api.GET('/api/course/{version}/items', { params }));
   const items = knownIn(lines.items);
   const course = createCourse({ levels: levelsWith(items, levels), items });
-  return { course, load: loaderFor(version, course) };
+  return { version, course, load: loaderFor(version, course) };
 }

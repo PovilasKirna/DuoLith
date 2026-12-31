@@ -810,10 +810,17 @@ for (const [lesson, kinds] of Object.entries(exercises))
     expect([...met].sort()).toEqual(kinds);
   });
 
-test('a wrong answer, leaving a lesson, and going over what was missed', async ({ page }) => {
+test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {
   await page.goto('/lesson/raides-1');
   await answerWrongly(page);
   await inspect(page, 'wrong answer');
+  await press(page, 'Report a mistake');
+  await press(page, 'The English has a mistake');
+  await inspect(page, 'what is wrong?');
+  await press(page, 'Send');
+  await expect(page.getByRole('dialog', { name: 'Thank you' })).toBeVisible();
+  await inspect(page, 'thank you');
+  await press(page, 'Go on');
   await press(page, 'Quit lesson');
   await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible();
   await inspect(page, 'quit?');

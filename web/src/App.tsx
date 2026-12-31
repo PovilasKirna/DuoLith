@@ -5,10 +5,12 @@ import { loadCourse } from './api/course';
 import { countEmailVisit, switchEmailOff } from './api/emails';
 import { progressServer } from './api/progress';
 import { loadRecordings } from './api/recordings';
+import { reportsOn } from './api/reports';
 import { createAppRouter } from './app/router';
 import {
   type AccountService,
   type Course,
+  type Services,
   ServicesProvider,
   type Sound,
   type SoundEffect,
@@ -31,6 +33,7 @@ type Loaded = {
   course: Course;
   sound: Sound;
   account: AccountService | null;
+  sendReport: Services['sendReport'];
   store: ProgressSource;
   router: ReturnType<typeof createAppRouter>;
 };
@@ -38,7 +41,7 @@ type Loaded = {
 async function start(): Promise<Loaded> {
   const problem = takeSignInProblem();
   countEmailVisit();
-  const [{ course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
+  const [{ version, course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
   const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.send() });
@@ -53,7 +56,8 @@ async function start(): Promise<Loaded> {
   };
   const router = createAppRouter({ load });
   const account = sync ? createAccountService(sync, problem) : null;
-  return { course, store, router, account, sound: { ...sound, effect } };
+  const sendReport = reportsOn(version);
+  return { course, store, router, account, sendReport, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
@@ -69,7 +73,7 @@ export function App() {
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, account, store, router }: Loaded) {
+function Pages({ course, sound, account, sendReport, store, router }: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.
@@ -77,7 +81,7 @@ function Pages({ course, sound, account, store, router }: Loaded) {
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff }}>
+    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff, sendReport }}>
       <RouterProvider router={router} />
     </ServicesProvider>
   );

@@ -64,7 +64,7 @@ export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore =>
   isOpen: () => true,
   dueItems: [],
   weakItems: [],
-  recordAnswer: vi.fn(),
+  recordAnswer: vi.fn(() => null),
   recordPlacementAnswer: vi.fn(),
   finishLesson: vi.fn(() => ({
     xp: 10,
@@ -157,6 +157,7 @@ export function renderWith(ui: ReactElement, services: Partial<Services> = {}, o
     judge: fakeJudge,
     account: null,
     switchEmailOff: vi.fn(async () => {}),
+    sendReport: vi.fn(async () => true),
     ...services,
   };
   return { services: all, ...render(<ServicesProvider services={all}>{ui}</ServicesProvider>, options) };
