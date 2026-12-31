@@ -13,7 +13,7 @@ import { AdminHeader } from '../AdminFrame';
 import { useCheck } from '../CheckData';
 import { placeOf } from '../problems';
 import { useAdmin } from '../useAdmin';
-import { goingIn, useNews } from '../useNews';
+import { goingIn, topicsGoingIn, useNews } from '../useNews';
 import { dayOf } from '../words';
 import { Lately } from './Lately';
 
@@ -164,7 +164,7 @@ function NextRelease() {
   const { changes } = useNews();
   const wide = useIsWide();
   if (!changes) return null;
-  const number = goingIn(changes).length;
+  const number = goingIn(changes).length + topicsGoingIn(changes).length;
   const since = changes.live
     ? ` since version ${changes.live.number}, which has been live since ${dayOf(changes.live.since)}`
     : '';

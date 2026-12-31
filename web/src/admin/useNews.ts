@@ -53,6 +53,7 @@ export function useNewsOfPanel(): News {
   return { ...news, read };
 }
 
-/** What goes out with the next release. Taking a line out doesn't wait, whether its text is ready or not. */
-export const goingIn = ({ lines }: CourseChanges) =>
-  lines.filter(({ line }) => !line.isHeld || line.change === 'taken-out');
+/** The lines that go out with the next release. */
+export const goingIn = ({ lines }: CourseChanges) => lines.filter(({ waits }) => !waits);
+/** The topics that are new in it, or have another text. */
+export const topicsGoingIn = ({ topics }: CourseChanges) => topics.filter(({ state }) => state !== 'waiting');

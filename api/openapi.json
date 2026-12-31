@@ -3370,6 +3370,144 @@
         }
       }
     },
+    "/api/admin/topics": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes a topic. The answer has its id, which never changes. Learners get it once all of it is ready.",
+        "operationId": "AddTopic",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WrittenTopic"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicMade"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics/{id}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Changes a topic. Its place and its number of lessons only while learners don't have it.",
+        "operationId": "ChangeTopic",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/releases/{number}/live": {
       "post": {
         "tags": [
@@ -3916,6 +4054,7 @@
           "level",
           "lessons",
           "practice",
+          "state",
           "problems"
         ],
         "type": "object",
@@ -3953,6 +4092,9 @@
                 "type": "string"
               }
             }
+          },
+          "state": {
+            "$ref": "#/components/schemas/TopicState"
           },
           "problems": {
             "type": "array",
@@ -4083,6 +4225,36 @@
           }
         }
       },
+      "ChangedTopic": {
+        "required": [
+          "id",
+          "name",
+          "translation",
+          "state",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TopicState"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          }
+        }
+      },
       "ChangeLineRequest": {
         "required": [
           "version",
@@ -4100,6 +4272,21 @@
           },
           "isHeld": {
             "type": "boolean"
+          }
+        }
+      },
+      "ChangeTopicRequest": {
+        "required": [
+          "seen",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/WrittenTopic"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/WrittenTopic"
           }
         }
       },
@@ -4286,6 +4473,7 @@
           "live",
           "changes",
           "by",
+          "waits",
           "isGone"
         ],
         "type": "object",
@@ -4311,6 +4499,9 @@
               "string"
             ]
           },
+          "waits": {
+            "type": "boolean"
+          },
           "isGone": {
             "type": "boolean"
           }
@@ -4322,6 +4513,7 @@
           "seen",
           "isSame",
           "lines",
+          "topics",
           "newWords",
           "problems",
           "editing"
@@ -4351,6 +4543,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseChange"
+            }
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangedTopic"
             }
           },
           "newWords": {
@@ -4902,6 +5100,12 @@
               "string"
             ]
           },
+          "topicId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "changes": {
             "type": [
               "null",
@@ -4944,6 +5148,8 @@
           "line-taken-out",
           "line-brought-back",
           "word-allowed",
+          "topic-added",
+          "topic-changed",
           "lines-checked",
           "release-made-live",
           "went-back-to-release"
@@ -5424,7 +5630,11 @@
           "tip",
           "form",
           "forms",
-          "ready"
+          "ready",
+          "name",
+          "grammar",
+          "place",
+          "lessons"
         ]
       },
       "LinePreview": {
@@ -6969,6 +7179,28 @@
           }
         }
       },
+      "TopicConflict": {
+        "required": [
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "problem": {
+            "$ref": "#/components/schemas/TopicProblem"
+          }
+        }
+      },
+      "TopicMade": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
       "TopicNotes": {
         "required": [
           "version",
@@ -6991,6 +7223,21 @@
             }
           }
         }
+      },
+      "TopicProblem": {
+        "enum": [
+          "editing-off",
+          "changed-since",
+          "not-possible"
+        ],
+        "description": "Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have the topic already."
+      },
+      "TopicState": {
+        "enum": [
+          "live",
+          "ready",
+          "waiting"
+        ]
       },
       "TwoStepResponse": {
         "required": [
@@ -7357,6 +7604,45 @@
           },
           "en": {
             "type": "string"
+          }
+        }
+      },
+      "WrittenTopic": {
+        "required": [
+          "name",
+          "translation",
+          "grammar",
+          "level",
+          "after",
+          "lessons"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "grammar": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lessons": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isFilledIn": {
+            "type": "boolean"
           }
         }
       },

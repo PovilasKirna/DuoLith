@@ -13,3 +13,4 @@ export { PeoplePage } from './PeoplePage';
 export { ReleasesPage } from './release/ReleasesPage';
 export { SoundPage } from './SoundPage';
 export { StartPage } from './start/StartPage';
+export { EditTopicPage, NewTopicPage } from './topic/TopicPage';

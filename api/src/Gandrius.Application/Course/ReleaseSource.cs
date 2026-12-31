@@ -27,7 +27,8 @@ public sealed record ReleaseSource(
     /// <param name="liveSource">Null when the live release is older than this.</param>
     public static CourseDraft ForRelease(CourseDraft draft, Release? live, ReleaseSource? liveSource) => draft.ForRelease(
         // The finished drills of an old release are still better than nothing: they only lose their rule.
-        liveSource?.Lines.ToDictionary(line => line.Id, line => line.Content) ?? live.ContentsById());
+        liveSource?.Lines.ToDictionary(line => line.Id, line => line.Content) ?? live.ContentsById(),
+        live.TopicIds());
 
     public bool IsSameAs(ReleaseSource? other) => other is not null && CourseJson.Write(this) == CourseJson.Write(other);
 

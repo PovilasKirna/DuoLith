@@ -46,7 +46,10 @@ public sealed record HistoryEntry(
     /// <summary>When it was about one line.</summary>
     public string? LineId { get; init; }
 
-    /// <summary>What was changed in the texts of a line.</summary>
+    /// <summary>When it was about one topic.</summary>
+    public string? TopicId { get; init; }
+
+    /// <summary>What was changed in a line or a topic.</summary>
     public IReadOnlyList<FieldChange>? Changes { get; init; }
 
     /// <summary>How many lines were checked.</summary>
@@ -71,6 +74,10 @@ public enum HistoryKind
 
     /// <summary>A word is right, although the dictionary doesn't have it.</summary>
     WordAllowed,
+    TopicAdded,
+
+    /// <summary>Its texts, its place, or how many lessons it has.</summary>
+    TopicChanged,
 
     /// <summary>All that someone checked in one topic on one day.</summary>
     LinesChecked,

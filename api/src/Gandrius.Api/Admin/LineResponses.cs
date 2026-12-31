@@ -13,6 +13,7 @@ internal sealed record AdminLines(IReadOnlyList<AdminTopic> Topics, IReadOnlyLis
 
 /// <param name="Lessons">Line ids of each New step.</param>
 /// <param name="Practice">Line ids of the sentences to practise after each New step, or nothing.</param>
+/// <param name="State">Whether learners have it.</param>
 /// <param name="Problems">What's wrong with its lessons, and would stop a release.</param>
 internal sealed record AdminTopic(
     string Id,
@@ -22,6 +23,7 @@ internal sealed record AdminTopic(
     int Level,
     IReadOnlyList<IReadOnlyList<string>> Lessons,
     IReadOnlyList<IReadOnlyList<string>> Practice,
+    TopicState State,
     IReadOnlyList<string> Problems);
 
 internal sealed record AdminLine(

@@ -102,4 +102,16 @@ public enum LineField
 
     /// <summary>Whether the next release may have it.</summary>
     Ready,
+
+    /// <summary>Of a topic, in Lithuanian.</summary>
+    Name,
+
+    /// <summary>What a topic teaches.</summary>
+    Grammar,
+
+    /// <summary>The level of a topic, and which one it comes after.</summary>
+    Place,
+
+    /// <summary>How many a topic has.</summary>
+    Lessons,
 }

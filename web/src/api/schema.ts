@@ -954,6 +954,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/topics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Makes a topic. The answer has its id, which never changes. Learners get it once all of it is ready. */
+    post: operations['AddTopic'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/topics/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Changes a topic. Its place and its number of lessons only while learners don't have it. */
+    put: operations['ChangeTopic'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/releases/{number}/live': {
     parameters: {
       query?: never;
@@ -1136,6 +1170,7 @@ export interface components {
       level: number;
       lessons: string[][];
       practice: string[][];
+      state: components['schemas']['TopicState'];
       problems: string[];
     };
     AnswerConflict: {
@@ -1171,11 +1206,22 @@ export interface components {
       locative: string;
       vocative: string;
     };
+    ChangedTopic: {
+      id: string;
+      name: string;
+      translation: string;
+      state: components['schemas']['TopicState'];
+      changes: components['schemas']['FieldChange'][];
+    };
     ChangeLineRequest: {
       /** Format: uint32 */
       version: number;
       line: components['schemas']['WrittenLine'];
       isHeld: boolean;
+    };
+    ChangeTopicRequest: {
+      seen: components['schemas']['WrittenTopic'];
+      topic: components['schemas']['WrittenTopic'];
     };
     CheckRequest: {
       /** Format: uuid */
@@ -1242,6 +1288,7 @@ export interface components {
       live: null | string;
       changes: components['schemas']['FieldChange'][];
       by: null | string;
+      waits: boolean;
       isGone: boolean;
     };
     CourseChanges: {
@@ -1249,6 +1296,7 @@ export interface components {
       seen: null | string;
       isSame: boolean;
       lines: components['schemas']['CourseChange'][];
+      topics: components['schemas']['ChangedTopic'][];
       newWords: string[];
       problems: components['schemas']['ReleaseProblem'][];
       editing: components['schemas']['EditingState'];
@@ -1400,6 +1448,7 @@ export interface components {
       recordingBefore?: null | components['schemas']['Recording'];
       recordingAfter?: null | components['schemas']['Recording'];
       lineId?: null | string;
+      topicId?: null | string;
       changes?: null | components['schemas']['FieldChange'][];
       /** Format: int32 */
       lines?: null | number;
@@ -1418,6 +1467,8 @@ export interface components {
       | 'line-taken-out'
       | 'line-brought-back'
       | 'word-allowed'
+      | 'topic-added'
+      | 'topic-changed'
       | 'lines-checked'
       | 'release-made-live'
       | 'went-back-to-release';
@@ -1544,7 +1595,11 @@ export interface components {
       | 'tip'
       | 'form'
       | 'forms'
-      | 'ready';
+      | 'ready'
+      | 'name'
+      | 'grammar'
+      | 'place'
+      | 'lessons';
     LinePreview: {
       finished: null | components['schemas']['Item'];
       problems: components['schemas']['LineProblem'][];
@@ -2008,12 +2063,25 @@ export interface components {
       grammar: string;
       lessons: components['schemas']['Lesson'][];
     };
+    TopicConflict: {
+      problem: components['schemas']['TopicProblem'];
+    };
+    TopicMade: {
+      id: string;
+    };
     TopicNotes: {
       /** Format: int32 */
       version: number;
       topic: components['schemas']['Topic'];
       items: components['schemas']['Item'][];
     };
+    /**
+     * @description Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have the topic already.
+     * @enum {unknown}
+     */
+    TopicProblem: 'editing-off' | 'changed-since' | 'not-possible';
+    /** @enum {unknown} */
+    TopicState: 'live' | 'ready' | 'waiting';
     TwoStepResponse: {
       result: components['schemas']['TwoStepResult'];
       /** @description Once it’s on. Each works once instead of the app, and nobody can see them again. */
@@ -2107,6 +2175,17 @@ export interface components {
       lt: string;
       syllables?: null | string;
       en: string;
+    };
+    WrittenTopic: {
+      name: string;
+      translation: string;
+      grammar: string;
+      /** Format: int32 */
+      level: number;
+      after: null | string;
+      /** Format: int32 */
+      lessons: number;
+      isFilledIn?: boolean;
     };
     WrongAnswerResponse: {
       line: components['schemas']['AnsweredLine'];
@@ -4928,6 +5007,124 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  AddTopic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WrittenTopic'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicMade'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
+        };
+      };
+    };
+  };
+  ChangeTopic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeTopicRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
         };
       };
     };

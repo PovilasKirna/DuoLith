@@ -8,7 +8,14 @@ import { line, noAnswers, noChanges, ONA, saved, silent, topics } from '../lines
 
 const CAKE = line('tortas', 'tortas', 'cake');
 const RAIN = silent(line('lyja', 'Lyja.', 'It’s raining.', 'orai'));
-const change = (one: AdminLine) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false });
+const change = (one: AdminLine) => ({
+  line: one,
+  live: null,
+  changes: [],
+  by: 'Ona',
+  isGone: false,
+  waits: one.isHeld,
+});
 const wrong = {
   line: { id: 'tortas', lt: 'tortas', en: 'cake', topic: 'Orai', level: 1, version: 1 },
   ...{ given: 'tortos', exercises: ['typing' as const], people: 4 },

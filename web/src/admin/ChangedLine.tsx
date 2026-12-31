@@ -14,6 +14,10 @@ const NAMES: Record<FieldChange['field'], string> = {
   form: 'Time',
   forms: 'Forms',
   ready: 'Ready for the next release',
+  name: 'Name',
+  grammar: 'What it teaches',
+  place: 'Place',
+  lessons: 'Lessons',
 };
 
 const IN_LITHUANIAN: FieldChange['field'][] = [
@@ -23,16 +27,19 @@ const IN_LITHUANIAN: FieldChange['field'][] = [
   'decoys',
   'options',
   'forms',
+  'name',
 ];
 
 /** The time of a table is saved as a code. */
 const readable = (field: FieldChange['field'], text: string) => (field === 'form' ? timeName(text) : text);
 
-/** A line, and what someone changed in it: the old text crossed out above the new one. */
+/** A line or a topic, and what someone changed in it: the old text crossed out above the new one. */
 export function ChangedLine({ text, changes }: { text: string; changes: FieldChange[] }) {
   return (
     <>
-      {!changes.some(({ field }) => field === 'lithuanian') && <span lang="lt">{text}</span>}
+      {!changes.some(({ field }) => field === 'lithuanian' || field === 'name') && (
+        <span lang="lt">{text}</span>
+      )}
       <Changes changes={changes} />
     </>
   );

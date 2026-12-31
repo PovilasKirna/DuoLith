@@ -20,11 +20,15 @@ public sealed class CompareDraft(ICourseDraftStore drafts, IReleaseStore release
 public sealed class ComparedDraft
 {
     private readonly Dictionary<string, Line> _written;
+    private readonly IReadOnlySet<string>? _liveTopics;
+    private readonly IReadOnlySet<string> _waitingTopics;
 
     internal ComparedDraft(CourseDraft draft, CheckedLines check, Release? live, ReleaseSource? liveSource)
     {
         Draft = draft;
         Problems = check.Problems;
+        _liveTopics = live.TopicIds();
+        _waitingTopics = draft.FindWaitingTopics(_liveTopics);
         var finished = check.Lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.Content);
         var liveLines = live.ContentsById();
         var liveWritten = liveSource?.Lines.ToDictionary(line => line.Id, line => line.Content);
@@ -45,6 +49,11 @@ public sealed class ComparedDraft
 
     /// <summary>Of lines and of topics.</summary>
     public IReadOnlyList<CourseProblem> Problems { get; }
+
+    public TopicState StateOf(string topicId) =>
+        _liveTopics?.Contains(topicId) == true ? TopicState.Live
+        : _waitingTopics.Contains(topicId) ? TopicState.Waiting
+        : TopicState.Ready;
 
     private IEnumerable<Line> InOrder(CourseDraft draft)
     {

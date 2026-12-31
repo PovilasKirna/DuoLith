@@ -24,6 +24,8 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
         var course = await ReadCourseAsync(cancellationToken);
         var names = await database.Members.AsNoTracking()
             .ToDictionaryAsync(member => member.LearnerId, member => member.Name, cancellationToken);
+        var topics = await database.Topics.AsNoTracking()
+            .ToDictionaryAsync(topic => topic.Id, topic => topic.Description.Name, cancellationToken);
         var limit = (before ?? DateTimeOffset.MaxValue).ToUniversalTime();
         List<HistoryEntry> found = [];
         while (await FindLastAsync(part, limit, cancellationToken) is { } last)
@@ -37,7 +39,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             var entries = new List<HistoryEntry>();
             if (part is null or HistoryPart.Course or HistoryPart.People)
             {
-                entries.AddRange(await ReadChangesAsync(part, from, limit, names, course, search, cancellationToken));
+                entries.AddRange(await ReadChangesAsync(part, from, limit, names, topics, course, search, cancellationToken));
             }
 
             if (part is null or HistoryPart.Course)
@@ -73,7 +75,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
 
     private static ChangeKind[] KindsOf(HistoryPart? part) => part switch
     {
-        HistoryPart.Course => [ChangeKind.RecordingChosen, ChangeKind.WordAllowed, .. StoredChange.LineKinds],
+        HistoryPart.Course => [ChangeKind.RecordingChosen, ChangeKind.WordAllowed, ChangeKind.TopicAdded, ChangeKind.TopicChanged, .. StoredChange.LineKinds],
         HistoryPart.People => [ChangeKind.RoleGiven, ChangeKind.RoleTaken, ChangeKind.SignedOut],
         HistoryPart.Releases => [],
         null => Enum.GetValues<ChangeKind>(),
@@ -103,6 +105,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
         DateTimeOffset from,
         DateTimeOffset before,
         Dictionary<Guid, string> names,
+        Dictionary<string, string> topics,
         LiveLines course,
         string[] search,
         CancellationToken cancellationToken)
@@ -139,6 +142,12 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                     RecordingAfter = recordings.GetValueOrDefault(ValueOf(change.After, "hash") ?? Nothing),
                 },
                 ChangeKind.WordAllowed => entry with { About = change.Subject },
+                ChangeKind.TopicAdded or ChangeKind.TopicChanged => entry with
+                {
+                    About = topics.GetValueOrDefault(change.Subject, change.Subject),
+                    TopicId = change.Subject,
+                    Changes = change.ReadTopicChanges(id => topics.GetValueOrDefault(id, id)),
+                },
                 _ when StoredChange.LineKinds.Contains(change.Kind) => entry with
                 {
                     About = change.ReadLineText() ?? change.Subject,
@@ -259,6 +268,8 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
         ChangeKind.LineTakenOut => HistoryKind.LineTakenOut,
         ChangeKind.LineBroughtBack => HistoryKind.LineBroughtBack,
         ChangeKind.WordAllowed => HistoryKind.WordAllowed,
+        ChangeKind.TopicAdded => HistoryKind.TopicAdded,
+        ChangeKind.TopicChanged => HistoryKind.TopicChanged,
         _ => throw new UnreachableException($"The history can't show {kind}"),
     };
 

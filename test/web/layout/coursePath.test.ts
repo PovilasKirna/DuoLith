@@ -30,6 +30,12 @@ test('a step that was started says where someone is, as a finished one does', ()
   expect(home(started('parduotuve-1'))).toBe(2);
 });
 
+test('a new topic before the furthest step sends nobody back', () => {
+  const older = lessons.filter(({ topicId }) => topicId !== 'labas');
+  const done = among(...older.slice(0, 8).map(({ id }) => id));
+  expect(currentLesson(lessons, done)).toEqual(currentLesson(older, done));
+});
+
 test('at the end of a level, the steps that were skipped come next', () => {
   expect(currentLesson(lessons, among(...all.slice(3)))?.id).toBe(all[0]);
   expect(currentLesson(lessons, among(...all))).toBeNull();

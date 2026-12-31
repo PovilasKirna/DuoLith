@@ -1,0 +1,116 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Gandrius.Application.Admin;
+using Gandrius.Tests.Support;
+using ReleasedCourse = Gandrius.Api.Tests.Course.ReleasedCourse;
+
+namespace Gandrius.Api.Tests.Admin;
+
+public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture<ReleasedCourse>, IDisposable
+{
+    private readonly Panel? _panel = TestDatabase.IsAvailable ? new Panel(released) : null;
+
+    public void Dispose() => _panel?.Dispose();
+
+    [PostgresFact]
+    public async Task ANewTopicReachesLearnersOnceAllOfItIsReady()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin, "Ona");
+        using var made = await ona.Browser.PostAsJsonAsync("/api/admin/topics", TopicOf(" Mano skaičiai "));
+        var id = Text(await made.Content.ReadFromJsonAsync<JsonElement>(), "id");
+        Assert.Equal("mano-skaiciai", id);
+        using var added = await ona.Browser.PostAsJsonAsync("/api/admin/lines", new
+        {
+            topicId = id,
+            lesson = 1,
+            isPractice = false,
+            isHeld = true,
+            line = new { kind = "word", lt = "vienas", en = "one" },
+        });
+        var line = await added.Content.ReadFromJsonAsync<JsonElement>();
+
+        var changes = await ReadAsync(ona, "changes");
+        Assert.True(changes.GetProperty("isSame").GetBoolean());
+        Assert.Equal(("mano-skaiciai", "waiting"), TopicIn(changes));
+        Assert.True(changes.GetProperty("lines")[0].GetProperty("waits").GetBoolean());
+        var listed = (await ReadAsync(ona, "lines")).GetProperty("topics").EnumerateArray().Take(2).ToList();
+        Assert.Equal(["raides", "mano-skaiciai"], listed.Select(topic => Text(topic, "id")));
+        Assert.Equal(["live", "waiting"], listed.Select(topic => Text(topic, "state")));
+        Assert.Equal(0, listed[1].GetProperty("problems").GetArrayLength());
+
+        using var ready = await ona.Browser.PutAsJsonAsync($"/api/admin/lines/{Text(line, "id")}", new
+        {
+            version = line.GetProperty("version").GetUInt32(),
+            line = new { kind = "word", lt = "vienas", en = "one" },
+            isHeld = false,
+        });
+        ready.EnsureSuccessStatusCode();
+        changes = await ReadAsync(ona, "changes");
+        Assert.Equal(("mano-skaiciai", "ready"), TopicIn(changes));
+        Assert.DoesNotContain("mano-skaiciai", await CourseAsync(), StringComparison.Ordinal);
+        using var release = await ona.Browser.PostAsJsonAsync("/api/admin/releases", new { seen = Text(changes, "seen"), note = "Numbers" });
+
+        Assert.Equal(HttpStatusCode.OK, release.StatusCode);
+        Assert.Contains("mano-skaiciai", await CourseAsync(), StringComparison.Ordinal);
+        using var moved = await ChangeAsync(ona, id!, TopicOf("Mano skaičiai"), TopicOf("Mano skaičiai", lessons: 2));
+        Assert.Equal((HttpStatusCode.Conflict, "not-possible"), (moved.StatusCode, await ProblemAsync(moved)));
+
+        async Task<string> CourseAsync() => await _panel.NewBrowser().GetStringAsync("/api/course");
+    }
+
+    [PostgresFact]
+    public async Task ChangesOfATopicAreInTheHistory()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin, "Ona");
+        var before = TopicOf("Laikas");
+        using var made = await ona.Browser.PostAsJsonAsync("/api/admin/topics", before);
+
+        using var changed = await ChangeAsync(ona, "laikas", before, new { name = "Laikas", translation = "Time", grammar = "", level = 2, after = (string?)null, lessons = 1 });
+        using var late = await ChangeAsync(ona, "laikas", before, TopicOf("Kiek valandų?"));
+
+        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal((HttpStatusCode.Conflict, "changed-since"), (late.StatusCode, await ProblemAsync(late)));
+        var entries = (await ReadAsync(ona, "history?part=course")).GetProperty("entries").EnumerateArray()
+            .Where(entry => Text(entry, "topicId") == "laikas").ToList();
+        Assert.Equal(["topic-changed", "topic-added"], entries.Select(entry => Text(entry, "kind")));
+        Assert.Equal(("Ona", "Laikas"), (Text(entries[0], "by"), Text(entries[0], "about")));
+        Assert.Equal(
+            [("english", "Numbers", "Time"), ("grammar", "One to ten", null), ("place", "Level 1, after Raidės", "Level 2, the first one")],
+            entries[0].GetProperty("changes").EnumerateArray()
+                .Select(field => (Text(field, "field"), Text(field, "before"), Text(field, "after"))));
+    }
+
+    [PostgresFact]
+    public async Task ATopicWithoutANameOrAPlaceIsRefused()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Editor);
+
+        using var nameless = await ona.Browser.PostAsJsonAsync("/api/admin/topics", TopicOf(" "));
+        using var tooLong = await ona.Browser.PostAsJsonAsync("/api/admin/topics", TopicOf("Skaičiai", lessons: 11));
+        using var nowhere = await ona.Browser.PostAsJsonAsync("/api/admin/topics", TopicOf("Skaičiai", after: "nothing"));
+
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (nameless.StatusCode, tooLong.StatusCode));
+        Assert.Equal((HttpStatusCode.Conflict, "not-possible"), (nowhere.StatusCode, await ProblemAsync(nowhere)));
+    }
+
+    private static object TopicOf(string name, string after = "raides", int lessons = 1) =>
+        new { name, translation = "Numbers", grammar = "One to ten", level = 1, after, lessons };
+
+    private static Task<HttpResponseMessage> ChangeAsync(Panel.Person person, string id, object seen, object topic) =>
+        person.Browser.PutAsJsonAsync($"/api/admin/topics/{id}", new { seen, topic });
+
+    private static Task<JsonElement> ReadAsync(Panel.Person person, string what) =>
+        person.Browser.GetFromJsonAsync<JsonElement>($"/api/admin/{what}");
+
+    private static async Task<string?> ProblemAsync(HttpResponseMessage answer) =>
+        Text(await answer.Content.ReadFromJsonAsync<JsonElement>(), "problem");
+
+    private static (string?, string?) TopicIn(JsonElement changes)
+    {
+        var topic = Assert.Single(changes.GetProperty("topics").EnumerateArray(), topic => Text(topic, "id") == "mano-skaiciai");
+        return (Text(topic, "id"), Text(topic, "state"));
+    }
+
+    private static string? Text(JsonElement from, string name) => from.GetProperty(name).GetString();
+}
