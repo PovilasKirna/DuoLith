@@ -7,6 +7,7 @@ export const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
 export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis', sound = id): AdminLine => ({
   id,
   topicId,
+  version: 1,
   kind: 'phrase',
   lt,
   en,

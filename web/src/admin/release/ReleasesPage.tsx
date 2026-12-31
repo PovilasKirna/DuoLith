@@ -13,6 +13,7 @@ import { EarlierVersions } from './EarlierVersions';
 import { ReleaseCard } from './ReleaseCard';
 import { TopicChanges } from './TopicChanges';
 import { useReleases } from './useReleases';
+import { WaitingLines } from './WaitingLines';
 
 /** What learners get next, and the versions that they had before. */
 export function ReleasesPage() {
@@ -86,7 +87,7 @@ export function ReleasesPage() {
             <Card className="gap-1">
               <CardTitle>Waits for a later one</CardTitle>
               <TopicChanges topics={topicsWaiting} />
-              <ChangeList
+              <WaitingLines
                 changes={waiting}
                 isBusy={isBusy}
                 action={

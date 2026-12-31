@@ -28,6 +28,11 @@ internal static class TopicEndpoints
             .WithName("AddLines")
             .WithSummary("Puts many lines into a topic, all of them or none. They wait until someone says that they're ready.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+        topics.MapPost("/{id}/ready", MarkReadyAsync)
+            .Needs(Right.EditCourse)
+            .WithName("MarkLinesReady")
+            .WithSummary("Says that lines of a topic are ready for learners. Only those whose text someone marked as right, and without problems.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         admin.MapPost("/topics/{id}/lines/preview", PreviewLinesAsync)
             .Needs(Right.EditCourse)
             .WithName("PreviewLines")
@@ -111,6 +116,26 @@ internal static class TopicEndpoints
             : TypedResults.NotFound();
     }
 
+    private static async Task<Results<Ok<LinesReady>, NotFound, Conflict<TopicConflict>, ProblemHttpResult>> MarkReadyAsync(
+        string id,
+        ReadyRequest request,
+        HttpContext context,
+        MarkReady markReady,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (request.Lines.Count is 0 or > ReadyRequest.MostLines || request.Lines.Any(line => line is null))
+        {
+            return NotReadable($"At least one line, and at most {ReadyRequest.MostLines}.");
+        }
+
+        var (by, at) = (context.ReadMember().LearnerId, clock.GetUtcNow());
+        return await markReady.ExecuteAsync(
+            id, [.. request.Lines.Select(line => new LineEdit(line.Id, line.Version, by, at))], cancellationToken) is { } number
+            ? TypedResults.Ok(new LinesReady(number))
+            : TypedResults.NotFound();
+    }
+
     private static ProblemHttpResult NotReadable(string limits = Limits) =>
         TypedResults.Problem(limits, statusCode: StatusCodes.Status400BadRequest);
 }
@@ -178,6 +203,17 @@ internal sealed record LineInList(int Lesson, bool IsPractice, WrittenLine Line)
 
 /// <param name="Number">Without those that their lesson had already.</param>
 internal sealed record LinesAdded(int Number);
+
+internal sealed record ReadyRequest(IReadOnlyList<LineVersion> Lines)
+{
+    public const int MostLines = 500;
+}
+
+/// <param name="Version">The one that was on the screen. A line that has changed since stays as it is.</param>
+internal sealed record LineVersion(string Id, uint Version);
+
+/// <param name="Number">How many of them are ready now.</param>
+internal sealed record LinesReady(int Number);
 
 /// <param name="IsNew">False when the lesson has it already. Then it isn't added again.</param>
 internal sealed record PreviewInList(bool IsNew, IReadOnlyList<LineProblem> Problems);

@@ -156,6 +156,26 @@ public sealed class CourseEditorTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task ManyLinesBecomeReadyButNotOneThatHasChangedSince()
+    {
+        await AddManyAsync("maistas", new(1, IsPractice: false, Tea), new(1, IsPractice: false, new Word("vanduo", "water")));
+        var seen = new[] { await EditOfAsync("1w-arbata"), await EditOfAsync("1w-vanduo") };
+        await RunAsync<ICourseEditor>(async editor =>
+            await editor.RewriteAsync(seen[1], new Word("vanduo", "the water"), isHeld: true, default));
+
+        // The second time, the answer to the first one got lost.
+        for (var time = 0; time < 2; time++)
+        {
+            Assert.Equal(1, await RunAsync<ICourseEditor, int>(editor => editor.MarkReadyAsync(seen, default)));
+        }
+
+        var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
+        Assert.Equal(["1w-vanduo"], draft.Lines.Where(line => line.IsHeld).Select(line => line.Id));
+        Assert.Equal(
+            [LineEventKind.Changed, LineEventKind.Added], (await ListEventsAsync("1w-arbata")).Select(each => each.Kind));
+    }
+
+    [PostgresFact]
     public async Task ALineThatWasTakenOutDoesNotComeBackWithAList()
     {
         await RunAsync<ICourseEditor>(async editor => await editor.TakeOutAsync(await EditOfAsync("w-kava"), isOut: true, default));

@@ -176,15 +176,18 @@ export async function changeTopic(
 export type LineInList = Schema<'LineInList'>;
 export type PreviewInList = Schema<'PreviewInList'>;
 
-/** What the rules and the dictionary make of many lines together, in the same order. */
-export const previewLines = (topicId: string, lines: LineInList[]) =>
-  ask(
-    api.POST('/api/admin/topics/{id}/lines/preview', {
-      params: { path: { id: topicId } },
-      body: { lines },
-      signal: timeout(),
-    }),
-  );
+/**
+ * What the rules and the dictionary make of many lines together, in the same order.
+ * @returns Null when the topic or one of the lessons isn't there any more.
+ */
+export async function previewLines(topicId: string, lines: LineInList[]): Promise<PreviewInList[] | null> {
+  const answer = await api.POST('/api/admin/topics/{id}/lines/preview', {
+    params: { path: { id: topicId } },
+    body: { lines },
+    signal: timeout(),
+  });
+  return answer.response.status === 404 ? null : ask(Promise.resolve(answer));
+}
 
 /** Adds all of them or none. A second time does nothing, because their lessons have them by then. */
 export async function addLines(topicId: string, lines: LineInList[]): Promise<'added' | TopicOutcome> {
@@ -196,6 +199,29 @@ export async function addLines(topicId: string, lines: LineInList[]): Promise<'a
   const refusal = refusalOf(answer);
   if (!refusal) await ask(Promise.resolve(answer));
   return refusal ?? 'added';
+}
+
+/** As many as the server takes at once. */
+const MOST_READY = 500;
+
+/**
+ * Says that lines of a topic are ready for learners.
+ * @returns How many of them are ready now. One that someone has changed since then stays as it is.
+ */
+export async function markReady(topicId: string, lines: AdminLine[]): Promise<number | TopicOutcome> {
+  let number = 0;
+  for (let from = 0; from < lines.length; from += MOST_READY) {
+    const part = lines.slice(from, from + MOST_READY).map(({ id, version }) => ({ id, version }));
+    const answer = await api.POST('/api/admin/topics/{id}/ready', {
+      params: { path: { id: topicId } },
+      body: { lines: part },
+      signal: timeout(),
+    });
+    const refusal = refusalOf(answer);
+    if (refusal) return refusal;
+    number += (await ask(Promise.resolve(answer))).number;
+  }
+  return number;
 }
 
 const refusalOf = ({ error, response }: { error?: unknown; response: Response }) =>

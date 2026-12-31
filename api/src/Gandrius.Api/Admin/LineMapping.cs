@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Gandrius.Api.Course;
-using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
 using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
@@ -61,11 +60,11 @@ internal static class LineMapping
         this ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
     {
         var content = line.Written.Content;
-        var text = line.Finished?.Lithuanian.First() ?? content.ToWrittenText();
-        var key = SpokenText.KeyOf(text);
+        var key = SpokenText.KeyOf(line.Text);
         return new AdminLine(
             line.Written.Id,
             line.Written.TopicId,
+            line.Written.Version,
             content switch
             {
                 Domain.Course.Word => AdminLineKind.Word,
@@ -76,9 +75,9 @@ internal static class LineMapping
                 Domain.Course.Number or FinishedNumber => AdminLineKind.Number,
                 _ => throw NotKnown(content),
             },
-            text,
+            line.Text,
             content.Translation,
-            CheckedText.HashOf(text, content.Translation),
+            line.TextHash,
             spoken.GetValueOrDefault(key),
             newOnes.GetValueOrDefault(key),
             line.Change,

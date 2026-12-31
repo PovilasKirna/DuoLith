@@ -11,6 +11,7 @@ const FAMILY = { ...topic('seima', 'Šeima', 'Family'), lessons: [['mama'], []],
 const LIST = 'mama = mother\nbrolis = brother\nPractice 2\nMano brrolis. = My brother.';
 
 let server: {
+  lessons: string[][];
   tried: LineInList[][];
   added: LineInList[][];
   allowed: string[];
@@ -19,6 +20,7 @@ let server: {
 };
 beforeEach(() => {
   server = {
+    lessons: FAMILY.lessons,
     ...{ tried: [], added: [], allowed: [], preview: 200 },
     answer: { status: 200, json: { number: 2 } },
   };
@@ -60,7 +62,7 @@ async function open(path = '/admin/course/add-many?topic=seima') {
         ...{ learner: ONA, name: 'Ona', role: 'editor' },
         rights: ['check-lines', 'edit-course'],
       },
-      '/api/admin/lines': { topics: [FAMILY], lines: [], editing: 'on' },
+      '/api/admin/lines': { topics: [{ ...FAMILY, lessons: server.lessons }], lines: [], editing: 'on' },
       '/api/admin/rules': [{ name: 'turėti', reason: 'after turėti', forms: ['acc'] }],
       '/api/admin/checks': [],
       '/api/admin/changes': noChanges,
@@ -160,7 +162,7 @@ test('a list that couldn’t be checked or added stays, and says so', async () =
   for (const [status, json, reason] of [
     [500, {}, 'What’s there already isn’t added twice'],
     [400, {}, 'The server can’t save a list like this'],
-    [409, { problem: 'not-possible' }, 'The topic has changed'],
+    [409, { problem: 'not-possible' }, 'Someone has changed the topic'],
   ] as const) {
     server.answer = { status, json };
     await userEvent.click(screen.getByRole('button', { name: 'Add one line' }));
@@ -170,6 +172,19 @@ test('a list that couldn’t be checked or added stays, and says so', async () =
   server.answer = { status: 409, json: { problem: 'editing-off' } };
   await userEvent.click(screen.getByRole('button', { name: 'Add one line' }));
   await waitFor(() => expect(list()).toHaveAttribute('readonly'));
+});
+
+test('when someone takes a lesson away, the list stays and shows where it can go', async () => {
+  await open('/admin/course/add-many?topic=seima');
+  await userEvent.selectOptions(screen.getByRole('combobox'), 'At the end of lesson 2');
+  server.preview = 404;
+  server.lessons = [['mama']];
+  await paste('brolis = brother\nLesson 2\nsesuo = sister');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Someone has changed the topic');
+  expect(await screen.findByText(/This topic has no lesson 2/)).toBeInTheDocument();
+  expect(screen.getByRole('combobox')).toHaveValue('lesson-1');
+  expect(list()).toHaveValue('brolis = brother\nLesson 2\nsesuo = sister');
 });
 
 test('more than 200 lines are too many', async () => {

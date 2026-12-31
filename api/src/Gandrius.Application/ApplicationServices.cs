@@ -21,6 +21,7 @@ public static class ApplicationServices
             .AddScoped<CompareDraft>()
             .AddScoped<PreviewLine>()
             .AddScoped<PreviewList>()
+            .AddScoped<MarkReady>()
             .AddScoped<ImportCourse>()
             .AddScoped<ReviewRelease>()
             .AddScoped<ReleaseCourse>()

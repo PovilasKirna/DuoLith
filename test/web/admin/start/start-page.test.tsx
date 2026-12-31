@@ -3,7 +3,7 @@ import { renderAt } from '@test/helpers/renderAt';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { AdminLine, Answers, CourseChanges, HistoryEntry, SavedCheck } from '@/api/admin';
+import type { AdminLine, AdminTopic, Answers, CourseChanges, HistoryEntry, SavedCheck } from '@/api/admin';
 import { line, noAnswers, noChanges, ONA, saved, silent, topics } from '../lines';
 
 const CAKE = line('tortas', 'tortas', 'cake');
@@ -28,6 +28,7 @@ const did = (kind: HistoryEntry['kind'], more: Partial<HistoryEntry>): HistoryEn
 
 const EDITOR = ['check-lines', 'edit-course', 'decide-answers', 'see-insights'];
 let server: {
+  topics: AdminTopic[];
   lines: AdminLine[];
   checks: SavedCheck[];
   changes: CourseChanges | number;
@@ -37,6 +38,7 @@ let server: {
 
 beforeEach(() => {
   server = {
+    topics,
     lines: [CAKE, RAIN],
     checks: [],
     changes: {
@@ -63,7 +65,7 @@ async function open({ rights = EDITOR, wide = true, isOpen = true } = {}) {
   vi.stubGlobal('fetch', async (request: Request) => {
     const answers: Record<string, unknown> = {
       '/api/admin/me': { learner: ONA, name: 'Ona', role: 'editor', rights },
-      '/api/admin/lines': { topics, lines: server.lines, editing: 'on' },
+      '/api/admin/lines': { topics: server.topics, lines: server.lines, editing: 'on' },
       '/api/admin/checks': server.checks,
       '/api/admin/changes': server.changes,
       '/api/admin/answers': server.answers,
@@ -92,6 +94,18 @@ test('what needs a look is there, the most urgent first, with where to go', asyn
   expect(linkOf(/^Look/)).toHaveAttribute('href', '/admin/answers');
   expect(linkOf(/^See it/)).toHaveAttribute('href', '/admin/check/list?show=silent');
   expect(linkOf(/^Go on/)).toHaveAttribute('href', '/admin/check');
+});
+
+test('what isn’t ready yet counts apart, and nobody misses its sound', async () => {
+  const waiting = { ...silent(line('du', 'du', 'two', 'skaiciai')), isHeld: false };
+  const NUMBERS = { ...topics[0], id: 'skaiciai', state: 'waiting' } as AdminTopic;
+  server.topics = [...topics, NUMBERS];
+  server.lines = [CAKE, waiting, { ...waiting, id: 'trys', isHeld: true }, { ...RAIN, isHeld: true }];
+  await open();
+  const titles = () => tasks().map((item) => item.querySelector('b')?.textContent);
+  expect(titles()).toContain('2 lines aren’t ready yet');
+  expect(titles().join()).not.toMatch('no sound');
+  expect(linkOf(/^See them/)).toHaveAttribute('href', '/admin/course?show=held');
 });
 
 test('the menu says how many wait, without the ones that aren’t ready', async () => {

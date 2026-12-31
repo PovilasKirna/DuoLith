@@ -29,6 +29,7 @@ internal sealed record AdminTopic(
 internal sealed record AdminLine(
     string Id,
     [property: Description("The topic that teaches it. Lessons of others can use it too.")] string TopicId,
+    [property: Description("Another one after each change.")] uint Version,
     AdminLineKind Kind,
     [property: Description("With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it.")]
     string Lt,

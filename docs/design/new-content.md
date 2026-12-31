@@ -69,7 +69,7 @@ A topic with lines that wait has a button with how many it takes: "Mark 24 as re
 
 - **A topic that learners don't have is left out** while one of its lines waits, or one of its lessons is empty. Otherwise they'd get half a topic, or the release would stop because "lesson 1 is empty".
 - **New lines in a topic that learners have** go out one by one, as today.
-- **The Releases page** shows a new topic and changed names in a list of their own. Lines that wait are one row for each topic, not hundreds of rows.
+- **The Releases page** shows a new topic and changed names in a list of their own. When more than three lines of a topic wait, they're one row, not hundreds of rows. It opens when someone wants to see them.
 - **The Start page** counts what waits apart: "129 lines aren't ready yet". "No sound yet" only counts what learners have or get next.
 
 ## Endpoints

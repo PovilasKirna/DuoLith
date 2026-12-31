@@ -1,3 +1,4 @@
+using Gandrius.Application.Checks;
 using Gandrius.Domain.Course;
 
 namespace Gandrius.Application.Course;
@@ -80,6 +81,12 @@ public sealed record ComparedLine(
     LineContent? LiveWritten,
     IReadOnlyList<CourseProblem> Problems)
 {
+    /// <summary>What someone reads who checks it: with the right ending, or with the gap when the rules can't fill it.</summary>
+    public string Text => Finished?.Lithuanian.First() ?? Written.Content.ToWrittenText();
+
+    /// <summary>What a check of the text names.</summary>
+    public string TextHash => CheckedText.HashOf(Text, Written.Content.Translation);
+
     private bool LooksTheSame => Finished is not null && CourseJson.Write(Finished) == CourseJson.Write(Live);
 
     private bool IsWrittenTheSame => LiveWritten is null || CourseJson.Write(LiveWritten) == CourseJson.Write(Written.Content);
