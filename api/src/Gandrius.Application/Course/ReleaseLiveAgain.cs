@@ -6,16 +6,18 @@ namespace Gandrius.Application.Course;
 /// </summary>
 public sealed class ReleaseLiveAgain(IReleaseStore releases, CourseChecker checker)
 {
-    /// <exception cref="InvalidOperationException">Nothing is live, or it's from before sources were kept.</exception>
+    /// <exception cref="InvalidOperationException">Nothing is live.</exception>
     public Task<ReleaseResult> ExecuteAsync(CancellationToken cancellationToken) =>
         ReleaseCourse.AgainWhenChangedAsync(() => ReleaseAsync(cancellationToken));
 
     private async Task<ReleaseResult> ReleaseAsync(CancellationToken cancellationToken)
     {
-        if (await releases.FindLiveAsync(cancellationToken) is not { } live
-            || await releases.FindSourceAsync(live.Number, cancellationToken) is not { } source)
+        var live = await releases.FindLiveAsync(cancellationToken)
+            ?? throw new InvalidOperationException("There is no live version");
+        if (await releases.FindSourceAsync(live.Number, cancellationToken) is not { } source)
         {
-            throw new InvalidOperationException("There is no live version with a source");
+            // Someone went back to a version from before sources were kept. It stays as it was made.
+            return new CourseUnchanged(live.Number);
         }
 
         var check = checker.Check(source.ToDraft());

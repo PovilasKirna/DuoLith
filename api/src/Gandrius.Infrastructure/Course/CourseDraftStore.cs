@@ -29,13 +29,6 @@ internal sealed class CourseDraftStore(GandriusDbContext database) : ICourseDraf
                 : await SyncAsync(draft, cancellation),
             cancellationToken);
 
-    public Task StopImportsAsync(DateTimeOffset at, CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync(
-            DraftLock,
-            cancellation => database.CourseSources.Where(row => row.Source != CourseSource.Panel).ExecuteUpdateAsync(
-                row => row.SetProperty(each => each.Source, CourseSource.Panel).SetProperty(each => each.Since, at), cancellation),
-            cancellationToken);
-
     /// <summary>For a transaction in which nobody else can change the draft.</summary>
     internal static async Task<CourseDraft> ReadAsync(GandriusDbContext database, CancellationToken cancellationToken)
     {

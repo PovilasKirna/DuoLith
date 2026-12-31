@@ -17,6 +17,14 @@ public interface IReleaseStore
     /// <summary>The numbers of the releases that have a source, from the first to the last.</summary>
     Task<IReadOnlyList<int>> ListSourcesAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Makes the panel the place where the course is written, for good. Until then, that is git. Doing it twice changes
+    /// nothing.
+    /// </summary>
+    /// <param name="inGit">Has to be the live version, because from now on git only gets a copy of what changes.</param>
+    /// <returns>False when it's another course. Then nothing has changed.</returns>
+    Task<bool> EditInPanelAsync(ReleaseSource inGit, CancellationToken cancellationToken);
+
     /// <summary>The release that was live when the panel became the source of the course. Null while that is still git.</summary>
     Task<int?> FindLastFromGitAsync(CancellationToken cancellationToken);
 
