@@ -134,12 +134,18 @@ const homeRoute = createRoute({
 
 /** The front page inside the app, for someone who comes back to it. */
 function Front() {
+  const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
     document.title = findPage('/')?.title ?? 'Gandrius';
+    // The button that they came with is gone. An open dialog has the focus already.
+    if (!document.querySelector('[role=dialog]'))
+      page.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, []);
   return (
     <>
-      <FrontPage />
+      <div ref={page}>
+        <FrontPage />
+      </div>
       <AccountDialogs />
     </>
   );

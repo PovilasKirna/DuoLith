@@ -50,6 +50,7 @@ test('someone new sees the front page, also after the first question', async () 
   const { path: next } = await renderAt('/welcome');
   await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
   await waitFor(() => expect(next()).toBe('/'));
+  expect(document.activeElement).toHaveTextContent('Learn Lithuanian with a stork');
   expect(document.title).toBe('Learn Lithuanian with Gandrius');
   expect(path()).toBe('/');
 });

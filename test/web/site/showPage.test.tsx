@@ -3,6 +3,7 @@ import { fakeSound } from '@test/helpers/fakes';
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { progressServer } from '@/api/progress';
+import { createSound } from '@/audio/sound';
 import type { Snapshot } from '@/engine/progress-sent';
 import { finished } from '@/site/render';
 import { showPage } from '@/site/showPage';
@@ -10,7 +11,7 @@ import { showPage } from '@/site/showPage';
 const showApp = vi.hoisted(() => vi.fn());
 vi.mock('@/showApp', () => ({ showApp }));
 // jsdom has no sound.
-vi.mock('@/audio/sound', () => ({ createSound: fakeSound }));
+vi.mock('@/audio/sound', () => ({ createSound: vi.fn(() => fakeSound()) }));
 vi.mock('@/api/progress', () => ({ progressServer: { read: vi.fn() } }));
 
 const nobody = {
@@ -88,6 +89,8 @@ test.each([
   vi.mocked(progressServer.read).mockResolvedValue({ ...nobody, ...progress } as Snapshot);
   const root = await open();
   await waitFor(() => expect(showApp).toHaveBeenCalledWith(root));
+  const sound = vi.mocked(createSound).mock.results.at(-1)?.value;
+  expect(sound.stop, 'a recording that would go on over the app').toHaveBeenCalledOnce();
   expect(root).toBeEmptyDOMElement();
 });
 

@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import { useCourse } from '@/app/services';
 import site from '@/content/site.json';
@@ -15,7 +16,7 @@ import { TryOne } from './TryOne';
 /** What visitors see first. Its links load the app, which they don't have yet. */
 export function FrontPage() {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <SiteHeader />
       <main>
         <div className="relative isolate overflow-hidden bg-sky">
@@ -53,7 +54,7 @@ export function FrontPage() {
         <HowItWorks />
       </main>
       <SiteFooter />
-    </>
+    </MotionConfig>
   );
 }
 

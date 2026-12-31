@@ -61,6 +61,31 @@ test('someone tries an exercise on the front page before anything else', async (
   expect(asked.filter((path) => path.startsWith('/api/course'))).toEqual([]);
 });
 
+test.describe('for someone who wants less movement', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('nothing on the front page shakes or grows', async ({ page }) => {
+    await page.goto('/');
+    // A jump to another place is one change. Something that moves is somewhere else in every frame.
+    const places = await page.evaluateHandle(() => {
+      const seen = new Map<Element, Set<string>>();
+      const look = () => {
+        for (const part of document.querySelectorAll('main div, main button span'))
+          seen.set(part, (seen.get(part) ?? new Set()).add(getComputedStyle(part).transform));
+        requestAnimationFrame(look);
+      };
+      look();
+      return seen;
+    });
+    const exercise = page.getByRole('region', { name: 'Try one' });
+    await exercise.getByRole('button', { name: 'umi' }).click();
+    await exercise.getByRole('button', { name: 'Listen' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.heard);
+    await page.waitForTimeout(400); // A shake would be over by then.
+    const most = await places.evaluate((seen) => Math.max(...[...seen.values()].map(({ size }) => size)));
+    expect(most).toBeLessThan(3);
+  });
+});
+
 test('the front page can be read without JavaScript, and its links work', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
   const page = await context.newPage();
