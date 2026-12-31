@@ -94,6 +94,12 @@ Phrases:
     Alternative versions:
       - Kur biblioteka?
     Not ready: true
+  - Id: 1p-kur-mano-mokykla
+    Phrase: Kur mano mokykla?
+    Translation: Where is my school?
+    Alternative versions:
+      - Kur yra mano mokykla?
+    Not ready: true
 Drills:
   - Id: 1d-i-klase
     Frame: Einu į {klasė:acc}.
@@ -126,10 +132,11 @@ Practice:
   - - 1p-mokytoja-yra-klaseje
     - 1p-ar-cia-tavo-mokykla
     - 1p-cia-mano-mokytoja
-    - 1p-mano-brolis-yra-mokykloje
     - 1p-ar-mokytoja-klaseje
+    - 1p-kur-mano-mokykla
   - - 1p-piestukas-yra-ant-stalo
     - 1p-kur-mano-piestukas
     - 1p-mokytoja-yra-bibliotekoje
     - 1p-knyga-yra-bibliotekoje
     - 1p-kur-yra-biblioteka
+    - 1p-mano-brolis-yra-mokykloje
