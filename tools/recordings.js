@@ -3,11 +3,7 @@
 // node tools/recordings.js
 const fs = require('node:fs'),
   crypto = require('node:crypto'),
-  Y = require('js-yaml');
-const LIST = 'course/recordings.yaml',
-  HEAD = `# Which recording each text has. The app plays it from /recordings/<hash>.mp3.
-# A new text is added by \`node tools/recordings.js\`. A deployment never changes a text that has a recording already.
-`;
+  { readRecordings, writeRecordings } = require('./course-files.js');
 const words = (s) =>
   s
     .normalize('NFC')
@@ -15,7 +11,7 @@ const words = (s) =>
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-const list = (fs.existsSync(LIST) && Y.load(fs.readFileSync(LIST, 'utf8'))) || {},
+const list = readRecordings('.'),
   before = Object.keys(list).length;
 for (const voice of ['alice', 'george', 'jessica', 'will'])
   for (const { n, text, list: isFromList, pair } of Object.values(
@@ -29,6 +25,5 @@ for (const voice of ['alice', 'george', 'jessica', 'will'])
       number: n,
     };
   }
-const sorted = Object.fromEntries(Object.entries(list).sort(([a], [b]) => a.localeCompare(b, 'lt')));
-fs.writeFileSync(LIST, HEAD + Y.dump(sorted, { flowLevel: 1, lineWidth: -1 }));
-console.log(before, 'texts had a recording,', Object.keys(sorted).length, 'have one now');
+writeRecordings('.', list);
+console.log(before, 'texts had a recording,', Object.keys(list).length, 'have one now');

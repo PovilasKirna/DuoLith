@@ -4,6 +4,8 @@ on:
   push:
     # Not dev: a pull request is already checked together with it, and the free plan has 2,000 minutes a month.
     branches: [main]
+  # For the copy of the course, because a pull request that a job opens starts no checks.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

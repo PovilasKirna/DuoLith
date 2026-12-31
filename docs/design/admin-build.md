@@ -175,7 +175,7 @@ Three are outside `/api/admin`, for everyone, and only for reading:
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/recordings` | For each text the recording it has now, with everything in `course/recordings.yaml`. Learners and the backup use it |
-| `GET /api/course/releases` | The numbers of all releases, in order, and which one is live. For the backup |
+| `GET /api/course/releases` | The numbers of the releases that have a source, in order, which one is live, and whether the course is edited in the panel. For the backup |
 | `GET /api/course/releases/{number}/source` | What a release was made from: the lines as they're written, and the dictionary. Without lines that were held back, notes or names. For the backup |
 
 ## What happens when
@@ -203,13 +203,13 @@ The rest is in [the course editor](course-editor.md#when-things-go-wrong).
 
 ## From git to the database
 
-This gets a decision record of its own, before its code. The proposal:
+Decided in [record 22](../adr/0022-the-panel-is-the-source.md):
 
 - **`source` decides, not a setting at Vercel.** As long as it says git, each deployment imports the course as today. On the live site, a command changes it to the panel, once. From then on, `import` refuses. A setting could get lost, and the next deployment would then wipe out every correction.
 - **A deployment releases again** from the `release_sources` of the live version, never from the draft. So new grammar rules reach the drills, and nothing half done goes out.
 - **Editing on the live site is off** until then. The API answers with a 409 and the page says why. On the test site it's on, and says that the next deployment replaces everything.
-- **Back to git:** a job at GitHub asks once a day which releases git doesn't have yet. It writes `course/` and `rules/lexicon.yaml` for each of them, in order, one commit for each, and opens a pull request. So a release that was live for an hour is there too. After going back to an earlier version, one more commit makes the files the same as what is live. It compares the list of recordings every time, also without a new release, because choosing a recording doesn't make one. The course is public anyway, so this needs no key.
-- **The backup comes before the change.** The live site only changes to the panel once the job has written a release to git, and that copy was imported into an empty database and gave the same course.
+- **Back to git:** a job at GitHub asks once a day which releases git doesn't have yet. It writes `course/` and `rules/lexicon.yaml` for each of them, in order, one commit for each, and opens a pull request. So a release that was live for an hour is there too. After going back to an earlier version, one more commit makes the files the same as what is live. It compares the list of recordings every time, also without a new release, because choosing a recording doesn't make one. The course is public anyway, so this needs no key. As long as the course comes from git, the job only tries out whether the live version can be written and read again.
+- **The backup comes before the change.** The live site only changes to the panel once the job has written its version and read the same course from the files.
 
 ## Order of work, one pull request each
 

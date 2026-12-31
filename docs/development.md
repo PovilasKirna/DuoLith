@@ -25,7 +25,7 @@ npm run dev          # builds the content, then starts the app with live reload
 npm run content      # checks every line against the rules and dictionary, and packs the voices
 npm run api          # the API with this folder's course; needs the .NET 10 SDK and DATABASE_URL
 npm run build        # content, then the website in dist/
-npm test             # compares the grammar rules with UniMorph, then builds the content
+npm test             # compares the grammar rules with UniMorph, tests the tools, then builds the content
 npm run typecheck
 npm run lint         # Biome: formatting and lint rules
 npm run format       # fixes what Biome can
@@ -62,6 +62,7 @@ The tests are apart from the code, in `test/`:
 | `web/` | Unit tests, in the same folders as in `web/src/`: `test/web/account/TwoSteps.test.tsx` is for `web/src/account/`. Import the code from `@/`, and what tests share from `@test/helpers/` |
 | `e2e/` | Tests in a browser |
 | `app/` | The first version of the app |
+| `tools/` | Tests of the scripts in `tools/` |
 
 A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is saved in the browser first, and sent to the API from there. `vercel.json` holds the hosting settings and security headers.
 
@@ -102,6 +103,7 @@ dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to 
 dotnet run --project src/Gandrius.Api -- import-recordings ..   # gives each text without a recording the one in course/recordings.yaml
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
 dotnet run --project src/Gandrius.Api -- deploy ..   # those four together, while other deployments wait
+dotnet run --project src/Gandrius.Api -- compare .. source.json # whether course/ and rules/ are the same as a version
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
 dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
 dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
@@ -128,6 +130,8 @@ Mail apps load the pictures and the font from `web/public/email/`. The storks ar
 Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge commit is a release. Vercel deploys only these two branches, each with a database of its own: `main` is the live site and `dev` the test site.
 
 Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. It also uploads the recordings that the store doesn't have, and gives each new text its recording. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+
+Every night a job at GitHub, `back-to-git.yml`, asks the live site for its course and for the recording of each text. What git doesn't have goes into `course/` and `rules/`, in a pull request. Until lines are corrected in the panel, only recordings can differ, and the job tries out whether the course can be written and read again. It can be started by hand on the Actions page. GitHub has to allow it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".
 
 To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
