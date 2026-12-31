@@ -37,7 +37,7 @@ async function open(path = '/', beforeItWorks = () => {}) {
 }
 
 beforeEach(() => {
-  window.lastPressed = null;
+  delete window.lastPressed;
   showApp.mockReset();
   vi.stubGlobal('navigator', {
     ...navigator,
@@ -60,7 +60,10 @@ test('an answer that was pressed before the page could take it isn’t lost', as
   vi.mocked(progressServer.read).mockResolvedValue(null);
   // biome-ignore lint/security/noGlobalEval: as the browser runs it
   window.eval(readFileSync('web/public/first-look.js', 'utf8'));
-  await open('/', () => screen.getByRole('button', { name: 'aus' }).click());
+  await open('/', () => {
+    screen.getByRole('button', { name: 'aus' }).click();
+    document.body.click();
+  });
   expect(await screen.findByText('Yes!')).toBeInTheDocument();
 });
 
@@ -80,6 +83,7 @@ test('an iPhone takes the page over too, although its buttons get a hidden switc
 test.each([
   ['a start', { settings: { ...nobody.settings, start: { reason: 'work', level: 1 } } }],
   ['a lesson', { lessonsDone: { 'raides-1': 1 } }],
+  ['a part of a step', { partsDone: { 'raides-1': 1 } }],
 ])('a learner whom only the server remembers, with %s, gets the app', async (_, progress) => {
   vi.mocked(progressServer.read).mockResolvedValue({ ...nobody, ...progress } as Snapshot);
   const root = await open();

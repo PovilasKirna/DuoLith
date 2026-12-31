@@ -3,6 +3,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { progressServer } from '@/api/progress';
 import { LinesProvider } from '@/app/services';
 import { createSound } from '@/audio/sound';
+import { hasStarted } from '@/engine/progress';
 import { inTurn } from '@/engine/progress-sync';
 import { siteCourse, siteRecordings } from './lines';
 import { findPage } from './pages';
@@ -13,7 +14,7 @@ const loadApp = () => import('@/showApp');
 declare global {
   interface Window {
     /** The button that was pressed last, from first-look.js. */
-    lastPressed?: HTMLButtonElement | null;
+    lastPressed?: HTMLButtonElement;
   }
 }
 
@@ -23,6 +24,8 @@ export async function showPage(root: HTMLElement) {
   if (!page) return (await loadApp()).showApp(root);
   const { Page } = page;
   const sound = createSound({ course: siteCourse, recordings: siteRecordings, effectsOn: () => true });
+  // From here on, React hears what is pressed.
+  const { lastPressed } = window;
   const leave = await new Promise<() => void>((ready) => {
     const shown = hydrateRoot(
       root,
@@ -33,7 +36,7 @@ export async function showPage(root: HTMLElement) {
       </LinesProvider>,
     );
   });
-  window.lastPressed?.click();
+  lastPressed?.click();
   if (page.path !== '/' || !(await isLearner())) return;
   const { showApp } = await loadApp();
   leave();
@@ -51,7 +54,7 @@ async function isLearner() {
   if (!('locks' in navigator)) return false;
   try {
     const progress = await inTurn(progressServer.read);
-    return !!progress && (!!progress.settings.start || Object.keys(progress.lessonsDone).length > 0);
+    return !!progress && hasStarted({ ...progress, start: progress.settings.start });
   } catch {
     return false; // Without the API, the page stays as it is.
   }

@@ -81,6 +81,7 @@ import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
 import { FrontPage } from '@/site/FrontPage';
+import { findPage } from '@/site/pages';
 import type { DrillForm, ItemId, Lesson } from '@/types';
 import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
@@ -102,6 +103,13 @@ const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({
   },
 });
 
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** From the first question to the front page, so that the front page doesn't lead there again. */
+    wentBack?: true;
+  }
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
@@ -115,18 +123,27 @@ const homeRoute = createRoute({
     const store = useProgress();
     const isNew = !hasStarted(store.progress);
     const account = useAccount(isNew);
+    const wentBack = useLocation({ select: ({ state }) => state.wentBack });
     if (!isNew) return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
     // Someone who has just made an account doesn't have to hear what this is.
-    if (account && account !== 'failed' && account.waysToSignIn.length)
+    if (!wentBack && account && account !== 'failed' && account.waysToSignIn.length)
       return <Navigate to="/welcome" replace />;
-    return (
-      <>
-        <FrontPage />
-        <AccountDialogs />
-      </>
-    );
+    return <Front />;
   },
 });
+
+/** The front page inside the app, for someone who comes back to it. */
+function Front() {
+  useEffect(() => {
+    document.title = findPage('/')?.title ?? 'Gandrius';
+  }, []);
+  return (
+    <>
+      <FrontPage />
+      <AccountDialogs />
+    </>
+  );
+}
 
 /* What a route loads belongs to one version of the course, which never changes. So it never gets stale. */
 
@@ -284,7 +301,11 @@ const welcomeRoute = createRoute({
     }
     return (
       <>
-        <Onboarding knowsSome={knows === 'some'} onBack={() => void navigate({ to: '/' })} onDone={done} />
+        <Onboarding
+          knowsSome={knows === 'some'}
+          onBack={() => void navigate({ to: '/', state: { wentBack: true } })}
+          onDone={done}
+        />
         <AccountDialogs />
       </>
     );

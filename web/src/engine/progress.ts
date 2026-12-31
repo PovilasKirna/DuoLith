@@ -169,8 +169,15 @@ export function finishLesson(
 }
 
 /** Progress from the first version has no start, only lessons. */
-export const hasStarted = ({ start, lessonsDone, partsDone }: Progress) =>
-  !!start || Object.keys({ ...lessonsDone, ...partsDone }).length > 0;
+export const hasStarted = ({
+  start,
+  lessonsDone,
+  partsDone,
+}: {
+  start: object | null;
+  lessonsDone: object;
+  partsDone: object;
+}) => !!start || Object.keys({ ...lessonsDone, ...partsDone }).length > 0;
 
 /** @param done What `doneSteps` says. */
 export function stepProgress(

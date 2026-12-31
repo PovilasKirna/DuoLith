@@ -50,12 +50,17 @@ test('someone new sees the front page, also after the first question', async () 
   const { path: next } = await renderAt('/welcome');
   await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
   await waitFor(() => expect(next()).toBe('/'));
+  expect(document.title).toBe('Learn Lithuanian with Gandrius');
   expect(path()).toBe('/');
 });
 
 test('someone who has just made an account goes on to the first question', async () => {
   const { path } = await renderAt('/', { progress: { learner: ONA }, account: fakeAccount(ACCOUNT).service });
   await waitFor(() => expect(path()).toBe('/welcome'));
+  // From there they can still say that they know some already.
+  await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('link', { name: 'I know some already' })).toBeInTheDocument();
+  expect(path()).toBe('/');
 });
 
 test('a learner whose lessons come back from the server leaves the first questions', async () => {

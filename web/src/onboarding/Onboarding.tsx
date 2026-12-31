@@ -25,7 +25,7 @@ export function Onboarding({ knowsSome, onBack, onDone }: Props) {
   const [dailyGoal, setDailyGoal] = useState(20);
 
   const root = useRef<HTMLDivElement>(null);
-  const shown = useRef(page);
+  const shown = useRef<Page>(null);
   useEffect(() => {
     if (shown.current === page) return;
     shown.current = page;

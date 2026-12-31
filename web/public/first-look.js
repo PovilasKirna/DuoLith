@@ -3,7 +3,7 @@
 (() => {
   // A finished page shows its buttons before they work. It does what was pressed meanwhile as soon as they do.
   addEventListener('click', ({ target }) => {
-    window.lastPressed = target.closest('button');
+    window.lastPressed = target.closest('button') ?? window.lastPressed;
   });
 
   if (location.pathname !== '/') return;

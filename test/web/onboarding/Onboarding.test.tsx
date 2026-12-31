@@ -9,6 +9,7 @@ const picked = (name: string | RegExp) => screen.getByRole('button', { name, pre
 test('a new learner gives a reason and a goal, then starts at the beginning', async () => {
   const onDone = vi.fn();
   render(<Onboarding onBack={vi.fn()} onDone={onDone} />);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await press('Travel');
   await press('Continue');
