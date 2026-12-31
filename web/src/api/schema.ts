@@ -571,23 +571,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/admin/lines': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** Every line of the live course in the order of the path, with the recording it plays now. */
-    get: operations['GetLines'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/api/admin/checks': {
     parameters: {
       query?: never;
@@ -600,6 +583,57 @@ export interface paths {
     put?: never;
     /** Saves up to 50 checks. Sending one again changes nothing. */
     post: operations['SaveChecks'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every line of the draft in the order of the path, with the recording it plays now. */
+    get: operations['GetLines'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One line of the draft, as it's written and as learners will get it. */
+    get: operations['GetLine'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What the grammar rules and the dictionary make of a line. It saves nothing. */
+    post: operations['PreviewLine'];
     delete?: never;
     options?: never;
     head?: never;
@@ -654,6 +688,23 @@ export interface paths {
     get?: never;
     /** Lets a text play another of its recordings. Learners hear it the next time they open the app. */
     put: operations['ChooseRecording'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Who changed what, with the newest first, and a page at a time. */
+    get: operations['GetHistory'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -787,9 +838,10 @@ export interface components {
     AddResult: 'added' | 'taken' | 'has-another' | 'wrong' | 'ended';
     AdminLine: {
       id: string;
+      /** @description The topic that teaches it. Lessons of others can use it too. */
       topicId: string;
       kind: components['schemas']['AdminLineKind'];
-      /** @description With the right ending when it's a drill. */
+      /** @description With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it. */
       lt: string;
       en: string;
       /** @description Changes with either side of the line. A check of the text names it. */
@@ -800,6 +852,10 @@ export interface components {
        * @description How many recordings are newer than that one, for someone to choose from.
        */
       newRecordings: number;
+      /** @description Compared with what learners have now. */
+      change: components['schemas']['LineChange'];
+      /** @description What would stop a release. */
+      problems: string[];
     };
     /** @enum {unknown} */
     AdminLineKind: 'word' | 'phrase' | 'drill';
@@ -811,8 +867,12 @@ export interface components {
       id: string;
       name: string;
       translation: string;
+      grammar: string;
       /** Format: int32 */
       level: number;
+      lessons: string[][];
+      practice: string[][];
+      problems: string[];
     };
     AuthenticatorResponse: {
       /** @description For an app that can’t scan the picture, in base32. */
@@ -951,6 +1011,37 @@ export interface components {
       version: string;
       commit: null | string;
     };
+    HistoryEntry: {
+      kind: components['schemas']['HistoryKind'];
+      /** Format: date-time */
+      at: string;
+      /** @description Their name in the panel. Null when their account was erased, or when it wasn't a person. */
+      by: null | string;
+      /** @description A command or a deployment did it. */
+      isByServer: boolean;
+      about?: null | string;
+      roleBefore?: null | components['schemas']['Role'];
+      roleAfter?: null | components['schemas']['Role'];
+      recordingBefore?: null | components['schemas']['Recording'];
+      recordingAfter?: null | components['schemas']['Recording'];
+      /** Format: int32 */
+      lines?: null | number;
+      /** Format: int32 */
+      release?: null | number;
+    };
+    /** @enum {unknown} */
+    HistoryKind:
+      | 'role-given'
+      | 'role-taken'
+      | 'signed-out'
+      | 'recording-chosen'
+      | 'lines-checked'
+      | 'release-made-live';
+    HistoryPage: {
+      entries: components['schemas']['HistoryEntry'][];
+      /** Format: date-time */
+      before: null | string;
+    };
     Item:
       | components['schemas']['ItemWord']
       | components['schemas']['ItemPhrase']
@@ -1021,6 +1112,33 @@ export interface components {
       name: string;
       topics: components['schemas']['Topic'][];
     };
+    /** @enum {unknown} */
+    LineChange: 'none' | 'new' | 'changed';
+    LinePreview: {
+      finished: null | components['schemas']['Item'];
+      problems: components['schemas']['LineProblem'][];
+    };
+    LineProblem: {
+      message: string;
+      unknownWord: null | string;
+      suggestions: string[];
+    };
+    LineResponse: {
+      id: string;
+      topicId: string;
+      written: components['schemas']['WrittenLine'];
+      finished: null | components['schemas']['Item'];
+      live: null | components['schemas']['Item'];
+      change: components['schemas']['LineChange'];
+      problems: components['schemas']['LineProblem'][];
+      usedIn: components['schemas']['LineUse'][];
+    };
+    LineUse: {
+      topicId: string;
+      /** Format: int32 */
+      lesson: number;
+      isPractice: boolean;
+    };
     MemberResponse: {
       /** Format: uuid */
       learner: string;
@@ -1068,6 +1186,10 @@ export interface components {
        * @description Null when they haven't opened the panel yet.
        */
       lastHereAt: null | string;
+    };
+    PreviewRequest: {
+      id: string;
+      line: components['schemas']['WrittenLine'];
     };
     ProblemDetails: {
       type?: null | string;
@@ -1419,6 +1541,41 @@ export interface components {
     WordUse: {
       itemId: string;
       form: string;
+    };
+    WrittenLine:
+      | components['schemas']['WrittenLineWrittenWord']
+      | components['schemas']['WrittenLineWrittenPhrase']
+      | components['schemas']['WrittenLineHandDrill']
+      | components['schemas']['WrittenLineFrameDrill'];
+    WrittenLineFrameDrill: {
+      /** @enum {string} */
+      kind: 'frame';
+      frame: string;
+      rule: string;
+      avoid: string[];
+      en: string;
+    };
+    WrittenLineHandDrill: {
+      /** @enum {string} */
+      kind: 'drill';
+      lt: string;
+      options: components['schemas']['DrillOption'][];
+      tip: string;
+      en: string;
+    };
+    WrittenLineWrittenPhrase: {
+      /** @enum {string} */
+      kind: 'phrase';
+      lt: string;
+      alternatives: string[];
+      decoys: string[];
+      en: string;
+    };
+    WrittenLineWrittenWord: {
+      /** @enum {string} */
+      kind: 'word';
+      lt: string;
+      en: string;
     };
   };
   responses: never;
@@ -2982,44 +3139,6 @@ export interface operations {
       };
     };
   };
-  GetLines: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AdminLines'];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
   GetChecks: {
     parameters: {
       query?: never;
@@ -3107,6 +3226,133 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLines'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PreviewLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreviewRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinePreview'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -3273,6 +3519,62 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetHistory: {
+    parameters: {
+      query?: {
+        /** @description It's course, releases or people. Without it, everything. */
+        part?: string;
+        /** @description Each word has to be in a line, a topic or a name. */
+        words?: string;
+        /** @description From the page before this one. */
+        before?: string;
+        /** @description Where a day begins, such as Europe/Vilnius. Without it, in UTC. */
+        zone?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoryPage'];
+        };
       };
       /** @description Bad Request */
       400: {

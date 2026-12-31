@@ -12,15 +12,22 @@ export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis'
   en,
   textHash: `text-${id}`,
   newRecordings: 0,
+  change: 'none',
+  problems: [],
   recording: { text: lt, hash: `sound-${sound}`, voice: 'alice', way: 'alone', says: null, meaning: null },
 });
 
 export const silent = (one: AdminLine): AdminLine => ({ ...one, recording: null });
 
+const topic = (id: string, name: string, translation: string, level = 1): AdminTopic => ({
+  ...{ id, name, translation, level },
+  ...{ grammar: '', lessons: [], practice: [], problems: [] },
+});
+
 export const topics: AdminTopic[] = [
-  { id: 'raides', name: 'Raidės', translation: 'Letters', level: 1 },
-  { id: 'gimtadienis', name: 'Mano gimtadienis', translation: 'My birthday', level: 1 },
-  { id: 'orai', name: 'Orai', translation: 'The weather', level: 2 },
+  topic('raides', 'Raidės', 'Letters'),
+  topic('gimtadienis', 'Mano gimtadienis', 'My birthday'),
+  topic('orai', 'Orai', 'The weather', 2),
 ];
 
 export const saved = (

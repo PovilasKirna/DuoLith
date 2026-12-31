@@ -1889,47 +1889,6 @@
         }
       }
     },
-    "/api/admin/lines": {
-      "get": {
-        "tags": [
-          "Admin"
-        ],
-        "summary": "Every line of the live course in the order of the path, with the recording it plays now.",
-        "operationId": "GetLines",
-        "responses": {
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminLines"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/checks": {
       "get": {
         "tags": [
@@ -2025,6 +1984,152 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every line of the draft in the order of the path, with the recording it plays now.",
+        "operationId": "GetLines",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One line of the draft, as it's written and as learners will get it.",
+        "operationId": "GetLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines/preview": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What the grammar rules and the dictionary make of a line. It saves nothing.",
+        "operationId": "PreviewLine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2241,6 +2346,92 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/history": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Who changed what, with the newest first, and a page at a time.",
+        "operationId": "GetHistory",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "query",
+            "description": "It's course, releases or people. Without it, everything.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "words",
+            "in": "query",
+            "description": "Each word has to be in a line, a topic or a name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "From the page before this one.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "description": "Where a day begins, such as Europe/Vilnius. Without it, in UTC.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -2638,7 +2829,9 @@
           "en",
           "textHash",
           "recording",
-          "newRecordings"
+          "newRecordings",
+          "change",
+          "problems"
         ],
         "type": "object",
         "properties": {
@@ -2646,14 +2839,15 @@
             "type": "string"
           },
           "topicId": {
-            "type": "string"
+            "type": "string",
+            "description": "The topic that teaches it. Lessons of others can use it too."
           },
           "kind": {
             "$ref": "#/components/schemas/AdminLineKind"
           },
           "lt": {
             "type": "string",
-            "description": "With the right ending when it's a drill."
+            "description": "With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it."
           },
           "en": {
             "type": "string"
@@ -2677,6 +2871,17 @@
             "type": "integer",
             "description": "How many recordings are newer than that one, for someone to choose from.",
             "format": "int32"
+          },
+          "change": {
+            "description": "Compared with what learners have now.",
+            "$ref": "#/components/schemas/LineChange"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What would stop a release."
           }
         }
       },
@@ -2713,7 +2918,11 @@
           "id",
           "name",
           "translation",
-          "level"
+          "grammar",
+          "level",
+          "lessons",
+          "practice",
+          "problems"
         ],
         "type": "object",
         "properties": {
@@ -2726,9 +2935,36 @@
           "translation": {
             "type": "string"
           },
+          "grammar": {
+            "type": "string"
+          },
           "level": {
             "type": "integer",
             "format": "int32"
+          },
+          "lessons": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "practice": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3191,6 +3427,127 @@
           }
         }
       },
+      "HistoryEntry": {
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "isByServer"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/HistoryKind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Their name in the panel. Null when their account was erased, or when it wasn't a person."
+          },
+          "isByServer": {
+            "type": "boolean",
+            "description": "A command or a deployment did it."
+          },
+          "about": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roleBefore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          },
+          "roleAfter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          },
+          "recordingBefore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "recordingAfter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "lines": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "release": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HistoryKind": {
+        "enum": [
+          "role-given",
+          "role-taken",
+          "signed-out",
+          "recording-chosen",
+          "lines-checked",
+          "release-made-live"
+        ]
+      },
+      "HistoryPage": {
+        "required": [
+          "entries",
+          "before"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            }
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "Item": {
         "required": [
           "kind"
@@ -3455,6 +3812,142 @@
           }
         }
       },
+      "LineChange": {
+        "enum": [
+          "none",
+          "new",
+          "changed"
+        ]
+      },
+      "LinePreview": {
+        "required": [
+          "finished",
+          "problems"
+        ],
+        "type": "object",
+        "properties": {
+          "finished": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Item"
+              }
+            ]
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineProblem"
+            }
+          }
+        }
+      },
+      "LineProblem": {
+        "required": [
+          "message",
+          "unknownWord",
+          "suggestions"
+        ],
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "unknownWord": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LineResponse": {
+        "required": [
+          "id",
+          "topicId",
+          "written",
+          "finished",
+          "live",
+          "change",
+          "problems",
+          "usedIn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topicId": {
+            "type": "string"
+          },
+          "written": {
+            "$ref": "#/components/schemas/WrittenLine"
+          },
+          "finished": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Item"
+              }
+            ]
+          },
+          "live": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Item"
+              }
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/LineChange"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineProblem"
+            }
+          },
+          "usedIn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineUse"
+            }
+          }
+        }
+      },
+      "LineUse": {
+        "required": [
+          "topicId",
+          "lesson",
+          "isPractice"
+        ],
+        "type": "object",
+        "properties": {
+          "topicId": {
+            "type": "string"
+          },
+          "lesson": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPractice": {
+            "type": "boolean"
+          }
+        }
+      },
       "MemberResponse": {
         "required": [
           "learner",
@@ -3603,6 +4096,21 @@
             ],
             "description": "Null when they haven't opened the panel yet.",
             "format": "date-time"
+          }
+        }
+      },
+      "PreviewRequest": {
+        "required": [
+          "id",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
           }
         }
       },
@@ -4745,6 +5253,155 @@
             "type": "string"
           },
           "form": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLine": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenWord"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenPhrase"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineHandDrill"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineFrameDrill"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "word": "#/components/schemas/WrittenLineWrittenWord",
+            "phrase": "#/components/schemas/WrittenLineWrittenPhrase",
+            "drill": "#/components/schemas/WrittenLineHandDrill",
+            "frame": "#/components/schemas/WrittenLineFrameDrill"
+          }
+        }
+      },
+      "WrittenLineFrameDrill": {
+        "required": [
+          "frame",
+          "rule",
+          "avoid",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "frame"
+            ],
+            "type": "string"
+          },
+          "frame": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "avoid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineHandDrill": {
+        "required": [
+          "lt",
+          "options",
+          "tip",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "drill"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrillOption"
+            }
+          },
+          "tip": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenPhrase": {
+        "required": [
+          "lt",
+          "alternatives",
+          "decoys",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "phrase"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decoys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenWord": {
+        "required": [
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "word"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
             "type": "string"
           }
         }

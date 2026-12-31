@@ -24,6 +24,8 @@ internal sealed partial class FakeGrammar(params string[] unknownWords) : ICours
 
     public bool IsWord(string word) => !unknownWords.Contains(word);
 
+    public IEnumerable<string> SimilarTo(string word) => [];
+
     public IEnumerable<string> EntriesOf(string word) => [word[..Math.Min(3, word.Length)]];
 
     [GeneratedRegex(@"\{\^?(?<word>[^:}@]+)[^}]*\}")]

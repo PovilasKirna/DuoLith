@@ -409,6 +409,45 @@ test('people in the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'signing in again before changing a role');
 });
 
+test('the history of the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'see-history'] },
+    }),
+  );
+  const recording = { text: 'dovana', hash: 'a'.repeat(64), voice: 'alice', way: 'list' };
+  const did = (kind: string, by: string | null, more: object) => ({
+    ...{ kind, by, isByServer: !by, at: '2026-12-28T18:42:00Z', ...more },
+  });
+  await page.route('**/api/admin/history*', (route) =>
+    route.fulfill({
+      json: route.request().url().includes('words=')
+        ? { entries: [], before: null }
+        : {
+            entries: [
+              did('recording-chosen', 'Ona', {
+                about: 'Aš norėčiau susitarti dėl vizito pas gydytoją.',
+                recordingBefore: recording,
+                recordingAfter: { ...recording, voice: 'zilvinas', way: 'words-before' },
+              }),
+              did('lines-checked', 'Jonas', { about: 'Mano šeima', lines: 24 }),
+              did('role-given', 'Ona', { about: 'Rūta', roleAfter: 'editor' }),
+              did('release-made-live', null, { at: '2026-12-27T20:04:00Z', release: 14 }),
+            ],
+            before: '2026-12-14T00:00:00Z',
+          },
+    }),
+  );
+  await page.goto('/admin/history');
+  await expect(page.getByRole('row')).toHaveCount(6);
+  await inspect(page, 'the history');
+  await page.getByRole('searchbox').fill('nobody');
+  await expect(page.getByText('Nothing here fits that.')).toBeVisible();
+  await inspect(page, 'a history without rows');
+});
+
 test('what a signed-in person is asked', async ({ page }) => {
   const { account } = await openAccount(page);
   // Settings are saved like answers, and nothing can be sent.

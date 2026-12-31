@@ -67,7 +67,7 @@ internal static class CourseMapping
         lesson.TopicId,
         lesson.LevelNumber);
 
-    private static Item ToItem(ReleasedLine line) => line.Content switch
+    public static Item ToItem(this ReleasedLine line) => line.Content switch
     {
         Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation),
         Domain.Course.Phrase phrase =>

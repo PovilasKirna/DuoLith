@@ -92,5 +92,6 @@ test.each(['/words/nothing', '/words/g-labas', '/words/g-labas/practice'])(
   async (address) => {
     await renderAt(address, { progress: { items: { 'g-labas': { strength: 1, dueAt: 1 } } } });
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   },
 );

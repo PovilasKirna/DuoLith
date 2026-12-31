@@ -52,7 +52,7 @@ public sealed class WordPagesTests
             new Dictionary<string, Gender> { ["dėdė"] = Gender.Masculine },
             [],
             ["senas", "raudonas"]);
-        var (course, problems) = new CourseChecker(Grammar).Check(new CourseDraft(
+        var (course, problems, _) = new CourseChecker(Grammar).Check(new CourseDraft(
             [new Level(1, "One")],
             [new Topic("maistas", 1, 0, new TopicDescription("", "", "", ""), [["w-1", "p-1"]], [])],
             [.. lines],
