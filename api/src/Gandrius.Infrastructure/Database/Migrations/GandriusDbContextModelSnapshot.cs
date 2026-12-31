@@ -817,6 +817,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("answered_at");
 
+                    b.Property<int?>("CourseVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("course_version");
+
                     b.Property<string>("Exercise")
                         .HasColumnType("text")
                         .HasColumnName("exercise");
@@ -1034,6 +1038,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<DateTimeOffset>("AnsweredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("answered_at");
+
+                    b.Property<int?>("CourseVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("course_version");
 
                     b.Property<string>("Exercise")
                         .IsRequired()

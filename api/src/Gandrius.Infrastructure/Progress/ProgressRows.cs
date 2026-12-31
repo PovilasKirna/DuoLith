@@ -9,6 +9,7 @@ namespace Gandrius.Infrastructure.Progress;
 
    When a guest joins an account, their history is copied to its learner. GuestId then says whose it was. */
 
+/// <param name="CourseVersion">The one on their screen, so that it's known which text they answered.</param>
 internal sealed record StoredAnswer(
     Guid LearnerId,
     Guid EventId,
@@ -21,9 +22,10 @@ internal sealed record StoredAnswer(
     string? Exercise,
     string? Given,
     string? LessonId,
+    int? CourseVersion,
     Guid? GuestId = null)
 {
-    /// <summary>Without the attempt and the lesson, because this is for working out progress.</summary>
+    /// <summary>Without the attempt, the lesson and the version, because this is for working out progress.</summary>
     public ItemAnswered ToEvent() => new(EventId, new Answer(ItemId, IsRight, IsPractice, IsRepeat, AnsweredAt));
 }
 
@@ -37,6 +39,7 @@ internal sealed record StoredPlacementAnswer(
     DateTimeOffset AnsweredAt,
     string Exercise,
     string? Given,
+    int? CourseVersion,
     Guid? GuestId = null);
 
 internal sealed record StoredLesson(

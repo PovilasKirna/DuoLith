@@ -26,6 +26,7 @@ public sealed class CheckedEventsTests
         Played(2, 3, isHard: true),
         Played(1, 1, isPractice: true),
         Answered("w-kava") with { LessonId = "Not an id" },
+        Answered("w-kava") with { CourseVersion = 0 },
 
         Changed(LearnerSettings.Default with { DailyGoal = 0 }),
         Changed(LearnerSettings.Default with { DailyGoal = 1001 }),
@@ -38,6 +39,7 @@ public sealed class CheckedEventsTests
         Tried("typing", "ka\ud83dva"),
         Placed("", "typing"),
         Placed("w-kava", ""),
+        Placed("w-kava", "typing") with { CourseVersion = 0 },
 
         // A time in the future doesn't excuse a day that never fitted it.
         Finished(Now.AddDays(30), Today),

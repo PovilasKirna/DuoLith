@@ -80,8 +80,8 @@ The app asks for its progress each time it opens. That's how a browser whose sto
 | Table | Holds |
 | --- | --- |
 | `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, when they were marked as deleted, hearts, when the next heart comes, how many events the history has, and when the last one happened |
-| `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too. Also the lesson, the kind of exercise and [what the learner answered](#what-people-answer) |
-| `placement_answers` | Event id, position in the history, learner, item, right or wrong, when, the kind of exercise and what the learner answered. The placement test costs no hearts and isn't practice, so these change no progress |
+| `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too. Also the lesson, the course version on their screen, the kind of exercise and [what the learner answered](#what-people-answer) |
+| `placement_answers` | Event id, position in the history, learner, item, right or wrong, when, the course version, the kind of exercise and what the learner answered. The placement test costs no hearts and isn't practice, so these change no progress |
 | `finished_lessons` | Event id, position in the history, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day. Also which lesson of its step it was, of how many, and whether it was the hard one |
 | `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
 | `known_changes` | Event id, learner, word, known or taken back, when |
