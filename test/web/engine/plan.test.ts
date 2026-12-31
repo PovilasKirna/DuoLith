@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { contextWith, phraseItem, seeded, wordItem } from '@test/helpers/engine';
+import { contextWith, gerti, phraseItem, seeded, wordItem } from '@test/helpers/engine';
 import { describe, expect, test } from 'vitest';
 import { createCourse } from '@/engine/course';
 import { nextPlay, planLesson } from '@/engine/plan';
@@ -31,7 +31,8 @@ const kinds: [string, number, (id: ItemId) => Item][] = [
   ['one-s', 5, phrase],
   ['two-w', 2, word],
   ['two-p', 1, phrase],
-  ['two-d', 2, drill],
+  ['two-d', 1, drill],
+  ['two-dt', 1, (id) => ({ ...gerti, id })],
   ['two-s', 10, phrase],
   ['old-w', 5, word],
   ['later-w', 4, word],
@@ -189,13 +190,13 @@ describe('the hard lesson', () => {
     expect(all).toEqual(expect.arrayContaining(lines('one-w', 'two-w', 'one-d', 'two-d')));
   });
 
-  test('has no tiles, and asks in writing while listening is paused', () => {
+  test('has no tiles but those of a table, and asks in writing while listening is paused', () => {
     for (const lesson of Object.values(steps)) {
       const now = play(lesson.parts ?? 1, lesson.parts ?? 1, true);
       const types = (listeningPaused: boolean) =>
         buildSteps(lesson, now, contextWith({ course, listeningPaused }));
       for (const paused of [true, false])
-        for (const each of types(paused)) expect(each).not.toHaveProperty('tiles');
+        for (const each of types(paused)) if (each.type !== 'table') expect(each).not.toHaveProperty('tiles');
       const heard = (paused: boolean) => types(paused).filter((each) => each.type === 'typing' && each.heard);
       expect(heard(false).length, lesson.id).toBeGreaterThan(0);
       expect(heard(true), lesson.id).toEqual([]);

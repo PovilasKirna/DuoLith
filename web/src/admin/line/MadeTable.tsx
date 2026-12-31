@@ -1,7 +1,6 @@
 import type { LinePreview } from '@/api/admin';
+import { PERSONS } from '@/engine/tables';
 import { Card, CardTitle } from '@/ui/Card';
-
-const WHO = ['aš', 'tu', 'jis, ji', 'mes', 'jūs'];
 
 type Props = {
   /** Null when the rules can't make it. */
@@ -18,7 +17,7 @@ export function MadeTable({ table }: Props) {
           <table className="w-full text-left text-lg leading-snug">
             <caption className="sr-only">Forms</caption>
             <tbody lang="lt">
-              {WHO.map((who, at) => (
+              {PERSONS.map((who, at) => (
                 <tr key={who} className="border-b-2 border-line last:border-0">
                   <th scope="row" className="w-24 py-2.5 font-normal text-muted">
                     {who}

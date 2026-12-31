@@ -2,6 +2,7 @@ import type { Course, ProgressStore, Sound } from '@/app/services';
 import { strengthOf } from '@/engine/progress';
 import { shuffle } from '@/engine/random';
 import type { PracticeWay } from '@/engine/steps';
+import { isTraining } from '@/engine/tables';
 import type { DrillForm, ItemId, Lesson } from '@/types';
 
 /**
@@ -69,7 +70,7 @@ export function endingPractice(form: DrillForm, { course, store }: Omit<Services
   const { items } = store.progress;
   const learnt = course.items.filter(({ id }) => items[id]);
   const own = shuffle(
-    learnt.filter((item) => item.kind === 'drill' && item.form === form).map(({ id }) => id),
+    learnt.filter((item) => isTraining(item) && item.form === form).map(({ id }) => id),
     Math.random,
   ).sort((a, b) => (strengthOf(items, a) ?? 0) - (strengthOf(items, b) ?? 0));
   if (!own.length) return null;

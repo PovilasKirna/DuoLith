@@ -1399,6 +1399,40 @@ test('building a word, and its louder part', async ({ page, isMobile }) => {
   await inspect(page, 'a word with its syllables');
 });
 
+const gerti = {
+  kind: 'table',
+  id: 't-gerti',
+  lt: 'gerti',
+  en: 'to drink',
+  form: 'present',
+  forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'],
+  decoys: ['gerk', 'gėrė'],
+};
+
+// Nobody has written a table yet, so the course gets one here, in place of a drill.
+test('a table to fill in, and in the notes', async ({ page, isMobile }) => {
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const text = (await answer.text()).replaceAll('"d-cukraus"', '"t-gerti"');
+    const swapped = JSON.parse(text, (_, each) => {
+      if (each?.id === 'parduotuve-1') return { ...each, itemIds: [gerti.id] };
+      return each?.id === gerti.id ? gerti : each;
+    });
+    await route.fulfill({ response: answer, json: swapped });
+  });
+  await page.goto('/lesson/parduotuve-1');
+  await expect(page.getByRole('heading', { name: 'Fill in the table' })).toBeVisible();
+  await inspect(page, 'fill in the table');
+  const tiles = page.getByRole('group', { name: 'Words to use' }).getByRole('button');
+  for (let n = 0; n < 3; n++) await tiles.first().click();
+  await inspect(page, 'fill in the table, full');
+  await press(page, 'Check');
+  if (isMobile) await inspect(page, 'fill in the table, answered');
+  await page.goto('/topic/parduotuve');
+  await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
+  await inspect(page, 'notes with a table');
+});
+
 test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {
   await page.goto('/lesson/raides-1');
   await answerWrongly(page);

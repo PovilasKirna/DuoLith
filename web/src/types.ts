@@ -33,8 +33,16 @@ export type DrillForm =
   | 'habit'
   | 'command'
   | 'would';
+/** A verb in one time. `lt` is the verb as a dictionary has it, and `forms` are those of `PERSONS`. */
+export type Table = ItemBase & {
+  kind: 'table';
+  form: DrillForm;
+  forms: string[];
+  /** Forms of the same verb that have no place in the table. */
+  decoys: string[];
+};
 export type DrillOption = { text: string; name: string | null };
-export type Item = Word | Phrase | Drill;
+export type Item = Word | Phrase | Drill | Table;
 
 export type Topic = {
   id: string;
@@ -86,6 +94,8 @@ export type Step =
   | { type: 'typing'; itemId: ItemId; heard: boolean }
   | { type: 'letter'; itemId: ItemId; options: string[] }
   | { type: 'ending'; itemId: ItemId; options: string[] }
+  /** `gaps` are the places of the forms that are missing, from the top. */
+  | { type: 'table'; itemId: ItemId; gaps: number[]; tiles: string[] }
   | { type: 'match'; itemIds: ItemId[] }
   /** Only in practice. They say themselves whether they knew the word. */
   | { type: 'card'; itemId: ItemId };

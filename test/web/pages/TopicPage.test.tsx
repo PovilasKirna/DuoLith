@@ -1,10 +1,11 @@
-import { course } from '@test/helpers/engine';
+import { course, gerti } from '@test/helpers/engine';
 import { renderAt } from '@test/helpers/renderAt';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { findTopic } from '@/layout/coursePath';
 import { groupTips, splitTip } from '@/pages/tipGroups';
-import type { Drill } from '@/types';
+import type { Drill, Topic } from '@/types';
 
 const drills = course.items.filter((item): item is Drill => item.kind === 'drill');
 
@@ -19,6 +20,21 @@ test('shows the phrases first, then the tips by grammar form', async () => {
     'Accusative',
     'Instrumental',
     'Masculine, feminine and plural',
+  ]);
+});
+
+test('a table is there with all its forms', async () => {
+  const topic = async () => ({ topic: findTopic(course, 'parduotuve')?.topic as Topic, items: [gerti] });
+  await renderAt('/topic/parduotuve', { load: { topic } });
+  const heading = await screen.findByRole('heading', { name: 'gerti, to drink' });
+  const table = within(heading.parentElement as HTMLElement);
+  expect(table.getAllByRole('row').map((row) => row.textContent)).toEqual([
+    'WhoNow',
+    'ašgeriu',
+    'tugeri',
+    'jis, jigeria',
+    'mesgeriame',
+    'jūsgeriate',
   ]);
 });
 

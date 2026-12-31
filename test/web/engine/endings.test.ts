@@ -1,5 +1,6 @@
-import { course } from '@test/helpers/engine';
+import { course, gerti } from '@test/helpers/engine';
 import { expect, test } from 'vitest';
+import { createCourse } from '@/engine/course';
 import { standings } from '@/engine/endings';
 
 const saved = (strength: number) => ({ strength, dueAt: 1 });
@@ -31,5 +32,12 @@ test('of two that are equally weak, the one with more lines comes first', () => 
   expect(standings(['instrumental', 'genitive'], course, items).map(({ form }) => form)).toEqual([
     'genitive',
     'instrumental',
+  ]);
+});
+
+test('a table counts for its time, and for none of the persons', () => {
+  const own = createCourse({ levels: [], items: [gerti] });
+  expect(standings(['present'], own, { [gerti.id]: saved(5) })).toEqual([
+    { form: 'present', met: [gerti], strong: 1, uses: [] },
   ]);
 });

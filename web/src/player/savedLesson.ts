@@ -39,9 +39,9 @@ export function forgetLesson(key: string) {
   } catch {}
 }
 
-/** What the lines of the exercises say. Throws when the course has dropped one. */
+/** All that the lines of the exercises have, such as the forms of a table. Throws when the course has dropped one. */
 const linesIn = ({ queue }: Session, course: Course): string[] =>
-  queue.flatMap(({ step }) => itemsIn(step).map(course.item)).map(({ lt, en }) => `${lt}\n${en}`);
+  queue.flatMap(({ step }) => itemsIn(step).map(course.item)).map((item) => JSON.stringify(item));
 
 export function savedLesson(visit: string, course: Course, key = LESSON_KEY): SavedLesson | null {
   try {

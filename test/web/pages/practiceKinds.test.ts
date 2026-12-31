@@ -1,6 +1,8 @@
+import { gerti } from '@test/helpers/engine';
 import { fakeCourse, fakeProgress, fakeSound } from '@test/helpers/fakes';
 import { expect, test } from 'vitest';
-import { practiceLesson } from '@/pages/practiceKinds';
+import { createCourse } from '@/engine/course';
+import { endingPractice, practiceLesson } from '@/pages/practiceKinds';
 
 const course = fakeCourse();
 const learnt = course.items.map(({ id }) => id);
@@ -19,4 +21,11 @@ test('cards are words they have met, first the ones that are due', () => {
 test('without a word there are no cards', () => {
   const store = fakeProgress({ items: { 'd-pienu': { strength: 1, dueAt: 1 } } });
   expect(practiceLesson('cards', { course, sound: fakeSound(), store })).toBeNull();
+});
+
+test('practice of a time has its tables too', () => {
+  const store = fakeProgress({ items: { [gerti.id]: { strength: 1, dueAt: 1 } } });
+  const own = createCourse({ levels: [], items: [gerti] });
+  const practice = endingPractice('present', { course: own, store });
+  expect(practice?.itemIds).toEqual([gerti.id]);
 });

@@ -3,6 +3,7 @@ import type { ExerciseProps, StepType } from '@/types';
 import { Meaning, Sentence, TapHear } from './Build';
 import { BuildWord } from './BuildWord';
 import { Ending } from './Ending';
+import { FillTable } from './FillTable';
 import { Letter } from './Letter';
 import { Match } from './Match';
 import { PickMeaning } from './PickMeaning';
@@ -22,6 +23,7 @@ const exercises: { [T in ExerciseType]: ComponentType<ExerciseProps<T>> } = {
   tapHear: TapHear,
   typing: Typing,
   ending: Ending,
+  table: FillTable,
   match: Match,
 };
 
