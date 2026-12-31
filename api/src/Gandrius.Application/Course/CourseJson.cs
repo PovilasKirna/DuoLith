@@ -48,6 +48,8 @@ public static class CourseJson
                     new JsonDerivedType(typeof(FilledTable), "filledTable"),
                     new JsonDerivedType(typeof(Pair), "pair"),
                     new JsonDerivedType(typeof(FinishedPair), "finishedPair"),
+                    new JsonDerivedType(typeof(Number), "number"),
+                    new JsonDerivedType(typeof(FinishedNumber), "finishedNumber"),
                 },
             };
         }

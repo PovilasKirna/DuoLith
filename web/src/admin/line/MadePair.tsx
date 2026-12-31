@@ -1,6 +1,7 @@
 import type { LinePreview } from '@/api/admin';
 import { Card, CardTitle } from '@/ui/Card';
 import { Scene } from '@/ui/Scene';
+import { NothingMade } from './NothingMade';
 
 type Props = {
   /** Null while something is wrong with it. */
@@ -9,13 +10,7 @@ type Props = {
 
 /** The two answers that learners choose from. */
 export function MadePair({ pair }: Props) {
-  if (!pair)
-    return (
-      <Card>
-        <CardTitle>As learners get it</CardTitle>
-        <p className="text-muted">There’s nothing to show until its problem is solved.</p>
-      </Card>
-    );
+  if (!pair) return <NothingMade />;
   return (
     <Card>
       <CardTitle>{pair.question}</CardTitle>

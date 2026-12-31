@@ -96,15 +96,14 @@ public sealed class CourseFilesTests : IDisposable
         Assert.Equal(["coffee", "as it was"], ReleaseSource.OfFiles(course, live).Lines.Select(line => line.Content).Cast<Word>().Select(word => word.Translation));
     }
 
-    [Fact]
-    public void APairCanWaitToo()
+    [Theory]
+    [InlineData("Pairs: [{ Id: waits, Phrase: Katė mato šunį., Translation: The cat sees the dog., Who: katė, Whom: šuo, Not ready: true }]")]
+    [InlineData("Numbers: [{ Id: waits, Phrase: Du eurai., Translation: Two euros., Shows: '2 €', Not ready: true }]")]
+    public void OtherKindsOfLinesCanWaitToo(string lines)
     {
-        WriteTopic(
-            "kz1.7",
-            "[]",
-            "Pairs: [{ Id: r-kate-suni, Phrase: Katė mato šunį., Translation: The cat sees the dog., Who: katė, Whom: šuo, Not ready: true }]");
+        WriteTopic("kz1.7", "[]", lines);
 
-        Assert.True(CourseFiles.Read(_folder.FullName).Lines.Single(line => line.Id == "r-kate-suni").IsHeld);
+        Assert.True(CourseFiles.Read(_folder.FullName).Lines.Single(line => line.Id == "waits").IsHeld);
     }
 
     // The same numbers as tools/build.js prints.

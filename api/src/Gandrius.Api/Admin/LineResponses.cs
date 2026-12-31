@@ -46,6 +46,7 @@ internal enum AdminLineKind
     Drill,
     Table,
     Pair,
+    Number,
 }
 
 /// <param name="Version">To send back with a change, so that nobody writes over someone else's.</param>
@@ -93,6 +94,7 @@ internal sealed record LinePreview(Item? Finished, IReadOnlyList<LineProblem> Pr
 [JsonDerivedType(typeof(FrameDrill), "frame")]
 [JsonDerivedType(typeof(WrittenTable), "table")]
 [JsonDerivedType(typeof(WrittenPair), "pair")]
+[JsonDerivedType(typeof(WrittenNumber), "number")]
 internal abstract record WrittenLine(string En)
 {
     public const string Limits = "A line has text on both sides, at most 200 letters in each, and at most 20 answers or tiles.";
@@ -180,4 +182,12 @@ internal sealed record WrittenPair(string Lt, string En, string Who, string Whom
     protected override IEnumerable<string> Texts => [Lt, Who, Whom];
 
     protected override LineContent ToContent() => new Domain.Course.Pair(Tidy(Lt), Tidy(En), Tidy(Who), Tidy(Whom));
+}
+
+/// <param name="Shows">What it means, in digits: "15 €", "3:30" or "15".</param>
+internal sealed record WrittenNumber(string Lt, string En, string Shows) : WrittenLine(En)
+{
+    protected override IEnumerable<string> Texts => [Lt, Shows];
+
+    protected override LineContent ToContent() => new Domain.Course.Number(Tidy(Lt), Tidy(En), Tidy(Shows));
 }

@@ -181,6 +181,20 @@ test('a pair goes into a list of its own, and the brackets stay', () => {
   );
 });
 
+test('a number goes into a list of its own, and stays a text', () => {
+  const content = { kind: 'number', text: 'Penkiolika.', translation: 'Fifteen.', shows: '15' };
+  files.writeCourse(root, { ...SOURCE, lines: [...SOURCE.lines, { id: 'n-1', topicId: 'raides', content }] });
+  assert.equal(
+    text(TOPIC),
+    `${LETTERS}Numbers:
+  - Id: n-1
+    Phrase: Penkiolika.
+    Translation: Fifteen.
+    Shows: '15'
+`,
+  );
+});
+
 test('a table goes into a list of its own', () => {
   const table = { kind: 'table', text: 'būti', translation: 'to be', form: 'prs' };
   files.writeCourse(root, {

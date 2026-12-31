@@ -43,6 +43,21 @@ public sealed class LineDifferenceTests
     }
 
     [Fact]
+    public void NamesWhatANumberShows()
+    {
+        var number = new Number("Pusė keturių.", "Half past three.", "4:30");
+
+        Assert.Equal([new FieldChange(LineField.Shows, "4:30", "3:30")], LineDifference.Between(number, number with { Shows = "3:30" }));
+        Assert.Equal(
+            [
+                new FieldChange(LineField.Decoys, "5:30, 5:00, 4:00", "4:30, 4:00, 3:00"),
+                new FieldChange(LineField.Tip, "It says that half of the fifth hour has gone.", "It says that half of the fourth hour has gone."),
+                new FieldChange(LineField.Shows, "4:30", "3:30"),
+            ],
+            LineDifference.Between(number.Finish(), (number with { Shows = "3:30" }).Finish()));
+    }
+
+    [Fact]
     public void NamesThePicturesOfAPair()
     {
         var pair = new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo");
