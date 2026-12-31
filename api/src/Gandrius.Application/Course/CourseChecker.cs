@@ -13,8 +13,8 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         problems.AddRange(FindUnknownWords(lines, draft.Lexicon));
         problems.AddRange(FindUntaughtWords(draft, lines));
         return problems.Count > 0
-            ? new CourseCheck(null, problems)
-            : new CourseCheck(new ReleasedCourse(LevelsOf(draft), lines), []);
+            ? new CourseCheck(null, problems, lines)
+            : new CourseCheck(new ReleasedCourse(LevelsOf(draft), lines), [], lines);
     }
 
     private ReleasedLine? Finish(Line line, CourseLexicon lexicon, List<CourseProblem> problems)
@@ -47,7 +47,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
             from line in lines
             from word in line.Content.Lithuanian.SelectMany(WordsIn).Distinct()
             where !known.Contains(word) && !grammar.IsWord(word)
-            select new CourseProblem(line.Id, $"not in the dictionary: {word}");
+            select new CourseProblem(line.Id, $"not in the dictionary: {word}") { UnknownWord = word };
     }
 
     /// <summary>A Practice sentence is made of words that its New step teaches, or one before it.</summary>
@@ -93,4 +93,6 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 }
 
 /// <param name="Course">Null when there are problems.</param>
-public sealed record CourseCheck(ReleasedCourse? Course, IReadOnlyList<CourseProblem> Problems);
+/// <param name="Lines">Every line that could be finished, also when something else is wrong.</param>
+public sealed record CourseCheck(
+    ReleasedCourse? Course, IReadOnlyList<CourseProblem> Problems, IReadOnlyList<ReleasedLine> Lines);
