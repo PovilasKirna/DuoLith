@@ -2180,7 +2180,9 @@ export interface operations {
   };
   GetMistakes: {
     parameters: {
-      query?: never;
+      query: {
+        courseVersion: number;
+      };
       header?: never;
       path: {
         wordId: string;

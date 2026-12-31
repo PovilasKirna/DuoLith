@@ -1,10 +1,10 @@
 import { answered, course } from '@test/helpers/engine';
+import { snapshotOf } from '@test/helpers/snapshot';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { LessonResult } from '@/app/services';
 import { createOutbox } from '@/engine/outbox';
 import { blankProgress, dayOf, HEART_EVERY } from '@/engine/progress';
-import type { Snapshot } from '@/engine/progress-sent';
 import {
   createProgressStore,
   FIRST_VERSION_KEY,
@@ -22,19 +22,6 @@ const result = (lessonId = 'raides-1'): LessonResult => ({
   mistakes: 0,
   seconds: 1,
   play: null,
-});
-
-const from = (learner: string): Snapshot => ({
-  learner,
-  revision: 1,
-  hearts: 5,
-  nextHeartAt: null,
-  lessonsDone: {},
-  partsDone: {},
-  goldAt: {},
-  xpByDay: {},
-  items: {},
-  settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },
 });
 
 const FIRST_VERSION = {
@@ -247,8 +234,8 @@ describe('two tabs', () => {
   test('what was done with someone’s progress on the screen is theirs, also when another has just signed in', () => {
     const outbox = createOutbox(localStorage);
     const store = createProgressStore({ course, outbox });
-    store.takeOver(from('guest'));
-    open().takeOver(from('ona'), true);
+    store.takeOver(snapshotOf('guest'));
+    open().takeOver(snapshotOf('ona'), true);
     const { finishLesson: finish } = store.getSnapshot();
     expect(finish(result()).xp).toBeGreaterThan(0);
     expect(outbox.some((_, by) => by === 'guest')).toBe(true);

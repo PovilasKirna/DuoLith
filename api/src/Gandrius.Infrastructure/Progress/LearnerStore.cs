@@ -75,13 +75,18 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
     public async Task<IReadOnlyList<Mistake>> FindMistakesAsync(
         Guid learnerId, IReadOnlyCollection<string> itemIds, int count, CancellationToken cancellationToken)
     {
-        var missed = await database.Answers
+        var latest = await database.Answers
             .Where(row => row.LearnerId == learnerId && itemIds.Contains(row.ItemId) && !row.IsRight
                 && row.Exercise != null && row.Given != null)
-            .OrderByDescending(row => row.AnsweredAt).ThenByDescending(row => row.Position)
-            .Select(row => new Mistake(row.ItemId, row.Exercise!, row.Given!, row.AnsweredAt))
+            .GroupBy(row => row.ItemId)
+            .Select(missed => missed
+                .OrderByDescending(row => row.AnsweredAt).ThenByDescending(row => row.Position).First())
             .ToListAsync(cancellationToken);
-        return [.. missed.DistinctBy(mistake => mistake.ItemId).Take(count)];
+        return
+        [
+            .. latest.OrderByDescending(row => row.AnsweredAt).ThenByDescending(row => row.Position).Take(count)
+                .Select(row => new Mistake(row.ItemId, row.Exercise!, row.Given!, row.AnsweredAt)),
+        ];
     }
 
     public Task<SavedProgress?> SaveAsync(RememberedLearner remembered, EventBatch batch, CancellationToken cancellationToken) =>

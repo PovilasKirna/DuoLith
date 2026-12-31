@@ -90,7 +90,8 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
           </Section>
         )}
 
-        <Mistakes wordId={word.id} forms={forms} uses={uses} />
+        {/* Someone else can sign in meanwhile, in another tab. */}
+        <Mistakes key={progress.learner} wordId={word.id} forms={forms} uses={uses} />
 
         {uses.length > 0 && (
           <Section title="In sentences">

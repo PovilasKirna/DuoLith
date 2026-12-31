@@ -1,8 +1,9 @@
 import { course } from '@test/helpers/engine';
 import { renderAt } from '@test/helpers/renderAt';
+import { snapshotOf } from '@test/helpers/snapshot';
 import { kate } from '@test/helpers/words';
-import { screen, within } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
 import type { Mistake } from '@/app/services';
 import { whenMissed } from '@/pages/Mistakes';
 
@@ -48,6 +49,16 @@ test.each([
   await renderAt('/words/w-kate', { load, findMistakes });
   expect(await screen.findByRole('heading', { name: 'All its forms' })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Where you missed it' })).toBeNull();
+});
+
+test('whoever signs in next doesn’t see the answers of the one before', async () => {
+  const theirs = [missed('w-kate', 'typing', 'kiaute')];
+  const findMistakes = vi.fn(async () => theirs);
+  const { store } = await renderAt('/words/w-kate', { load, findMistakes });
+  expect(await screen.findByText('kiaute')).toBeInTheDocument();
+  findMistakes.mockResolvedValue([]);
+  act(() => store.takeOver(snapshotOf('other'), true));
+  await waitFor(() => expect(screen.queryByText('kiaute')).toBeNull());
 });
 
 test('the day is one of the calendar', () => {

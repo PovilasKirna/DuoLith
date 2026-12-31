@@ -54,6 +54,7 @@ internal static class ProgressEndpoints
 
     private static async Task<Results<Ok<WordMistakes>, NotFound, ProblemHttpResult>> GetMistakesAsync(
         string wordId,
+        int courseVersion,
         HttpContext context,
         ILearnerStore learners,
         IReleaseStore releases,
@@ -64,8 +65,8 @@ internal static class ProgressEndpoints
             return Problem(StatusCodes.Status401Unauthorized, "Nobody is known by this cookie.");
         }
 
-        if (await releases.FindLiveAsync(cancellationToken) is not { } live
-            || await releases.FindAsync(live.Number, cancellationToken) is not { } release
+        // The version on their screen, which can be older than the live one.
+        if (await releases.FindAsync(courseVersion, cancellationToken) is not { } release
             || release.Course.FindLine(wordId) is not { Content: Word } word)
         {
             return TypedResults.NotFound();

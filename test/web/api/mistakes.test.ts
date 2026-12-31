@@ -1,23 +1,28 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { findMistakes } from '@/api/mistakes';
+import { mistakesOn } from '@/api/mistakes';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const answerWith = (status: number, body: unknown = null) =>
-  vi.stubGlobal('fetch', async () => Response.json(body, { status }));
+function answerWith(status: number, body: unknown = null) {
+  const fetch = vi.fn(async (_: Request) => Response.json(body, { status }));
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
 
-test('the mistakes are those that the server has', async () => {
+test('the mistakes are those that the server has for the course on the screen', async () => {
   const mistakes = [{ itemId: 'w-kate', exercise: 'typing', given: 'kate', at: '2026-12-29T10:00:00Z' }];
-  answerWith(200, { mistakes });
-  expect(await findMistakes('w-kate')).toEqual(mistakes);
+  const fetch = answerWith(200, { mistakes });
+  expect(await mistakesOn(7)('w-kate')).toEqual(mistakes);
+  const [request] = fetch.mock.calls[0] as [Request];
+  expect(request.url).toMatch(/\/api\/progress\/mistakes\/w-kate\?courseVersion=7$/);
 });
 
 test.each([401, 404])('after a %i there are none', async (status) => {
   answerWith(status);
-  expect(await findMistakes('w-kate')).toEqual([]);
+  expect(await mistakesOn(7)('w-kate')).toEqual([]);
 });
 
 test('anything else is an error', async () => {
   answerWith(503);
-  await expect(findMistakes('w-kate')).rejects.toThrow('Finding mistakes: 503');
+  await expect(mistakesOn(7)('w-kate')).rejects.toThrow('Finding mistakes: 503');
 });
