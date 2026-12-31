@@ -75,7 +75,8 @@ public sealed class LearnerTests : ProgressTest
     [PostgresFact]
     public async Task ALearnerWithAnythingSavedCannotBeRemoved()
     {
-        foreach (var table in await ReadTablesAsync())
+        // Nobody has only known words: each one is in item_memory too.
+        foreach (var table in (await ReadTablesAsync()).Except(["known_changes"]))
         {
             var learner = await FindLearnerAsync();
             await FillAsync(learner);

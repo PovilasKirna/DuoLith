@@ -33,7 +33,8 @@ internal sealed record SentProgress(
         LessonsDone.ToImmutableDictionary(),
         XpByDay.ToImmutableDictionary(),
         new Hearts(Hearts, NextHeartAt),
-        Items.ToImmutableDictionary(item => item.Key, item => new ItemMemory(item.Value.Strength, item.Value.DueAt)),
+        Items.ToImmutableDictionary(
+            item => item.Key, item => new ItemMemory(item.Value.Strength, item.Value.DueAt, item.Value.KnownAt)),
         PartsDone?.ToImmutableDictionary(),
         GoldAt?.ToImmutableDictionary());
 }

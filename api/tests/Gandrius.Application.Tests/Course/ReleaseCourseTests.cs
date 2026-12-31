@@ -201,6 +201,21 @@ public sealed class ReleaseCourseTests
     }
 
     [Fact]
+    public async Task ADrillThatTheRulesCantFinishIsComparedAsItWasWritten()
+    {
+        var draft = SmallCourse.Create();
+        await ReleaseAsync(draft);
+        var drill = draft.Lines.First(line => line.Content is FramedDrill);
+        drill.Rewrite((FramedDrill)drill.Content with { Frame = "Kava be cukraus." });
+
+        var line = Assert.Single((await CompareAsync(draft)).Lines, line => line.Change != LineChange.None);
+
+        Assert.Null(line.Finished);
+        Assert.Equal(
+            [new FieldChange(LineField.Lithuanian, "Kava be {cukrus:gen}.", "Kava be cukraus.")], line.Differences);
+    }
+
+    [Fact]
     public async Task ANewWordInTheDictionaryIsSomethingToSee()
     {
         var draft = SmallCourse.Create();

@@ -21,6 +21,7 @@ internal sealed record SentEvents(IReadOnlyList<SentEvent> Events, string? Guest
 [JsonDerivedType(typeof(SentAnswer), "answer")]
 [JsonDerivedType(typeof(SentPlacementAnswer), "placement")]
 [JsonDerivedType(typeof(SentLesson), "lesson")]
+[JsonDerivedType(typeof(SentKnown), "known")]
 [JsonDerivedType(typeof(SentSettings), "settings")]
 internal abstract record SentEvent(Guid Id, DateTimeOffset At)
 {
@@ -79,6 +80,13 @@ internal sealed record SentLesson(
 {
     public override ProgressEvent ToEvent() =>
         new LessonFinished(Id, new FinishedLesson(LessonId, IsPractice, Mistakes, At, Day, Part, Parts, IsHard));
+}
+
+/// <summary>"I know this" on the page of a word. The word then stays out of practice until the learner misses it.</summary>
+/// <param name="IsKnown">False to take it back.</param>
+internal sealed record SentKnown(Guid Id, DateTimeOffset At, string ItemId, bool IsKnown) : SentEvent(Id, At)
+{
+    public override ProgressEvent ToEvent() => new KnownChanged(Id, new KnownChange(ItemId, IsKnown, At));
 }
 
 /// <param name="Settings">All of them, also the ones that stayed the same.</param>
