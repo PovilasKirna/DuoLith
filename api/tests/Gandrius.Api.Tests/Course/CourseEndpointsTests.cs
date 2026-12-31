@@ -160,6 +160,29 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
         }
     }
 
+    [PostgresFact]
+    public async Task NobodyKeepsACourseWithLinesLeftOut()
+    {
+        await released.Database.ExecuteAsync(
+            """
+            INSERT INTO course.releases (number, released_at, content_hash, content) VALUES (900, now(), 'later', '{
+              "levels": [{ "number": 1, "name": "First words", "topics": [
+                { "id": "raides", "name": "", "translation": "", "grammar": "", "lessons": [["w-suo", "t-suo"]] }] }],
+              "lines": [
+                { "id": "w-suo", "content": { "kind": "word", "text": "šuo", "translation": "dog" } },
+                { "id": "t-suo", "content": { "kind": "table", "text": "šuo", "translation": "dog" } }]
+            }')
+            """);
+
+        foreach (var path in (string[])["items", "lessons/raides-1", "topics/raides"])
+        {
+            using var response = await _client.GetAsync($"/api/course/900/{path}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+        }
+    }
+
     private async Task<JsonElement> ReadAsync(string path) => await _client.GetFromJsonAsync<JsonElement>(path);
 
     private async Task<JsonElement> ReadForeverAsync(string path)

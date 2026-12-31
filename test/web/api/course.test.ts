@@ -63,6 +63,24 @@ test('a copy from before steps had parts gets them from the course', async () =>
   expect((await load.topic('raides'))?.topic).toEqual(topic);
 });
 
+test('leaves out kinds of lines that only a later version knows, and steps that have nothing else', async () => {
+  const table = { kind: 'table', id: 't-gerti', lt: 'gerti', en: 'to drink' };
+  const mixed = { ...lesson, itemIds: ['w-kate', 't-gerti'] };
+  const onlyLater = { ...lesson, id: 'raides-2', itemIds: ['t-gerti'] };
+  const lessons = [mixed, onlyLater];
+  serve({
+    '/api/course': { ...live, levels: [{ ...live.levels[0], topics: [{ ...topic, lessons }] }] },
+    '/api/course/3/items': { version: 3, items: [cat, table, dog, fish] },
+    '/api/course/3/lessons/raides-1': { ...content, lesson: mixed, items: [cat, table] },
+    '/api/course/3/topics/raides': { ...notes, topic: { ...topic, lessons }, items: [cat, fish, table] },
+  });
+  const { course, load } = await loadCourse();
+  expect(course.levels).toEqual(live.levels);
+  expect(course.items).toEqual([cat, dog, fish]);
+  expect(await load.lesson('raides-1')).toEqual(content);
+  expect(await load.topic('raides')).toEqual(notes);
+});
+
 test.each([
   ['/api/course', 'The course: 503'],
   ['/api/course/3/items', 'The lines: 503'],

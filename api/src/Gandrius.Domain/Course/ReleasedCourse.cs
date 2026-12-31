@@ -31,17 +31,35 @@ public sealed class ReleasedCourse
 
     public ReleasedCourse(IReadOnlyList<ReleasedLevel> levels, IReadOnlyList<ReleasedLine> lines)
     {
+        // Lines go last: the ids of the steps, and how many lessons each has, count with every line.
+        var steps = StepsOf(levels, lines);
+        var later = lines.Where(line => line.Content is LaterLine).Select(line => line.Id).ToHashSet();
+        IsWhole = later.Count == 0;
+        if (!IsWhole)
+        {
+            steps = [.. steps.Select(step => step with { LineIds = Known(step.LineIds) }).Where(step => step.LineIds.Count > 0)];
+            lines = [.. lines.Where(line => !later.Contains(line.Id))];
+            levels = [.. levels.Select(level => level with { Topics = [.. level.Topics.Select(KnownOf)] })];
+        }
+
         Levels = levels;
         Lines = lines;
         _lines = lines.ToDictionary(line => line.Id);
-        var topics = levels.SelectMany(level => level.Topics, (level, topic) => (Level: level.Number, Topic: topic)).ToList();
-        _topics = topics.ToDictionary(each => each.Topic.Id, each => each.Topic);
-        _lessons = topics
-            .SelectMany((each, i) => StepPlan.StepsOf(
-                each.Topic, each.Level, i > 0 ? topics[i - 1].Topic : null, id => _lines[id].Content is WrittenDrill))
-            .ToDictionary(lesson => lesson.Id);
-        _lessonsByTopic = _lessons.Values.ToLookup(lesson => lesson.TopicId);
+        _topics = levels.SelectMany(level => level.Topics).ToDictionary(topic => topic.Id);
+        _lessons = steps.ToDictionary(lesson => lesson.Id);
+        _lessonsByTopic = steps.ToLookup(lesson => lesson.TopicId);
+
+        IReadOnlyList<string> Known(IReadOnlyList<string> ids) => [.. ids.Where(id => !later.Contains(id))];
+
+        ReleasedTopic KnownOf(ReleasedTopic topic) => topic with
+        {
+            Lessons = [.. topic.Lessons.Select(Known)],
+            Practice = [.. topic.Practice.Select(Known)],
+        };
     }
+
+    /// <summary>False when lines are left out that only a later version knows.</summary>
+    public bool IsWhole { get; }
 
     public IReadOnlyList<ReleasedLevel> Levels { get; }
 
@@ -75,4 +93,15 @@ public sealed class ReleasedCourse
             .DistinctBy(line => line.Id)
             .ExceptBy(lesson.LineIds, line => line.Id)
             .Take(WrongOptionCount);
+
+    private static List<Lesson> StepsOf(IReadOnlyList<ReleasedLevel> levels, IReadOnlyList<ReleasedLine> lines)
+    {
+        var drills = lines.Where(line => line.Content is WrittenDrill).Select(line => line.Id).ToHashSet();
+        var topics = levels.SelectMany(level => level.Topics, (level, topic) => (Level: level.Number, Topic: topic)).ToList();
+        return
+        [
+            .. topics.SelectMany((each, i) =>
+                StepPlan.StepsOf(each.Topic, each.Level, i > 0 ? topics[i - 1].Topic : null, drills.Contains)),
+        ];
+    }
 }

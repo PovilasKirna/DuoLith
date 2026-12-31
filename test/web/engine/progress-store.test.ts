@@ -189,7 +189,7 @@ describe('damaged storage', () => {
       dailyGoal: -1,
       hearts: 99,
       nextHeartAt: 'soon',
-      items: { 'w-kate': { strength: 3 }, 'w-suo': { strength: 9, dueAt: 1 }, 'w-zuvis': null },
+      items: { 'w-kate': { strength: 3 }, 'w-suo': { strength: 10, dueAt: 1 }, 'w-zuvis': null },
       soundEffects: 'maybe',
       start: { reason: 'because', level: 2 },
     };
@@ -200,6 +200,12 @@ describe('damaged storage', () => {
       items: { 'w-kate': { strength: 3, dueAt: 0 } },
     });
   });
+});
+
+test('keeps a strength that a later version saved', () => {
+  const items = { 'w-kate': { strength: 9, dueAt: NOW } };
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...blankProgress(), items }));
+  expect(open().getSnapshot().progress.items).toEqual(items);
 });
 
 test('full or blocked storage keeps progress while the page is open', () => {

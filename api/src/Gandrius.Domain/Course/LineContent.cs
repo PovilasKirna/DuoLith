@@ -22,3 +22,9 @@ public sealed record Phrase(
 {
     public override IEnumerable<string> Lithuanian => [Text, .. Alternatives];
 }
+
+/// <summary>A line of a kind that only a later version knows. A <see cref="ReleasedCourse"/> leaves it out.</summary>
+public sealed record LaterLine() : LineContent("")
+{
+    public override IEnumerable<string> Lithuanian => [];
+}

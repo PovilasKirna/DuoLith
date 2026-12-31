@@ -74,9 +74,15 @@ export function catchUp(progress: Progress, now: number): Progress {
   return same ? progress : { ...progress, hearts, nextHeartAt, noListeningUntil };
 }
 
+/** From 0 to 5, or null for an item they haven't met. A later version can have saved more, which counts as 5. */
+export function strengthOf(items: Progress['items'], itemId: ItemId): number | null {
+  const saved = items[itemId];
+  return saved ? Math.min(MAX_STRENGTH, saved.strength) : null;
+}
+
 /** Spaced repetition: a right answer makes an item stronger and its next review later, a wrong one brings it back now. */
 function learn(progress: Progress, itemId: ItemId, ok: boolean, now: number): Progress {
-  const before = progress.items[itemId]?.strength ?? 0;
+  const before = strengthOf(progress.items, itemId) ?? 0;
   const strength = Math.min(MAX_STRENGTH, Math.max(0, before + (ok ? 1 : -1)));
   // An hour early, so that a review done at the same time each day is never a little too soon.
   const dueAt = ok ? now + (DAYS_BETWEEN[strength] ?? 0) * DAY - HOUR : now;

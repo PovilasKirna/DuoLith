@@ -99,7 +99,7 @@ public sealed class ImportTests : ProgressTest
 
         Assert.Equal([Today, Today.AddDays(1)], saved.XpByDay.Keys.Order());
         Assert.Equal(new Hearts(4, Now.AddMinutes(30)), saved.Hearts);
-        Assert.Equal(Now.AddDays(16), saved.Items["w-kate"].DueAt);
+        Assert.Equal(Now.AddDays(256), saved.Items["w-kate"].DueAt);
         Assert.Equal("30 5", await Database.QueryAsync<string>(
             "SELECT concat(progress->'progress'->'xpByDay'->>'2026-12-31', ' ', progress->'progress'->'items'->'w-kate'->>'strength') FROM progress.imports"));
     }

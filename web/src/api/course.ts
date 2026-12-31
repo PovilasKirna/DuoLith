@@ -1,6 +1,24 @@
 import type { Course, CourseLoader } from '@/app/services';
 import { createCourse } from '@/engine/course';
+import type { Item, Level } from '@/types';
 import { api } from './client';
+
+/* A page that is open while a new version comes online can get kinds of lines that only that one can show. */
+const KINDS: readonly string[] = ['word', 'phrase', 'drill'] satisfies Item['kind'][];
+const knownIn = (items: Item[]) => items.filter(({ kind }) => KINDS.includes(kind));
+
+/** The levels without other lines than these, and without steps that have none left. */
+function levelsWith(items: Item[], levels: Level[]): Level[] {
+  const known = new Set(items.map(({ id }) => id));
+  const topicsOf = (level: Level) =>
+    level.topics.map((topic) => ({
+      ...topic,
+      lessons: topic.lessons
+        .map((lesson) => ({ ...lesson, itemIds: lesson.itemIds.filter((id) => known.has(id)) }))
+        .filter(({ itemIds }) => itemIds.length),
+    }));
+  return levels.map((level) => ({ ...level, topics: topicsOf(level) }));
+}
 
 /** What the API sent, or null when it has no such thing. Throws when it failed. */
 function found<T>(what: string, { data, response }: { data?: T; response: Response }): T | null {
@@ -23,14 +41,26 @@ const loaderFor = (version: number, course: Course): CourseLoader => ({
     const params = { path: { version, lessonId } };
     const answer = await api.GET('/api/course/{version}/lessons/{lessonId}', { params });
     const content = found(`Lesson ${lessonId}`, answer);
-    return content && { ...content, lesson: course.lesson(lessonId) ?? content.lesson };
+    return (
+      content && {
+        ...content,
+        items: knownIn(content.items),
+        lesson: course.lesson(lessonId) ?? content.lesson,
+      }
+    );
   },
   async topic(topicId) {
     const params = { path: { version, topicId } };
     const answer = await api.GET('/api/course/{version}/topics/{topicId}', { params });
     const notes = found(`Topic ${topicId}`, answer);
     const topics = course.levels.flatMap((level) => level.topics);
-    return notes && { ...notes, topic: topics.find(({ id }) => id === topicId) ?? notes.topic };
+    return (
+      notes && {
+        ...notes,
+        items: knownIn(notes.items),
+        topic: topics.find(({ id }) => id === topicId) ?? notes.topic,
+      }
+    );
   },
 });
 
@@ -38,7 +68,8 @@ const loaderFor = (version: number, course: Course): CourseLoader => ({
 export async function loadCourse(): Promise<{ course: Course; load: CourseLoader }> {
   const { version, levels } = needed('The course', await api.GET('/api/course'));
   const params = { path: { version } };
-  const { items } = needed('The lines', await api.GET('/api/course/{version}/items', { params }));
-  const course = createCourse({ levels, items });
+  const lines = needed('The lines', await api.GET('/api/course/{version}/items', { params }));
+  const items = knownIn(lines.items);
+  const course = createCourse({ levels: levelsWith(items, levels), items });
   return { course, load: loaderFor(version, course) };
 }

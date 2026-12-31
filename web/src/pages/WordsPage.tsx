@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
+import { strengthOf } from '@/engine/progress';
 import { fold, plain } from '@/engine/text';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
@@ -27,7 +28,7 @@ export function WordsPage() {
         .filter((item): item is Word | Phrase => item.kind !== 'drill' && !!progress.items[item.id])
         .map((item) => ({
           item,
-          strength: progress.items[item.id]?.strength ?? 0,
+          strength: strengthOf(progress.items, item.id) ?? 0,
           key: `${fold(item.lt)} ${fold(item.en)}`,
         }))
         .sort((a, b) => a.strength - b.strength),
