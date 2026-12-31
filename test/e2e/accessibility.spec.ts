@@ -627,6 +627,54 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'a new number');
 });
 
+test('many lines at once in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'editor', rights: ['check-lines', 'edit-course'] },
+    }),
+  );
+  const family = { id: 'seima', name: 'Mano šeima', translation: 'My family', level: 1, grammar: '' };
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [{ ...family, lessons: [['mama'], []], practice: [], problems: [], state: 'waiting' }],
+        ...{ lines: [], editing: 'on' },
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/admin/rules', (route) =>
+    route.fulfill({ json: [{ name: 'turėti', reason: 'After turėti', forms: ['acc'] }] }),
+  );
+  const unknown = {
+    message: 'not in the dictionary: brrolis',
+    unknownWord: 'brrolis',
+    suggestions: ['brolis'],
+  };
+  await page.route('**/api/admin/topics/seima/lines/preview', (route) =>
+    route.fulfill({
+      json: [
+        { isNew: false, problems: [] },
+        { isNew: true, problems: [] },
+        { isNew: true, problems: [unknown] },
+      ],
+    }),
+  );
+  await page.goto('/admin/course/add-many?topic=seima');
+  await expect(page.getByText('The rules: turėti.')).toBeVisible();
+  await inspect(page, 'a page for many lines');
+  await page
+    .getByRole('textbox', { name: 'The list' })
+    .fill(
+      'mama = mother\nTuriu {brolis:acc}. = I have a brother.\n  rule: turėti\n' +
+        'Practice 1\nMano brrolis yra gydytojas. = My brother is a doctor.\nsesuo',
+    );
+  await expect(page.getByText('There already')).toBeVisible();
+  await inspect(page, 'a list with problems');
+});
+
 test('releases in the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

@@ -14,7 +14,7 @@ type Of<Kind> = Extract<WrittenLine, { kind: Kind }>;
 type Props<Kind> = { line: Of<Kind>; onChange: (line: Of<Kind>) => void; isFixed: boolean };
 
 /** They change with a deployment, so once is enough. */
-function useDrillRules() {
+export function useDrillRules() {
   const { close } = useAdmin();
   const [rules, setRules] = useState<DrillRule[] | 'failed'>([]);
   useEffect(() => {

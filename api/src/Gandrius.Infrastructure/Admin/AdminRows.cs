@@ -95,9 +95,7 @@ internal sealed record StoredChange(
         : TopicDifference.Between(CourseJson.Read<TopicPlan>(Before), CourseJson.Read<TopicPlan>(After), nameOf);
 
     /// <summary>What a line said after a change of it.</summary>
-    public string? ReadLineText() => LineState.Read(After)?.Line is { } line
-        ? line is FramedDrill drill ? drill.Frame : line.Lithuanian.FirstOrDefault()
-        : null;
+    public string? ReadLineText() => LineState.Read(After)?.Line.ToWrittenText();
 
     private static string? JsonOf(Role? role) =>
         role is null ? null : JsonSerializer.Serialize(new { role = role.ToString() });

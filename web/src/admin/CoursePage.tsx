@@ -230,7 +230,7 @@ function TopicLines({
             </p>
           ))}
         </div>
-        <div className="flex flex-none gap-3">
+        <div className="flex flex-none flex-wrap gap-3">
           <Button asChild variant="secondary" size="side">
             <Link
               to="/admin/course/topic/$topicId"
@@ -241,12 +241,19 @@ function TopicLines({
             </Link>
           </Button>
           {topic.lessons.length > 0 && (
-            <Button asChild size="side">
-              <Link to="/admin/course/add" search={{ topic: topic.id }}>
-                <Icon name="plus" size={20} weight={3} />
-                Add a line
-              </Link>
-            </Button>
+            <>
+              <Button asChild variant="secondary" size="side">
+                <Link to="/admin/course/add-many" search={{ topic: topic.id }}>
+                  Add many
+                </Link>
+              </Button>
+              <Button asChild size="side">
+                <Link to="/admin/course/add" search={{ topic: topic.id }}>
+                  <Icon name="plus" size={20} weight={3} />
+                  Add a line
+                </Link>
+              </Button>
+            </>
           )}
         </div>
       </div>

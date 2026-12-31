@@ -728,6 +728,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/topics/{id}/lines/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What the grammar rules and the dictionary make of many lines together. It saves nothing. */
+    post: operations['PreviewLines'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/answers': {
     parameters: {
       query?: never;
@@ -982,6 +999,23 @@ export interface paths {
     /** Changes a topic. Its place and its number of lessons only while learners don't have it. */
     put: operations['ChangeTopic'];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/topics/{id}/lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Puts many lines into a topic, all of them or none. They wait until someone says that they're ready. */
+    post: operations['AddLines'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1630,6 +1664,15 @@ export interface components {
       | 'grammar'
       | 'place'
       | 'lessons';
+    LineInList: {
+      /** Format: int32 */
+      lesson: number;
+      isPractice: boolean;
+      line: components['schemas']['WrittenLine'];
+    };
+    LineListRequest: {
+      lines: components['schemas']['LineInList'][];
+    };
     LinePreview: {
       finished: null | components['schemas']['Item'];
       problems: components['schemas']['LineProblem'][];
@@ -1654,6 +1697,10 @@ export interface components {
       usedIn: components['schemas']['LineUse'][];
       history: components['schemas']['LineEventResponse'][];
       editing: components['schemas']['EditingState'];
+    };
+    LinesAdded: {
+      /** Format: int32 */
+      number: number;
     };
     LineUse: {
       topicId: string;
@@ -1722,6 +1769,10 @@ export interface components {
        * @description Null when they haven't opened the panel yet.
        */
       lastHereAt: null | string;
+    };
+    PreviewInList: {
+      isNew: boolean;
+      problems: components['schemas']['LineProblem'][];
     };
     PreviewRequest: {
       id: string;
@@ -4362,6 +4413,57 @@ export interface operations {
       };
     };
   };
+  PreviewLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LineListRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PreviewInList'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   GetWrongAnswers: {
     parameters: {
       query?: never;
@@ -5165,6 +5267,68 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
+        };
+      };
+    };
+  };
+  AddLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LineListRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinesAdded'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
       /** @description Conflict */
       409: {

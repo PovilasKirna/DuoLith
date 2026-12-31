@@ -23,6 +23,7 @@ import { Finished } from './Finished';
 import { LineFields } from './LineFields';
 import { LineLayout, Messages, Notice, Unchecked } from './LineLayout';
 import { LineProblems } from './LineProblems';
+import { placesIn, readPlace } from './places';
 import { findUnsaved, keepUnsaved, type Unsaved } from './unsaved';
 import { usePreview } from './usePreview';
 import { useStayOnPage } from './useStayOnPage';
@@ -127,9 +128,8 @@ function NewLine({ topic }: { topic: AdminTopic }) {
 
   const add = (isHeld: boolean) =>
     run(async () => {
-      const [part, lesson] = place.split('-');
       const answer = await addLine({
-        ...{ topicId: topic.id, lesson: Number(lesson), isPractice: part === 'practice' },
+        ...{ topicId: topic.id, ...readPlace(place) },
         ...{ line: written, isHeld },
       });
       if (answer.outcome === 'off') return setEditing('off');
@@ -220,12 +220,6 @@ function NewLine({ topic }: { topic: AdminTopic }) {
     />
   );
 }
-
-const placesIn = ({ lessons }: AdminTopic) =>
-  lessons.flatMap((_, at) => [
-    { value: `lesson-${at + 1}`, name: `At the end of lesson ${at + 1}` },
-    { value: `practice-${at + 1}`, name: `In Practice ${at + 1}` },
-  ]);
 
 /** The same texts as another kind of line. Only an ending drill has its Lithuanian in parts, so that waits meanwhile. */
 function asKind(written: WrittenLine, kind: Kind, others: Others): Pick<Draft, 'written' | 'others'> {

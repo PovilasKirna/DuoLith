@@ -174,6 +174,19 @@
       ]
     },
     {
+      "name": "text-area",
+      "type": "registry:ui",
+      "title": "Text area",
+      "description": "A field for many lines of text. It scrolls when there's more than fits.",
+      "registryDependencies": ["PovilasKirna/Gandrius/cn", "PovilasKirna/Gandrius/input"],
+      "files": [
+        {
+          "path": "web/src/ui/TextArea.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "select",
       "type": "registry:ui",
       "title": "Select",

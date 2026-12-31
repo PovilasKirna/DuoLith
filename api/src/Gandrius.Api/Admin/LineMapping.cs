@@ -61,8 +61,7 @@ internal static class LineMapping
         this ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
     {
         var content = line.Written.Content;
-        var text = line.Finished?.Lithuanian.First()
-            ?? (content is FramedDrill drill ? drill.Frame : content.Lithuanian.First());
+        var text = line.Finished?.Lithuanian.First() ?? content.ToWrittenText();
         var key = SpokenText.KeyOf(text);
         return new AdminLine(
             line.Written.Id,

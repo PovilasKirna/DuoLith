@@ -23,6 +23,16 @@ internal static class TopicEndpoints
             .WithName("ChangeTopic")
             .WithSummary("Changes a topic. Its place and its number of lessons only while learners don't have it.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+        topics.MapPost("/{id}/lines", AddLinesAsync)
+            .Needs(Right.EditCourse)
+            .WithName("AddLines")
+            .WithSummary("Puts many lines into a topic, all of them or none. They wait until someone says that they're ready.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+        admin.MapPost("/topics/{id}/lines/preview", PreviewLinesAsync)
+            .Needs(Right.EditCourse)
+            .WithName("PreviewLines")
+            .WithSummary("What the grammar rules and the dictionary make of many lines together. It saves nothing.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
     private static async Task<Results<Ok<TopicMade>, Conflict<TopicConflict>, ProblemHttpResult>> AddTopicAsync(
@@ -68,8 +78,41 @@ internal static class TopicEndpoints
         };
     }
 
-    private static ProblemHttpResult NotReadable() =>
-        TypedResults.Problem(Limits, statusCode: StatusCodes.Status400BadRequest);
+    private static async Task<Results<Ok<LinesAdded>, Conflict<TopicConflict>, ProblemHttpResult>> AddLinesAsync(
+        string id,
+        LineListRequest request,
+        HttpContext context,
+        ICourseEditor editor,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (!request.TryRead(out var lines))
+        {
+            return NotReadable(LineListRequest.Limits);
+        }
+
+        return await editor.AddManyAsync(
+            id, lines, context.ReadMember().LearnerId, clock.GetUtcNow(), cancellationToken) is { } number
+            ? TypedResults.Ok(new LinesAdded(number))
+            : TypedResults.Conflict(new TopicConflict(TopicProblem.NotPossible));
+    }
+
+    private static async Task<Results<Ok<IReadOnlyList<PreviewInList>>, NotFound, ProblemHttpResult>> PreviewLinesAsync(
+        string id, LineListRequest request, PreviewList preview, ICourseGrammar grammar, CancellationToken cancellationToken)
+    {
+        if (!request.TryRead(out var lines))
+        {
+            return NotReadable(LineListRequest.Limits);
+        }
+
+        return await preview.ExecuteAsync(id, lines, cancellationToken) is { } tried
+            ? TypedResults.Ok<IReadOnlyList<PreviewInList>>(
+                [.. tried.Select(line => new PreviewInList(line.IsNew, [.. line.Problems.Select(problem => problem.ToResponse(grammar))]))])
+            : TypedResults.NotFound();
+    }
+
+    private static ProblemHttpResult NotReadable(string limits = Limits) =>
+        TypedResults.Problem(limits, statusCode: StatusCodes.Status400BadRequest);
 }
 
 /// <param name="Name">In Lithuanian.</param>
@@ -95,6 +138,49 @@ internal sealed record WrittenTopic(string Name, string Translation, string Gram
 internal sealed record ChangeTopicRequest(WrittenTopic Seen, WrittenTopic Topic);
 
 internal sealed record TopicMade(string Id);
+
+internal sealed record LineListRequest(IReadOnlyList<LineInList> Lines)
+{
+    public const string Limits =
+        "A list has 1 to 200 words, phrases and ending drills, and only phrases go into Practice. " + WrittenLine.Limits;
+
+    private const int MostLines = 200;
+
+    /// <returns>False when something is empty, too long, or of a kind that needs the form for a single line.</returns>
+    public bool TryRead(out IReadOnlyList<PlacedLine> lines)
+    {
+        List<PlacedLine> read = [];
+        lines = read;
+        // The framework lets a null through inside a list.
+        if (Lines.Count is 0 or > MostLines || Lines.Any(line => line is null))
+        {
+            return false;
+        }
+
+        foreach (var (lesson, isPractice, line) in Lines)
+        {
+            if (!(isPractice ? line is WrittenPhrase : line is WrittenWord or WrittenPhrase or FrameDrill)
+                || !line.TryRead(out var content))
+            {
+                return false;
+            }
+
+            read.Add(new PlacedLine(lesson, isPractice, content));
+        }
+
+        return true;
+    }
+}
+
+/// <param name="Lesson">From 1.</param>
+/// <param name="IsPractice">For the Practice sentences after that lesson, not for the lesson itself.</param>
+internal sealed record LineInList(int Lesson, bool IsPractice, WrittenLine Line);
+
+/// <param name="Number">Without those that their lesson had already.</param>
+internal sealed record LinesAdded(int Number);
+
+/// <param name="IsNew">False when the lesson has it already. Then it isn't added again.</param>
+internal sealed record PreviewInList(bool IsNew, IReadOnlyList<LineProblem> Problems);
 
 /// <summary>Why nothing was saved.</summary>
 internal sealed record TopicConflict(TopicProblem Problem);
