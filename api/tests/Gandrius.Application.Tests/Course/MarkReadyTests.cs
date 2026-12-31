@@ -89,7 +89,7 @@ public sealed class MarkReadyTests
             Task.FromResult<IReadOnlyList<LatestCheck>>(Said);
 
         public Task SaveAsync(
-            Guid by, IReadOnlyList<Check> checks, IReadOnlyList<Guid> takenBack, DateTimeOffset at, CancellationToken cancellationToken) =>
+            Guid by, IReadOnlyList<Check> checks, IReadOnlyList<Guid> takenBack, IReadOnlyDictionary<Guid, string> chosenFor, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 

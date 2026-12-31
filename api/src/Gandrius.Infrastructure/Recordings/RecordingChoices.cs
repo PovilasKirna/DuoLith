@@ -46,19 +46,7 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
                     return false;
                 }
 
-                var spoken = await database.Spoken.SingleOrDefaultAsync(row => row.Text == text, cancellation);
-                if (spoken?.Hash != hash)
-                {
-                    database.Add(StoredChange.OfRecording(at, by, text, spoken?.Hash, hash));
-                    if (spoken is null)
-                    {
-                        database.Add(new SpokenRow { Text = text, Hash = hash });
-                    }
-                    else
-                    {
-                        spoken.Hash = hash;
-                    }
-                }
+                await database.LetSpeakAsync(text, hash, by, at, cancellation);
 
                 // Always after the other one. Without it, a check that's being saved now would be missed.
                 const long checkLock = CheckStore.CheckLock;

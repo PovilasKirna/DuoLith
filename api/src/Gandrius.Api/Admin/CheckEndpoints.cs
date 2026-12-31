@@ -50,7 +50,6 @@ internal static partial class CheckEndpoints
         ChecksRequest request,
         HttpContext context,
         ICheckStore checks,
-        IRecordingChoices recordings,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -85,17 +84,13 @@ internal static partial class CheckEndpoints
             read.Add(new Check(sent.Id, sent.LineId, sent.Subject, sent.Hash, sent.IsRight, note, at));
         }
 
-        await checks.SaveAsync(me, read, request.TakenBack, now, cancellationToken);
-        if (member.May(Right.MakeRecordings))
-        {
-            // When this fails, the browser sends all of it again, and what's saved already stays as it is.
-            foreach (var sent in request.Checks.Where(sent => sent is { Subject: CheckSubject.Sound, IsRight: true, ChosenFor: not null }))
-            {
-                await recordings.ChooseAsync(
-                    SpokenText.KeyOf(sent.ChosenFor!), sent.Hash, sent.LineId, me, now, cancellationToken);
-            }
-        }
-
+        var chosenFor = member.May(Right.MakeRecordings)
+            ? request.Checks
+                .Where(sent => sent is { Subject: CheckSubject.Sound, IsRight: true, ChosenFor: not null })
+                .DistinctBy(sent => sent.Id)
+                .ToDictionary(sent => sent.Id, sent => SpokenText.KeyOf(sent.ChosenFor!))
+            : [];
+        await checks.SaveAsync(me, read, request.TakenBack, chosenFor, now, cancellationToken);
         return TypedResults.NoContent();
 
         static ProblemHttpResult Refuse(string detail) =>

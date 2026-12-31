@@ -87,18 +87,56 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin);
         var made = await MakeAsync(ona, NewOrder());
-        var right = NewCheck(made.Hash, isRight: true, chosenFor: _text);
-
         await CheckAsync(ona, NewCheck(made.Hash, isRight: false, chosenFor: _text), NewCheck(made.Hash, isRight: true));
         Assert.Null(await FindSpokenAsync());
 
-        await CheckAsync(ona, right);
-        await CheckAsync(ona, right);
+        await CheckAsync(ona, NewCheck(made.Hash, isRight: true, chosenFor: _text));
 
         Assert.Equal(made.Hash, await FindSpokenAsync());
         Assert.Equal((3L, 1L), (
             await _released.Database.QueryAsync<long>($"SELECT count(*) FROM course.checks WHERE hash = '{made.Hash}'"),
-            await _released.Database.QueryAsync<long>($"SELECT count(*) FROM admin.changes WHERE subject = '{_text}'")));
+            await CountChoicesAsync()));
+    }
+
+    [PostgresFact]
+    public async Task SendingTheAnswerAgainDoesNotUndoALaterChoice()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var first = await MakeAsync(ona, NewOrder());
+        var second = await MakeAsync(ona, NewOrder());
+        var right = NewCheck(first.Hash, isRight: true, chosenFor: _text);
+        await CheckAsync(ona, right);
+        await ChooseAsync(ona, second.Hash);
+
+        await CheckAsync(ona, right);
+
+        Assert.Equal(second.Hash, await FindSpokenAsync());
+        Assert.Equal(2, await CountChoicesAsync());
+    }
+
+    [PostgresFact]
+    public async Task AnAnswerFromAPhoneThatWasOfflineDoesNotBeatWhatWasSaidSince()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var jonas = await _panel.NewMemberAsync(Role.Editor);
+        var (rejected, good, other) = (
+            await MakeAsync(ona, NewOrder()), await MakeAsync(ona, NewOrder()), await MakeAsync(ona, NewOrder()));
+        var hourAgo = DateTimeOffset.UtcNow.AddHours(-1);
+
+        await CheckAsync(jonas, NewCheck(rejected.Hash, isRight: false));
+        await CheckAsync(ona, NewCheck(rejected.Hash, isRight: true, chosenFor: _text, at: hourAgo));
+        Assert.Null(await FindSpokenAsync());
+
+        // Two that waited count in the order in which they were given.
+        await CheckAsync(
+            ona,
+            NewCheck(other.Hash, isRight: true, chosenFor: _text, at: hourAgo),
+            NewCheck(good.Hash, isRight: true, chosenFor: _text, at: hourAgo.AddMinutes(1)));
+        Assert.Equal(good.Hash, await FindSpokenAsync());
+
+        await ChooseAsync(ona, other.Hash);
+        await CheckAsync(ona, NewCheck(good.Hash, isRight: true, chosenFor: _text, at: hourAgo.AddMinutes(2)));
+        Assert.Equal(other.Hash, await FindSpokenAsync());
     }
 
     [PostgresFact]
@@ -386,16 +424,19 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    private static object NewCheck(string hash, bool isRight, string? chosenFor = null) => new
+    private static object NewCheck(string hash, bool isRight, string? chosenFor = null, DateTimeOffset? at = null) => new
     {
         id = Guid.NewGuid(),
         lineId = "w-kava",
         subject = "sound",
         hash,
         isRight,
-        at = DateTimeOffset.UtcNow,
+        at = at ?? DateTimeOffset.UtcNow,
         chosenFor,
     };
+
+    private Task<long> CountChoicesAsync() => _released.Database.QueryAsync<long>(
+        $"SELECT count(*) FROM admin.changes WHERE kind = 'RecordingChosen' AND subject = '{_text}'");
 
     private static async Task CheckAsync(Panel.Person person, params object[] checks)
     {

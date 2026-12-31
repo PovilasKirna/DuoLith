@@ -48,11 +48,17 @@ export function CheckData() {
   const { me, close } = useAdmin();
   const [loaded, setLoaded] = useState<(Course & { book: Checkbook }) | 'failed' | null>(null);
 
+  /** Also the lines, because an answer can choose a recording. */
+  const readAgain = async () => {
+    const [course, saved] = await Promise.all([readLines(), readChecks()]);
+    setLoaded((now) => (now && now !== 'failed' ? { ...now, ...course } : now));
+    return saved;
+  };
   const load = useEffectEvent(async () => {
     try {
       const [course, saved] = await Promise.all([readLines(), readChecks()]);
       const room = createWaitingRoom(browserStorage(), me.learner);
-      const book = createCheckbook({ me, saved, room, send: saveChecks, read: readChecks, onClosed: close });
+      const book = createCheckbook({ me, saved, room, send: saveChecks, read: readAgain, onClosed: close });
       void book.send(); // What waited since the last time.
       setLoaded({ ...course, book });
     } catch (error) {
@@ -90,9 +96,7 @@ export function CheckData() {
   if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => location.reload()} />;
 
   const reload = async () => {
-    const [course, saved] = await Promise.all([readLines(), readChecks()]);
-    loaded.book.load(saved);
-    setLoaded({ ...course, book: loaded.book });
+    loaded.book.load(await readAgain());
   };
   // Who can't choose one listens to what learners hear.
   const canChoose = me.rights.includes('make-recordings');

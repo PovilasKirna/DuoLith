@@ -22,6 +22,7 @@ type Options = {
   sound?: Partial<Sound>;
   wide?: boolean;
   rights?: string[];
+  onSaved?: () => void;
 };
 
 /** The panel at an address, with a server that answers from here. */
@@ -34,7 +35,10 @@ async function open(path: string, options: Options = {}) {
     const { pathname } = new URL(request.url);
     if (request.method === 'POST') {
       if (!server.saving) throw new TypeError('Failed to fetch');
-      if (server.saving === 204) sent.push(await request.json());
+      if (server.saving === 204) {
+        sent.push(await request.json());
+        options.onSaved?.();
+      }
       return new Response(null, { status: server.saving });
     }
     if (pathname === '/api/admin/lines') return Response.json({ topics, lines });
@@ -225,6 +229,31 @@ test('new voices are heard and chosen together with the text', async () => {
   await userEvent.click(screen.getByRole('link', { name: 'See the list' }));
   expect(await screen.findByRole('row', { name: /Ačiū/ })).toHaveTextContent('Both are right');
   expect(screen.getByRole('row', { name: /dovana/ })).toHaveTextContent('Both are right');
+});
+
+test('a voice that was approved without a connection stays approved after coming back', async () => {
+  const lines = [withNew(QUESTION)];
+  const checks: SavedCheck[] = [];
+  const { server, sent, go } = await open('/admin/check', {
+    ...{ lines, checks, saving: 0, rights: ['check-lines', 'make-recordings'] },
+    // From then on, the server says so too.
+    onSaved: () => {
+      lines[0] = { ...QUESTION, recording: withNew(QUESTION).newest };
+      checks.push(saved('1', 'c', 'text'), saved('2', 'c', 'sound', { hash: 'new-c' }));
+    },
+  });
+  await heading('Kada tavo gimtadienis?');
+  await press('Both are right');
+  expect(await screen.findByText(/^No connection/)).toBeInTheDocument();
+
+  await go('/');
+  server.saving = 204;
+  await go('/admin/check/list?show=all');
+
+  await waitFor(() => expect(checksIn(sent)).toHaveLength(2));
+  const row = await screen.findByRole('row', { name: /gimtadienis/ });
+  await waitFor(() => expect(row).toHaveTextContent('Both are right'));
+  expect(row).not.toHaveTextContent('1 to hear');
 });
 
 test('who can’t choose recordings hears what learners hear', async () => {
