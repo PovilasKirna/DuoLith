@@ -41,6 +41,18 @@ public sealed class PreviewListTests
         Assert.Equal([false, true, false, true], tried!.Select(line => line.IsNew));
     }
 
+    /// <summary>Their text is the same: the verb.</summary>
+    [Fact]
+    public async Task ATableOfAnotherTimeIsNew()
+    {
+        var now = new PlacedLine(1, false, new Table("gerti", "to drink", "prs"));
+        var then = new PlacedLine(1, false, new Table("gerti", "to drink", "pst"));
+
+        var tried = await TryAsync(now, then, now);
+
+        Assert.Equal([true, true, false], tried!.Select(line => line.IsNew));
+    }
+
     [Theory]
     [InlineData("maistas", 3)]
     [InlineData("nothing", 1)]

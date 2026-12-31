@@ -23,13 +23,17 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
         return [.. rows.Select(row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken))];
     }
 
-    public async Task<IReadOnlyDictionary<string, int>> CountNewAsync(CancellationToken cancellationToken) =>
-        await database.Recordings
+    public async Task<IReadOnlyDictionary<string, NewRecordings>> FindNewAsync(CancellationToken cancellationToken)
+    {
+        var rows = await database.Recordings.AsNoTracking()
             .Where(recording => !database.Spoken.Any(spoken => spoken.Text == recording.Text
                 && database.Recordings.Any(current => current.Hash == spoken.Hash && current.AddedAt >= recording.AddedAt)))
+            .OrderByDescending(recording => recording.AddedAt).ThenBy(recording => recording.Hash)
+            .ToListAsync(cancellationToken);
+        return rows
             .GroupBy(recording => recording.Text)
-            .Select(group => new { Text = group.Key, Count = group.Count() })
-            .ToDictionaryAsync(group => group.Text, group => group.Count, cancellationToken);
+            .ToDictionary(group => group.Key, group => new NewRecordings(group.Count(), group.First().ToRecording()));
+    }
 
     public Task<bool> ChooseAsync(
         string text, string hash, string lineId, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
@@ -42,19 +46,7 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
                     return false;
                 }
 
-                var spoken = await database.Spoken.SingleOrDefaultAsync(row => row.Text == text, cancellation);
-                if (spoken?.Hash != hash)
-                {
-                    database.Add(StoredChange.OfRecording(at, by, text, spoken?.Hash, hash));
-                    if (spoken is null)
-                    {
-                        database.Add(new SpokenRow { Text = text, Hash = hash });
-                    }
-                    else
-                    {
-                        spoken.Hash = hash;
-                    }
-                }
+                await database.LetSpeakAsync(text, hash, by, at, cancellation);
 
                 // Always after the other one. Without it, a check that's being saved now would be missed.
                 const long checkLock = CheckStore.CheckLock;

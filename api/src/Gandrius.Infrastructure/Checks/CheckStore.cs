@@ -1,5 +1,7 @@
 using Gandrius.Application.Checks;
+using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Database;
+using Gandrius.Infrastructure.Recordings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gandrius.Infrastructure.Checks;
@@ -13,12 +15,18 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
         Guid by,
         IReadOnlyList<Check> checks,
         IReadOnlyList<Guid> takenBack,
+        IReadOnlyDictionary<Guid, string> chosenFor,
         DateTimeOffset at,
         CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync(
-            CheckLock,
+        database.InTransactionAsync(
             async cancellation =>
             {
+                if (chosenFor.Count > 0)
+                {
+                    await database.LockAsync(RecordingStore.SpokenLock, cancellation);
+                }
+
+                await database.LockAsync(CheckLock, cancellation);
                 var ids = checks.Select(check => check.Id).ToList();
                 var known = await database.Checks
                     .Where(row => ids.Contains(row.Id)).Select(row => row.Id)
@@ -29,15 +37,50 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
                 database.AddRange(takenBack.Distinct().Except(knownTakenBack).Select(id => new TakenBackCheck(id, by, at)));
 
                 // One at a time, because a batch may number them in another order.
-                foreach (var check in checks.DistinctBy(check => check.Id).Where(check => !known.Contains(check.Id)))
+                var added = checks.DistinctBy(check => check.Id).Where(check => !known.Contains(check.Id)).ToList();
+                foreach (var check in added)
                 {
                     database.Add(StoredCheck.From(check, by));
                     await database.SaveChangesAsync(cancellation);
                 }
 
-                return await database.SaveChangesAsync(cancellation);
+                await database.SaveChangesAsync(cancellation);
+
+                // Only with the check itself. Sending it again would otherwise undo what someone has chosen since.
+                foreach (var check in added)
+                {
+                    if (chosenFor.GetValueOrDefault(check.Id) is { } text && await StillCountsAsync(check, text, cancellation))
+                    {
+                        await database.LetSpeakAsync(text, check.Hash, by, check.At, cancellation);
+                        await database.SaveChangesAsync(cancellation);
+                    }
+                }
+
+                return true;
             },
             cancellationToken);
+
+    /// <summary>A phone can have been offline for hours, and others can have listened to it in the meantime.</summary>
+    private async Task<bool> StillCountsAsync(Check check, string text, CancellationToken cancellationToken)
+    {
+        var sounds = database.Checks.Where(row => row.Subject == CheckSubject.Sound
+            && !database.ChecksTakenBack.Any(undone => undone.CheckId == row.Id && undone.By == row.By));
+        var soundsRight = await sounds
+            .Where(row => row.Hash == check.Hash)
+            .OrderByDescending(row => row.At).ThenByDescending(row => row.Number)
+            .Select(row => row.IsRight)
+            .FirstOrDefaultAsync(cancellationToken);
+        return soundsRight
+            && await database.Recordings.AnyAsync(row => row.Text == text && row.Hash == check.Hash, cancellationToken)
+            && !await database.Changes.AnyAsync(
+                change => change.Kind == ChangeKind.RecordingChosen && change.Subject == text && change.At > check.At,
+                cancellationToken)
+            // Someone who says that the one learners hear is right has chosen it too, without a change.
+            && !await sounds.AnyAsync(
+                row => row.IsRight && row.At > check.At && row.Hash != check.Hash
+                    && database.Spoken.Any(spoken => spoken.Text == text && spoken.Hash == row.Hash),
+                cancellationToken);
+    }
 
     public async Task<IReadOnlyList<LatestCheck>> ListLatestAsync(CancellationToken cancellationToken)
     {

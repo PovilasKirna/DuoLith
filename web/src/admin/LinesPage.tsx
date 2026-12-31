@@ -17,7 +17,7 @@ import { chosen, SHOWN_NAMES, type Shown } from './choice';
 import { Field } from './Field';
 import { useMakeMany } from './MakeMany';
 import { useAdmin } from './useAdmin';
-import { inWords, KINDS, saidBy } from './words';
+import { inWords, KINDS, oldInWords, saidBy } from './words';
 
 const AT_ONCE = 100;
 const PAGE = '/admin/check/list';
@@ -151,7 +151,9 @@ function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean 
   const choice = useChoice();
   const wide = useIsWide();
   const sound = useSound();
-  const { recording } = line;
+  const recording = said.heardIn(line);
+  const isNew = !!recording && recording !== line.recording;
+  const old = isNew && line.recording ? oldInWords(said.soundOf(line.recording.hash)) : null;
   const state = said.stateOf(line);
   const by = saidBy(state);
   const isChecked = !state.isLeft && !state.isWrong;
@@ -204,8 +206,9 @@ function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean 
           }
         >
           {isChecked && <Icon name="check" size={16} weight={3} className="mr-1 inline" />}
-          {inWords(state, !!recording)}
+          {inWords(state, isNew ? 'a new one' : recording ? 'the usual one' : 'nothing')}
         </span>
+        {old && <span className="block text-wrong-ink">{old}</span>}
         {by && <span className="block text-muted">{by}</span>}
         {canMake && !wide && <span className="-ml-2 flex">{open}</span>}
       </td>

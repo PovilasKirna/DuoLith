@@ -13,6 +13,7 @@ export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis'
   en,
   textHash: `text-${id}`,
   newRecordings: 0,
+  newest: null,
   change: 'none',
   problems: [],
   isHeld: false,
@@ -21,6 +22,13 @@ export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis'
 });
 
 export const silent = (one: AdminLine): AdminLine => ({ ...one, recording: null });
+
+/** With a recording that nobody has listened to yet. */
+export const withNew = (one: AdminLine, hash = `new-${one.id}`): AdminLine => ({
+  ...one,
+  newRecordings: 1,
+  newest: { text: one.lt, hash, voice: 'rima', way: 'alone', says: null, meaning: null },
+});
 
 export const topic = (id: string, name: string, translation: string, level = 1): AdminTopic => ({
   ...{ id, name, translation, level },

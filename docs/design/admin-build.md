@@ -41,6 +41,8 @@ The owner makes new ones in the panel, whenever they want, without anyone's help
 
 The earlier recording stays, and can be chosen again.
 
+A line without a recording, or with one that sounds wrong, plays its newest one in Check. "Both are right" there chooses it as well, so nobody has to open each line after making many at once. Until then learners don't hear it, and "Sound is wrong" leaves it out. Only someone who may make recordings gets the new ones.
+
 **When trying again doesn't help,** change how it's made:
 
 | Way | The voice reads | The learner hears |

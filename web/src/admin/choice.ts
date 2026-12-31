@@ -43,7 +43,11 @@ export function linesIn({ topics, lines }: Course, { level, topic }: Pick<Choice
   return lines.filter((line) => inLevel.has(line.topicId));
 }
 
-export function chosen(course: Course, choice: Choice, { stateOf }: Pick<Snapshot, 'stateOf'>): AdminLine[] {
+export function chosen(
+  course: Course,
+  choice: Choice,
+  { stateOf, soundOf }: Pick<Snapshot, 'stateOf' | 'soundOf'>,
+): AdminLine[] {
   const typed = fold(choice.words ?? '')
     .split(' ')
     .filter(Boolean);
@@ -51,7 +55,12 @@ export function chosen(course: Course, choice: Choice, { stateOf }: Pick<Snapsho
     if (choice.show === 'all') return true;
     if (choice.show === 'silent') return !line.recording;
     const state = stateOf(line);
-    if (choice.show === 'text' || choice.show === 'sound') return state[choice.show]?.isRight === false;
+    if (choice.show === 'text') return state.text?.isRight === false;
+    // Learners still hear the wrong one, also when there's a new one to listen to.
+    if (choice.show === 'sound')
+      return [state.sound, line.recording && soundOf(line.recording.hash)].some(
+        (sound) => sound?.isRight === false,
+      );
     return state.isLeft;
   };
   const hasWords = ({ lt, en }: AdminLine) => {

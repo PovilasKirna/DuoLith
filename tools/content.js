@@ -84,6 +84,7 @@ const shownOn = {
     '2d-mama-virtuveje',
     '2d-drauge',
   ],
+  'the guide to numbers': ['7d-klaseje-yra-dvidesimt-vienas', '2d-trys-eurai', '2d-desimt-euru'],
   'the guide to the alphabet':
     '2w-sasiuvinis w-cekis s-sese w-kate 1p-i-mokykla w-suo n-kiek 2w-jura w-zuvis 4w-cepelinai 3w-jaunas w-raudona w-ezys w-kaina w-saule 1p-kur-eini 5w-sachmatai 3p-nesuprantu-sio-zodzio'.split(
       ' ',

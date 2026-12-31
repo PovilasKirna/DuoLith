@@ -104,6 +104,11 @@ const paths = {
       <path d="M12 5v14M5 12h14" />
     </>
   ),
+  minus: (
+    <>
+      <path d="M5 12h14" />
+    </>
+  ),
   slow: (
     <>
       <path d="M3.5 15.5a6.8 6.8 0 0 1 13.6 0z" fill="currentColor" />

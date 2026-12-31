@@ -3,19 +3,26 @@ import {
   type AdminLine,
   orderRecording,
   PanelClosed,
+  type Recording,
   type RecordingOrder,
   type WhyClosed,
 } from '@/api/admin';
 import { normalise } from '@/engine/text';
+import type { Snapshot } from './checkbook';
 import { makeRecording } from './making';
 import { orderOf, PROBLEMS, priceOf, problemWith, usualWay } from './order';
 
-/** Those without a new one yet. Lines with the same words share it, so only the first of them is here. */
-export function toMake(lines: AdminLine[]): AdminLine[] {
+/**
+ * Those without a new one, or whose newest one sounds wrong too. Lines with the same words share it, so only the first of
+ * them is here.
+ */
+export function toMake(lines: AdminLine[], { soundOf }: Pick<Snapshot, 'soundOf'>): AdminLine[] {
   const seen = new Set<string>();
+  const hasNewOne = ({ newRecordings, newest }: AdminLine) =>
+    newRecordings > 0 && !(newest && soundOf(newest.hash)?.isRight === false);
   return lines.filter((line) => {
     const words = normalise(line.lt);
-    if (line.newRecordings || seen.has(words) || problemWith(usualWay(line), line.lt)) return false;
+    if (hasNewOne(line) || seen.has(words) || problemWith(usualWay(line), line.lt)) return false;
     seen.add(words);
     return true;
   });
@@ -30,7 +37,7 @@ type Run = { done: number; total: number; current: AdminLine };
 
 type Options = {
   /** A line has one more recording to choose from. */
-  onMade: (line: AdminLine) => void;
+  onMade: (line: AdminLine, recording: Recording) => void;
   onClosed: (why: WhyClosed) => void;
 };
 
@@ -58,7 +65,7 @@ export function useMany({ onMade, onClosed }: Options) {
       const made = await makeRecording(order, { send: orderRecording, isStopped: () => isStopped.current });
       if (made) lost.current.delete(line.lt);
       else lost.current.set(line.lt, order);
-      if (made?.recording) onMade(line);
+      if (made?.recording) onMade(line, made.recording);
       // It's paid, and the page says so. The others can still be cut.
       if (made?.problem === 'not-cut') setNotCut((lines) => [...lines, line]);
       else if (made?.problem) setProblem(PROBLEMS[made.problem]);

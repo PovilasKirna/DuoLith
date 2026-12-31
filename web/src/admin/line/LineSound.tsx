@@ -19,7 +19,7 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
   const player = useSound();
   const [isNoting, setNoting] = useState(false);
   const { recording } = line;
-  const check = said.stateOf(line).sound;
+  const check = recording ? said.soundOf(recording.hash) : undefined;
   const isWrong = check?.isRight === false;
   return (
     <Card>
@@ -43,7 +43,11 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
           <Badge look="yellow" icon="mute">
             No sound
           </Badge>
-          <p className="text-sm text-muted">It gets a recording once the text is right.</p>
+          <p className="text-sm text-muted">
+            {line.newest
+              ? 'There’s a new one. Learners hear it once someone has said in Check that it sounds right.'
+              : 'It gets a recording once the text is right.'}
+          </p>
         </div>
       )}
       <div className="flex flex-wrap gap-3 empty:hidden">
@@ -65,7 +69,7 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
           line={line}
           title="What’s wrong with the sound?"
           onSave={(note) => {
-            book.check(line, { sound: { isRight: false, note } });
+            book.check(line, { sound: { isRight: false, note } }, recording);
             setNoting(false);
           }}
           onClose={() => setNoting(false)}

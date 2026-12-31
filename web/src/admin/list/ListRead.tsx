@@ -1,12 +1,14 @@
 import type { PreviewInList, WrittenLine } from '@/api/admin';
 import { Card, CardTitle } from '@/ui/Card';
 import { Badge } from '../CourseLines';
+import { timeName } from '../line/frame';
 import { nameOf } from '../line/places';
 import { lithuanianOf } from '../line/written';
 import { capital, KINDS } from '../words';
 import type { ReadLine } from './readList';
 
-const KIND: Record<string, string> = { ...KINDS, frame: KINDS.drill };
+/** Short, because a phone has little room next to the text. */
+const KIND: Record<string, string> = { ...KINDS, frame: KINDS.drill, number: 'Number' };
 
 /** @param found By the number of the line in the text. */
 type Props = { read: ReadLine[]; found: Map<number, PreviewInList | undefined> };
@@ -44,6 +46,8 @@ function Read({ line, found }: { line: WrittenLine; found?: PreviewInList }) {
           {lithuanianOf(line)}
         </p>
         <p className="text-muted">{line.en}</p>
+        {line.kind === 'number' && <p className="text-sm text-muted">Shows {line.shows}</p>}
+        {line.kind === 'table' && <p className="text-sm text-muted">Time: {timeName(line.form)}</p>}
         {found?.problems.map(({ message }) => (
           <p key={message} className="text-sm font-semibold text-wrong-ink">
             {capital(message)}
