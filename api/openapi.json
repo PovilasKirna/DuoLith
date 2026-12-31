@@ -2158,6 +2158,84 @@
         }
       }
     },
+    "/api/admin/history": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Who changed what, with the newest first, and a page at a time.",
+        "operationId": "GetHistory",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "query",
+            "description": "It's course, releases or people. Without it, everything.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "words",
+            "in": "query",
+            "description": "Each word has to be in a line, a topic or a name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "From the page before this one.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/people": {
       "get": {
         "tags": [
@@ -3050,6 +3128,127 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "HistoryEntry": {
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "isByServer"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/HistoryKind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Their name in the panel. Null when their account was erased, or when it wasn't a person."
+          },
+          "isByServer": {
+            "type": "boolean",
+            "description": "A command or a deployment did it."
+          },
+          "about": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roleBefore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          },
+          "roleAfter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          },
+          "recordingBefore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "recordingAfter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "lines": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "release": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HistoryKind": {
+        "enum": [
+          "role-given",
+          "role-taken",
+          "signed-out",
+          "recording-chosen",
+          "lines-checked",
+          "release-made-live"
+        ]
+      },
+      "HistoryPage": {
+        "required": [
+          "entries",
+          "before"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            }
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

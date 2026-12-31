@@ -20,6 +20,9 @@ export type People = Schema<'PeopleResponse'>;
 export type PersonWithRole = Schema<'PersonResponse'>;
 export type FoundPerson = Schema<'FoundPersonResponse'>;
 export type RoleOutcome = Schema<'RoleOutcome'>;
+export type HistoryEntry = Schema<'HistoryEntry'>;
+export type HistoryPage = Schema<'HistoryPage'>;
+export type HistoryPart = 'course' | 'releases' | 'people';
 
 /** `no-role` is also for when another tab has signed in someone else. Then it's no longer the panel of whoever opened it. */
 export type WhyClosed = 'no-role' | 'sign-in';
@@ -66,6 +69,10 @@ export const orderRecording = (order: RecordingOrder) =>
 
 export const chooseRecording = (lineId: string, text: string, hash: string) =>
   ask(api.PUT('/api/admin/spoken', { body: { lineId, text, hash }, signal: timeout() }));
+
+/** @param before Where the page before this one ended. */
+export const readHistory = (search: { part?: HistoryPart; words?: string }, before?: string) =>
+  ask(api.GET('/api/admin/history', { params: { query: { ...search, before } }, signal: timeout() }));
 
 export const readPeople = () => ask(api.GET('/api/admin/people', { signal: timeout() }));
 

@@ -1,0 +1,60 @@
+using System.ComponentModel;
+using Gandrius.Application.Recordings;
+
+namespace Gandrius.Application.Admin;
+
+public interface IPanelHistory
+{
+    /// <param name="words">Each has to be in a line, a topic or a name. Without any, everything counts.</param>
+    /// <param name="before">Only what happened before this time.</param>
+    Task<HistoryPage> ReadAsync(
+        HistoryPart? part, string? words, DateTimeOffset? before, CancellationToken cancellationToken);
+}
+
+public enum HistoryPart
+{
+    Course,
+    Releases,
+    People,
+}
+
+/// <param name="Entries">The newest first. There can be more than fit on a screen, because a day is never cut in two.</param>
+/// <param name="Before">Where the next page begins. Null when this was the last one.</param>
+public sealed record HistoryPage(IReadOnlyList<HistoryEntry> Entries, DateTimeOffset? Before);
+
+/// <summary>Something that somebody did. Which of the values it has depends on what it was.</summary>
+public sealed record HistoryEntry(
+    HistoryKind Kind,
+    DateTimeOffset At,
+    [property: Description("Their name in the panel. Null when their account was erased, or when it wasn't a person.")]
+    string? By,
+    [property: Description("A command or a deployment did it.")] bool IsByServer)
+{
+    /// <summary>The line, the topic or the person. Null when it's gone.</summary>
+    public string? About { get; init; }
+
+    public Role? RoleBefore { get; init; }
+
+    public Role? RoleAfter { get; init; }
+
+    public Recording? RecordingBefore { get; init; }
+
+    public Recording? RecordingAfter { get; init; }
+
+    /// <summary>How many lines were checked.</summary>
+    public int? Lines { get; init; }
+
+    public int? Release { get; init; }
+}
+
+public enum HistoryKind
+{
+    RoleGiven,
+    RoleTaken,
+    SignedOut,
+    RecordingChosen,
+
+    /// <summary>All that someone checked in one topic on one day.</summary>
+    LinesChecked,
+    ReleaseMadeLive,
+}

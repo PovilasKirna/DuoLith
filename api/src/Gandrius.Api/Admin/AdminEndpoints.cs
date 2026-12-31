@@ -25,6 +25,7 @@ internal static class AdminEndpoints
         admin.MapChecks();
         admin.MapSounds();
         admin.MapPeople();
+        admin.MapHistory();
     }
 
     /// <summary>The names of roles, rights and the like, as in "check-lines".</summary>
@@ -33,6 +34,7 @@ internal static class AdminEndpoints
         options.Converters.Add(new JsonStringEnumConverter<Role>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<Right>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<RoleOutcome>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<HistoryKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<CheckSubject>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<AdminLineKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
     }

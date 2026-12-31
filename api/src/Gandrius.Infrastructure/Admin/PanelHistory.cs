@@ -1,0 +1,226 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using Gandrius.Application.Admin;
+using Gandrius.Application.Course;
+using Gandrius.Application.Recordings;
+using Gandrius.Infrastructure.Checks;
+using Gandrius.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Gandrius.Infrastructure.Admin;
+
+/// <summary>Puts the changes, the checks and the releases into one list. Each keeps its own rows.</summary>
+internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore releases) : IPanelHistory
+{
+    private const int EntriesPerPage = 50;
+    private const int DaysAtOnce = 14;
+    private const string Nothing = "";
+
+    public async Task<HistoryPage> ReadAsync(
+        HistoryPart? part, string? words, DateTimeOffset? before, CancellationToken cancellationToken)
+    {
+        var search = (words ?? Nothing).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var course = await ReadCourseAsync(cancellationToken);
+        var names = await database.Members.AsNoTracking()
+            .ToDictionaryAsync(member => member.LearnerId, member => member.Name, cancellationToken);
+        var limit = (before ?? DateTimeOffset.MaxValue).ToUniversalTime();
+        List<HistoryEntry> found = [];
+        while (await FindLastAsync(part, limit, cancellationToken) is { } last)
+        {
+            if (found.Count >= EntriesPerPage)
+            {
+                return new HistoryPage(found, limit);
+            }
+
+            var from = new DateTimeOffset(last.UtcDateTime.Date.AddDays(1 - DaysAtOnce), TimeSpan.Zero);
+            var entries = new List<HistoryEntry>();
+            if (part is null or HistoryPart.Course or HistoryPart.People)
+            {
+                entries.AddRange(await ReadChangesAsync(part, from, limit, names, course, search, cancellationToken));
+            }
+
+            if (part is null or HistoryPart.Course)
+            {
+                entries.AddRange(await ReadChecksAsync(from, limit, names, course, search, cancellationToken));
+            }
+
+            if (part is null or HistoryPart.Releases && search.Length == 0)
+            {
+                entries.AddRange(await ReadReleasesAsync(from, limit, cancellationToken));
+            }
+
+            found.AddRange(entries.OrderByDescending(entry => entry.At));
+            limit = from;
+        }
+
+        return new HistoryPage(found, Before: null);
+    }
+
+    private static ChangeKind[] KindsOf(HistoryPart? part) => part switch
+    {
+        HistoryPart.Course => [ChangeKind.RecordingChosen],
+        HistoryPart.People => [ChangeKind.RoleGiven, ChangeKind.RoleTaken, ChangeKind.SignedOut],
+        HistoryPart.Releases => [],
+        null => Enum.GetValues<ChangeKind>(),
+        _ => throw new UnreachableException($"No part {part}"),
+    };
+
+    /// <summary>When something happened last, before this time.</summary>
+    private async Task<DateTimeOffset?> FindLastAsync(
+        HistoryPart? part, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        var kinds = KindsOf(part);
+        var change = await database.Changes
+            .Where(row => row.At < before && kinds.Contains(row.Kind))
+            .MaxAsync(row => (DateTimeOffset?)row.At, cancellationToken);
+        var check = part is null or HistoryPart.Course
+            ? await LastingChecks().Where(row => row.At < before).MaxAsync(row => (DateTimeOffset?)row.At, cancellationToken)
+            : null;
+        var release = part is null or HistoryPart.Releases
+            ? await database.Activations.Where(row => row.ActivatedAt < before)
+                .MaxAsync(row => (DateTimeOffset?)row.ActivatedAt, cancellationToken)
+            : null;
+        return new[] { change, check, release }.Max();
+    }
+
+    private async Task<IEnumerable<HistoryEntry>> ReadChangesAsync(
+        HistoryPart? part,
+        DateTimeOffset from,
+        DateTimeOffset before,
+        Dictionary<Guid, string> names,
+        LiveLines course,
+        string[] search,
+        CancellationToken cancellationToken)
+    {
+        var kinds = KindsOf(part);
+        var changes = await database.Changes.AsNoTracking()
+            .Where(row => row.At >= from && row.At < before && kinds.Contains(row.Kind))
+            .OrderByDescending(row => row.Id)
+            .ToListAsync(cancellationToken);
+        var hashes = changes.Where(row => row.Kind == ChangeKind.RecordingChosen)
+            .SelectMany(row => new[] { ValueOf(row.Before, "hash"), ValueOf(row.After, "hash") })
+            .Distinct().ToList();
+        var recordings = await database.Recordings.AsNoTracking()
+            .Where(row => hashes.Contains(row.Hash))
+            .ToDictionaryAsync(row => row.Hash, row => row.ToRecording(), cancellationToken);
+        return
+            from change in changes
+            let who = change.By is { } learner ? names.GetValueOrDefault(learner) : null
+            let entry = ToEntry(change, who)
+            where Matches(search, who, entry.About, course.ByText.GetValueOrDefault(change.Subject)?.Translation)
+            select entry;
+
+        HistoryEntry ToEntry(StoredChange change, string? by)
+        {
+            var entry = new HistoryEntry(KindOf(change.Kind), change.At, by, IsByServer: change.By is null);
+            return change.Kind == ChangeKind.RecordingChosen
+                ? entry with
+                {
+                    About = course.ByText.GetValueOrDefault(change.Subject)?.Text ?? change.Subject,
+                    RecordingBefore = recordings.GetValueOrDefault(ValueOf(change.Before, "hash") ?? Nothing),
+                    RecordingAfter = recordings.GetValueOrDefault(ValueOf(change.After, "hash") ?? Nothing),
+                }
+                : entry with
+                {
+                    About = names.GetValueOrDefault(Guid.Parse(change.Subject)),
+                    RoleBefore = RoleOf(change.Before),
+                    RoleAfter = RoleOf(change.After),
+                };
+        }
+    }
+
+    private async Task<IEnumerable<HistoryEntry>> ReadChecksAsync(
+        DateTimeOffset from,
+        DateTimeOffset before,
+        Dictionary<Guid, string> names,
+        LiveLines course,
+        string[] search,
+        CancellationToken cancellationToken)
+    {
+        var checks = await LastingChecks()
+            .Where(row => row.At >= from && row.At < before)
+            .Select(row => new { row.By, row.At, row.LineId })
+            .ToListAsync(cancellationToken);
+        return
+            from check in checks
+            let who = names.GetValueOrDefault(check.By)
+            let line = course.ById.GetValueOrDefault(check.LineId)
+            where Matches(search, who, line?.Text, line?.Translation, line?.Topic, line?.TopicTranslation)
+            group check by (check.By, line?.Topic, check.At.UtcDateTime.Date) into day
+            select new HistoryEntry(
+                HistoryKind.LinesChecked, day.Max(check => check.At), names.GetValueOrDefault(day.Key.By), IsByServer: false)
+            {
+                About = day.Key.Topic,
+                Lines = day.Select(check => check.LineId).Distinct().Count(),
+            };
+    }
+
+    private async Task<IEnumerable<HistoryEntry>> ReadReleasesAsync(
+        DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        (await database.Activations.AsNoTracking()
+            .Where(row => row.ActivatedAt >= from && row.ActivatedAt < before)
+            .OrderByDescending(row => row.Id)
+            .ToListAsync(cancellationToken))
+        .Select(row => new HistoryEntry(HistoryKind.ReleaseMadeLive, row.ActivatedAt, By: null, IsByServer: true)
+        {
+            Release = row.ReleaseNumber,
+        });
+
+    private IQueryable<StoredCheck> LastingChecks() => database.Checks.AsNoTracking().Where(check =>
+        !database.ChecksTakenBack.Any(undone => undone.CheckId == check.Id && undone.By == check.By));
+
+    private async Task<LiveLines> ReadCourseAsync(CancellationToken cancellationToken)
+    {
+        if (await releases.FindLiveAsync(cancellationToken) is not { } live
+            || await releases.FindAsync(live.Number, cancellationToken) is not { } release)
+        {
+            return new LiveLines([]);
+        }
+
+        return new LiveLines(
+        [
+            .. from level in release.Course.Levels
+               from topic in level.Topics
+               from line in release.Course.LinesOf(release.Course.FindTopic(topic.Id)!)
+               select new LiveLine(
+                   line.Id, line.Content.Lithuanian.First(), line.Content.Translation, topic.Name, topic.Translation),
+        ]);
+    }
+
+    /// <summary>Whether each word is in one of the texts. Capitals and accents don't matter.</summary>
+    private static bool Matches(string[] search, params IEnumerable<string?> texts)
+    {
+        const CompareOptions loosely = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        var all = string.Join('\n', texts);
+        return search.All(word => CultureInfo.InvariantCulture.CompareInfo.IndexOf(all, word, loosely) >= 0);
+    }
+
+    private static HistoryKind KindOf(ChangeKind kind) => kind switch
+    {
+        ChangeKind.RoleGiven => HistoryKind.RoleGiven,
+        ChangeKind.RoleTaken => HistoryKind.RoleTaken,
+        ChangeKind.SignedOut => HistoryKind.SignedOut,
+        ChangeKind.RecordingChosen => HistoryKind.RecordingChosen,
+        _ => throw new UnreachableException($"The history can't show {kind}"),
+    };
+
+    private static Role? RoleOf(string? json) =>
+        Enum.TryParse<Role>(ValueOf(json, "role"), out var role) ? role : null;
+
+    private static string? ValueOf(string? json, string name) =>
+        json is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(json)?.GetValueOrDefault(name);
+
+    private sealed record LiveLine(string Id, string Text, string Translation, string Topic, string TopicTranslation);
+
+    /// <summary>What learners have now. An older text is still found by what was said, but without its English.</summary>
+    private sealed class LiveLines(IReadOnlyList<LiveLine> lines)
+    {
+        // A line can be in more than one topic, and two lines can have the same text. The first one counts.
+        public Dictionary<string, LiveLine> ById { get; } =
+            lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id);
+
+        public Dictionary<string, LiveLine> ByText { get; } =
+            lines.DistinctBy(line => SpokenText.KeyOf(line.Text)).ToDictionary(line => SpokenText.KeyOf(line.Text));
+    }
+}
