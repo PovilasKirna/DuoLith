@@ -216,6 +216,12 @@ internal sealed class AccountStore(
                 // Their logins and everything else that Identity has go with them.
                 await database.Users.Where(user => user.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
 
+                // A report stays, but not what they answered.
+                await database.Reports
+                    .Where(report => database.Answers.Any(
+                        row => ids.Contains(row.LearnerId) && row.EventId == report.AnswerId))
+                    .ExecuteUpdateAsync(set => set.SetProperty(report => report.AnswerId, (Guid?)null), cancellation);
+
                 // The database refuses to remove the learner if a table is missing here.
                 await database.Answers.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.PlacementAnswers.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);

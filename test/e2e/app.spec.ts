@@ -118,6 +118,20 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
   await expect(golden).toBeVisible();
 });
 
+test('a learner reports a line and goes on with the lesson', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await answerWrongly(page);
+  await press(page, 'Report a mistake');
+  await press(page, 'My answer should be right');
+  const saved = page.waitForResponse('**/api/reports');
+  await press(page, 'Send');
+  expect((await saved).status()).toBe(204);
+  await expect(page.getByRole('dialog', { name: 'Thank you' })).toBeVisible();
+  await press(page, 'Go on');
+  await press(page, 'Continue');
+  await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+});
+
 test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');

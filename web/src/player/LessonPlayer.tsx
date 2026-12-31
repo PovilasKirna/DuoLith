@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button';
 import { ScrollArea } from '@/ui/ScrollArea';
 import { AnswerFeedback, PausedFeedback } from './Feedback';
 import { KeyHint } from './KeyHint';
+import { canReport, ReportDialog } from './ReportDialog';
 import { StepLabel } from './StepLabel';
 import { TopBar } from './TopBar';
 
@@ -31,6 +32,8 @@ export type LessonPlayerProps = {
   run: number;
   /** Null until the current answer has been checked. The player plays the right and wrong sounds itself. */
   verdict: Verdict | null;
+  /** The answer just checked, as the server knows it. With null too, people can report the line. Not without it. */
+  answerId?: string | null;
   /** The answer just checked was the first mistake of a lesson for gold. */
   goldIsGone?: boolean;
   onCheck: (verdict: Verdict, attempt: Attempt) => void;
@@ -77,6 +80,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
           repeat={props.repeat}
           repeatsMisses={props.repeatsMisses}
           verdict={props.verdict}
+          answerId={props.answerId}
           goldIsGone={props.goldIsGone}
           paused={!!here?.paused}
           onCheck={props.onCheck}
@@ -91,7 +95,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
 
 type StepScreenProps = Pick<
   LessonPlayerProps,
-  'step' | 'repeat' | 'repeatsMisses' | 'verdict' | 'goldIsGone' | 'onCheck' | 'onContinue'
+  'step' | 'repeat' | 'repeatsMisses' | 'verdict' | 'answerId' | 'goldIsGone' | 'onCheck' | 'onContinue'
 > & {
   praise: number;
   /** Shows that listening is off instead of taking an answer. */
@@ -106,6 +110,7 @@ function StepScreen({
   repeat,
   repeatsMisses,
   verdict,
+  answerId,
   goldIsGone,
   paused,
   onCheck,
@@ -197,6 +202,14 @@ function StepScreen({
               />
             )}
           </ScrollArea>
+          {verdict && !paused && answerId !== undefined && step.type !== 'match' && canReport() && (
+            <ReportDialog
+              itemId={step.itemId}
+              exercise={attemptOf(step, null).exercise}
+              verdict={verdict}
+              answerId={answerId}
+            />
+          )}
           {over ? (
             <ContinueButton tone={tone} onClick={onContinue} />
           ) : (

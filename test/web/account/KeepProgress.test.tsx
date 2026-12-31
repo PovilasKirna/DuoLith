@@ -37,7 +37,9 @@ type AppProps = {
 function App({ course, source, account, lesson, onDone }: AppProps) {
   const progress = useProgressStore(source);
   return (
-    <ServicesProvider services={{ course, judge, sound, account, progress, switchEmailOff: vi.fn() }}>
+    <ServicesProvider
+      services={{ course, judge, sound, account, progress, switchEmailOff: vi.fn(), sendReport: vi.fn() }}
+    >
       <LessonFlow lesson={lesson} onLeave={vi.fn()} onDone={onDone} />
     </ServicesProvider>
   );

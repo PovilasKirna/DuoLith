@@ -6,6 +6,7 @@ using Gandrius.Application.Emails;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Recordings;
 using Gandrius.Application.Reminders;
+using Gandrius.Application.Reports;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Checks;
@@ -16,6 +17,7 @@ using Gandrius.Infrastructure.Grammar;
 using Gandrius.Infrastructure.Progress;
 using Gandrius.Infrastructure.Recordings;
 using Gandrius.Infrastructure.Reminders;
+using Gandrius.Infrastructure.Reports;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -89,6 +91,7 @@ public static class InfrastructureServices
         .AddScoped<IRecordingOrderStore, RecordingOrderStore>()
         .AddScoped<ICheckStore, CheckStore>()
         .AddScoped<ILearnerStore, LearnerStore>()
+        .AddScoped<IReportStore, ReportStore>()
         .AddScoped<IAccountStore, AccountStore>()
         .AddScoped<IMemberStore, MemberStore>()
         .AddScoped<IPeopleStore, PeopleStore>()
