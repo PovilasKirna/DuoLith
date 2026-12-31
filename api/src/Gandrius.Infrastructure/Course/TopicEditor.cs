@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gandrius.Infrastructure.Course;
 
-internal sealed class TopicEditor(GandriusDbContext database, IReleaseStore releases) : ITopicEditor
+internal sealed class TopicEditor(GandriusDbContext database) : ITopicEditor
 {
     /// <summary>For a topic that comes from no school programme. The checks of the files in git know it.</summary>
     private const string NoProgramme = "intro";
@@ -68,7 +68,7 @@ internal sealed class TopicEditor(GandriusDbContext database, IReleaseStore rele
                 }
 
                 if (!plan.IsInTheSamePlaceAs(before)
-                    && (await IsLiveAsync(id, cancellation)
+                    && (await WasReleasedAsync(id, cancellation)
                         || !await ArrangeAsync(topic, plan.Lessons, cancellation)
                         || !await MoveAsync(topic, plan, topics, cancellation)))
                 {
@@ -90,9 +90,17 @@ internal sealed class TopicEditor(GandriusDbContext database, IReleaseStore rele
         .OrderBy(topic => topic.LevelNumber).ThenBy(topic => topic.Position).ThenBy(topic => topic.Id)
         .ToListAsync(cancellationToken);
 
-    private async Task<bool> IsLiveAsync(string id, CancellationToken cancellationToken) =>
-        await releases.FindLiveAsync(cancellationToken) is { } live
-        && (await releases.FindAsync(live.Number, cancellationToken))?.Course.FindTopic(id) is not null;
+    /// <summary>
+    /// Also when an earlier version is live again. Learners can have finished its lessons, and those are stored by number.
+    /// </summary>
+    private Task<bool> WasReleasedAsync(string id, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (
+                SELECT 1 FROM course.releases,
+                    json_array_elements(content -> 'levels') AS level,
+                    json_array_elements(level -> 'topics') AS topic
+                WHERE topic ->> 'id' = {id}) AS "Value"
+            """).SingleAsync(cancellationToken);
 
     /// <returns>False when there's no such place.</returns>
     private async Task<bool> MoveAsync(

@@ -154,6 +154,21 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
         Assert.Equal(HttpStatusCode.NotFound, untried.StatusCode);
     }
 
+    [PostgresFact]
+    public async Task OnlyATopicWithoutLessonsCanStayWithoutThem()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Editor);
+        var (planned, made) = (TopicOf("Skaičiai", lessons: 0), TopicOf("Skaičiai"));
+
+        using var added = await ona.Browser.PostAsJsonAsync("/api/admin/topics", planned);
+        using var emptied = await ChangeAsync(ona, "nothing", seen: made, planned);
+        using var kept = await ChangeAsync(ona, "nothing", seen: planned, planned);
+
+        Assert.Equal(
+            [HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.NotFound],
+            new[] { added, emptied, kept }.Select(answer => answer.StatusCode));
+    }
+
     private static object LineOf(object line, int lesson = 1, bool isPractice = false) => new { lesson, isPractice, line };
 
     private static object TopicOf(string name, string after = "raides", int lessons = 1) =>

@@ -2144,7 +2144,7 @@ export interface components {
       items: components['schemas']['Item'][];
     };
     /**
-     * @description Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have the topic already.
+     * @description Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have had the topic already.
      * @enum {unknown}
      */
     TopicProblem: 'editing-off' | 'changed-since' | 'not-possible';
@@ -2263,6 +2263,7 @@ export interface components {
       /** Format: int32 */
       lessons: number;
       isFilledIn?: boolean;
+      hasFewLessons?: boolean;
     };
     WrongAnswerResponse: {
       line: components['schemas']['AnsweredLine'];

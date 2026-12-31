@@ -42,7 +42,7 @@ internal static class TopicEndpoints
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        if (!request.IsFilledIn)
+        if (!request.IsFilledIn || !request.HasFewLessons)
         {
             return NotReadable();
         }
@@ -61,7 +61,8 @@ internal static class TopicEndpoints
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        if (!request.Topic.IsFilledIn)
+        // One that is only planned has no lessons yet, and its name can still change.
+        if (!request.Topic.IsFilledIn || !(request.Topic.HasFewLessons || request.Topic.Lessons == request.Seen.Lessons))
         {
             return NotReadable();
         }
@@ -123,8 +124,10 @@ internal sealed record WrittenTopic(string Name, string Translation, string Gram
     public bool IsFilledIn =>
         new[] { Name, Translation }.All(text => !string.IsNullOrWhiteSpace(text))
         && new[] { Name, Translation, Grammar }.All(text =>
-            text.Length <= LineLimits.MostLetters && !text.Contains('\0', StringComparison.Ordinal))
-        && Lessons is >= 1 and <= TopicPlan.MostLessons;
+            text.Length <= LineLimits.MostLetters && !text.Contains('\0', StringComparison.Ordinal));
+
+    /// <summary>At least one, and not too many.</summary>
+    public bool HasFewLessons => Lessons is >= 1 and <= TopicPlan.MostLessons;
 
     public TopicPlan ToPlan() => new(Tidy(Name), Tidy(Translation), Tidy(Grammar), Level, After, Lessons);
 
@@ -182,7 +185,7 @@ internal sealed record PreviewInList(bool IsNew, IReadOnlyList<LineProblem> Prob
 /// <summary>Why nothing was saved.</summary>
 internal sealed record TopicConflict(TopicProblem Problem);
 
-[Description("Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have the topic already.")]
+[Description("Editing-off: the course still comes from git here. Not-possible: there's no such place, a lesson that would go has lines, or learners have had the topic already.")]
 internal enum TopicProblem
 {
     EditingOff,

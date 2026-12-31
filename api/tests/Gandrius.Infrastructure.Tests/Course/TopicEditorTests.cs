@@ -91,6 +91,23 @@ public sealed class TopicEditorTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task ATopicThatLearnersHaveHadStaysWhereItIsAfterGoingBack()
+    {
+        await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
+        await AddAsync(Numbers);
+        await RunAsync<ICourseEditor, string?>(editor => editor.AddAsync(
+            new NewLine("skaiciai", 1, IsPractice: false, new Word("vienas", "one"), IsHeld: false),
+            CourseEdits.Editor, DateTimeOffset.UtcNow, default));
+        var one = Numbers with { Lessons = 1 };
+        await ChangeAsync("skaiciai", Numbers, one);
+        await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
+        Assert.True(await RunAsync<IReleaseStore, bool>(releases => releases.MakeLiveAsync(1, by: null, default)));
+
+        Assert.Equal(TopicEditResult.NotPossible, await ChangeAsync("skaiciai", one, one with { Lessons = 2 }));
+        Assert.Equal(TopicEditResult.Done, await ChangeAsync("skaiciai", one, one with { Translation = "All numbers" }));
+    }
+
+    [PostgresFact]
     public async Task NobodyWritesOverSomeoneElse()
     {
         await AddAsync(Numbers);
