@@ -9,14 +9,15 @@ public sealed record ItemMemory(int Strength, DateTimeOffset DueAt)
 
     // For when that later version runs next to this one, or we go back from it.
     private const int HighestLater = 9;
+    private static readonly TimeSpan LongestLater = TimeSpan.FromDays(256);
 
     // An hour early, so that a review done at the same time each day is never a little too soon.
     private static readonly TimeSpan Early = TimeSpan.FromHours(1);
 
     public bool IsPossible => Strength is >= 0 and <= HighestLater && DueAt >= DateTimeOffset.UnixEpoch;
 
-    /// <summary>No answer given by now can put off a review for longer.</summary>
-    public static DateTimeOffset LatestDue(DateTimeOffset now) => now + TimeSpan.FromDays(DaysBetween[^1]);
+    /// <summary>No answer given by now can put off a review for longer, in a later version either.</summary>
+    public static DateTimeOffset LatestDue(DateTimeOffset now) => now + LongestLater;
 
     /// <param name="before">Null for an item the learner hasn't met.</param>
     internal static ItemMemory After(ItemMemory? before, Answer answer)

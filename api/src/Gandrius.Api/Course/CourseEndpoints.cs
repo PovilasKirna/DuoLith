@@ -1,5 +1,6 @@
 using Gandrius.Api.Hosting;
 using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Gandrius.Api.Course;
@@ -54,7 +55,7 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        response.Headers.CacheControl = Forever;
+        response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToItems());
     }
 
@@ -67,7 +68,7 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        response.Headers.CacheControl = Forever;
+        response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToLessonContent(lesson));
     }
 
@@ -80,7 +81,10 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        response.Headers.CacheControl = Forever;
+        response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToTopicNotes(topic));
     }
+
+    // The next version sends more at the same address, so nobody may keep what this one leaves out.
+    private static string CacheFor(Release release) => release.Course.IsWhole ? Forever : "no-store";
 }

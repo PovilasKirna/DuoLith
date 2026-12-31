@@ -37,13 +37,14 @@ public sealed class CheckedImportTests
 
     // Someone can have used a later version that knows more than five steps, before we went back to this one.
     [Fact]
-    public void TakesAStrengthFromALaterVersion() =>
+    public void TakesAStrengthAndItsReviewFromALaterVersion()
+    {
+        var known = new ItemMemory(9, Now.AddDays(255));
         Assert.True(CheckedImport.TryCheck(
-            Guid.NewGuid(),
-            Blank with { Items = Blank.Items.Add("w-kate", new ItemMemory(9, Now)) },
-            LearnerSettings.Default,
-            out _,
-            out _));
+            Guid.NewGuid(), Blank with { Items = Blank.Items.Add("w-kate", known) }, LearnerSettings.Default, out var import, out _));
+
+        Assert.Equal(known, import.ArrivedAt(Now, revision: 1).Progress.Items["w-kate"]);
+    }
 
     [Fact]
     public void ChecksTheSettingsToo() =>

@@ -32,7 +32,8 @@ public sealed class ReleasedCourse
     public ReleasedCourse(IReadOnlyList<ReleasedLevel> levels, IReadOnlyList<ReleasedLine> lines)
     {
         var later = lines.Where(line => line.Content is LaterLine).Select(line => line.Id).ToHashSet();
-        if (later.Count > 0)
+        IsWhole = later.Count == 0;
+        if (!IsWhole)
         {
             lines = [.. lines.Where(line => !later.Contains(line.Id))];
             levels = [.. levels.Select(level => level with { Topics = [.. level.Topics.Select(topic => Without(later, topic))] })];
@@ -50,6 +51,9 @@ public sealed class ReleasedCourse
             .ToDictionary(lesson => lesson.Id);
         _lessonsByTopic = _lessons.Values.ToLookup(lesson => lesson.TopicId);
     }
+
+    /// <summary>False when lines are left out that only a later version knows.</summary>
+    public bool IsWhole { get; }
 
     public IReadOnlyList<ReleasedLevel> Levels { get; }
 
