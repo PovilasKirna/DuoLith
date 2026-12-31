@@ -1121,7 +1121,7 @@ export interface components {
       problems: string[];
     };
     /** @enum {unknown} */
-    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table';
+    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table' | 'pair';
     AdminLines: {
       topics: components['schemas']['AdminTopic'][];
       lines: components['schemas']['AdminLine'][];
@@ -1430,7 +1430,8 @@ export interface components {
       | components['schemas']['ItemWord']
       | components['schemas']['ItemPhrase']
       | components['schemas']['ItemDrill']
-      | components['schemas']['ItemTable'];
+      | components['schemas']['ItemTable']
+      | components['schemas']['ItemPair'];
     ItemDrill: {
       /** @enum {string} */
       kind: 'drill';
@@ -1438,6 +1439,19 @@ export interface components {
       tip: string;
       form: null | components['schemas']['DrillForm'];
       use: null | string;
+      id: string;
+      lt: string;
+      en: string;
+    };
+    ItemPair: {
+      /** @enum {string} */
+      kind: 'pair';
+      swapped: string;
+      question: string;
+      who: string;
+      whom: string;
+      tip: string;
+      form: components['schemas']['DrillForm'];
       id: string;
       lt: string;
       en: string;
@@ -1544,6 +1558,9 @@ export interface components {
       | 'tip'
       | 'form'
       | 'forms'
+      | 'who'
+      | 'whom'
+      | 'swapped'
       | 'ready';
     LinePreview: {
       finished: null | components['schemas']['Item'];
@@ -2069,7 +2086,8 @@ export interface components {
       | components['schemas']['WrittenLineWrittenPhrase']
       | components['schemas']['WrittenLineHandDrill']
       | components['schemas']['WrittenLineFrameDrill']
-      | components['schemas']['WrittenLineWrittenTable'];
+      | components['schemas']['WrittenLineWrittenTable']
+      | components['schemas']['WrittenLineWrittenPair'];
     WrittenLineFrameDrill: {
       /** @enum {string} */
       kind: 'frame';
@@ -2084,6 +2102,14 @@ export interface components {
       lt: string;
       options: components['schemas']['DrillOption'][];
       tip: string;
+      en: string;
+    };
+    WrittenLineWrittenPair: {
+      /** @enum {string} */
+      kind: 'pair';
+      lt: string;
+      who: string;
+      whom: string;
       en: string;
     };
     WrittenLineWrittenPhrase: {

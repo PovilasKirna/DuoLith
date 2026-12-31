@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar;
 using Gandrius.Domain.Grammar.Drills;
 
 namespace Gandrius.Application.Course;
@@ -20,14 +21,15 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
     public CheckedLines CheckLines(CourseDraft draft)
     {
         var problems = draft.FindProblems().ToList();
-        var lines = draft.Lines.Select(line => Finish(line, draft.Lexicon, problems)).OfType<ReleasedLine>().ToList();
+        var lines = draft.Lines.Select(line => Finish(line, draft, problems)).OfType<ReleasedLine>().ToList();
         problems.AddRange(FindUnknownWords(draft, lines));
         problems.AddRange(FindUntaughtWords(draft, lines));
         return new CheckedLines(lines, problems);
     }
 
-    private ReleasedLine? Finish(Line line, CourseLexicon lexicon, List<CourseProblem> problems)
+    private ReleasedLine? Finish(Line line, CourseDraft draft, List<CourseProblem> problems)
     {
+        var lexicon = draft.Lexicon;
         var content = line.Content;
         DrillAim? aim = null;
         if (content is FramedDrill framed)
@@ -52,6 +54,17 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 
             (content, aim) = (expansion.Table, new DrillAim(expansion.Table.Form, Use: null));
         }
+        else if (content is Pair pair)
+        {
+            var found = pair.FindProblems().Concat(FindWrongPictures(pair, draft)).ToList();
+            problems.AddRange(found.Select(message => new CourseProblem(line.Id, message)));
+            if (found.Count > 0)
+            {
+                return null;
+            }
+
+            (content, aim) = (pair.Finish(), new DrillAim(DrillForm.Accusative, Use: null));
+        }
         else if (content is WrittenDrill byHand && byHand.FindAnswer()?.Name is { } name && grammar.FormNamed(name) is { } form)
         {
             aim = new DrillAim(form, Use: null);
@@ -66,6 +79,30 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         problems.AddRange(mistakes.Select(message => new CourseProblem(line.Id, message)));
 
         return new ReleasedLine(line.Id, content, Aim: aim);
+    }
+
+    /// <summary>The pictures have to show what the sentence says, and the right one of the two has it done to them.</summary>
+    private IEnumerable<string> FindWrongPictures(Pair pair, CourseDraft draft)
+    {
+        foreach (var (id, isWhom) in new[] { (pair.Who, false), (pair.Whom, true) })
+        {
+            if (draft.Lines.FirstOrDefault(line => line.Id == id)?.Content is not Word word)
+            {
+                yield return $"there is no word {id}";
+                continue;
+            }
+
+            var cases = grammar.FormsOf(word.Text, draft.Lexicon).SelectMany(forms => new[] { forms.One, forms.Many }).OfType<CaseForms>().ToList();
+            if (isWhom && !cases.Any(each => each.Accusative == pair.MarkedWord))
+            {
+                yield return $"{pair.MarkedWord} is not the accusative of {word.Text}";
+            }
+
+            if (!isWhom && !cases.Any(each => WordsIn(pair.Text.ToLowerInvariant()).Contains(each.Nominative)))
+            {
+                yield return $"{word.Text} doesn't do anything in it";
+            }
+        }
     }
 
     /// <summary>
@@ -90,8 +127,8 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
     }
 
     /// <summary>
-    /// A Practice sentence is made of words that its New step teaches, or one before it. A table teaches nothing new either:
-    /// its verb has come by then, and a drill of its time.
+    /// A Practice sentence is made of words that its New step teaches, or one before it. A table and a pair teach
+    /// nothing new either: their words have come by then, and a drill of their form.
     /// </summary>
     private IEnumerable<CourseProblem> FindUntaughtWords(CourseDraft draft, IEnumerable<ReleasedLine> lines)
     {
@@ -109,12 +146,14 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 
         IEnumerable<string> WordsOf(string lineId) => WordsIn(textOf.GetValueOrDefault(lineId, "").ToLowerInvariant());
 
+        bool IsPair(string lineId) => finished.GetValueOrDefault(lineId)?.Content is FinishedPair;
+
         var taught = new TaughtWords(grammar, draft.Lexicon.Verbs);
         HashSet<DrillForm> trained = [];
         var lessons = draft.Topics.SelectMany(topic => topic.Lessons.Select((ids, i) => (topic, i, ids)));
         foreach (var (topic, index, lesson) in lessons)
         {
-            taught.Add(lesson.SelectMany(WordsOf));
+            taught.Add(lesson.Where(id => !IsPair(id)).SelectMany(WordsOf));
 
             var released = lesson.Select(id => finished.GetValueOrDefault(id)).OfType<ReleasedLine>().ToList();
             trained.UnionWith(released.Where(line => line.Content is WrittenDrill).Select(line => line.Aim?.Form).OfType<DrillForm>());
@@ -125,9 +164,14 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
                     yield return new CourseProblem(
                         line.Id, $"lesson {index + 1} of {topic.Id} comes before the word {table.Text}, or before a drill of its form");
                 }
+
+                if (line.Content is FinishedPair && !trained.Contains(DrillForm.Accusative))
+                {
+                    yield return new CourseProblem(line.Id, $"lesson {index + 1} of {topic.Id} comes before a drill of the accusative");
+                }
             }
 
-            foreach (var id in topic.Practice.ElementAtOrDefault(index) ?? [])
+            foreach (var id in lesson.Where(IsPair).Concat(topic.Practice.ElementAtOrDefault(index) ?? []))
             {
                 foreach (var word in WordsOf(id).Distinct().Where(word => !taught.Has(word)))
                 {

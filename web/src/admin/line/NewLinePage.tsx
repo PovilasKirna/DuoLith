@@ -35,6 +35,7 @@ const KINDS: Record<Kind, string> = {
   frame: 'Ending drill',
   drill: 'Drill with your own choices',
   table: 'Table of a verb',
+  pair: 'Who and whom',
 };
 /** What was written as another kind of line, for someone who goes back to it. */
 type Others = { lines: Partial<Record<Kind, WrittenLine>>; lt: string };
@@ -51,6 +52,7 @@ const EMPTY: { [K in Kind]: Extract<WrittenLine, { kind: K }> } = {
     ],
   },
   table: { kind: 'table', lt: '', en: '', form: 'prs' },
+  pair: { kind: 'pair', lt: '', en: '', who: '', whom: '' },
 };
 type Draft = Unsaved & { others?: Others };
 /** The rules only need an id that no line has. */

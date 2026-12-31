@@ -85,6 +85,34 @@ public sealed class TaughtWordsTests(TaughtWordsTests.RealWords real) : IClassFi
         Assert.Equal(expected, new CourseChecker(real.Grammar).Check(draft).Problems.Select(problem => problem.ToString()));
     }
 
+    [Theory]
+    [InlineData("[Šunį] mato katė.", "w-kate", "w-suo")]
+    [InlineData("[Šunis] mato katės.", "w-kate", "w-suo")]
+    [InlineData("[Šunį] mato mama.", "w-kate", "w-suo", "r-1: katė doesn't do anything in it")]
+    [InlineData("[Katę] mato šuo.", "w-kate", "w-suo", "r-1: katė doesn't do anything in it", "r-1: katę is not the accusative of šuo")]
+    [InlineData("[Šunį] mato katė.", "w-gone", "w-suo", "r-1: there is no word w-gone")]
+    [InlineData("[Šunį] girdi katė.", "w-kate", "w-suo", "r-1: not taught by lesson 1 of maistas: girdi")]
+    public void APairSaysWhatItsPicturesShow(string text, string who, string whom, params string[] expected) =>
+        Assert.Equal(expected, ProblemsWithPair(new Pair(text, "The cat [sees] the dog.", who, whom), "Matau {katė:acc}.", "object"));
+
+    [Fact]
+    public void APairComesAfterADrillOfTheAccusative() =>
+        Assert.Equal(
+            ["r-1: lesson 1 of maistas comes before a drill of the accusative"],
+            ProblemsWithPair(new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo"), "Matau be {katė:gen}.", "be"));
+
+    private IEnumerable<string> ProblemsWithPair(Pair pair, string frame, string rule)
+    {
+        var draft = SmallCourse.Create(
+            new Line("w-kate", "maistas", 4, new Word("katė", "cat")),
+            new Line("w-suo", "maistas", 5, new Word("šuo", "dog")),
+            new Line("d-kate", "maistas", 6, new FramedDrill(frame, "I see a cat.", rule, [])),
+            new Line("r-1", "maistas", 7, pair));
+        draft = draft with { Lexicon = draft.Lexicon with { Verbs = real.Verbs } };
+        draft.Topics[0].ArrangeLessons([["w-kate", "w-suo", "d-kate", "r-1"]]);
+        return new CourseChecker(real.Grammar).Check(draft).Problems.Select(problem => problem.ToString());
+    }
+
     public sealed class RealWords
     {
         internal GrammarRulesAdapter Grammar { get; } = new(new LithuanianDictionary());

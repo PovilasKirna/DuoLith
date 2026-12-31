@@ -45,6 +45,7 @@ internal enum AdminLineKind
     Phrase,
     Drill,
     Table,
+    Pair,
 }
 
 /// <param name="Version">To send back with a change, so that nobody writes over someone else's.</param>
@@ -91,6 +92,7 @@ internal sealed record LinePreview(Item? Finished, IReadOnlyList<LineProblem> Pr
 [JsonDerivedType(typeof(HandDrill), "drill")]
 [JsonDerivedType(typeof(FrameDrill), "frame")]
 [JsonDerivedType(typeof(WrittenTable), "table")]
+[JsonDerivedType(typeof(WrittenPair), "pair")]
 internal abstract record WrittenLine(string En)
 {
     public const string Limits = "A line has text on both sides, at most 200 letters in each, and at most 20 answers or tiles.";
@@ -167,4 +169,15 @@ internal sealed record WrittenTable(string Lt, string En, string Form) : Written
     protected override IEnumerable<string> Texts => [Lt, Form];
 
     protected override LineContent ToContent() => new Domain.Course.Table(Tidy(Lt), Tidy(En), Tidy(Form));
+}
+
+/// <param name="Lt">The one it's done to stands in square brackets: "[Šunį] mato katė."</param>
+/// <param name="En">The verb stands in square brackets: "The cat [sees] the dog."</param>
+/// <param name="Who">The line of the word whose picture does it.</param>
+/// <param name="Whom">The line of the word for the other picture.</param>
+internal sealed record WrittenPair(string Lt, string En, string Who, string Whom) : WrittenLine(En)
+{
+    protected override IEnumerable<string> Texts => [Lt, Who, Whom];
+
+    protected override LineContent ToContent() => new Domain.Course.Pair(Tidy(Lt), Tidy(En), Tidy(Who), Tidy(Whom));
 }

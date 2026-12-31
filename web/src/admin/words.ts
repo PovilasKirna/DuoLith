@@ -8,6 +8,7 @@ export const KINDS: Record<AdminLine['kind'], string> = {
   phrase: 'Phrase',
   drill: 'Ending drill',
   table: 'Table',
+  pair: 'Who and whom',
 };
 
 /** The kinds of exercise, as an editor would call them. */
@@ -23,11 +24,13 @@ export const EXERCISES: Record<string, string> = {
   letter: 'Letter',
   ending: 'Ending',
   table: 'Table',
+  pair: 'Who and whom',
   match: 'Pairs',
 };
 
-/** Of an answer. Only one kind of exercise is answered in English. */
-export const languageOf = (exercise: string) => (exercise === 'meaning' ? undefined : 'lt');
+/** Of an answer. Only two kinds of exercise are answered in English. */
+export const languageOf = (exercise: string) =>
+  exercise === 'meaning' || exercise === 'pair' ? undefined : 'lt';
 
 /** As people write them. The store and the course list have them in plain letters. */
 const VOICES: Record<string, string> = { zilvinas: 'Žilvinas' };
