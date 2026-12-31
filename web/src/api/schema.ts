@@ -1525,6 +1525,7 @@ export interface components {
       tip: string;
       form: null | components['schemas']['DrillForm'];
       use: null | string;
+      syllables: null | components['schemas']['Syllables'];
       id: string;
       lt: string;
       en: string;
@@ -2227,6 +2228,7 @@ export interface components {
       frame: string;
       rule: string;
       avoid: string[];
+      syllables?: null | string;
       en: string;
     };
     WrittenLineHandDrill: {
@@ -2235,6 +2237,7 @@ export interface components {
       lt: string;
       options: components['schemas']['DrillOption'][];
       tip: string;
+      syllables?: null | string;
       en: string;
     };
     WrittenLineWrittenNumber: {

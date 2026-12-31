@@ -132,6 +132,8 @@ internal sealed class TopicFile
         public List<string> Options { get; init; } = [];
 
         public string? Tip { get; init; }
+
+        public string? Syllables { get; init; }
     }
 }
 

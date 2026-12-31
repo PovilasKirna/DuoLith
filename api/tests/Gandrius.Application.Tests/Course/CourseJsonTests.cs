@@ -76,6 +76,19 @@ public sealed class CourseJsonTests
     }
 
     [Fact]
+    public void SoIsADrill()
+    {
+        var framed = new FramedDrill("Be {kava:gen}.", "Without coffee.", "be", []);
+        var written = new WrittenDrill("Be kav[os].", "Without coffee.", [], "Tip.");
+
+        Assert.All(
+            new LineContent[] { framed, written },
+            drill => Assert.DoesNotContain("syllables", CourseJson.Write(drill), StringComparison.Ordinal));
+        Assert.Contains("ka-VOS", CourseJson.Write<LineContent>(framed with { Syllables = "ka-VOS" }), StringComparison.Ordinal);
+        Assert.Contains("ka-VOS", CourseJson.Write<LineContent>(written with { Syllables = "ka-VOS" }), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ACourseIsWrittenWithoutWhatIsWorkedOut() =>
         Assert.Equal("""{"levels":[],"lines":[]}""", CourseJson.Write(new ReleasedCourse([], [])));
 

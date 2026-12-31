@@ -97,7 +97,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
                 { "text": "o", "name": "genitive" }, { "text": "as", "name": "nominative" }, { "text": "ą", "name": "accusative" }
               ],
               "tip": "ant (on) takes the genitive: stalas becomes stalo.",
-              "form": "genitive", "use": "ant"
+              "form": "genitive", "use": "ant", "syllables": null
             }
             """,
             items[3]);

@@ -120,15 +120,18 @@ internal abstract record WrittenLine(string En)
 
     /// <summary>Without spaces around it, and with č as one letter, however it was typed.</summary>
     protected static string Tidy(string text) => text.Trim().Normalize();
+
+    /// <summary>A text that nobody has to write, or nothing.</summary>
+    protected static IEnumerable<string> IfWritten(string? text) => string.IsNullOrWhiteSpace(text) ? [] : [Tidy(text)];
 }
 
 /// <param name="Syllables">With the louder one in capitals: "šy-KREP-šis". Null or empty when nobody has said it yet.</param>
 internal sealed record WrittenWord(string Lt, string En, string? Syllables = null) : WrittenLine(En)
 {
-    protected override IEnumerable<string> Texts => string.IsNullOrWhiteSpace(Syllables) ? [Lt] : [Lt, Syllables];
+    protected override IEnumerable<string> Texts => [Lt, .. IfWritten(Syllables)];
 
     protected override LineContent ToContent() =>
-        new Domain.Course.Word(Tidy(Lt), Tidy(En), string.IsNullOrWhiteSpace(Syllables) ? null : Tidy(Syllables));
+        new Domain.Course.Word(Tidy(Lt), Tidy(En), IfWritten(Syllables).SingleOrDefault());
 }
 
 internal sealed record WrittenPhrase(
@@ -143,27 +146,36 @@ internal sealed record WrittenPhrase(
 }
 
 /// <param name="Lt">Holds the answer in square brackets: "Kava be cukr[aus]."</param>
-internal sealed record HandDrill(string Lt, string En, IReadOnlyList<Course.DrillOption> Options, string Tip) : WrittenLine(En)
+/// <param name="Syllables">Of the word with the answer, like those of a <see cref="WrittenWord"/>.</param>
+internal sealed record HandDrill(
+    string Lt, string En, IReadOnlyList<Course.DrillOption> Options, string Tip, string? Syllables = null) : WrittenLine(En)
 {
     // The framework lets a null through inside a list. As an empty text it's refused.
     protected override IEnumerable<string> Texts =>
-        [Lt, Tip, .. Options.SelectMany(option => new[] { option?.Text ?? "", option?.Name ?? "-" })];
+        [Lt, Tip, .. Options.SelectMany(option => new[] { option?.Text ?? "", option?.Name ?? "-" }), .. IfWritten(Syllables)];
 
     protected override IEnumerable<IReadOnlyCollection<object?>> Lists => [Options];
 
     protected override LineContent ToContent() => new WrittenDrill(
-        Tidy(Lt), Tidy(En), [.. Options.Select(option => new Domain.Course.DrillOption(Tidy(option.Text), option.Name))], Tidy(Tip));
+        Tidy(Lt),
+        Tidy(En),
+        [.. Options.Select(option => new Domain.Course.DrillOption(Tidy(option.Text), option.Name))],
+        Tidy(Tip),
+        IfWritten(Syllables).SingleOrDefault());
 }
 
 /// <param name="Frame">Names a word and a form: "Kava be {cukrus:gen}."</param>
 /// <param name="Avoid">Cases that would also be right here, so they can't be wrong options.</param>
-internal sealed record FrameDrill(string Frame, string En, string Rule, IReadOnlyList<string> Avoid) : WrittenLine(En)
+/// <param name="Syllables">As in a <see cref="HandDrill"/>.</param>
+internal sealed record FrameDrill(
+    string Frame, string En, string Rule, IReadOnlyList<string> Avoid, string? Syllables = null) : WrittenLine(En)
 {
-    protected override IEnumerable<string> Texts => [Frame, Rule, .. Avoid];
+    protected override IEnumerable<string> Texts => [Frame, Rule, .. Avoid, .. IfWritten(Syllables)];
 
     protected override IEnumerable<IReadOnlyCollection<object?>> Lists => [Avoid];
 
-    protected override LineContent ToContent() => new FramedDrill(Tidy(Frame), Tidy(En), Tidy(Rule), Avoid);
+    protected override LineContent ToContent() => new FramedDrill(
+        Tidy(Frame), Tidy(En), Tidy(Rule), Avoid, IfWritten(Syllables).SingleOrDefault());
 }
 
 /// <param name="Lt">The verb as a dictionary has it: "gerti".</param>

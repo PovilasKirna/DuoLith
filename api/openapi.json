@@ -5370,6 +5370,7 @@
           "tip",
           "form",
           "use",
+          "syllables",
           "id",
           "lt",
           "en",
@@ -5405,6 +5406,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "syllables": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Syllables"
+              }
             ]
           },
           "id": {
@@ -7813,6 +7824,12 @@
               "type": "string"
             }
           },
+          "syllables": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "en": {
             "type": "string"
           }
@@ -7844,6 +7861,12 @@
           },
           "tip": {
             "type": "string"
+          },
+          "syllables": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "en": {
             "type": "string"

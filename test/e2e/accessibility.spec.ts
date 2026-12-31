@@ -1566,6 +1566,7 @@ test('a table to fill in, and in the notes, and who sees whom', async ({ page, i
     const swapped = JSON.parse(text, (_, each) => {
       if (each?.id === 'parduotuve-1') return { ...each, itemIds: [gerti.id] };
       if (each?.id === 'parduotuve-2') return { ...each, itemIds: [suniMatoKate.id] };
+      if (each?.id === 'd-pienu') return { ...each, syllables: { parts: ['pie', 'nu'], louder: 0 } };
       return [gerti, suniMatoKate].find(({ id }) => id === each?.id) ?? each;
     });
     await route.fulfill({ response: answer, json: swapped });
@@ -1589,6 +1590,7 @@ test('a table to fill in, and in the notes, and who sees whom', async ({ page, i
 
   await page.goto('/topic/parduotuve');
   await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Same letters, another stress' })).toBeVisible();
   await inspect(page, 'notes with a table');
 });
 

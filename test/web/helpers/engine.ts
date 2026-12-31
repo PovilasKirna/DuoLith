@@ -23,7 +23,8 @@ const { levels, items } = data as unknown as CourseData;
 export const course = createCourse({
   levels,
   items: items.map((item) => {
-    if (item.kind === 'drill') return { ...item, ...(trains[item.id] ?? { form: null, use: null }) };
+    if (item.kind === 'drill')
+      return { ...item, ...(trains[item.id] ?? { form: null, use: null }), syllables: null };
     return item.kind === 'word' ? { ...item, syllables: said[item.id] ?? null } : item;
   }),
 });
@@ -107,9 +108,17 @@ export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): 
   tip,
   form: null,
   use: null,
+  syllables: null,
 });
 
 /** Nobody has written a table, a pair or a number yet, so the tests bring their own. */
+/** A drill whose word is said in these parts. */
+export const withSyllables = (id: ItemId, lt: string, parts: string[], louder: number): Drill => ({
+  ...drillItem(lt, []),
+  id,
+  syllables: { parts, louder },
+});
+
 export const gerti: Table = {
   kind: 'table',
   id: '4t-gerti-prs',

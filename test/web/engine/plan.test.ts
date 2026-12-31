@@ -28,6 +28,7 @@ const drill = (id: ItemId): Drill => ({
   tip: 'Tip.',
   form: null,
   use: null,
+  syllables: null,
 });
 const many = (count: number, name: string) => Array.from({ length: count }, (_, i) => `${name}${i + 1}`);
 const kinds: [string, number, (id: ItemId) => Item][] = [
