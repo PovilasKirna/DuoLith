@@ -1,6 +1,6 @@
 # Building the admin panel
 
-Agreed, 30 December 2026. We're building it. The [order of work](#order-of-work-one-pull-request-each) says what comes when.
+Agreed, 30 December 2026. All of the [order of work](#order-of-work-one-pull-request-each) is built. The course of the live site still comes from git, until the owner [changes that](../development.md#from-git-to-the-panel).
 
 What the panel does is in [the admin panel](admin.md) and [the course editor](course-editor.md). This is how we build it: the tables, the endpoints, what happens when things go wrong, and the pull requests in order.
 
@@ -156,7 +156,7 @@ All under `/api/admin`, never cached, and only from this site.
 | `POST /recordings` | Makes one: its id, the text, the voice, the way and the price on the button. Sending the same id again says what became of the first one, and costs nothing. Without the keys it's a 503, and nothing is ordered | `MakeRecordings` |
 | `GET /recordings?text=`, `PUT /spoken` | All recordings of a text, and choosing one | `MakeRecordings` |
 | `GET /recordings/credits` | Whether the keys are there, and the credits used this month and by whom | `MakeRecordings` |
-| `GET /lines/{id}` | One line as it's written, how it's live, its version, its numbers and its history | `EditCourse` |
+| `GET /lines/{id}` | One line as it's written, how it's live, its version and its history | `EditCourse` |
 | `POST /lines/preview` | What the grammar rules make of a line, and its problems. Saves nothing | `EditCourse` |
 | `POST /lines`, `PUT /lines/{id}` | Adds a line, or changes one. The API makes the id | `EditCourse` |
 | `DELETE /lines/{id}`, `POST /lines/{id}/restore` | Takes it out, and brings it back | `EditCourse` |
@@ -165,6 +165,7 @@ All under `/api/admin`, never cached, and only from this site.
 | `GET /releases`, `POST /releases`, `POST /releases/{number}/live` | The versions, a new one, and going back. A new one names the draft that was on the screen, so nothing goes out that nobody saw | `EditCourse` to read, `Release` for the others |
 | `GET /insights/weeks` | The last eight weeks and the one that isn't over yet. With fewer than ten first tries there's no percentage | `SeeInsights` |
 | `GET /insights/lines?weeks=` | How often the first try is right for each line and kind of exercise as they are now, the hardest first. Only from ten first tries on, and a mistake only when three people made it | `SeeInsights` |
+| `GET /insights/first-tries` | The same for each line, in all kinds of exercise together. For the list of the course | `SeeInsights` |
 | `GET /answers` | Wrong answers that at least three people gave to a sentence as it is now, by typing it or with tiles. Also what was decided about earlier ones | `SeeInsights` |
 | `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong. The draft says whether an answer is right: one that was accepted and later taken out of the line comes back, and one that the line has can't be wrong. Deciding on a line that has changed since the list was read is a 409 | `DecideAnswers` |
 | `GET /people`, `PUT /people/{account}`, `DELETE /people/{account}` | Who has a role, giving one and taking it | `ManagePeople` |

@@ -1,6 +1,6 @@
 # The course editor
 
-What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Nothing is built yet.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Everything with a **1** is built, and learners by week from part 2.
 
 This is one part of the [admin panel](admin.md), which has the rights, the people and the history.
 
