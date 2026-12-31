@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { AdminLine } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
@@ -103,9 +104,14 @@ export function LinesTable({ name, lines, detail }: Props) {
           {lines.map((line) => (
             <tr key={line.id} className="border-b-2 border-line align-top last:border-0">
               <th scope="row" className="py-3 pr-4 font-normal wrap-anywhere">
-                <b lang="lt" className="leading-snug font-semibold">
+                <Link
+                  to="/admin/course/line/$lineId"
+                  params={{ lineId: line.id }}
+                  lang="lt"
+                  className="block leading-snug font-semibold text-pick-text"
+                >
                   {line.lt}
-                </b>
+                </Link>
                 {!wide && <span className="block text-muted">{line.en}</span>}
               </th>
               {wide && <td className="py-3 pr-4 wrap-anywhere">{line.en}</td>}

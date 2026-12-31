@@ -29,6 +29,7 @@ import {
   CheckPage,
   CoursePage,
   HistoryPage,
+  LinePage,
   LinesPage,
   PeoplePage,
   SoundPage,
@@ -419,6 +420,12 @@ const courseRoute = createRoute({
 
 const courseHomeRoute = createRoute({ getParentRoute: () => courseRoute, path: '/', component: CoursePage });
 
+const lineRoute = createRoute({
+  getParentRoute: () => courseRoute,
+  path: '/line/$lineId',
+  component: LinePage,
+});
+
 const checkRoute = createRoute({
   getParentRoute: () => linesRoute,
   path: '/check',
@@ -461,7 +468,7 @@ const routeTree = rootRoute.addChildren([
   adminRoute.addChildren([
     adminHomeRoute,
     linesRoute.addChildren([
-      courseRoute.addChildren([courseHomeRoute]),
+      courseRoute.addChildren([courseHomeRoute, lineRoute]),
       checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
     ]),
     peopleRoute,

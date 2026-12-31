@@ -1,3 +1,6 @@
+/** The ones that an English keyboard doesn't have. */
+export const LITHUANIAN_LETTERS = [...'ąčęėįšųūž'];
+
 /** The line without the brackets that mark a drill's answer. */
 export const plain = (text: string) => text.replace(/[[\]]/g, '');
 
