@@ -129,6 +129,19 @@ public sealed class SaveEventsTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task AKnownWordThatIsMissedLaterInALessonIsNotKnownAnyMore()
+    {
+        var learner = await FindLearnerAsync();
+        await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-3)), Known("w-kava", at: Now.AddHours(-2)));
+        var right = await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-1)));
+
+        var again = Answered("w-kava", isRight: false);
+        var missed = await SaveAsync(learner, again with { Answer = again.Answer with { IsRepeat = true } });
+
+        Assert.Equal(right.Progress.Items["w-kava"] with { KnownAt = null }, missed.Progress.Items["w-kava"]);
+    }
+
+    [PostgresFact]
     public async Task AWordTheyHaveNeverMetCannotBeKnown()
     {
         var saved = await SaveAsync(await FindLearnerAsync(), Known("w-kava"));

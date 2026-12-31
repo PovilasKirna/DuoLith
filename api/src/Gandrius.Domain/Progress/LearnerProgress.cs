@@ -71,8 +71,8 @@ public sealed record LearnerProgress(
     }
 
     /// <summary>
-    /// Only the first answer in a lesson says how well an item is known. A miss costs a heart every time, but not in
-    /// practice.
+    /// Only the first answer in a lesson says how well an item is known, but any miss shows that a word they said they know
+    /// has to come back. A miss costs a heart every time, but not in practice.
     /// </summary>
     /// <param name="knownLater">
     /// The items of totals from another browser, if those are from after this answer. Nobody can say in which order things
@@ -83,15 +83,26 @@ public sealed record LearnerProgress(
         Hearts = knownLater is not null
             ? Hearts
             : answer.IsRight || answer.IsPractice ? Hearts.CatchUp(answer.At) : Hearts.LoseOne(answer.At),
-        Items = answer.IsRepeat || knownLater?.Contains(answer.ItemId) == true
-            ? Items
-            : Items.SetItem(answer.ItemId, ItemMemory.After(Items.GetValueOrDefault(answer.ItemId), answer)),
+        Items = knownLater?.Contains(answer.ItemId) == true ? Items : ItemsAfter(answer),
     };
 
-    /// <summary>Only the page of a word says it, so an item that the learner hasn't met stays unknown.</summary>
-    /// <inheritdoc cref="After(Answer, IReadOnlySet{string}?)" path="/param"/>
-    public LearnerProgress After(KnownChange change, IReadOnlySet<string>? knownLater = null) =>
-        knownLater?.Contains(change.ItemId) == true || !Items.TryGetValue(change.ItemId, out var memory)
+    private ImmutableDictionary<string, ItemMemory> ItemsAfter(Answer answer)
+    {
+        var before = Items.GetValueOrDefault(answer.ItemId);
+        if (!answer.IsRepeat)
+        {
+            return Items.SetItem(answer.ItemId, ItemMemory.After(before, answer));
+        }
+
+        return before is null || answer.IsRight ? Items : Items.SetItem(answer.ItemId, before with { KnownAt = null });
+    }
+
+    /// <summary>
+    /// Only the page of a word says it, so an item that the learner hasn't met stays unknown. Totals from another browser
+    /// can have a mark that is newer than this change, and that one stays.
+    /// </summary>
+    public LearnerProgress After(KnownChange change) =>
+        !Items.TryGetValue(change.ItemId, out var memory) || memory.KnownAt > change.At
             ? this
             : this with { Items = Items.SetItem(change.ItemId, memory with { KnownAt = change.IsKnown ? change.At : null }) };
 

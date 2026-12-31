@@ -32,7 +32,7 @@ public static class Replay
                     xp.Add(next.Id, reward.Xp);
                     break;
                 case KnownChanged { Change: var change }:
-                    progress = progress.After(change, knownLater?.Invoke(next));
+                    progress = progress.After(change);
                     break;
                 case SettingsChanged { Settings: var changed }:
                     settings = changed;
