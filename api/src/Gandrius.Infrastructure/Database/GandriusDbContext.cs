@@ -4,6 +4,7 @@ using Gandrius.Application.Progress;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Accounts;
 using Gandrius.Infrastructure.Admin;
+using Gandrius.Infrastructure.Answers;
 using Gandrius.Infrastructure.Checks;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Email;
@@ -49,6 +50,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
     public DbSet<StoredCheck> Checks => Set<StoredCheck>();
 
     public DbSet<TakenBackCheck> ChecksTakenBack => Set<TakenBackCheck>();
+
+    public DbSet<StoredAnswerDecision> AnswerDecisions => Set<StoredAnswerDecision>();
 
     public DbSet<Learner> Learners => Set<Learner>();
 
