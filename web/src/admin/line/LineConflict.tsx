@@ -84,6 +84,7 @@ function restOf(line: WrittenLine): Record<string, string> {
   if (line.kind === 'frame') return { ...english, Rule: line.rule, 'Left out': line.avoid.join(', ') };
   if (line.kind === 'table') return { ...english, Time: timeName(line.form) };
   if (line.kind === 'pair') return { ...english, 'Who does it': line.who, 'Whom it’s done to': line.whom };
+  if (line.kind === 'number') return { ...english, 'In digits': line.shows };
   if (line.kind === 'drill')
     return {
       ...english,

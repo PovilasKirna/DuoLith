@@ -12,6 +12,7 @@ public sealed class CourseIdTests
         { new FramedDrill("Nemėgstu {pienas:gen}.", "I don’t like milk.", "nemėgti", []), "4d-nemegstu-pienas" },
         { new Table("gerti", "to drink", "prs"), "4t-gerti-prs" },
         { new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo"), "4r-suni-mato-kate" },
+        { new Number("Penkiolika eurų.", "Fifteen euros.", "15 €"), "4n-penkiolika-euru" },
         { new Word("…", "…"), "4w" },
     };
 

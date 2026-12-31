@@ -1,0 +1,107 @@
+[
+  {
+    "text": "Penkiolika eurų.",
+    "shows": "15 €",
+    "question": "How much is it?",
+    "decoys": ["5 €", "50 €", "55 €"],
+    "tip": "Numbers from 11 to 19 end in -lika."
+  },
+  {
+    "text": "Du eurai.",
+    "shows": "2 €",
+    "question": "How much is it?",
+    "decoys": ["12 €", "20 €", "22 €"],
+    "tip": null
+  },
+  {
+    "text": "Šimtas eurų.",
+    "shows": "100 €",
+    "question": "How much is it?",
+    "decoys": ["1 €", "10 €", "60 €"],
+    "tip": null
+  },
+  {
+    "text": "Vienas.",
+    "shows": "1",
+    "question": "Which number is it?",
+    "decoys": ["10", "11", "21"],
+    "tip": null
+  },
+  {
+    "text": "Vienuolika.",
+    "shows": "11",
+    "question": "Which number is it?",
+    "decoys": ["1", "10", "12"],
+    "tip": "Numbers from 11 to 19 end in -lika."
+  },
+  {
+    "text": "Septyni.",
+    "shows": "7",
+    "question": "Which number is it?",
+    "decoys": ["17", "70", "77"],
+    "tip": null
+  },
+  {
+    "text": "Dešimt.",
+    "shows": "10",
+    "question": "Which number is it?",
+    "decoys": ["1", "11", "20"],
+    "tip": null
+  },
+  {
+    "text": "Trisdešimt.",
+    "shows": "30",
+    "question": "Which number is it?",
+    "decoys": ["3", "13", "33"],
+    "tip": "Twenty, thirty and so on end in -dešimt."
+  },
+  {
+    "text": "Dvidešimt penki.",
+    "shows": "25",
+    "question": "Which number is it?",
+    "decoys": ["52", "15", "20"],
+    "tip": "The tens come first, and then the rest."
+  },
+  {
+    "text": "Keturiasdešimt keturi.",
+    "shows": "44",
+    "question": "Which number is it?",
+    "decoys": ["4", "14", "40"],
+    "tip": "The tens come first, and then the rest."
+  },
+  {
+    "text": "Pusė keturių.",
+    "shows": "3:30",
+    "question": "What time is it?",
+    "decoys": ["4:30", "4:00", "3:00"],
+    "tip": "It says that half of the fourth hour has gone."
+  },
+  {
+    "text": "Pusė pirmos.",
+    "shows": "12:30",
+    "question": "What time is it?",
+    "decoys": ["1:30", "1:00", "12:00"],
+    "tip": "It says that half of the first hour has gone."
+  },
+  {
+    "text": "Trys trisdešimt.",
+    "shows": "3:30",
+    "question": "What time is it?",
+    "decoys": ["4:30", "4:00", "3:00"],
+    "tip": null
+  },
+  {
+    "text": "Pirma valanda.",
+    "shows": "1:00",
+    "question": "What time is it?",
+    "decoys": ["1:30", "12:30", "2:00"],
+    "tip": null
+  },
+  {
+    "text": "Trys penkiolika.",
+    "shows": "3:15",
+    "question": "What time is it?",
+    "decoys": ["3:45", "4:15", "4:45"],
+    "tip": null
+  }
+]

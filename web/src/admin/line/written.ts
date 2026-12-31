@@ -22,6 +22,7 @@ export function isFilledIn(line: WrittenLine): boolean {
   if (line.kind === 'frame') texts.push(line.rule, readFrame(line.frame)?.word ?? '?');
   if (line.kind === 'drill') texts.push(line.tip, ...line.options.map(({ text }) => text));
   if (line.kind === 'pair') texts.push(line.who, line.whom);
+  if (line.kind === 'number') texts.push(line.shows);
   return texts.every((text) => text.trim());
 }
 
@@ -42,6 +43,7 @@ export function replaceWord(line: WrittenLine, wrong: string, right: string): Wr
     case 'drill':
     case 'table':
     case 'pair':
+    case 'number':
       return { ...line, lt: fix(line.lt) };
     case 'phrase':
       return {

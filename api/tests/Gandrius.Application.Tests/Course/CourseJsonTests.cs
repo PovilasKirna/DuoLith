@@ -12,12 +12,15 @@ public sealed class CourseJsonTests
     public void ReadsBackEverySortOfLine()
     {
         var pair = new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo");
+        var number = new Number("Pusė keturių.", "Half past three.", "3:30");
         LineContent[] others =
         [
             new Table("gerti", "to drink", "prs"),
             new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu"], ["gerk"]),
             pair,
             pair.Finish(),
+            number,
+            number.Finish(),
         ];
         foreach (var content in SmallCourse.Create().Lines.Select(line => line.Content).Concat(others))
         {

@@ -1,4 +1,4 @@
-import { course, gerti } from '@test/helpers/engine';
+import { course, gerti, suniMatoKate } from '@test/helpers/engine';
 import { expect, test } from 'vitest';
 import { createCourse } from '@/engine/course';
 import { standings } from '@/engine/endings';
@@ -35,9 +35,12 @@ test('of two that are equally weak, the one with more lines comes first', () => 
   ]);
 });
 
-test('a table counts for its time, and for none of the persons', () => {
-  const own = createCourse({ levels: [], items: [gerti] });
+test('a table counts for its time, a pair for the accusative, and neither for a use', () => {
+  const own = createCourse({ levels: [], items: [gerti, suniMatoKate] });
   expect(standings(['present'], own, { [gerti.id]: saved(5) })).toEqual([
     { form: 'present', met: [gerti], strong: 1, uses: [] },
+  ]);
+  expect(standings(['accusative'], own, { [suniMatoKate.id]: saved(1) })).toEqual([
+    { form: 'accusative', met: [suniMatoKate], strong: 0, uses: [] },
   ]);
 });
