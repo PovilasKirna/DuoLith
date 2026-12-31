@@ -75,6 +75,18 @@ export function LineFields({ line, onChange, isFixed }: Props) {
           </Select>
         </Field>
       )}
+      {line.kind === 'number' && (
+        <Field id={`${id}-shows`} label="In digits: 15 €, 3:30 or 15">
+          <Input
+            id={`${id}-shows`}
+            autoComplete="off"
+            maxLength={MAX_LENGTH}
+            readOnly={isFixed}
+            value={line.shows}
+            onChange={({ target }) => onChange({ ...line, shows: target.value })}
+          />
+        </Field>
+      )}
       {line.kind === 'pair' && <PairFields line={line} onChange={onChange} isFixed={isFixed} />}
       {line.kind === 'word' && (
         <Field id={`${id}-syllables`} label="Syllables, with the louder one in capitals">

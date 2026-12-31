@@ -65,6 +65,17 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 
             (content, aim) = (pair.Finish(), new DrillAim(DrillForm.Accusative, Use: null));
         }
+        else if (content is Number number)
+        {
+            var found = number.FindProblems().ToList();
+            problems.AddRange(found.Select(message => new CourseProblem(line.Id, message)));
+            if (found.Count > 0)
+            {
+                return null;
+            }
+
+            content = number.Finish();
+        }
         else if (content is WrittenDrill byHand && byHand.FindAnswer()?.Name is { } name && grammar.FormNamed(name) is { } form)
         {
             aim = new DrillAim(form, Use: null);

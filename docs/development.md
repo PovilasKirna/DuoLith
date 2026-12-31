@@ -181,6 +181,16 @@ Pairs:
 
 It can only come after its words and a drill of the accusative. Choose a sentence that could be the other way round as well, or people don't have to look at the ending.
 
+A number is a price, a time or just a number that someone says. `Shows` has it in digits, up to 100, or a time on the quarter hour. The three wrong answers and the tip are made from that:
+
+```yaml
+Numbers:
+- Id: 4n-puse-keturiu
+  Phrase: Pusė keturių.
+  Translation: Half past three.
+  Shows: '3:30'
+```
+
 `Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
 
 ```yaml

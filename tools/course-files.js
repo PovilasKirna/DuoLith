@@ -92,6 +92,12 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
       Who: who,
       Whom: whom,
     })),
+    Numbers: all(['number'], (Id, { text, translation, shows }) => ({
+      Id,
+      Phrase: text,
+      Translation: translation,
+      Shows: shows,
+    })),
     Lessons: lessons,
     Practice: practice,
   });

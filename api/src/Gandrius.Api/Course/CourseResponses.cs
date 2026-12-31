@@ -94,6 +94,7 @@ internal sealed record CaseForms(
 [JsonDerivedType(typeof(Drill), "drill")]
 [JsonDerivedType(typeof(Table), "table")]
 [JsonDerivedType(typeof(Pair), "pair")]
+[JsonDerivedType(typeof(Number), "number")]
 internal abstract record Item(string Id, string Lt, string En);
 
 /// <param name="Syllables">Null until somebody has said which one is louder.</param>
@@ -139,6 +140,13 @@ internal sealed record Pair(
     string Whom,
     string Tip,
     DrillForm Form) : Item(Id, Lt, En);
+
+/// <param name="Shows">What it means, in digits: "15 €", "3:30" or "15".</param>
+/// <param name="Decoys">Three others that are easy to mix up with it.</param>
+/// <param name="Question">Such as "How much is it?"</param>
+/// <param name="Tip">Null when there's nothing to say about it.</param>
+internal sealed record Number(
+    string Id, string Lt, string En, string Shows, IReadOnlyList<string> Decoys, string Question, string? Tip) : Item(Id, Lt, En);
 
 /// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
 /// <param name="Live">Null before the first release.</param>

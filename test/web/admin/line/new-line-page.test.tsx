@@ -50,6 +50,7 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
         const made = {
           table: { form: 'present', forms: gerti.forms, decoys: ['gerk'] },
           pair: { swapped: suniMatoKate.swapped, question: suniMatoKate.question, tip: suniMatoKate.tip },
+          number: { decoys: ['4:30', '4:00', '3:00'], question: 'What time is it?', tip: null },
         }[body.line.kind as string];
         return answer({ finished: { id: 'new-line', ...body.line, ...made }, problems: server.problems });
       }
@@ -155,6 +156,24 @@ test('a pair needs two words with a picture', async () => {
   await waitFor(() => expect(server.added).toHaveLength(1));
   const texts = { lt: '[Šunį] mato katė.', en: 'The cat [sees] the dog.' };
   expect(server.added[0]?.line).toEqual({ kind: 'pair', ...texts, who: 'w-kate', whom: 'w-suo' });
+});
+
+test('a number shows the clocks that learners choose from', async () => {
+  await openForm();
+  await press('Price, time or number');
+  await userEvent.type(field('Lithuanian'), 'Pusė keturių.');
+  await userEvent.type(field('English'), 'Half past three.');
+  expect(screen.getByRole('button', { name: 'Add it' })).toBeDisabled();
+  await userEvent.type(field(/^In digits/), '3:30');
+  await waitFor(() =>
+    expect(screen.getAllByRole('listitem').map((each) => each.textContent)).toEqual(
+      expect.arrayContaining(['3:30Right', '4:30Wrong', '4:00Wrong', '3:00Wrong']),
+    ),
+  );
+  await press('Add it');
+  await waitFor(() => expect(server.added).toHaveLength(1));
+  const texts = { lt: 'Pusė keturių.', en: 'Half past three.' };
+  expect(server.added[0]?.line).toEqual({ kind: 'number', ...texts, shows: '3:30' });
 });
 
 test('a table needs a verb and a time, and shows the forms that the rules make', async () => {
