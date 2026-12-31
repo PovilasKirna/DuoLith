@@ -43,8 +43,10 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
     {
         var last = text.LastIndexOf(' ') + 1;
         var (before, word) = (text[..last], text[last..]);
-        var masculine = word is [.. var stem, 'a'] ? stem + "as" : word;
-        if (lexicon.Adjectives.Contains(masculine) && Adjective.Decline(masculine).Value is { } adjective)
+        var adjective = lexicon.Adjectives
+            .Select(lemma => Adjective.Decline(lemma).Value)
+            .FirstOrDefault(each => each?.Lemma == word || each?.Feminine.Singular.Nominative == word);
+        if (adjective is not null)
         {
             var gender = adjective.Lemma == word ? Gender.Masculine : Gender.Feminine;
             var other = gender is Gender.Masculine ? Gender.Feminine : Gender.Masculine;

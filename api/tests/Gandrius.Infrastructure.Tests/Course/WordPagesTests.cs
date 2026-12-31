@@ -22,6 +22,8 @@ public sealed class WordPagesTests
     [InlineData("dėdė", "Masculine dėdės/dėdžių")]
     [InlineData("senas", "Masculine seno/senų, Feminine senos/senų")]
     [InlineData("raudona", "Feminine raudonos/raudonų, Masculine raudono/raudonų")]
+    [InlineData("drąsus", "Masculine drąsaus/drąsių, Feminine drąsios/drąsių")]
+    [InlineData("drąsi", "Feminine drąsios/drąsių, Masculine drąsaus/drąsių")]
     [InlineData("ačiū", "")]
     public void AWordHasItsForms(string word, string genitives) => Assert.Equal(
         genitives,
@@ -51,7 +53,7 @@ public sealed class WordPagesTests
             [new PrincipalParts("miegoti", "miega", "miegojo")],
             new Dictionary<string, Gender> { ["dėdė"] = Gender.Masculine },
             [],
-            ["senas", "raudonas"]);
+            ["senas", "raudonas", "drąsus"]);
         var (course, problems, _) = new CourseChecker(Grammar).Check(new CourseDraft(
             [new Level(1, "One")],
             [new Topic("maistas", 1, 0, new TopicDescription("", "", "", ""), [["w-1", "p-1"]], [])],

@@ -317,7 +317,7 @@ const wordPracticeRoute = createRoute({
     const notes = wordPracticeRoute.useLoaderData();
     const { wordId } = wordPracticeRoute.useParams();
     const saidIn = notes?.uses.map(({ itemId }) => itemId);
-    return saidIn ? <WordPractice wordId={wordId} saidIn={saidIn} /> : <NotFoundPage />;
+    return saidIn ? <WordPractice key={wordId} wordId={wordId} saidIn={saidIn} /> : <NotFoundPage />;
   },
 });
 
