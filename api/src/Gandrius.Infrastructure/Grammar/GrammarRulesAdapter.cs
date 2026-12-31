@@ -5,6 +5,7 @@ using Gandrius.Domain.Grammar;
 using Gandrius.Domain.Grammar.Adjectives;
 using Gandrius.Domain.Grammar.Drills;
 using Gandrius.Domain.Grammar.Nouns;
+using Gandrius.Domain.Grammar.Rules;
 
 namespace Gandrius.Infrastructure.Grammar;
 
@@ -13,6 +14,9 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
 {
     // All drills of a course come with the same one, and making it takes longer than a drill.
     private readonly ConditionalWeakTable<CourseLexicon, DrillBuilder> _builders = [];
+
+    public IReadOnlyList<DrillRule> Rules { get; } =
+        [.. RuleBook.All.Select(rule => new DrillRule(rule.Name, rule.Reason, rule.Forms))];
 
     public DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon)
     {

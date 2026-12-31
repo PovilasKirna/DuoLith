@@ -8,6 +8,8 @@ export type AdminTopic = Schema<'AdminTopic'>;
 export type LineToEdit = Schema<'LineResponse'>;
 export type WrittenLine = Schema<'WrittenLine'>;
 export type LinePreview = Schema<'LinePreview'>;
+/** What an ending drill can teach. */
+export type DrillRule = Schema<'DrillRule'>;
 export type LineProblem = Schema<'LineProblem'>;
 export type LineEvent = Schema<'LineEventResponse'>;
 export type SavedCheck = Schema<'CheckResponse'>;
@@ -125,6 +127,8 @@ export async function readLine(id: string): Promise<LineToEdit | null> {
   const answer = await api.GET('/api/admin/lines/{id}', { params: { path: { id } }, signal: timeout() });
   return answer.response.status === 404 ? null : ask(Promise.resolve(answer));
 }
+
+export const readDrillRules = () => ask(api.GET('/api/admin/rules', { signal: timeout() }));
 
 export const previewLine = (id: string, line: WrittenLine) =>
   ask(api.POST('/api/admin/lines/preview', { body: { id, line }, signal: timeout() }));

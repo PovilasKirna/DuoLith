@@ -626,6 +626,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/rules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What an ending drill can teach. The grammar rules make its wrong choices and its tip. */
+    get: operations['GetDrillRules'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/lines/preview': {
     parameters: {
       query?: never;
@@ -1022,6 +1039,11 @@ export interface components {
     DrillOption: {
       text: string;
       name: null | string;
+    };
+    DrillRule: {
+      name: string;
+      reason: string;
+      forms: string[];
     };
     /**
      * @description Until-deployment is on the test site: changes work, and the next deployment replaces them.
@@ -3564,6 +3586,44 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  GetDrillRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DrillRule'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
     };

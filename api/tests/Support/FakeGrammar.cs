@@ -10,6 +10,8 @@ namespace Gandrius.Tests.Support;
 /// </summary>
 internal sealed partial class FakeGrammar(params string[] unknownWords) : ICourseGrammar
 {
+    public IReadOnlyList<DrillRule> Rules => [];
+
     public DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon)
     {
         var gap = Gap().Match(drill.Frame);

@@ -3,7 +3,7 @@ import { renderAt } from '@test/helpers/renderAt';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { LinePreview, LineToEdit, WrittenLine } from '@/api/admin';
+import type { DrillRule, LinePreview, LineToEdit, WrittenLine } from '@/api/admin';
 import { line as listed, ONA, topic } from '../lines';
 
 type Phrase = Extract<WrittenLine, { kind: 'phrase' }>;
@@ -13,6 +13,23 @@ const WRITTEN: Phrase = {
   en: 'I like ice cream.',
   alternatives: ['Mėgstu ledus.'],
   decoys: ['ledai', 'nori'],
+};
+const RULES: DrillRule[] = [
+  { name: 'be', reason: 'be (without) takes the genitive', forms: ['gen'] },
+  { name: 'su', reason: 'su (with) takes the instrumental', forms: ['ins'] },
+];
+const FRAME: WrittenLine = {
+  ...{ kind: 'frame', frame: 'Kava be {cukrus:gen}.', rule: 'be' },
+  ...{ avoid: [], en: 'Coffee without sugar.' },
+};
+const FINISHED: LinePreview['finished'] = {
+  ...{ kind: 'drill', id: 'ledus', lt: 'Kava be cukr[aus].', en: 'Coffee without sugar.' },
+  options: [
+    { text: 'us', name: 'nominative' },
+    { text: 'aus', name: 'genitive' },
+    { text: 'ų', name: 'accusative' },
+  ],
+  tip: 'be (without) takes the genitive: cukrus becomes cukraus.',
 };
 const asItem = (written: WrittenLine) => ({ id: 'ledus', ...written }) as LinePreview['finished'];
 
@@ -29,7 +46,10 @@ type Answer = { status?: number; json?: unknown };
 /** The server of these tests. Each test says what it does with a change. */
 const server = {
   line: lineWith(),
-  onPreview: (written: WrittenLine): LinePreview => ({ finished: asItem(written), problems: [] }),
+  onPreview: (written: WrittenLine): LinePreview | Promise<LinePreview> => ({
+    finished: asItem(written),
+    problems: [],
+  }),
   onChange: (_: Call): Answer | Promise<Answer> => ({ status: 500 }),
 };
 let calls: Call[] = [];
@@ -62,9 +82,10 @@ async function open({ wide = true, rights = ['check-lines', 'edit-course'] } = {
         editing: 'on',
       },
       '/api/admin/checks': [],
+      '/api/admin/rules': RULES,
       '/api/admin/lines/ledus': server.line,
     };
-    if (pathname === '/api/admin/lines/preview') return Response.json(server.onPreview(call.body.line));
+    if (pathname === '/api/admin/lines/preview') return Response.json(await server.onPreview(call.body.line));
     if (request.method === 'GET')
       return Response.json(reads[pathname] ?? null, { status: reads[pathname] ? 200 : 404 });
     const { status = 200, json } = await server.onChange(call);
@@ -380,4 +401,109 @@ test('an unknown line isn’t found', async () => {
   const { go } = await open();
   await go('/admin/course/line/nothing');
   expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+});
+
+test('a drill shows what the rules make of it, and an ending can be left out', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  server.onPreview = () => ({ finished: FINISHED, problems: [] });
+  await open();
+
+  const items = screen.getAllByRole('listitem').map(({ textContent }) => textContent);
+  expect(items).toEqual(['cukrausgenitiveRight', 'cukrusnominative', 'cukrųaccusative']);
+  expect(screen.getByText(/cukrus becomes cukraus/)).toBeInTheDocument();
+
+  await press('Leave out the nominative');
+  expect(screen.getByRole('button', { name: 'Put back the nominative' })).toBeInTheDocument();
+  await press('Save');
+  expect(saves()[0]?.body).toMatchObject({ line: { ...FRAME, avoid: ['nom'] } });
+});
+
+test('the parts of a drill become its sentence with the gap', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  server.onPreview = () => ({
+    finished: null,
+    problems: [{ message: 'needs su before the gap', unknownWord: null, suggestions: [] }],
+  });
+  await open();
+  await userEvent.clear(field('Before the gap'));
+  await userEvent.type(field('Before the gap'), 'Aš geriu kavą su ');
+  await rewrite('The word', 'pi}enas');
+  await userEvent.type(field('After it'), ' Skanu');
+  await screen.findByRole('option', { name: 'su: su (with) takes the instrumental' });
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Rule' }), 'su');
+
+  expect(screen.getByRole('combobox', { name: 'Form' })).toHaveValue('ins');
+  expect(await screen.findByText('Needs su before the gap')).toBeInTheDocument();
+  expect(screen.getByText('There’s nothing to show until its problem is solved.')).toBeInTheDocument();
+  await press('Not ready yet');
+  expect(saves()[0]?.body).toMatchObject({
+    line: { frame: 'Aš geriu kavą su {pienas:ins}. Skanu', rule: 'su' },
+    isHeld: true,
+  });
+});
+
+test('a drill can’t get longer than the server takes, all of it together', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  await open();
+  await userEvent.click(field('Before the gap'));
+  await userEvent.paste(` ${'a'.repeat(170)}`);
+  await userEvent.click(field('After it'));
+  await userEvent.paste('b'.repeat(50));
+  expect(field('After it')).toHaveValue('.');
+});
+
+test('an ending can only be left out once the rules have answered', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  let answer = (_: LinePreview) => {};
+  server.onPreview = () => new Promise<LinePreview>((done) => (answer = done));
+  await open();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Form' }), 'acc');
+  expect(screen.getByRole('button', { name: 'Leave out the accusative' })).toBeDisabled();
+  await new Promise((done) => setTimeout(done, 450));
+  answer({ finished: FINISHED, problems: [] });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Leave out the nominative' })).toBeEnabled());
+});
+
+test('a word can start the sentence of a drill', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  await open();
+  await userEvent.clear(field('Before the gap'));
+  await press('Save');
+  expect(saves()[0]?.body).toMatchObject({ line: { frame: '{^cukrus:gen}.' } });
+});
+
+test('a drill that was written by hand has its own choices', async () => {
+  const hand: WrittenLine = {
+    ...{ kind: 'drill', lt: '[š]uo', en: 'dog', tip: 'š is like sh.' },
+    options: [
+      { text: 'š', name: null },
+      { text: 's', name: 'plain' },
+    ],
+  };
+  server.line = lineWith({ finished: { id: 'ledus', ...hand } }, hand);
+  await open();
+  expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'šuoRight',
+    'suoplain',
+  ]);
+
+  await press('Add a choice');
+  await userEvent.type(field('Choice 3'), 'ž');
+  await press('Take away choice 2');
+  await press('Save');
+  expect(saves()[0]?.body).toMatchObject({
+    line: {
+      options: [
+        { text: 'š', name: null },
+        { text: 'ž', name: null },
+      ],
+    },
+  });
+});
+
+test('a wrong tile that the sentence has itself is pointed out', async () => {
+  await open();
+  await press('Add to wrong tiles');
+  await userEvent.type(field('Wrong tiles: one more'), 'ledus{Enter}');
+  expect(screen.getByText(/ledus is in the sentence/)).toBeInTheDocument();
 });

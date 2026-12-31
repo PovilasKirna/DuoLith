@@ -13,6 +13,7 @@ import { Problem } from '@/ui/Problem';
 import { useCheck } from '../CheckData';
 import { LineBadges } from '../CourseLines';
 import { capital, KINDS } from '../words';
+import { DrillChoices } from './DrillChoices';
 import { LineConflict } from './LineConflict';
 import { LineFields } from './LineFields';
 import { inWords, LineHistory } from './LineHistory';
@@ -57,7 +58,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
   const wide = useIsWide();
   const { said } = useCheck();
   const [isLooking, setLooking] = useState(false);
-  const { finished, problems, isFailed } = usePreview(line, written, editing.words);
+  const { finished, problems, isFailed, isOld } = usePreview(line, written, editing.words);
   const { isBusy, isUnsaved, conflict } = editing;
   const isFixed = line.editing === 'off';
   const canSave = !isFixed && !isBusy && isFilledIn(written);
@@ -110,6 +111,18 @@ function Editor({ line, listed, written, topics, editing }: Props) {
       onAllow={editing.allow}
     />
   );
+  const tried =
+    written.kind === 'frame' || written.kind === 'drill' ? (
+      <DrillChoices
+        drill={finished?.kind === 'drill' ? finished : null}
+        written={written}
+        isOld={isOld}
+        isFixed={isFixed || isBusy}
+        onChange={editing.write}
+      />
+    ) : (
+      <TryLine item={finished} />
+    );
   const sound = <LineSound line={listed} isUnsaved={isUnsaved} />;
   const links = (
     <div className="-mx-2 flex flex-wrap gap-x-3 gap-y-1">
@@ -193,7 +206,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
             {links}
           </div>
           <div className="flex min-w-72 flex-1 flex-col gap-6">
-            <TryLine item={finished} />
+            {tried}
             {found}
           </div>
         </div>
@@ -212,7 +225,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
       {fields}
       {found}
       {sound}
-      <TryLine item={finished} />
+      {tried}
       {links}
       <div className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-3 bg-ground px-5 pt-3 pb-6 low:static">
         {messages}

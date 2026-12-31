@@ -46,7 +46,7 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
           <p className="text-sm text-muted">It gets a recording once the text is right.</p>
         </div>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 empty:hidden">
         {recording && !isWrong && (
           <Button variant="secondary" size="side" onClick={() => setNoting(true)}>
             Sounds wrong

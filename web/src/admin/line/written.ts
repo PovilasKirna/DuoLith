@@ -2,6 +2,10 @@ import type { AdminTopic, LineToEdit, WrittenLine } from '@/api/admin';
 
 /* What an editor writes for a line, and what the pages around it need to know about that. */
 
+/** As long and as many as the server takes. */
+export const MAX_LENGTH = 200;
+export const MOST_TEXTS = 20;
+
 /** The Lithuanian as it's written, which has a gap when it's a drill. */
 export const lithuanianOf = (line: WrittenLine) => (line.kind === 'frame' ? line.frame : line.lt);
 

@@ -1,14 +1,12 @@
-import { type RefObject, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 import type { WrittenLine } from '@/api/admin';
-import { LITHUANIAN_LETTERS } from '@/engine/text';
-import { Button } from '@/ui/Button';
+import { normalise, wordsOf } from '@/engine/text';
 import { Input } from '@/ui/Input';
 import { Field } from '../Field';
 import { Chips } from './Chips';
-
-/** As the server has them. */
-const MAX_LENGTH = 200;
-const MOST_TEXTS = 20;
+import { FrameFields, HandFields } from './DrillFields';
+import { Letters } from './Letters';
+import { MAX_LENGTH, MOST_TEXTS } from './written';
 
 type Props = { line: WrittenLine; onChange: (line: WrittenLine) => void; isFixed: boolean };
 
@@ -36,6 +34,8 @@ export function LineFields({ line, onChange, isFixed }: Props) {
           {!isFixed && <Letters field={lithuanian} />}
         </>
       )}
+      {line.kind === 'frame' && <FrameFields line={line} onChange={onChange} isFixed={isFixed} />}
+      {line.kind === 'drill' && <HandFields line={line} onChange={onChange} isFixed={isFixed} />}
       <Field id={`${id}-en`} label="English">
         <Input
           id={`${id}-en`}
@@ -57,6 +57,7 @@ export function LineFields({ line, onChange, isFixed }: Props) {
           />
           <Chips
             label="Wrong tiles"
+            detail={wastedTiles(line)}
             items={line.decoys}
             onChange={(decoys) => onChange({ ...line, decoys })}
             {...chips}
@@ -67,34 +68,11 @@ export function LineFields({ line, onChange, isFixed }: Props) {
   );
 }
 
-/** Puts a letter where the cursor is, in any Lithuanian field, or else in this one. */
-export function Letters({ field }: { field: RefObject<HTMLInputElement | null> }) {
-  function insert(letter: string) {
-    const current = document.activeElement;
-    const input = current instanceof HTMLInputElement && current.lang === 'lt' ? current : field.current;
-    if (!input) return;
-    const end = input.value.length;
-    input.setRangeText(letter, input.selectionStart ?? end, input.selectionEnd ?? end, 'end');
-    input.focus({ preventScroll: true });
-    // As if it was typed, so that whatever listens to the field hears it.
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  return (
-    <fieldset aria-label="Lithuanian letters" className="flex min-w-0 flex-wrap gap-2">
-      {LITHUANIAN_LETTERS.map((letter) => (
-        <Button
-          key={letter}
-          variant="outline"
-          size="icon"
-          lang="lt"
-          // Keeps the field focused, so that a phone's keyboard doesn't close and open again.
-          onPointerDown={(event) => event.preventDefault()}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => insert(letter)}
-        >
-          {letter}
-        </Button>
-      ))}
-    </fieldset>
-  );
+/** A tile that the sentence has itself isn't wrong, so learners never see it as one. */
+function wastedTiles({ lt, decoys }: Extract<WrittenLine, { kind: 'phrase' }>) {
+  const words = new Set(wordsOf(lt).map(normalise));
+  const wasted = decoys.filter((tile) => words.has(normalise(tile)));
+  if (!wasted.length) return undefined;
+  const isOne = wasted.length === 1;
+  return `${wasted.join(', ')} ${isOne ? 'is' : 'are'} in the sentence, so learners don’t get ${isOne ? 'it' : 'them'} as a wrong tile.`;
 }

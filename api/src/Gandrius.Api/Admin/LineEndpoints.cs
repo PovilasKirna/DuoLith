@@ -20,6 +20,10 @@ internal static class LineEndpoints
             .Needs(Right.EditCourse)
             .WithName("GetLine")
             .WithSummary("One line of the draft, as it's written and as learners will get it.");
+        admin.MapGet("/rules", (ICourseGrammar grammar) => grammar.Rules)
+            .Needs(Right.EditCourse)
+            .WithName("GetDrillRules")
+            .WithSummary("What an ending drill can teach. The grammar rules make its wrong choices and its tip.");
         admin.MapPost("/lines/preview", PreviewLineAsync)
             .Needs(Right.EditCourse)
             .WithName("PreviewLine")

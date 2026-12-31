@@ -2256,6 +2256,50 @@
         }
       }
     },
+    "/api/admin/rules": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What an ending drill can teach. The grammar rules make its wrong choices and its tip.",
+        "operationId": "GetDrillRules",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DrillRule"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/lines/preview": {
       "post": {
         "tags": [
@@ -3618,6 +3662,28 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DrillRule": {
+        "required": [
+          "name",
+          "reason",
+          "forms"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
