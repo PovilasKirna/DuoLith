@@ -147,6 +147,30 @@ test('a learnt word has a page with its forms, and can be practised', async ({ p
   await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
 });
 
+test('a learner sees how the genitive is doing, and practises it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const known = { strength: 4, dueAt: Date.now() + 1e8 };
+    const items = Object.fromEntries(
+      ['d-cukraus', 'c-citrinos', '2d-neturiu-brolio', '1d-prie-lovos', '3d-neturiu-klausimas'].map((id) => [
+        id,
+        known,
+      ]),
+    );
+    localStorage['gandrius-progress'] ??= JSON.stringify({ version: 1, updatedAt: 1, items });
+  });
+  await page.goto('/practise');
+  await page.getByRole('link', { name: /^Your endings/ }).click();
+  await page.getByRole('link', { name: /Genitive.*0 of 5/ }).click();
+  await expect(page.getByRole('heading', { name: 'When you use it' })).toBeVisible();
+  await page.getByRole('link', { name: 'Practise the genitive' }).click();
+  await expect(page).toHaveURL('/endings/genitive/practice');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await press(page, 'Continue');
+  await page.goto('/endings/genitive');
+  await expect(page.getByText('5 of your 5 lines are strong.')).toBeVisible();
+});
+
 test('the page of a word shows what someone answered wrong', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   const missed = page.waitForRequest((request) => !!missedWord(request));

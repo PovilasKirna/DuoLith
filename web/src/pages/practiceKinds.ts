@@ -1,13 +1,13 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
+import { strengthOf } from '@/engine/progress';
 import { shuffle } from '@/engine/random';
-import { isLetterDrill } from '@/engine/steps';
-import type { ItemId, Lesson } from '@/types';
+import type { DrillForm, ItemId, Lesson } from '@/types';
 
 /**
- * What the last part of /practice/... can be: lines that are due, lines missed lately, endings only, typing phrases
- * by ear, or anything learnt so far to win back a heart.
+ * What the last part of /practice/... can be: lines that are due, lines missed lately, typing phrases by ear, or
+ * anything learnt so far to win back a heart.
  */
-export const practiceKinds = ['review', 'weak', 'endings', 'listening', 'hearts'] as const;
+export const practiceKinds = ['review', 'weak', 'listening', 'hearts'] as const;
 export type PracticeKind = (typeof practiceKinds)[number];
 
 export const isPracticeKind = (kind: string): kind is PracticeKind =>
@@ -21,7 +21,6 @@ export function practiceItems(kind: PracticeKind, { course, sound, store }: Serv
   if (kind === 'weak') return store.weakItems;
   return course.items
     .filter((item) => store.progress.items[item.id])
-    .filter((item) => kind !== 'endings' || (item.kind === 'drill' && !isLetterDrill(item)))
     .filter((item) => kind !== 'listening' || (item.kind === 'phrase' && sound.canHear(item.id)))
     .map((item) => item.id);
 }
@@ -48,7 +47,27 @@ export function wordPractice(
   const allLearnt = course.items.map((item) => item.id).filter((id) => store.progress.items[id]);
   const learnt = (id: ItemId) => allLearnt.includes(id);
   if (!learnt(wordId)) return null;
-  const own = [wordId, ...shuffle(saidIn.filter(learnt), Math.random)].slice(0, LINES);
+  return withOthers([wordId, ...shuffle(saidIn.filter(learnt), Math.random)], allLearnt, store);
+}
+
+/** The weakest lines of a case or a time that they have met, and a few others when those are few. */
+export function endingPractice(form: DrillForm, { course, store }: Omit<Services, 'sound'>): Lesson | null {
+  const { items } = store.progress;
+  const learnt = course.items.filter(({ id }) => items[id]);
+  const own = shuffle(
+    learnt.filter((item) => item.kind === 'drill' && item.form === form).map(({ id }) => id),
+    Math.random,
+  ).sort((a, b) => (strengthOf(items, a) ?? 0) - (strengthOf(items, b) ?? 0));
+  if (!own.length) return null;
+  return withOthers(
+    own,
+    learnt.map(({ id }) => id),
+    store,
+  );
+}
+
+function withOthers(wanted: ItemId[], allLearnt: ItemId[], store: ProgressStore): Lesson {
+  const own = wanted.slice(0, LINES);
   const others = [...store.dueItems, ...shuffle(allLearnt, Math.random)];
   return practiceOf([...new Set([...own, ...others])].slice(0, Math.max(own.length, FEWEST)));
 }

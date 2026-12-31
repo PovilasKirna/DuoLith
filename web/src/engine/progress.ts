@@ -75,6 +75,10 @@ export function catchUp(progress: Progress, now: number): Progress {
 }
 
 /** From 0 to 5, or null for an item they haven't met. A later version can have saved more, which counts as 5. */
+/** It can wait 16 days or longer. */
+export const isStrong = (items: Progress['items'], itemId: ItemId) =>
+  strengthOf(items, itemId) === MAX_STRENGTH;
+
 export function strengthOf(items: Progress['items'], itemId: ItemId): number | null {
   const saved = items[itemId];
   return saved ? Math.min(MAX_STRENGTH, saved.strength) : null;

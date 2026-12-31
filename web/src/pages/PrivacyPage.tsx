@@ -50,7 +50,8 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
         </List>
         <p>
           All of it belongs to a random number, not to your name. What you type is saved as you typed it, up
-          to 200 letters, so leave out anything private. My words shows you your last mistakes with a word.
+          to 200 letters, so leave out anything private. The page of a word and the one of an ending show you
+          your last mistakes.
         </p>
       </Part>
 

@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext } from 'react';
 import type {
   Attempt,
   CourseData,
+  DrillForm,
   Item,
   ItemId,
   LearningReason,
@@ -306,6 +307,8 @@ export type Report = {
   answerId: string | null;
 };
 
+export type MistakesAbout = { wordId: ItemId } | { form: DrillForm };
+
 export type Services = {
   course: Course;
   sound: Sound;
@@ -317,8 +320,8 @@ export type Services = {
   switchEmailOff(key: string, kind: string): Promise<void>;
   /** False when there were too many from this address in the last hour. Throws without a connection. */
   sendReport(report: Report): Promise<boolean>;
-  /** Where they missed a word last. Throws without a connection. */
-  findMistakes(wordId: ItemId): Promise<Mistake[]>;
+  /** Where they missed a word, or a case or a time, last. Throws without a connection. */
+  findMistakes(about: MistakesAbout): Promise<Mistake[]>;
 };
 
 const ServicesContext = createContext<Services | null>(null);

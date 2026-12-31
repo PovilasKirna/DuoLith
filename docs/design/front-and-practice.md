@@ -51,7 +51,7 @@ A wrong answer in a lesson takes it back, and so does Undo. The strength of the 
 
 One bar for each case and each time of a verb: how many of its lines are strong, of those this person has met. **Strong means that it can wait 16 days or longer.** It doesn't promise that they knew it after a week: up to there, every right answer counts, also several on one day. One tap further, the same for each use: after *be*, after *ne*, for a place, and so on. The button practises the weakest.
 
-It's counted in the browser, from what is there already. It replaces "Endings only" on Practise.
+It's counted in the browser, from what is there already. Only what they missed lately comes from the server. It replaces "Endings only" on Practise.
 
 ### Longer times between reviews
 

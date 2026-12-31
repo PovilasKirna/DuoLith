@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { WordForms } from '@/app/services';
+import { splitDrill } from '@/engine/judge';
 import { plain } from '@/engine/text';
 import { type Ending, endingIn } from '@/engine/word-forms';
 import { Speaker } from '@/layout/Speaker';
-import type { Item } from '@/types';
+import type { Drill, Item } from '@/types';
 
 /* What the parts of the page of a word share. */
 
@@ -27,16 +28,22 @@ export function Form({ stem, ending, canBreak = false }: Ending & { canBreak?: b
   );
 }
 
+function gapIn(drill: Drill): Ending & { before: string; after: string } {
+  const { answer, ...rest } = splitDrill(drill);
+  return { ...rest, ending: answer };
+}
+
 type LineProps = {
   item: Item;
-  forms: WordForms[] /** The one that the line uses, if it's known. */;
+  forms: WordForms[];
+  /** The one that the line uses, if it's known. */
   form?: string;
 };
 
-/** A line with its sound and what it means. The ending of the word is blue. */
+/** A line with its sound and what it means. The ending of the word is blue, or else what a drill asks for. */
 export function Line({ item, forms, form }: LineProps) {
   const text = plain(item.lt);
-  const cut = form ? endingIn(text, form, forms) : null;
+  const cut = form ? endingIn(text, form, forms) : item.kind === 'drill' ? gapIn(item) : null;
   return (
     <div className="flex items-center gap-3">
       <Speaker itemId={item.id} text={text} />

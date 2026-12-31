@@ -56,20 +56,28 @@ import { useTitle } from '@/layout/useTitle';
 import { MomentProvider } from '@/moments/MomentProvider';
 import { Onboarding, type OnboardingResult } from '@/onboarding/Onboarding';
 import { PlacementTest } from '@/onboarding/PlacementTest';
+import { EndingsPage } from '@/pages/EndingsPage';
 import { ErrorPage } from '@/pages/ErrorPage';
+import { isDrillForm } from '@/pages/endingNames';
 import { LearnPage } from '@/pages/LearnPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PractisePage } from '@/pages/PractisePage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
-import { isPracticeKind, type PracticeKind, practiceLesson, wordPractice } from '@/pages/practiceKinds';
+import {
+  endingPractice,
+  isPracticeKind,
+  type PracticeKind,
+  practiceLesson,
+  wordPractice,
+} from '@/pages/practiceKinds';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { TopicPage } from '@/pages/TopicPage';
 import { WordPage } from '@/pages/WordPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
-import type { ItemId, Lesson } from '@/types';
+import type { DrillForm, ItemId, Lesson } from '@/types';
 import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
@@ -129,6 +137,7 @@ const shellRoute = createRoute({
     const course = useCourse();
     const store = useProgress();
     const params = useParams({ strict: false });
+    const inEndings = useLocation({ select: ({ pathname }) => pathname.startsWith('/endings') });
     const asked = params.topicId ?? params.level;
     const open = params.topicId
       ? findTopic(course, params.topicId)?.level.number
@@ -143,7 +152,11 @@ const shellRoute = createRoute({
 
     if (asked !== undefined && !open) return <NotFoundPage />;
     return (
-      <Shell level={level} tabsOnPhone={!params.topicId && !params.wordId}>
+      <Shell
+        level={level}
+        tabsOnPhone={!params.topicId && !params.wordId && !inEndings}
+        sidePanel={!inEndings}
+      >
         <Outlet />
         <AccountDialogs />
       </Shell>
@@ -207,6 +220,21 @@ const wordRoute = createRoute({
     ) : (
       <NotFoundPage as="div" />
     );
+  },
+});
+
+const endingsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/endings',
+  component: () => <EndingsPage />,
+});
+
+const endingRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/endings/$form',
+  component: function OneEnding() {
+    const { form } = endingRoute.useParams();
+    return isDrillForm(form) ? <EndingsPage form={form} /> : <NotFoundPage as="div" />;
   },
 });
 
@@ -338,6 +366,26 @@ function WordPractice({ wordId, saidIn }: { wordId: ItemId; saidIn: ItemId[] }) 
   const params = { wordId };
   if (!lesson) return <Navigate to="/words/$wordId" params={params} replace />;
   const back = () => navigate({ to: '/words/$wordId', params, replace: true });
+  return <LessonFlow lesson={lesson} visit={visit} onLeave={back} onDone={back} />;
+}
+
+const endingPracticeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/endings/$form/practice',
+  component: function EndingPracticePlace() {
+    const { form } = endingPracticeRoute.useParams();
+    return isDrillForm(form) ? <EndingPractice key={form} form={form} /> : <NotFoundPage />;
+  },
+});
+
+function EndingPractice({ form }: { form: DrillForm }) {
+  const course = useCourse();
+  const store = useProgress();
+  const { lesson, visit } = usePractice(() => endingPractice(form, { course, store }));
+  const navigate = useNavigate();
+  const params = { form };
+  if (!lesson) return <Navigate to="/endings/$form" params={params} replace />;
+  const back = () => navigate({ to: '/endings/$form', params, replace: true });
   return <LessonFlow lesson={lesson} visit={visit} onLeave={back} onDone={back} />;
 }
 
@@ -521,11 +569,21 @@ const soundRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, wordRoute, settingsRoute]),
+  shellRoute.addChildren([
+    learnRoute,
+    topicRoute,
+    practiseRoute,
+    wordsRoute,
+    wordRoute,
+    endingsRoute,
+    endingRoute,
+    settingsRoute,
+  ]),
   privacyRoute,
   lessonRoute,
   practiceRoute,
   wordPracticeRoute,
+  endingPracticeRoute,
   placementRoute,
   welcomeRoute,
   signInRoute,
