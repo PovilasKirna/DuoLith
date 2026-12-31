@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Course, GivenAnswer, LessonResult, LessonReward, ProgressStore } from '@/app/services';
-import type { LearningReason, LessonKind, Progress } from '@/types';
+import type { ItemId, LearningReason, LessonKind, Progress } from '@/types';
 import type { Outbox, ProgressEvent } from './outbox';
 import {
   answer,
@@ -12,6 +12,7 @@ import {
   finishLesson,
   isOpen,
   LISTENING_PAUSE,
+  setKnown,
   stepProgress,
   streakAt,
   weakItems,
@@ -116,6 +117,11 @@ export function createProgressStore({
         }),
       );
     },
+    setKnown: (itemId: ItemId, isKnown: boolean) =>
+      change(
+        (current, now) => setKnown(current, itemId, isKnown, now),
+        () => ({ kind: 'known', itemId, isKnown }),
+      ),
     recordPlacementAnswer: ({ itemId, ok, attempt }: GivenAnswer) =>
       change(
         (current) => current,

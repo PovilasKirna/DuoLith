@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCourse, useProgress, useSound, type WordForms, type WordNotes } from '@/app/services';
-import { dayOf, strengthOf } from '@/engine/progress';
+import { dayOf, isKnown, strengthOf } from '@/engine/progress';
 import { plain } from '@/engine/text';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import type { Item, Word } from '@/types';
-import { Button } from '@/ui/Button';
+import { Button, Buttons } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { FormTable } from './FormTable';
 import { Mistakes } from './Mistakes';
@@ -17,10 +17,16 @@ import { WordPicture } from './WordPicture';
 /** One word: how well they know it, all its forms, and the lines that say it. */
 export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
   const course = useCourse();
-  const { progress } = useProgress();
+  const { progress, setKnown } = useProgress();
   const [played, setPlayed] = useState(false);
+  const [hasChosen, setHasChosen] = useState(false);
   const more = useSound().saysMore(word.id);
   const strength = strengthOf(progress.items, word.id);
+  const known = isKnown(progress.items, word.id);
+  const choose = (isIt: boolean) => {
+    setKnown(word.id, isIt);
+    setHasChosen(true);
+  };
   // An adjective has both genders, so it has none of its own.
   const gender = forms.length === 1 ? forms[0]?.gender : null;
   useTitle(plain(word.lt));
@@ -58,14 +64,31 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
             </p>
           )}
           <Syllables word={word} />
-          {strength !== null && (
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-2xl bg-soft px-[18px] py-4">
-              <Strength value={strength} size="large" />
-              <span className="font-semibold">
-                {whenBack(progress.items[word.id]?.dueAt ?? 0, Date.now())}
-              </span>
-            </div>
-          )}
+          {strength !== null &&
+            (known ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-right py-2 pr-2.5 pl-[18px] text-right-ink">
+                <span id="known" className="font-semibold">
+                  You know it, so it won’t come back.
+                </span>
+                {/* The button that they pressed is gone, so this one gets the focus. */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-describedby="known"
+                  autoFocus={hasChosen}
+                  onClick={() => choose(false)}
+                >
+                  Undo
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-2xl bg-soft px-[18px] py-4">
+                <Strength value={strength} size="large" />
+                <span className="font-semibold">
+                  {whenBack(progress.items[word.id]?.dueAt ?? 0, Date.now())}
+                </span>
+              </div>
+            ))}
         </section>
 
         {forms.length > 0 && (
@@ -102,11 +125,18 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
 
       {strength !== null && (
         <div className="sticky bottom-0 bg-ground pt-3 pb-[max(24px,env(safe-area-inset-bottom))] low:static">
-          <Button asChild>
-            <Link to="/words/$wordId/practice" params={{ wordId: word.id }}>
-              Practise this word
-            </Link>
-          </Button>
+          <Buttons>
+            {!known && (
+              <Button variant="secondary" autoFocus={hasChosen} onClick={() => choose(true)}>
+                I know this
+              </Button>
+            )}
+            <Button asChild>
+              <Link to="/words/$wordId/practice" params={{ wordId: word.id }}>
+                Practise this word
+              </Link>
+            </Button>
+          </Buttons>
         </div>
       )}
     </div>

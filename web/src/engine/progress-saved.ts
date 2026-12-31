@@ -23,7 +23,7 @@ function heartsFrom(value: unknown) {
 function itemsFrom(value: unknown, strengthKey: string, dueKey: string): Progress['items'] {
   const items: Progress['items'] = {};
   for (const [id, saved] of Object.entries(fields(value))) {
-    const { [strengthKey]: strength, [dueKey]: due } = fields(saved);
+    const { [strengthKey]: strength, [dueKey]: due, knownAt } = fields(saved);
     if (
       typeof strength !== 'number' ||
       !Number.isInteger(strength) ||
@@ -31,7 +31,7 @@ function itemsFrom(value: unknown, strengthKey: string, dueKey: string): Progres
       strength > MAX_STRENGTH
     )
       continue;
-    items[id] = { strength, dueAt: positive(due) ? due : 0 };
+    items[id] = { strength, dueAt: positive(due) ? due : 0, ...(positive(knownAt) && { knownAt }) };
   }
   return items;
 }

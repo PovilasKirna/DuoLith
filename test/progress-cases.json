@@ -240,6 +240,125 @@
       "before": {},
       "event": { "itemId": "w-kate", "isRight": false, "isRepeat": true, "at": "2026-10-25T03:50:00+03:00" },
       "changes": { "hearts": { "count": 4, "nextAt": "2026-10-25T03:20:00+02:00" } }
+    },
+    {
+      "name": "a right answer keeps a known word known",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 1,
+            "dueAt": "2026-12-29T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": {
+        "items": {
+          "w-kate": {
+            "strength": 2,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      }
+    },
+    {
+      "name": "a miss brings a known word back",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": {
+        "itemId": "w-kate",
+        "isRight": false,
+        "isPractice": true,
+        "at": "2026-12-29T18:30:00+02:00"
+      },
+      "changes": { "items": { "w-kate": { "strength": 2, "dueAt": "2026-12-29T18:30:00+02:00" } } }
+    },
+    {
+      "name": "a repeated miss brings a known word back too, with its strength as it was",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": {
+        "itemId": "w-kate",
+        "isRight": false,
+        "isPractice": true,
+        "isRepeat": true,
+        "at": "2026-12-29T18:30:00+02:00"
+      },
+      "changes": { "items": { "w-kate": { "strength": 3, "dueAt": "2026-12-31T17:30:00+02:00" } } }
+    },
+    {
+      "name": "a repeated right answer keeps a known word known",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": { "itemId": "w-kate", "isRight": true, "isRepeat": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      }
+    }
+  ],
+  "known": [
+    {
+      "name": "a word that they say they know keeps its strength and its next review",
+      "before": { "items": { "w-kate": { "strength": 3, "dueAt": "2026-12-31T17:30:00+02:00" } } },
+      "event": { "itemId": "w-kate", "isKnown": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-29T18:30:00+02:00"
+          }
+        }
+      }
+    },
+    {
+      "name": "taking it back leaves the word as it was",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": { "itemId": "w-kate", "isKnown": false, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 3, "dueAt": "2026-12-31T17:30:00+02:00" } } }
+    },
+    {
+      "name": "a word that they never met stays unknown",
+      "before": { "items": {} },
+      "event": { "itemId": "w-kate", "isKnown": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": {} }
     }
   ],
   "finishedLessons": [

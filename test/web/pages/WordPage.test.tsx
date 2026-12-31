@@ -45,6 +45,29 @@ test('how strong it is and when it comes back', async () => {
   expect(screen.getByText('Back in 4 days')).toBeInTheDocument();
 });
 
+test('a word that they know stays out of practice until they take it back', async () => {
+  const { progress } = await renderAt('/words/w-kate', { progress: known(-1), load });
+  expect(progress().dueItems).toEqual(['w-kate']);
+
+  await userEvent.click(await screen.findByRole('button', { name: 'I know this' }));
+  const undo = screen.getByRole('button', { name: 'Undo' });
+  expect(undo).toHaveFocus();
+  expect(undo).toHaveAccessibleDescription('You know it, so it won’t come back.');
+  expect(screen.queryByRole('button', { name: 'I know this' })).not.toBeInTheDocument();
+  expect(progress().dueItems).toEqual([]);
+
+  await userEvent.click(undo);
+  expect(screen.getByRole('button', { name: 'I know this' })).toHaveFocus();
+  expect(screen.getByRole('img', { name: 'Strength 3 of 5' })).toBeInTheDocument();
+  expect(progress().dueItems).toEqual(['w-kate']);
+});
+
+test('nobody can know a word that they never met', async () => {
+  await renderAt('/words/w-kate', { load });
+  expect(await screen.findByRole('heading', { level: 1, name: 'katė' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'I know this' })).not.toBeInTheDocument();
+});
+
 test('the days are those of the calendar', () => {
   const evening = new Date(2026, 11, 28, 22).getTime();
   expect(whenBack(evening, evening)).toBe('Ready to review');

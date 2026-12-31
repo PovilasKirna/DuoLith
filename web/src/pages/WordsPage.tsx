@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
-import { strengthOf } from '@/engine/progress';
+import { isKnown, strengthOf } from '@/engine/progress';
 import { isTraining } from '@/engine/tables';
 import { fold } from '@/engine/text';
 import { Speaker } from '@/layout/Speaker';
@@ -31,9 +31,10 @@ export function WordsPage() {
         .map((item) => ({
           item,
           strength: strengthOf(progress.items, item.id) ?? 0,
+          known: isKnown(progress.items, item.id),
           key: `${fold(item.lt)} ${fold(item.en)}`,
         }))
-        .sort((a, b) => a.strength - b.strength),
+        .sort((a, b) => Number(a.known) - Number(b.known) || a.strength - b.strength),
     [course, progress.items],
   );
   const found = learnt.filter(({ key }) => key.includes(query));
@@ -72,8 +73,8 @@ export function WordsPage() {
                 : `No ${kind}s learnt yet.`}
           </p>
           <ul>
-            {shown.map(({ item, strength }) => (
-              <Row key={item.id} item={item} strength={strength} />
+            {shown.map(({ item, strength, known }) => (
+              <Row key={item.id} item={item} strength={known ? null : strength} />
             ))}
           </ul>
         </>
@@ -93,7 +94,8 @@ function Empty() {
   );
 }
 
-function Row({ item, strength }: { item: Word | Phrase; strength: number }) {
+/** @param strength Null when they said that they know it. */
+function Row({ item, strength }: { item: Word | Phrase; strength: number | null }) {
   const [played, setPlayed] = useState(false);
   const more = useSound().saysMore(item.id);
   const about = (
@@ -102,7 +104,11 @@ function Row({ item, strength }: { item: Word | Phrase; strength: number }) {
         {item.lt}
       </b>
       <span className="mb-1.5 block leading-snug text-muted">{item.en}</span>
-      <Strength value={strength} />
+      {strength === null ? (
+        <span className="text-sm font-semibold text-muted">You know it</span>
+      ) : (
+        <Strength value={strength} />
+      )}
     </span>
   );
   return (

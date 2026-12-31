@@ -2,7 +2,8 @@ import { gerti } from '@test/helpers/engine';
 import { fakeCourse, fakeProgress, fakeSound } from '@test/helpers/fakes';
 import { expect, test } from 'vitest';
 import { createCourse } from '@/engine/course';
-import { endingPractice, practiceLesson } from '@/pages/practiceKinds';
+import { endingPractice, practiceItems, practiceLesson, wordPractice } from '@/pages/practiceKinds';
+import type { Progress } from '@/types';
 
 const course = fakeCourse();
 const learnt = course.items.map(({ id }) => id);
@@ -28,4 +29,16 @@ test('practice of a time has its tables too', () => {
   const own = createCourse({ levels: [], items: [gerti] });
   const practice = endingPractice('present', { course: own, store });
   expect(practice?.itemIds).toEqual([gerti.id]);
+});
+
+test('no practice asks for a word that they know, only the one from its own page', () => {
+  const [known = '', ...others] = words;
+  const items: Progress['items'] = Object.fromEntries(words.map((id) => [id, { strength: 1, dueAt: 1 }]));
+  items[known] = { strength: 1, dueAt: 1, knownAt: 1 };
+  const services = { course, sound: fakeSound(), store: fakeProgress({ items }) };
+  expect(practiceItems('cards', services)).toEqual(others);
+  expect(practiceItems('hearts', services)).toEqual(others);
+  expect(wordPractice(known, [], services)?.itemIds).toContain(known);
+  for (let i = 0; i < 20; i++)
+    expect(wordPractice(others[0] ?? '', [], services)?.itemIds).not.toContain(known);
 });

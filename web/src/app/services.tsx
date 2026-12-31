@@ -131,6 +131,8 @@ export interface ProgressStore {
   ): string | null;
   /** For seeing what people try. It costs no heart and isn’t practice. */
   recordPlacementAnswer(answer: GivenAnswer): void;
+  /** "I know this": it stays out of practice until they miss it, or take it back. */
+  setKnown(itemId: ItemId, isKnown: boolean): void;
   finishLesson(result: LessonResult): LessonReward;
   /** Left before the end of a lesson or of the placement test. What was answered so far counts. */
   leaveEarly(): void;

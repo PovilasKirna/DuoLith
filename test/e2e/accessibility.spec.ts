@@ -142,6 +142,13 @@ test('the pages around lessons', async ({ page }) => {
       await expect(page.getByRole('heading', { name: 'Where you missed it' })).toBeVisible();
     await inspect(page, path);
   }
+  await page.goto('/words/w-kate');
+  await press(page, 'I know this');
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
+  await inspect(page, 'a word that they know');
+  await page.getByRole('link', { name: 'Back to my words' }).click();
+  await expect(page.getByText('You know it')).toBeAttached();
+  await inspect(page, 'my words with one that they know');
   await page.goto('/emails/off/AAAA/away');
   await press(page, 'Switch them off');
   await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();

@@ -3,7 +3,7 @@ import art from '@/content/art.json';
 import type { Drill, Item, ItemId, Lesson, Phrase, Play, Step, Table, Word } from '@/types';
 import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
-import { strengthOf } from './progress';
+import { isKnown, strengthOf } from './progress';
 import { type Random, shuffle } from './random';
 import { syllablesOf, syllableTiles } from './syllables';
 import { tableGaps } from './tables';
@@ -25,6 +25,8 @@ export type StepContext = {
   way?: PracticeWay;
   /** Strength 0 to 9, or null for a line that the learner has never met. */
   strengthOf(id: ItemId): number | null;
+  /** They said that they know it. */
+  isKnown(id: ItemId): boolean;
   /** Lines to repeat, the one that has waited longest first. */
   dueItems: ItemId[];
   /** The drawing of a word, for telling drawings apart. */
@@ -45,6 +47,7 @@ export function stepContext(
     canHear: (id) => sound.canHear(id) && !sound.saysMore(id),
     listeningPaused: (progress.progress.noListeningUntil ?? 0) > now,
     strengthOf: (id) => strengthOf(progress.progress.items, id),
+    isKnown: (id) => isKnown(progress.progress.items, id),
     dueItems: progress.dueItems,
     drawing: (id) => drawings[id],
     random,

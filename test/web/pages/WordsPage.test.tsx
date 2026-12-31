@@ -36,6 +36,17 @@ test('the weakest words come first, and phrases have their own list', async () =
   expect(shown()).toEqual(['Kiek kainuoja?']);
 });
 
+test('words that they said they know come last', async () => {
+  const items = {
+    'w-kate': { strength: 1, dueAt: 1, knownAt: 1 },
+    'w-suo': { strength: 4, dueAt: 1 },
+  };
+  await renderAt('/words', { progress: { items } });
+  expect(await screen.findByText('You know it')).toBeInTheDocument();
+  expect(shown()).toEqual(['šuo', 'katė']);
+  expect(screen.getAllByRole('img', { name: /^Strength/ })).toHaveLength(1);
+});
+
 test('the speaker says the word, and tells what a longer clip said', async () => {
   const { sound } = await renderAt('/words', {
     done: ['raides-1'],

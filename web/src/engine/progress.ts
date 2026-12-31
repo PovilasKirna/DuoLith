@@ -83,27 +83,42 @@ export const strengthOf = (items: Progress['items'], itemId: ItemId): number | n
 export const isStrong = (items: Progress['items'], itemId: ItemId) =>
   (strengthOf(items, itemId) ?? 0) >= STRONG;
 
+/** They said so, and haven't missed it since. It only comes up in the lessons of its own section. */
+export const isKnown = (items: Progress['items'], itemId: ItemId) => !!items[itemId]?.knownAt;
+
+/** The strength stays as it was, for when they take it back. An item that they haven't met stays unknown. */
+export function setKnown(progress: Progress, itemId: ItemId, known: boolean, now: number): Progress {
+  const { [itemId]: memory } = progress.items;
+  if (!memory) return progress;
+  const { knownAt: _, ...rest } = memory;
+  return { ...progress, items: { ...progress.items, [itemId]: known ? { ...rest, knownAt: now } : rest } };
+}
+
 /**
  * Spaced repetition: a right answer makes an item stronger and its next review later, a wrong one brings it back now. A
  * strong item has to be due for that: ten right answers in one evening don't show what someone knows in half a year.
  */
 function learn(progress: Progress, itemId: ItemId, ok: boolean, now: number): Progress {
-  const before = progress.items[itemId] ?? { strength: 0, dueAt: now };
+  const before: Progress['items'][ItemId] = progress.items[itemId] ?? { strength: 0, dueAt: now };
   if (ok && before.strength >= STRONG && now < before.dueAt) return progress;
-  const strength = ok
-    ? Math.min(MAX_STRENGTH, before.strength + 1)
-    : Math.max(0, Math.min(STRONG, before.strength) - 1);
-  // An hour early, so that a review done at the same time each day is never a little too soon.
-  const dueAt = ok ? now + (DAYS_BETWEEN[strength] ?? 0) * DAY - HOUR : now;
-  return { ...progress, items: { ...progress.items, [itemId]: { strength, dueAt } } };
+  const strength = Math.min(MAX_STRENGTH, before.strength + 1);
+  const memory = ok
+    ? // An hour early, so that a review done at the same time each day is never a little too soon.
+      { ...before, strength, dueAt: now + (DAYS_BETWEEN[strength] ?? 0) * DAY - HOUR }
+    : { strength: Math.max(0, Math.min(STRONG, before.strength) - 1), dueAt: now };
+  return { ...progress, items: { ...progress.items, [itemId]: memory } };
 }
 
 export type Answer = { itemId: ItemId; ok: boolean; kind: LessonKind; repeat: boolean };
 
-/** Only the first answer in a lesson says how well an item is known. A miss costs a heart every time, but not in practice. */
+/**
+ * Only the first answer in a lesson says how well an item is known, but any miss shows that a word they said they know has
+ * to come back. A miss costs a heart every time, but not in practice.
+ */
 export function answer(progress: Progress, { itemId, ok, kind, repeat }: Answer, now: number): Progress {
   const current = catchUp(progress, now);
-  const learnt = repeat ? current : learn(current, itemId, ok, now);
+  const repeated = () => (ok ? current : setKnown(current, itemId, false, now));
+  const learnt = repeat ? repeated() : learn(current, itemId, ok, now);
   if (ok || kind === 'practice') return learnt;
   return {
     ...learnt,
@@ -208,19 +223,19 @@ export function isOpen(
   return position === 0 || done.has(id) || !!partsDone[id] || (!!previous && done.has(previous.id));
 }
 
-/** Items the learner has met that are still in the course. */
-const metItems = (progress: Progress, course: Course) =>
+/** Items the learner has met that are still in the course, without the ones they said they know. */
+const learningItems = (progress: Progress, course: Course) =>
   course.items.flatMap(({ id }) => {
     const memory = progress.items[id];
-    return memory ? [{ id, ...memory }] : [];
+    return memory && !memory.knownAt ? [{ id, ...memory }] : [];
   });
 
 /** The lines that have waited longest come first. */
 export const dueItems = (progress: Progress, course: Course, now: number): ItemId[] =>
-  metItems(progress, course)
+  learningItems(progress, course)
     .filter(({ dueAt }) => dueAt <= now)
     .sort((a, b) => a.dueAt - b.dueAt)
     .map(({ id }) => id);
 
 export const weakItems = (progress: Progress, course: Course): ItemId[] =>
-  metItems(progress, course).flatMap(({ id, strength }) => (strength < WEAK_BELOW ? [id] : []));
+  learningItems(progress, course).flatMap(({ id, strength }) => (strength < WEAK_BELOW ? [id] : []));

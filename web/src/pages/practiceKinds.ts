@@ -1,5 +1,5 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
-import { strengthOf } from '@/engine/progress';
+import { isKnown, strengthOf } from '@/engine/progress';
 import { shuffle } from '@/engine/random';
 import type { PracticeWay } from '@/engine/steps';
 import { isTraining } from '@/engine/tables';
@@ -22,12 +22,12 @@ export const practiceWay: Partial<Record<PracticeKind, PracticeWay>> = {
 
 type Services = { course: Course; sound: Sound; store: ProgressStore };
 
-/** Every learnt line that a kind of practice can ask for. The Practise page counts them; a session takes a few. */
+/** Every learnt line that a kind of practice can ask for, without the ones that they said they know. The Practise page counts them; a session takes a few. */
 export function practiceItems(kind: PracticeKind, { course, sound, store }: Services): ItemId[] {
   if (kind === 'review') return store.dueItems;
   if (kind === 'weak') return store.weakItems;
   return course.items
-    .filter((item) => store.progress.items[item.id])
+    .filter(({ id }) => store.progress.items[id] && !isKnown(store.progress.items, id))
     .filter((item) => kind !== 'cards' || item.kind === 'word')
     .filter((item) => kind !== 'listening' || (item.kind === 'phrase' && sound.canHear(item.id)))
     .map((item) => item.id);
@@ -83,7 +83,8 @@ export function endingPractice(form: DrillForm, { course, store }: Omit<Services
 
 function withOthers(wanted: ItemId[], allLearnt: ItemId[], store: ProgressStore): Lesson {
   const own = wanted.slice(0, LINES);
-  const others = [...store.dueItems, ...shuffle(allLearnt, Math.random)];
+  const learning = allLearnt.filter((id) => !isKnown(store.progress.items, id));
+  const others = [...store.dueItems, ...shuffle(learning, Math.random)];
   return practiceOf([...new Set([...own, ...others])].slice(0, Math.max(own.length, FEWEST)));
 }
 
