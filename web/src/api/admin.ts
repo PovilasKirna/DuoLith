@@ -198,6 +198,23 @@ export async function addLines(topicId: string, lines: LineInList[]): Promise<'a
   return refusal ?? 'added';
 }
 
+/** As many as the server takes at once. */
+const MOST_READY = 500;
+
+/**
+ * Says that lines of a topic are ready for learners.
+ * @returns How many of them are ready now. One that someone has changed since then stays as it is.
+ */
+export async function markReady(topicId: string, lines: AdminLine[]): Promise<number | TopicOutcome> {
+  const answer = await api.POST('/api/admin/topics/{id}/ready', {
+    params: { path: { id: topicId } },
+    body: { lines: lines.slice(0, MOST_READY).map(({ id, version }) => ({ id, version })) },
+    signal: timeout(),
+  });
+  const refusal = refusalOf(answer);
+  return refusal ?? (await ask(Promise.resolve(answer))).number;
+}
+
 const refusalOf = ({ error, response }: { error?: unknown; response: Response }) =>
   response.status === 409 ? (error as Partial<Schema<'TopicConflict'>> | undefined)?.problem : undefined;
 

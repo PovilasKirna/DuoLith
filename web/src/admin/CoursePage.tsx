@@ -23,6 +23,7 @@ import {
 } from './courseSearch';
 import { Field } from './Field';
 import { useInsight } from './insights/useInsight';
+import { MarkReady } from './topic/MarkReady';
 import { isWaiting, whatWaits } from './topic/plan';
 
 const AT_ONCE = 100;
@@ -257,6 +258,7 @@ function TopicLines({
           )}
         </div>
       </div>
+      <MarkReady topic={topic} lines={lines} />
       {parts.map((part) => (
         <LinesTable key={part.name} {...part} tries={tries} detail={detail(part.lines)} />
       ))}

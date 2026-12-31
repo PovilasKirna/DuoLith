@@ -78,6 +78,29 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             },
             cancellationToken);
 
+    public Task<int> MarkReadyAsync(IReadOnlyList<LineEdit> edits, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync(
+            CourseDraftStore.DraftLock,
+            async cancellation =>
+            {
+                var ids = edits.Select(edit => edit.LineId).ToList();
+                var lines = await database.Lines.Where(line => ids.Contains(line.Id)).ToDictionaryAsync(line => line.Id, cancellation);
+                foreach (var edit in edits)
+                {
+                    if (lines.GetValueOrDefault(edit.LineId) is { IsHeld: true } line && line.Version == edit.Version)
+                    {
+                        var before = LineState.Of(line);
+                        line.Hold(isHeld: false);
+                        database.Add(StoredChange.OfLine(
+                            edit.At, edit.By, ChangeKind.LineChanged, line.Id, before, LineState.Of(line)));
+                    }
+                }
+
+                await database.SaveChangesAsync(cancellation);
+                return lines.Values.Count(line => !line.IsHeld);
+            },
+            cancellationToken);
+
     public Task AllowWordAsync(string word, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,

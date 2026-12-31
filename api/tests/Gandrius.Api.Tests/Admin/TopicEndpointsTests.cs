@@ -39,13 +39,10 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
         Assert.Equal(["live", "waiting"], listed.Select(topic => Text(topic, "state")));
         Assert.Equal(0, listed[1].GetProperty("problems").GetArrayLength());
 
-        using var ready = await ona.Browser.PutAsJsonAsync($"/api/admin/lines/{Text(line, "id")}", new
-        {
-            version = line.GetProperty("version").GetUInt32(),
-            line = new { kind = "word", lt = "vienas", en = "one" },
-            isHeld = false,
-        });
-        ready.EnsureSuccessStatusCode();
+        var seen = new { lines = new[] { new { id = Text(line, "id"), version = line.GetProperty("version").GetUInt32() } } };
+        Assert.Equal(0, await MarkReadyAsync());
+        await SayThatItIsRightAsync(ona, Text(line, "id")!);
+        Assert.Equal(1, await MarkReadyAsync());
         changes = await ReadAsync(ona, "changes");
         Assert.Equal(("mano-skaiciai", "ready"), TopicIn(changes));
         Assert.DoesNotContain("mano-skaiciai", await CourseAsync(), StringComparison.Ordinal);
@@ -55,6 +52,12 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
         Assert.Contains("mano-skaiciai", await CourseAsync(), StringComparison.Ordinal);
         using var moved = await ChangeAsync(ona, id!, TopicOf("Mano skaičiai"), TopicOf("Mano skaičiai", lessons: 2));
         Assert.Equal((HttpStatusCode.Conflict, "not-possible"), (moved.StatusCode, await ProblemAsync(moved)));
+
+        async Task<int> MarkReadyAsync()
+        {
+            using var ready = await ona.Browser.PostAsJsonAsync($"/api/admin/topics/{id}/ready", seen);
+            return (await ready.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("number").GetInt32();
+        }
 
         async Task<string> CourseAsync() => await _panel.NewBrowser().GetStringAsync("/api/course");
     }
@@ -167,6 +170,30 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
         Assert.Equal(
             [HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.NotFound],
             new[] { added, emptied, kept }.Select(answer => answer.StatusCode));
+    }
+
+    [PostgresFact]
+    public async Task OnlyLinesOfATopicThatIsThereCanBecomeReady()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Editor);
+        var one = new { id = "1w-labas", version = 1 };
+
+        using var none = await ona.Browser.PostAsJsonAsync("/api/admin/topics/raides/ready", new { lines = Array.Empty<object>() });
+        using var tooMany = await ona.Browser.PostAsJsonAsync("/api/admin/topics/raides/ready", new { lines = Enumerable.Repeat(one, 501) });
+        using var nowhere = await ona.Browser.PostAsJsonAsync("/api/admin/topics/nothing/ready", new { lines = new[] { one } });
+
+        Assert.Equal(
+            [HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.NotFound],
+            new[] { none, tooMany, nowhere }.Select(answer => answer.StatusCode));
+    }
+
+    private static async Task SayThatItIsRightAsync(Panel.Person person, string id)
+    {
+        var line = (await ReadAsync(person, "lines")).GetProperty("lines").EnumerateArray().Single(line => Text(line, "id") == id);
+        var check = new { id = Guid.NewGuid(), lineId = id, subject = "text", hash = Text(line, "textHash"), isRight = true, at = DateTimeOffset.UtcNow };
+        using var saved = await person.Browser.PostAsJsonAsync(
+            "/api/admin/checks", new { by = person.Learner, checks = new[] { check }, takenBack = Array.Empty<Guid>() });
+        saved.EnsureSuccessStatusCode();
     }
 
     private static object LineOf(object line, int lesson = 1, bool isPractice = false) => new { lesson, isPractice, line };

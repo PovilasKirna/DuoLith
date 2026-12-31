@@ -3656,6 +3656,80 @@
         }
       }
     },
+    "/api/admin/topics/{id}/ready": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Says that lines of a topic are ready for learners. Only those whose text someone marked as right, and without problems.",
+        "operationId": "MarkLinesReady",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinesReady"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/releases/{number}/live": {
       "post": {
         "tags": [
@@ -4089,6 +4163,7 @@
         "required": [
           "id",
           "topicId",
+          "version",
           "kind",
           "lt",
           "en",
@@ -4108,6 +4183,11 @@
           "topicId": {
             "type": "string",
             "description": "The topic that teaches it. Lessons of others can use it too."
+          },
+          "version": {
+            "type": "integer",
+            "description": "Another one after each change.",
+            "format": "uint32"
           },
           "kind": {
             "$ref": "#/components/schemas/AdminLineKind"
@@ -6074,6 +6154,18 @@
           }
         }
       },
+      "LinesReady": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "LineUse": {
         "required": [
           "topicId",
@@ -6091,6 +6183,22 @@
           },
           "isPractice": {
             "type": "boolean"
+          }
+        }
+      },
+      "LineVersion": {
+        "required": [
+          "id",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -6429,6 +6537,20 @@
           },
           "settings": {
             "$ref": "#/components/schemas/Settings"
+          }
+        }
+      },
+      "ReadyRequest": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineVersion"
+            }
           }
         }
       },

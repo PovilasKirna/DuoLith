@@ -27,6 +27,10 @@ public interface ICourseEditor
     Task<int?> AddManyAsync(
         string topicId, IReadOnlyList<PlacedLine> lines, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
 
+    /// <summary>Takes the "not ready yet" from many lines. One that someone has changed since stays as it is.</summary>
+    /// <returns>How many are ready now, also the ones that were already.</returns>
+    Task<int> MarkReadyAsync(IReadOnlyList<LineEdit> edits, CancellationToken cancellationToken);
+
     /// <summary>Notes that a word is right, although the dictionary doesn't have it.</summary>
     Task AllowWordAsync(string word, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
 

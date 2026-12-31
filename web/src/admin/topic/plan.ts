@@ -34,17 +34,23 @@ export const isFilledIn = ({ name, translation }: TopicPlan) => !!name.trim() &&
 export const isSame = (one: TopicPlan, other: TopicPlan) =>
   (Object.keys(one) as (keyof TopicPlan)[]).every((key) => one[key] === other[key]);
 
-const inWords = (all: string[]) =>
+/** Such as "1, 2 and 3". */
+export const inWords = (all: string[]) =>
   [all.slice(0, -1).join(', '), ...all.slice(-1)].filter(Boolean).join(' and ');
 
 /** Not in the next release. One that's only planned has nothing that isn't ready, but no release takes it either. */
 export const isWaiting = ({ state, lessons }: AdminTopic) => state === 'waiting' || !lessons.length;
 
+/** The lines of a topic that aren't ready yet. */
+export const heldIn = ({ id }: AdminTopic, lines: AdminLine[]) =>
+  lines.filter(({ topicId, isHeld, isOut }) => topicId === id && isHeld && !isOut);
+
 /** What a new topic waits for, such as "3 lines aren’t ready yet, and lesson 2 is empty". Null when it's complete. */
-export function whatWaits({ id, lessons }: AdminTopic, lines: AdminLine[]): string | null {
+export function whatWaits(topic: AdminTopic, lines: AdminLine[]): string | null {
+  const { lessons } = topic;
   if (!lessons.length) return 'it has no lessons';
   const inCourse = lines.filter(({ isOut }) => !isOut);
-  const held = inCourse.filter(({ topicId, isHeld }) => topicId === id && isHeld).length;
+  const held = heldIn(topic, lines).length;
   const known = new Set(inCourse.map((line) => line.id));
   const empty = lessons.flatMap((ids, place) =>
     ids.some((line) => known.has(line)) ? [] : [`${place + 1}`],

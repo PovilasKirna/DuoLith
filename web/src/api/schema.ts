@@ -1022,6 +1022,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/topics/{id}/ready': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says that lines of a topic are ready for learners. Only those whose text someone marked as right, and without problems. */
+    post: operations['MarkLinesReady'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/releases/{number}/live': {
     parameters: {
       query?: never;
@@ -1167,6 +1184,11 @@ export interface components {
       id: string;
       /** @description The topic that teaches it. Lessons of others can use it too. */
       topicId: string;
+      /**
+       * Format: uint32
+       * @description Another one after each change.
+       */
+      version: number;
       kind: components['schemas']['AdminLineKind'];
       /** @description With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it. */
       lt: string;
@@ -1702,11 +1724,20 @@ export interface components {
       /** Format: int32 */
       number: number;
     };
+    LinesReady: {
+      /** Format: int32 */
+      number: number;
+    };
     LineUse: {
       topicId: string;
       /** Format: int32 */
       lesson: number;
       isPractice: boolean;
+    };
+    LineVersion: {
+      id: string;
+      /** Format: uint32 */
+      version: number;
     };
     LiveVersion: {
       /** Format: int32 */
@@ -1811,6 +1842,9 @@ export interface components {
         [key: string]: components['schemas']['ItemStrength'];
       };
       settings: components['schemas']['Settings'];
+    };
+    ReadyRequest: {
+      lines: components['schemas']['LineVersion'][];
     };
     Recording: {
       text: string;
@@ -5329,6 +5363,66 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TopicConflict'];
+        };
+      };
+    };
+  };
+  MarkLinesReady: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReadyRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinesReady'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Conflict */
       409: {

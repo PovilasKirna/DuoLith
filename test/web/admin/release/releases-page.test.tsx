@@ -133,6 +133,24 @@ test('a new topic that waits is one row, whatever is in it', async () => {
   );
 });
 
+test('many lines of a topic that wait are one row, until someone opens it', async () => {
+  const held = ['du', 'trys', 'keturi', 'penki'].map((id) =>
+    change(changed(id, id, { change: 'new', isHeld: true })),
+  );
+  server.changes = { ...server.changes, lines: [ICE, ...held] };
+  await open();
+  expect(screen.getByText('One change, 4 wait')).toBeInTheDocument();
+  expect(rows()[1]).toBe('Maistas4 lines aren’t ready yetShow');
+  expect(screen.queryByText('keturi')).not.toBeInTheDocument();
+
+  await press('Show the lines of Maistas');
+  server.answer.json = { id: 'keturi' };
+  await press('Take it along: keturi');
+  expect(await screen.findByText('“keturi” goes along.')).toBeInTheDocument();
+  await press('Hide the lines of Maistas');
+  expect(screen.queryByRole('link', { name: 'keturi' })).not.toBeInTheDocument();
+});
+
 test('what was on the screen goes out, with the note', async () => {
   await open();
   await userEvent.type(screen.getByRole('textbox', { name: 'What’s new, for the history' }), 'More answers');

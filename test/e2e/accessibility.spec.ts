@@ -546,8 +546,8 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
     }),
     line('l4', 'obuolys', 'apple', { isOut: true, change: 'taken-out' }),
     line('l5', 'Ar mėgsti pieną?', 'Do you like milk?'),
-    line('w-kate', 'katė', 'cat', { topicId: 'gimtadienis', kind: 'word' }),
-    line('w-suo', 'šuo', 'dog', { topicId: 'gimtadienis', kind: 'word' }),
+    line('w-kate', 'katė', 'cat', { topicId: 'gimtadienis', kind: 'word', isHeld: true, recording: null }),
+    line('w-suo', 'šuo', 'dog', { topicId: 'gimtadienis', kind: 'word', isHeld: true }),
   ];
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({ json: { topics, lines, editing: 'on' } }),
@@ -559,6 +559,7 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
       json: [
         { ...check, id: '1', subject: 'text', hash: 'l5'.padEnd(64, '0') },
         { ...check, id: '2', subject: 'sound', hash: 'l5'.padEnd(64, '1') },
+        { ...check, id: '3', subject: 'text', hash: 'w-kate'.padEnd(64, '0'), lineId: 'w-kate' },
       ],
     }),
   );
@@ -575,6 +576,7 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
 
   await page.goto('/admin/course?topic=gimtadienis');
   await expect(page.getByText(/^Learners don’t have this topic yet/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mark 1 as ready' })).toBeVisible();
   await inspect(page, 'a topic that waits');
   await page.getByRole('link', { name: 'Change the topic' }).click();
   await expect(page.getByRole('combobox', { name: 'Comes after' })).toBeVisible();
@@ -707,7 +709,9 @@ test('releases in the admin panel', async ({ page }) => {
     ]),
     changed('l3', 'Nemegstu kavos.', { change: 'new', kind: 'drill', problems: ['bad'], recording: null }),
     changed('l4', 'Ar turite lojalumo kortelę?', { change: 'taken-out', isOut: true }),
-    changed('l5', 'Mokėsite kortele ar grynaisiais?', { change: 'new', isHeld: true }),
+    ...['Mokėsite kortele ar grynaisiais?', 'Kokia kaina?', 'Man reikia čekio.', 'Tai per brangu.'].map(
+      (lt, at) => changed(`l${at + 5}`, lt, { change: 'new', isHeld: true }),
+    ),
   ];
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({
@@ -758,6 +762,8 @@ test('releases in the admin panel', async ({ page }) => {
   await page.goto('/admin/releases');
   await expect(page.getByRole('heading', { name: 'Release version 15' })).toBeVisible();
   await inspect(page, 'the next release');
+  await press(page, 'Show the lines of Ką aš mėgstu valgyti?');
+  await inspect(page, 'the lines that wait');
   await press(page, 'Go back to it: version 13');
   await inspect(page, 'going back to a version');
 });
