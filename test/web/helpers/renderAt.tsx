@@ -84,6 +84,8 @@ export async function renderAt(
   });
   const voice = { ...fakeSound(), ...sound };
 
+  // The admin panel loads later than its frame. The first test would spend its waiting time on that.
+  if (path.startsWith('/admin')) await import('@/admin/panel');
   await router.load();
   render(
     <App
