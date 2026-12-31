@@ -171,6 +171,16 @@ They can only use words that a New step has taught by then, in any form. A deplo
 
 Recording the lines is in [voices.md](voices.md).
 
+A word can also say how it's cut into syllables, with the louder one in capitals. Only write that once a Lithuanian speaker has said it:
+
+```yaml
+New words:
+- Id: w-kava
+  Word: kava
+  Syllables: ka-VA
+  Translation: coffee
+```
+
 ## The film and images
 
 The pictures in `docs/media/` are drawn from the boards on the "Marketing" page of the [design canvas](design/canvas/README.md). The icons come from two drawings that are changed by hand: `web/public/icon.svg` for the browser tab, with only the head, and `docs/media/icon.svg` for a phone's home screen. If the logo changes, change these too. To make the pictures and PNGs again (needs ffmpeg):

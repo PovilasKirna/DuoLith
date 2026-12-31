@@ -92,7 +92,7 @@ internal static class LineMapping
 
     private static WrittenLine ToWritten(LineContent content) => content switch
     {
-        Domain.Course.Word word => new WrittenWord(word.Text, word.Translation),
+        Domain.Course.Word word => new WrittenWord(word.Text, word.Translation, word.Syllables),
         Domain.Course.Phrase phrase => new WrittenPhrase(phrase.Text, phrase.Translation, phrase.Alternatives, phrase.Decoys),
         WrittenDrill drill => new HandDrill(
             drill.Text,

@@ -1461,6 +1461,7 @@ export interface components {
     ItemWord: {
       /** @enum {string} */
       kind: 'word';
+      syllables: null | components['schemas']['Syllables'];
       id: string;
       lt: string;
       en: string;
@@ -1523,6 +1524,7 @@ export interface components {
     LineField:
       | 'lithuanian'
       | 'english'
+      | 'syllables'
       | 'alternatives'
       | 'decoys'
       | 'rule'
@@ -1981,6 +1983,11 @@ export interface components {
       /** Format: int32 */
       level: number;
     };
+    Syllables: {
+      parts: string[];
+      /** Format: int32 */
+      louder: number;
+    };
     Topic: {
       id: string;
       name: string;
@@ -2077,6 +2084,7 @@ export interface components {
       /** @enum {string} */
       kind: 'word';
       lt: string;
+      syllables?: null | string;
       en: string;
     };
     WrongAnswerResponse: {

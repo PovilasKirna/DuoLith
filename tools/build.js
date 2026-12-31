@@ -279,7 +279,8 @@ for (const mod of course.Modules) {
       ids.add(o.id);
       ITEMS.push(o);
     };
-    for (const w of s['New words'] || []) push({ id: w.Id, k: 'w', lt: w.Word, en: w.Translation });
+    for (const w of s['New words'] || [])
+      push({ id: w.Id, k: 'w', lt: w.Word, en: w.Translation, ...(w.Syllables && { sy: w.Syllables }) });
     for (const p of s.Phrases || [])
       push({
         id: p.Id,

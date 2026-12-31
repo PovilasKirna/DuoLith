@@ -63,7 +63,12 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
       Grammar: description.grammar,
       Source: description.source,
     },
-    'New words': all(['word'], (Id, { text, translation }) => ({ Id, Word: text, Translation: translation })),
+    'New words': all(['word'], (Id, { text, translation, syllables }) => ({
+      Id,
+      Word: text,
+      ...(syllables && { Syllables: syllables }),
+      Translation: translation,
+    })),
     Phrases: all(['phrase'], (Id, { text, translation, alternatives, decoys }) =>
       leaveOutEmpty({
         Id,

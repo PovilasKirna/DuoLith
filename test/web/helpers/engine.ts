@@ -76,7 +76,13 @@ export const contextWith = (changes: Partial<StepContext> = {}): StepContext => 
   ...changes,
 });
 
-export const wordItem = (id: string, lt: string, en: string): Word => ({ kind: 'word', id, lt, en });
+export const wordItem = (id: string, lt: string, en: string): Word => ({
+  kind: 'word',
+  id,
+  lt,
+  en,
+  syllables: null,
+});
 export const phraseItem = (lt: string, en: string, alternatives: string[] = []): Phrase => ({
   kind: 'phrase',
   id: 'phrase',

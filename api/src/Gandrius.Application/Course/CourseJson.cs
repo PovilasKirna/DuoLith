@@ -74,15 +74,17 @@ public static class CourseJson
         }
     }
 
-    /// <summary>Only words have a page, and only drills an aim. A release from before is written as it was.</summary>
+    /// <summary>
+    /// Only words have a page or syllables, and only drills an aim. A release from before is written as it was.
+    /// </summary>
     private static void LeaveOutMissingDetails(JsonTypeInfo type)
     {
-        if (type.Type == typeof(ReleasedLine))
+        var details = type.Type == typeof(ReleasedLine) ? type.Properties.Where(property => property.Name is "word" or "aim")
+            : type.Type == typeof(Word) ? type.Properties.Where(property => property.Name == "syllables")
+            : [];
+        foreach (var property in details)
         {
-            foreach (var property in type.Properties.Where(property => property.Name is "word" or "aim"))
-            {
-                property.ShouldSerialize = (_, details) => details is not null;
-            }
+            property.ShouldSerialize = (_, value) => value is not null;
         }
     }
 

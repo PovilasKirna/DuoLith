@@ -13,9 +13,18 @@ vm.createContext(c);
 vm.runInContext(`${read('course.js')}\n${read('art.js')}\n;globalThis.r={ITEMS,BOOKS,ART}`, c);
 const { ITEMS, BOOKS, ART } = c.r;
 
+/** "šy-KREP-šis", with the louder one in capitals. */
+function syllablesOf(text) {
+  const parts = text.split('-');
+  return {
+    parts: parts.map((part) => part.toLowerCase()),
+    louder: parts.findIndex((part) => part === part.toUpperCase()),
+  };
+}
+
 const items = ITEMS.map((i) => {
   const base = { id: i.id, lt: i.lt, en: i.en };
-  if (i.k === 'w') return { kind: 'word', ...base };
+  if (i.k === 'w') return { kind: 'word', ...base, syllables: i.sy ? syllablesOf(i.sy) : null };
   if (i.k === 'p')
     return {
       kind: 'phrase',

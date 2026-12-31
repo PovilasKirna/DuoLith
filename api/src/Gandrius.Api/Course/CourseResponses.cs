@@ -94,7 +94,12 @@ internal sealed record CaseForms(
 [JsonDerivedType(typeof(Drill), "drill")]
 internal abstract record Item(string Id, string Lt, string En);
 
-internal sealed record Word(string Id, string Lt, string En) : Item(Id, Lt, En);
+/// <param name="Syllables">Null until somebody has said which one is louder.</param>
+internal sealed record Word(string Id, string Lt, string En, Syllables? Syllables) : Item(Id, Lt, En);
+
+/// <param name="Parts">In small letters: "šy", "krep", "šis".</param>
+/// <param name="Louder">Which of them is said louder, from 0.</param>
+internal sealed record Syllables(IReadOnlyList<string> Parts, int Louder);
 
 internal sealed record Phrase(
     string Id, string Lt, string En, IReadOnlyList<string> Alternatives, IReadOnlyList<string> Decoys) : Item(Id, Lt, En);

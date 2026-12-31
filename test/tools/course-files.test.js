@@ -152,6 +152,15 @@ test('a correction changes one line of its file', () => {
   assert.equal(text(TOPIC), LETTERS.replace('Here is a dog.', 'Here is the dog.'));
 });
 
+test('the syllables of a word go under it', () => {
+  const said = lines((line) => {
+    if (line.id === 'w-suo') line.content.syllables = 'ŠUO';
+    return line;
+  });
+  files.writeCourse(root, { ...SOURCE, lines: said });
+  assert.equal(text(TOPIC), LETTERS.replace('Word: šuo\n', 'Word: šuo\n    Syllables: ŠUO\n'));
+});
+
 test('a word that was allowed goes to the end, and away again, and the comments stay', () => {
   const lexicon = { ...SOURCE.lexicon, checkedByHand: ['katytė', 'Rima'] };
   files.writeCourse(root, { ...SOURCE, lexicon });

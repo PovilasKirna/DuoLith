@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { loadCourse } from '@/api/course';
 import type { Item } from '@/types';
 
-const cat: Item = { kind: 'word', id: 'w-kate', lt: 'katė', en: 'cat' };
-const dog: Item = { kind: 'word', id: 'w-suo', lt: 'šuo', en: 'dog' };
+const cat: Item = { kind: 'word', id: 'w-kate', lt: 'katė', en: 'cat', syllables: null };
+const dog: Item = { kind: 'word', id: 'w-suo', lt: 'šuo', en: 'dog', syllables: null };
 const lesson = {
   id: 'raides-1',
   name: 'Lesson 1',
@@ -13,7 +13,7 @@ const lesson = {
   topicId: 'raides',
   level: 1,
 };
-const fish: Item = { kind: 'word', id: 'w-zuvis', lt: 'žuvis', en: 'fish' };
+const fish: Item = { kind: 'word', id: 'w-zuvis', lt: 'žuvis', en: 'fish', syllables: null };
 const content = { version: 3, lesson, items: [cat], wrongOptions: [dog] };
 const topic = { id: 'raides', name: 'Raidės', translation: 'Letters', grammar: 'Letters', lessons: [lesson] };
 const notes = { version: 3, topic, items: [cat, fish] };

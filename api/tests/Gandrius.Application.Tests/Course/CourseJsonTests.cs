@@ -55,6 +55,16 @@ public sealed class CourseJsonTests
     }
 
     [Fact]
+    public void AWordWithoutSyllablesIsWrittenAsItWasBeforeAnyHadThem()
+    {
+        var word = new Word("kava", "coffee");
+
+        Assert.Equal("""{"kind":"word","text":"kava","translation":"coffee"}""", CourseJson.Write<LineContent>(word));
+        var spoken = word with { Syllables = "ka-VA" };
+        Assert.Equal(spoken, CourseJson.Read<LineContent>(CourseJson.Write<LineContent>(spoken)));
+    }
+
+    [Fact]
     public void ACourseIsWrittenWithoutWhatIsWorkedOut() =>
         Assert.Equal("""{"levels":[],"lines":[]}""", CourseJson.Write(new ReleasedCourse([], [])));
 

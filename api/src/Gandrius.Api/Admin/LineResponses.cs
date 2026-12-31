@@ -114,11 +114,13 @@ internal abstract record WrittenLine(string En)
     protected static string Tidy(string text) => text.Trim().Normalize();
 }
 
-internal sealed record WrittenWord(string Lt, string En) : WrittenLine(En)
+/// <param name="Syllables">With the louder one in capitals: "šy-KREP-šis". Null or empty when nobody has said it yet.</param>
+internal sealed record WrittenWord(string Lt, string En, string? Syllables = null) : WrittenLine(En)
 {
-    protected override IEnumerable<string> Texts => [Lt];
+    protected override IEnumerable<string> Texts => string.IsNullOrWhiteSpace(Syllables) ? [Lt] : [Lt, Syllables];
 
-    protected override LineContent ToContent() => new Domain.Course.Word(Tidy(Lt), Tidy(En));
+    protected override LineContent ToContent() =>
+        new Domain.Course.Word(Tidy(Lt), Tidy(En), string.IsNullOrWhiteSpace(Syllables) ? null : Tidy(Syllables));
 }
 
 internal sealed record WrittenPhrase(

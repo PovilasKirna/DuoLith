@@ -26,7 +26,11 @@ public static class LineDifference
     {
         Dictionary<LineField, string> fields = content switch
         {
-            Word word => new() { [LineField.Lithuanian] = word.Text },
+            Word word => new()
+            {
+                [LineField.Lithuanian] = word.Text,
+                [LineField.Syllables] = word.Syllables ?? "",
+            },
             Phrase phrase => new()
             {
                 [LineField.Lithuanian] = phrase.Text,
@@ -64,6 +68,9 @@ public enum LineField
 {
     Lithuanian,
     English,
+
+    /// <summary>Of a word, with the louder one in capitals.</summary>
+    Syllables,
 
     /// <summary>Other right answers.</summary>
     Alternatives,

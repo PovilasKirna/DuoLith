@@ -7,9 +7,30 @@ public abstract record LineContent(string Translation)
     public abstract IEnumerable<string> Lithuanian { get; }
 }
 
-public sealed record Word(string Text, string Translation) : LineContent(Translation)
+/// <param name="Syllables">
+/// With the louder one in capitals: "šy-KREP-šis". One text, because that's how someone checks it. Null until somebody
+/// who speaks Lithuanian has said it.
+/// </param>
+public sealed record Word(string Text, string Translation, string? Syllables = null) : LineContent(Translation)
 {
     public override IEnumerable<string> Lithuanian => [Text];
+
+    public IEnumerable<string> FindProblems()
+    {
+        if (Syllables is null)
+        {
+            yield break;
+        }
+
+        if (Course.Syllables.Read(Syllables) is not var (parts, _))
+        {
+            yield return "needs exactly one louder syllable in capitals, such as ka-VA";
+        }
+        else if (!string.Equals(string.Concat(parts), Text.Normalize(), StringComparison.OrdinalIgnoreCase))
+        {
+            yield return $"its syllables make {string.Concat(parts)}";
+        }
+    }
 }
 
 /// <param name="Alternatives">Other answers that are just as right.</param>

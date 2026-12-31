@@ -3,7 +3,11 @@
 export type ItemId = string;
 
 type ItemBase = { id: ItemId; lt: string; en: string };
-export type Word = ItemBase & { kind: 'word' };
+export type Word = ItemBase & {
+  kind: 'word';
+  /** `louder` is the place of the one that's said louder. Null until somebody has checked it. */
+  syllables: { parts: string[]; louder: number } | null;
+};
 export type Phrase = ItemBase & { kind: 'phrase'; alternatives: string[]; decoys: string[] };
 /** `lt` holds the answer in square brackets: "Kava be cukr[aus]." */
 export type Drill = ItemBase & {
