@@ -21,11 +21,13 @@ type Options = {
   saving?: number;
   sound?: Partial<Sound>;
   wide?: boolean;
+  rights?: string[];
 };
 
 /** The panel at an address, with a server that answers from here. */
 async function open(path: string, options: Options = {}) {
   const { me = 200, lines = [LETTER, PRESENT, QUESTION, RAIN], checks = [], sound, wide } = options;
+  const { rights = ['check-lines'] } = options;
   const sent: Sent[] = [];
   const server = { me, saving: options.saving ?? 204 };
   vi.stubGlobal('fetch', async (request: Request) => {
@@ -39,7 +41,7 @@ async function open(path: string, options: Options = {}) {
     if (pathname === '/api/admin/checks') return Response.json(checks);
     if (pathname !== '/api/admin/me') return new Response(null, { status: 404 });
     if (!server.me) throw new TypeError('Failed to fetch');
-    const body = { learner: ONA, name: 'Ona', role: 'editor', rights: ['check-lines'] };
+    const body = { learner: ONA, name: 'Ona', role: 'editor', rights };
     return Response.json(body, { status: server.me });
   });
   const { service } = fakeAccount(null);
@@ -243,4 +245,23 @@ test('a long list comes in parts', async () => {
   expect(screen.getAllByRole('row')).toHaveLength(101);
   await press('Show more');
   expect(screen.getAllByRole('row')).toHaveLength(121);
+});
+
+test('a wrong text leads to where it can be corrected, for those who may', async () => {
+  const rights = ['check-lines', 'edit-course'];
+  const { go } = await open('/admin/check', { wide: true, rights });
+  await heading('Ačiū');
+  await press(/^Sound is wrong/);
+  expect(screen.queryByRole('link', { name: 'Correct it' })).toBeNull();
+  await press(/^Text is wrong/);
+  const link = await screen.findByRole('link', { name: 'Correct it' });
+  expect(link).toHaveAttribute('href', '/admin/course/line/b');
+  await go('/admin/check/list?show=all');
+  expect(await screen.findByRole('link', { name: 'Lyja.' })).toHaveAttribute('href', '/admin/course/line/d');
+});
+
+test('who only checks sees the text without a link', async () => {
+  await open('/admin/check/list?show=all', { wide: true });
+  expect(await screen.findByRole('table')).toHaveTextContent('Lyja.');
+  expect(screen.queryByRole('link', { name: 'Lyja.' })).toBeNull();
 });
