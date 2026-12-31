@@ -19,13 +19,16 @@ public sealed class ReleaseEndpointsTests(ReleasedCourse released) : IClassFixtu
         var ona = await _panel!.NewMemberAsync(Role.Admin, "Ona");
         var before = await ChangesAsync(ona);
         Assert.True(before.GetProperty("isSame").GetBoolean());
+        // The real course can have lines that aren't ready.
+        var waiting = before.GetProperty("lines").EnumerateArray().Select(each => Text(each.GetProperty("line"), "id")).ToHashSet();
         await SaveAsync(ona, "w-suo", new { kind = "word", lt = "šuo", en = "a dog" });
         await SaveAsync(ona, "w-kate", new { kind = "word", lt = "katė", en = "a cat" }, isHeld: true);
 
         var changes = await ChangesAsync(ona);
 
         var live = changes.GetProperty("live").GetProperty("number").GetInt32();
-        var lines = changes.GetProperty("lines").EnumerateArray().ToList();
+        var lines = changes.GetProperty("lines").EnumerateArray()
+            .Where(each => !waiting.Contains(Text(each.GetProperty("line"), "id"))).ToList();
         Assert.Equal(
             [("w-suo", false, "Ona"), ("w-kate", true, "Ona")],
             lines.Select(each => (

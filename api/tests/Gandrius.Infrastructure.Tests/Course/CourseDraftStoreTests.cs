@@ -22,7 +22,7 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     {
         var course = CourseFiles.Read(RealCourse.Root);
 
-        Assert.Equal(new DraftChanges(7 + 85 + 1046 + 1, 0, 0), await ReplaceAsync(course));
+        Assert.Equal(new DraftChanges(7 + 85 + course.Lines.Count + 1, 0, 0), await ReplaceAsync(course));
 
         AssertSame(course, await LoadAsync());
     }

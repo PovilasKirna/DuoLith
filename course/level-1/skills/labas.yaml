@@ -53,6 +53,86 @@ Phrases:
     Decoys:
       - laba
       - prašau
+  - Id: 1p-laba-diena-koks-tavo
+    Phrase: Laba diena! Koks tavo vardas?
+    Translation: Good day! What is your name?
+    Alternative versions:
+      - Laba diena! Kuo tu vardu?
+    Not ready: true
+  - Id: 1p-labas-mano-vardas-ona
+    Phrase: Labas! Mano vardas Ona.
+    Translation: Hi! My name is Ona.
+    Alternative versions:
+      - Labas! Aš esu Ona.
+      - Labas! Aš Ona.
+    Not ready: true
+  - Id: 1p-laba-diena-as-esu
+    Phrase: Laba diena, aš esu Ona.
+    Translation: Good day, I am Ona.
+    Alternative versions:
+      - Laba diena, aš Ona.
+      - Laba diena, esu Ona.
+    Not ready: true
+  - Id: 1p-labas-koks-tavo-vardas
+    Phrase: Labas, koks tavo vardas?
+    Translation: Hi, what is your name?
+    Alternative versions:
+      - Labas, kuo tu vardu?
+    Not ready: true
+  - Id: 1p-labas-as-esu-ona
+    Phrase: Labas, aš esu Ona.
+    Translation: Hi, I am Ona.
+    Alternative versions:
+      - Labas, aš Ona.
+      - Labas, esu Ona.
+    Not ready: true
+  - Id: 1p-labas-as-esu-tomas
+    Phrase: Labas, aš esu Tomas.
+    Translation: Hi, I am Tomas.
+    Alternative versions:
+      - Labas, aš Tomas.
+      - Labas, esu Tomas.
+    Not ready: true
+  - Id: 1p-mano-vardas-tomas
+    Phrase: Mano vardas Tomas.
+    Translation: My name is Tomas.
+    Alternative versions:
+      - Aš esu Tomas.
+      - Aš Tomas.
+    Not ready: true
+  - Id: 1p-labas-ona-kaip-sekasi
+    Phrase: Labas, Ona! Kaip sekasi?
+    Translation: Hi, Ona! How are you?
+    Alternative versions:
+      - Labas, Ona! Kaip tau sekasi?
+      - Labas, Ona! Kaip einasi?
+      - Sveika, Ona! Kaip sekasi?
+    Not ready: true
+  - Id: 1p-ar-tu-esi-ona
+    Phrase: Ar tu esi Ona?
+    Translation: Are you Ona?
+    Alternative versions:
+      - Ar tu Ona?
+      - Ar esi Ona?
+    Not ready: true
+  - Id: 1p-viso-gero-ona
+    Phrase: Viso gero, Ona!
+    Translation: Goodbye, Ona!
+    Alternative versions:
+      - Iki, Ona!
+      - Sudie, Ona!
+    Not ready: true
+  - Id: 1p-aciu-ona-geros-dienos
+    Phrase: Ačiū, Ona! Geros dienos!
+    Translation: Thank you, Ona! Have a nice day!
+    Not ready: true
+  - Id: 1p-labas-ar-tu-esi
+    Phrase: Labas, ar tu esi Tomas?
+    Translation: Hi, are you Tomas?
+    Alternative versions:
+      - Labas, ar tu Tomas?
+      - Labas, ar esi Tomas?
+    Not ready: true
 Drills:
   - Id: 1d-esu
     Frame: Aš {būti:prs.1sg} Ona.
@@ -73,3 +153,16 @@ Lessons:
     - g-viso
     - p-geros
     - 1d-esi
+Practice:
+  - - 1p-laba-diena-koks-tavo
+    - 1p-labas-mano-vardas-ona
+    - 1p-laba-diena-as-esu
+    - 1p-labas-koks-tavo-vardas
+    - 1p-labas-as-esu-ona
+  - - 1p-labas-as-esu-tomas
+    - 1p-mano-vardas-tomas
+    - 1p-labas-ona-kaip-sekasi
+    - 1p-ar-tu-esi-ona
+    - 1p-viso-gero-ona
+    - 1p-aciu-ona-geros-dienos
+    - 1p-labas-ar-tu-esi

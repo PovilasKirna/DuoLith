@@ -34,7 +34,7 @@ internal sealed class InMemoryReleaseStore : IReleaseStore
     public Task<string?> FindSourceTextAsync(int number, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-    public Task<bool> EditInPanelAsync(ReleaseSource inGit, CancellationToken cancellationToken) =>
+    public Task<bool> EditInPanelAsync(CourseDraft inGit, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<int?> FindLastFromGitAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
