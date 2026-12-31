@@ -37,6 +37,7 @@ internal sealed record AdminLine(
     [property: Description("Changes with either side of the line. A check of the text names it.")] string TextHash,
     [property: Description("What learners hear now. Null when the line is silent.")] Recording? Recording,
     [property: Description("How many recordings are newer than that one, for someone to choose from.")] int NewRecordings,
+    [property: Description("The last of those. Null when there are none.")] Recording? Newest,
     [property: Description("Compared with what learners have now.")] LineChange Change,
     [property: Description("Not ready yet, so the next release leaves it as it is.")] bool IsHeld,
     [property: Description("Taken out of the course. Lessons still say where it was.")] bool IsOut,

@@ -5,6 +5,7 @@ import {
   type AdminTopic,
   type LineToEdit,
   PanelClosed,
+  type Recording,
   readChecks,
   readLines,
   saveChecks,
@@ -26,7 +27,9 @@ type Loaded = Course & {
   /** Reads the lines and what was said about them again, after another recording was chosen. */
   reload: () => Promise<void>;
   /** A recording was made. All lines with the same words have one more to choose from. */
-  noteNew: (line: AdminLine) => void;
+  noteNew: (line: AdminLine, recording: Recording) => void;
+  /** A new one sounds right, so learners hear it from now on. */
+  noteChosen: (line: AdminLine, recording: Recording) => void;
   many: Many;
   /** Also the ones that were taken out, which nobody has to check. */
   everyLine: AdminLine[];
@@ -45,11 +48,17 @@ export function CheckData() {
   const { me, close } = useAdmin();
   const [loaded, setLoaded] = useState<(Course & { book: Checkbook }) | 'failed' | null>(null);
 
+  /** Also the lines, because an answer can choose a recording. */
+  const readAgain = async () => {
+    const [course, saved] = await Promise.all([readLines(), readChecks()]);
+    setLoaded((now) => (now && now !== 'failed' ? { ...now, ...course } : now));
+    return saved;
+  };
   const load = useEffectEvent(async () => {
     try {
       const [course, saved] = await Promise.all([readLines(), readChecks()]);
       const room = createWaitingRoom(browserStorage(), me.learner);
-      const book = createCheckbook({ me, saved, room, send: saveChecks, read: readChecks, onClosed: close });
+      const book = createCheckbook({ me, saved, room, send: saveChecks, read: readAgain, onClosed: close });
       void book.send(); // What waited since the last time.
       setLoaded({ ...course, book });
     } catch (error) {
@@ -71,25 +80,30 @@ export function CheckData() {
     };
   }, [book]);
 
-  const noteNew = (made: AdminLine) => {
-    const isSame = ({ lt }: AdminLine) => normalise(lt) === normalise(made.lt);
-    const more = (line: AdminLine) =>
-      isSame(line) ? { ...line, newRecordings: line.newRecordings + 1 } : line;
-    setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: now.lines.map(more) } : now));
+  /** Lines with the same words share their recordings. */
+  const changeSame = ({ lt }: AdminLine, change: (line: AdminLine) => Partial<AdminLine>) => {
+    const words = normalise(lt);
+    const changed = (line: AdminLine) => (normalise(line.lt) === words ? { ...line, ...change(line) } : line);
+    setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: now.lines.map(changed) } : now));
   };
+  const noteNew: Loaded['noteNew'] = (made, newest) =>
+    changeSame(made, ({ newRecordings }) => ({ newRecordings: newRecordings + 1, newest }));
+  const noteChosen: Loaded['noteChosen'] = (line, recording) =>
+    changeSame(line, () => ({ recording, newRecordings: 0, newest: null }));
   const many = useMany({ onMade: noteNew, onClosed: close });
 
   if (!loaded) return <LoadingPage as="div" />;
   if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => location.reload()} />;
 
   const reload = async () => {
-    const [course, saved] = await Promise.all([readLines(), readChecks()]);
-    loaded.book.load(saved);
-    setLoaded({ ...course, book: loaded.book });
+    loaded.book.load(await readAgain());
   };
-  const lines = loaded.lines.filter(({ isOut }) => !isOut);
+  // Who can't choose one listens to what learners hear.
+  const canChoose = me.rights.includes('make-recordings');
+  const everyLine = canChoose ? loaded.lines : loaded.lines.map((line) => ({ ...line, newest: null }));
+  const lines = everyLine.filter(({ isOut }) => !isOut);
   return (
-    <CheckContext value={{ ...loaded, lines, everyLine: loaded.lines, reload, noteNew, many }}>
+    <CheckContext value={{ ...loaded, lines, everyLine, reload, noteNew, noteChosen, many }}>
       <Outlet />
     </CheckContext>
   );

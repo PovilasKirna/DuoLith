@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { AdminLine, NewCheck, SavedCheck } from '@/api/admin';
 import type { Sound } from '@/app/services';
-import { line, noChanges, ONA, saved, silent, topics } from './lines';
+import { line, noChanges, ONA, saved, silent, topics, withNew } from './lines';
 
 const LETTER = line('a', 'Ačiū', 'Thank you', 'raides');
 const PRESENT = line('b', 'Tai yra dovana.', 'This is a present.');
@@ -22,6 +22,7 @@ type Options = {
   sound?: Partial<Sound>;
   wide?: boolean;
   rights?: string[];
+  onSaved?: () => void;
 };
 
 /** The panel at an address, with a server that answers from here. */
@@ -34,7 +35,10 @@ async function open(path: string, options: Options = {}) {
     const { pathname } = new URL(request.url);
     if (request.method === 'POST') {
       if (!server.saving) throw new TypeError('Failed to fetch');
-      if (server.saving === 204) sent.push(await request.json());
+      if (server.saving === 204) {
+        sent.push(await request.json());
+        options.onSaved?.();
+      }
       return new Response(null, { status: server.saving });
     }
     if (pathname === '/api/admin/lines') return Response.json({ topics, lines });
@@ -190,6 +194,91 @@ test('a line without a recording only asks about the text', async () => {
   await press('The text is right');
   await heading('That’s all of them');
   await waitFor(() => expect(checksIn(sent)).toMatchObject([{ lineId: 'c', subject: 'text' }]));
+});
+
+test('new voices are heard and chosen together with the text', async () => {
+  const lines = [withNew(silent(LETTER)), withNew(PRESENT), withNew(QUESTION)];
+  const checks = [
+    saved('1', 'a', 'text'),
+    saved('2', 'b', 'text'),
+    saved('3', 'b', 'sound', { isRight: false, note: 'too fast' }),
+  ];
+  const rights = ['check-lines', 'make-recordings'];
+  const { sound, sent } = await open('/admin/check', { lines, checks, rights });
+  expect(await heading('Ačiū')).toBeInTheDocument();
+  expect(sound.playFile).toHaveBeenLastCalledWith('new-a');
+  expect(screen.getByText(/^It’s new/)).toBeInTheDocument();
+  await press('Both are right');
+
+  expect(await heading('Tai yra dovana.')).toBeInTheDocument();
+  expect(sound.playFile).toHaveBeenLastCalledWith('new-b');
+  expect(screen.getByText('The old one sounds wrong: too fast')).toBeInTheDocument();
+  await press('Both are right');
+
+  expect(await heading('Kada tavo gimtadienis?')).toBeInTheDocument();
+  await press('Sound is wrong');
+  expect(await heading('That’s all of them')).toBeInTheDocument();
+
+  await waitFor(() => expect(checksIn(sent)).toHaveLength(5));
+  const sounds = checksIn(sent).filter(({ subject }) => subject === 'sound');
+  expect(sounds.map(({ hash, isRight, chosenFor }) => [hash, isRight, chosenFor])).toEqual([
+    ['new-a', true, 'Ačiū'],
+    ['new-b', true, 'Tai yra dovana.'],
+    ['new-c', false, undefined],
+  ]);
+  await userEvent.click(screen.getByRole('link', { name: 'See the list' }));
+  expect(await screen.findByRole('row', { name: /Ačiū/ })).toHaveTextContent('Both are right');
+  expect(screen.getByRole('row', { name: /dovana/ })).toHaveTextContent('Both are right');
+});
+
+test('a voice that was approved without a connection stays approved after coming back', async () => {
+  const lines = [withNew(QUESTION)];
+  const checks: SavedCheck[] = [];
+  const { server, sent, go } = await open('/admin/check', {
+    ...{ lines, checks, saving: 0, rights: ['check-lines', 'make-recordings'] },
+    // From then on, the server says so too.
+    onSaved: () => {
+      lines[0] = { ...QUESTION, recording: withNew(QUESTION).newest };
+      checks.push(saved('1', 'c', 'text'), saved('2', 'c', 'sound', { hash: 'new-c' }));
+    },
+  });
+  await heading('Kada tavo gimtadienis?');
+  await press('Both are right');
+  expect(await screen.findByText(/^No connection/)).toBeInTheDocument();
+
+  await go('/');
+  server.saving = 204;
+  await go('/admin/check/list?show=all');
+
+  await waitFor(() => expect(checksIn(sent)).toHaveLength(2));
+  const row = await screen.findByRole('row', { name: /gimtadienis/ });
+  await waitFor(() => expect(row).toHaveTextContent('Both are right'));
+  expect(row).not.toHaveTextContent('1 new');
+});
+
+test('after waiting for a connection, it shows what someone else chose in the meantime', async () => {
+  const lines = [withNew(QUESTION), RAIN];
+  const { server } = await open('/admin/check', {
+    ...{ lines, checks: [], saving: 0, rights: ['check-lines', 'make-recordings'] },
+    onSaved: () => {
+      lines[0] = { ...withNew(QUESTION), recording: withNew(QUESTION, 'theirs').newest };
+    },
+  });
+  await heading('Kada tavo gimtadienis?');
+  await press('Both are right');
+  expect(await screen.findByText(/^No connection/)).toBeInTheDocument();
+  server.saving = 204;
+  fireEvent(window, new Event('online'));
+  await waitFor(() => expect(screen.queryByText(/^No connection/)).not.toBeInTheDocument());
+
+  await userEvent.click(screen.getByRole('link', { name: 'All lines' }));
+  expect(await screen.findByRole('row', { name: /gimtadienis/ })).toHaveTextContent('1 new');
+});
+
+test('who can’t choose recordings hears what learners hear', async () => {
+  await open('/admin/check', { lines: [withNew(QUESTION)] });
+  expect(await heading('Kada tavo gimtadienis?')).toBeInTheDocument();
+  expect(screen.getByText('This line has no sound yet.')).toBeInTheDocument();
 });
 
 test('it goes on after the last line, and comes back to the skipped ones', async () => {

@@ -1201,6 +1201,7 @@ export interface components {
        * @description How many recordings are newer than that one, for someone to choose from.
        */
       newRecordings: number;
+      newest: null | components['schemas']['Recording'];
       /** @description Compared with what learners have now. */
       change: components['schemas']['LineChange'];
       /** @description Not ready yet, so the next release leaves it as it is. */
@@ -1292,6 +1293,8 @@ export interface components {
        */
       at: string;
       note?: null | string;
+      /** @description The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings. */
+      chosenFor?: null | string;
     };
     CheckResponse: {
       /** Format: uuid */

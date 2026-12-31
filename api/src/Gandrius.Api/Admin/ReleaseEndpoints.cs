@@ -47,7 +47,7 @@ internal static class ReleaseEndpoints
         var next = await review.ExecuteAsync(cancellationToken);
         var changes = review.Compare(next);
         var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
-        var newOnes = await choices.CountNewAsync(cancellationToken);
+        var newOnes = await choices.FindNewAsync(cancellationToken);
         var editors = await editor.FindLastEditorsAsync(cancellationToken);
         return TypedResults.Ok(new CourseChanges(
             next.Live is { } live ? new LiveVersion(live.Number, live.Since) : null,

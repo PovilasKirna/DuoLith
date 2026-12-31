@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import type { AdminLine } from '@/api/admin';
+import type { AdminLine, Recording } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { useLessonKeys } from '@/exercises/keys';
 import { useIsWide } from '@/layout/useMedia';
@@ -16,7 +16,7 @@ import type { Subject } from './checkbook';
 import { type Choice, chosen, goOnAfter, linesIn } from './choice';
 import { NoteDialog } from './NoteDialog';
 import { useAdmin } from './useAdmin';
-import { capital, inWords, KINDS, saidBy, voiceName, wrongWords } from './words';
+import { capital, inWords, KINDS, oldInWords, saidBy, voiceName, wrongWords } from './words';
 
 const LOAD_AHEAD = 3;
 
@@ -35,10 +35,17 @@ export function CheckPage() {
 }
 
 /** What was just found wrong. It can still be explained or taken back, while the next line is there already. */
-type Found = { line: AdminLine; subject: Subject; ids: string[]; note?: string; place: number };
+type Found = {
+  line: AdminLine;
+  recording: Recording | null;
+  subject: Subject;
+  ids: string[];
+  note?: string;
+  place: number;
+};
 
 function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void }) {
-  const { lines, topics, book, said } = useCheck();
+  const { lines, topics, book, said, noteChosen } = useCheck();
   // Fixed from the start. Otherwise a line would be gone as soon as it's checked, and nobody could go back to it.
   const [queue] = useState(() => {
     const found = chosen({ lines, topics }, choice, said);
@@ -49,7 +56,9 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
   const [isNoting, setNoting] = useState(false);
   const wide = useIsWide();
   const id = useId();
-  const line = queue[place];
+  // A recording can have been made since. Then the line has a sound now.
+  const isHere = (one?: AdminLine) => (other: AdminLine) => other.id === one?.id;
+  const line = lines.find(isHere(queue[place])) ?? queue[place];
 
   const goOn = () => {
     // Two lines can share a recording, so checking one can finish another that comes later.
@@ -59,14 +68,15 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
     while (isDone(queue[next])) next++;
     setPlace(next);
   };
-  const checkRight = (one: AdminLine) => {
-    book.check(one, { text: { isRight: true }, sound: { isRight: true } });
+  const checkRight = (one: AdminLine, recording: Recording | null) => {
+    book.check(one, { text: { isRight: true }, sound: { isRight: true } }, recording);
+    if (recording && recording !== one.recording) noteChosen(one, recording);
     setFound(null);
     goOn();
   };
-  const checkWrong = (one: AdminLine, subject: Subject) => {
-    const ids = book.check(one, { [subject]: { isRight: false } });
-    setFound({ line: one, subject, ids, place });
+  const checkWrong = (one: AdminLine, recording: Recording | null, subject: Subject) => {
+    const ids = book.check(one, { [subject]: { isRight: false } }, recording);
+    setFound({ line: one, recording, subject, ids, place });
     goOn();
   };
   const undo = ({ ids, place: before }: Found) => {
@@ -77,7 +87,7 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
   const addNote = (note: string) => {
     setNoting(false);
     if (!found) return;
-    const ids = book.check(found.line, { [found.subject]: { isRight: false, note } });
+    const ids = book.check(found.line, { [found.subject]: { isRight: false, note } }, found.recording);
     book.takeBack(found.ids);
     setFound({ ...found, ids, note });
   };
@@ -117,8 +127,8 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
           key={place}
           line={line}
           ahead={queue.slice(place + 1, place + 1 + LOAD_AHEAD)}
-          onRight={() => checkRight(line)}
-          onWrong={(subject) => checkWrong(line, subject)}
+          onRight={(recording) => checkRight(line, recording)}
+          onWrong={(subject, recording) => checkWrong(line, recording, subject)}
           onSkip={goOn}
           onBack={() => setPlace(Math.max(0, place - 1))}
         />
@@ -179,8 +189,8 @@ type OneLineProps = {
   line: AdminLine;
   /** Their recordings are loaded already, so that they play at once. */
   ahead: AdminLine[];
-  onRight: () => void;
-  onWrong: (subject: Subject) => void;
+  onRight: (heard: Recording | null) => void;
+  onWrong: (subject: Subject, heard: Recording | null) => void;
   onSkip: () => void;
   onBack: () => void;
 };
@@ -193,11 +203,13 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
   const sound = useSound();
   const wide = useIsWide();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [isHeard, setHeard] = useState(false);
+  const [heard, setHeard] = useState<string | null>(null);
   const presses = useRef(0);
   const [problem, setProblem] = useState<string | null>(null);
-  const { recording } = line;
+  const recording = said.heardIn(line);
+  const isNew = !!recording && recording !== line.recording;
   const state = said.stateOf(line);
+  const old = line.recording ? oldInWords(said.soundOf(line.recording.hash)) : null;
   const topic = topics.find(({ id }) => id === line.topicId);
 
   async function play() {
@@ -207,7 +219,7 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
     // One that a newer press has cut off says nothing about whether there was a sound.
     if (mine !== presses.current) return;
     if (isPlayed) {
-      setHeard(true);
+      setHeard(recording.hash);
       setProblem(null);
       // Before the first tap on the page, browsers refuse to play. That isn't a problem with the sound.
     } else if (navigator.userActivation?.hasBeenActive !== false) {
@@ -216,7 +228,7 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
   }
   const start = useEffectEvent(() => {
     void play();
-    sound.preloadFiles(ahead.flatMap((one) => one.recording?.hash ?? []));
+    sound.preloadFiles(ahead.flatMap((one) => said.heardIn(one)?.hash ?? []));
     // So that Enter and Space mean the line, and not the button that was pressed for the last one.
     heading.current?.focus({ preventScroll: true });
   });
@@ -227,7 +239,7 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
   }, []);
 
   function sayRight() {
-    if (!recording || isHeard) return onRight();
+    if (!recording || heard === recording.hash) return onRight(recording);
     setProblem('Listen to it first.');
     void play();
   }
@@ -240,8 +252,8 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
     const press = {
       ' ': play,
       Enter: sayRight,
-      t: () => onWrong('text'),
-      s: recording ? () => onWrong('sound') : undefined,
+      t: () => onWrong('text', recording),
+      s: recording ? () => onWrong('sound', recording) : undefined,
       k: onSkip,
       ArrowLeft: onBack,
     }[key.length === 1 ? key.toLowerCase() : key];
@@ -302,8 +314,16 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
               {voiceName(recording.voice)} says: <span lang="lt">{recording.says}</span>
             </span>
           )}
+          {isNew && !state.sound && (
+            <span className="block font-semibold">It’s new, so learners don’t hear it yet.</span>
+          )}
+          {isNew && old && <span className="block">{old}</span>}
         </p>
-        {(state.text || state.sound) && <Said by={saidBy(state)}>{inWords(state, !!recording)}</Said>}
+        {(state.text || state.sound) && (
+          <Said by={saidBy(state)}>
+            {inWords(state, isNew ? 'a new one' : recording ? 'the usual one' : 'nothing')}
+          </Said>
+        )}
       </div>
       <Always>
         {problem && <Problem>{problem}</Problem>}
@@ -311,11 +331,11 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
           {!wide && skip}
           <div className="flex gap-3 tiny:gap-2">
             {wide && skip}
-            <Button variant="secondary" size="half" onClick={() => onWrong('text')}>
+            <Button variant="secondary" size="half" onClick={() => onWrong('text', recording)}>
               Text is wrong
             </Button>
             {recording && (
-              <Button variant="secondary" size="half" onClick={() => onWrong('sound')}>
+              <Button variant="secondary" size="half" onClick={() => onWrong('sound', recording)}>
                 Sound is wrong
               </Button>
             )}

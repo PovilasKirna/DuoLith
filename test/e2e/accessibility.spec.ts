@@ -369,12 +369,26 @@ test('the admin panel', async ({ page, isMobile }) => {
             recording: null,
             newRecordings: 0,
           },
+          {
+            ...line('d4', 'Su gimtadieniu!', 'Happy birthday!'),
+            recording: { ...recording, hash: 'd'.repeat(64) },
+            newest: { ...recording, hash: 'e'.repeat(64), voice: 'rima', way: 'alone' },
+          },
         ],
       },
     }),
   );
+  const wrong = {
+    ...{ id: 'c4', lineId: 'd4', subject: 'sound', hash: 'd'.repeat(64), isRight: false },
+    ...{
+      note: 'the stress is on the wrong syllable',
+      by: 'Jonas',
+      isMine: false,
+      at: '2026-12-12T10:00:00Z',
+    },
+  };
   await page.route('**/api/admin/checks', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.abort(),
+    route.request().method() === 'GET' ? route.fulfill({ json: [wrong] }) : route.abort(),
   );
   await page.goto('/settings');
   await page.getByRole('link', { name: /^Admin/ }).click();
@@ -400,9 +414,12 @@ test('the admin panel', async ({ page, isMobile }) => {
   await press(page, 'Skip');
   await inspect(page, 'a line without sound');
   await press(page, 'Skip');
+  await expect(page.getByText(/^It’s new/)).toBeVisible();
+  await inspect(page, 'a line with a new recording');
+  await press(page, 'Skip');
   await inspect(page, 'the end of the lines');
   await page.getByRole('link', { name: 'See the list' }).click();
-  await expect(page.getByRole('row')).toHaveCount(4);
+  await expect(page.getByRole('row')).toHaveCount(5);
   await inspect(page, 'the list of lines');
 
   await page.route('**/api/admin/recordings?*', (route) =>

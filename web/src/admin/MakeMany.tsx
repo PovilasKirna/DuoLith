@@ -25,7 +25,8 @@ type Options = {
 export function useMakeMany({ lines, isWanted, isReady }: Options) {
   const wide = useIsWide();
   const { close } = useAdmin();
-  const { run, problem, notCut, start, stop } = useCheck().many;
+  const { many, said } = useCheck();
+  const { run, problem, notCut, start, stop } = many;
   const [credits, setCredits] = useState<CreditsUsed | 'failed' | null>(null);
   const [isAsking, setAsking] = useState(false);
   const isRunning = !!run;
@@ -41,7 +42,7 @@ export function useMakeMany({ lines, isWanted, isReady }: Options) {
     if (isWanted && !isRunning) load();
   }, [isWanted, isRunning, tries]);
 
-  const left = toMake(lines);
+  const left = toMake(lines, said);
   const price = priceOfAll(left);
   const known = credits !== 'failed' && credits;
   const canMake = known ? known.canMake : false;

@@ -3,6 +3,7 @@ import {
   type Me,
   type NewCheck,
   PanelClosed,
+  type Recording,
   type SavedCheck,
   type WhyClosed,
 } from '@/api/admin';
@@ -10,7 +11,10 @@ import type { Waiting, WaitingRoom } from './waiting';
 
 export type Subject = SavedCheck['subject'];
 export type LineState = {
-  /** What counts for the text and for the sound. Nothing when nobody has checked it, or when it has changed since. */
+  /**
+   * What counts for the text, and for the sound that `heardIn` gives. Nothing when nobody has checked it, or when it has
+   * changed since.
+   */
   text?: SavedCheck;
   sound?: SavedCheck;
   isWrong: boolean;
@@ -20,6 +24,10 @@ export type LineState = {
 
 export type Snapshot = {
   stateOf(line: AdminLine): LineState;
+  /**
+   * What there is to listen to: the recording that learners hear, or the newest one while they have none or a wrong one.
+   */
+  heardIn(line: AdminLine): Recording | null;
   /** What counts for a recording, also for one that no line plays. */
   soundOf(hash: string): SavedCheck | undefined;
   /** The line that this person checked last, also on another device. */
@@ -28,6 +36,8 @@ export type Snapshot = {
   waiting: number;
 };
 
+/** What was said here also says whether the recording was chosen with it. The server only keeps the choice. */
+type Said = SavedCheck & Pick<NewCheck, 'chosenFor'>;
 type Verdict = { isRight: boolean; note?: string };
 
 type Options = {
@@ -43,8 +53,6 @@ type Options = {
 
 const MOST_AT_ONCE = 50;
 
-const hashOf = (line: AdminLine, subject: Subject) =>
-  subject === 'text' ? line.textHash : line.recording?.hash;
 /** Lines with the same words share a recording, and then one check is enough for both. */
 const keyOf = (subject: Subject, hash: string, lineId: string) =>
   subject === 'sound' ? `sound ${hash}` : `text ${hash} ${lineId}`;
@@ -53,17 +61,20 @@ const keyOf = (subject: Subject, hash: string, lineId: string) =>
 export function createCheckbook({ me, saved, room, send, read, onClosed }: Options) {
   const listeners = new Set<() => void>();
   /** The newest first. */
-  let checks: SavedCheck[] = [];
+  let checks: Said[] = [];
   /** Those that were made on this page, since it was opened. */
-  const made = new Map<string, SavedCheck>();
+  const made = new Map<string, Said>();
   const takenBack = new Set<string>();
-  /** Something was sent that was made in another tab, or before a reload. Then only the server knows what counts now. */
+  /**
+   * Something was sent that was made in another tab or before a reload, or that had to wait, so others can have been
+   * first. Then only the server knows what counts now.
+   */
   let isBehind = false;
   let isSending = false;
   let hasFailed = false;
   let snapshot: Snapshot;
 
-  const asSaved = (check: NewCheck): SavedCheck => ({
+  const asSaved = (check: NewCheck): Said => ({
     ...check,
     note: check.note ?? null,
     by: me.name,
@@ -71,7 +82,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
   });
 
   /** As on the server, the time says which one counts. Of two at the same time, that's the one that came last. */
-  function see(...some: SavedCheck[]) {
+  function see(...some: Said[]) {
     const ids = new Set(some.map(({ id }) => id));
     const others = checks.filter(({ id }) => !ids.has(id));
     checks = [...some, ...others].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -80,7 +91,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
   /** What the server has, with what it may not have yet: what waits, and what was made here while it answered. */
   function load(all: SavedCheck[]) {
     checks = all;
-    const waiting: SavedCheck[] = [];
+    const waiting: Said[] = [];
     for (const one of room.list().values()) {
       if ('takenBack' in one) takenBack.add(one.takenBack);
       else if (!made.has(one.check.id)) waiting.unshift(asSaved(one.check));
@@ -96,17 +107,23 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
       const key = keyOf(check.subject, check.hash, check.lineId);
       if (!counting.has(key)) counting.set(key, check);
     }
-    const find = (line: AdminLine, subject: Subject) => {
-      const hash = hashOf(line, subject);
-      return hash ? counting.get(keyOf(subject, hash, line.id)) : undefined;
-    };
+    const chosenHere = new Set(valid.flatMap(({ chosenFor, hash }) => (chosenFor ? hash : [])));
+    const soundOf = (hash: string) => counting.get(keyOf('sound', hash, ''));
+    const heardIn = ({ recording, newest }: AdminLine) =>
+      newest && (!recording || soundOf(recording.hash)?.isRight === false) ? newest : recording;
     snapshot = {
       stateOf(line) {
-        const [text, sound] = [find(line, 'text'), find(line, 'sound')];
+        const recording = heardIn(line);
+        const text = counting.get(keyOf('text', line.textHash, line.id));
+        const heard = recording ? soundOf(recording.hash) : undefined;
+        // One that was once right, but isn't what learners hear, still has to be chosen.
+        const isToChoose = !!heard?.isRight && recording !== line.recording && !chosenHere.has(heard.hash);
+        const sound = isToChoose ? undefined : heard;
         const isWrong = text?.isRight === false || sound?.isRight === false;
-        return { text, sound, isWrong, isLeft: !isWrong && (!text || (!!line.recording && !sound)) };
+        return { text, sound, isWrong, isLeft: !isWrong && (!text || (!!recording && !sound)) };
       },
-      soundOf: (hash) => counting.get(keyOf('sound', hash, '')),
+      heardIn,
+      soundOf,
       lastLineId: valid.find(({ isMine }) => isMine)?.lineId ?? null,
       waiting: hasFailed ? room.list().size : 0,
     };
@@ -137,6 +154,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
       hasFailed = false;
     } catch (error) {
       hasFailed = true;
+      isBehind = true;
       if (error instanceof PanelClosed) onClosed(error.why);
     } finally {
       isSending = false;
@@ -152,14 +170,29 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
       return () => listeners.delete(listener);
     },
     getSnapshot: () => snapshot,
-    /** @returns The ids, for taking them back. */
-    check(line: AdminLine, verdicts: Partial<Record<Subject, Verdict>>): string[] {
+    /**
+     * A new recording that sounds right is also the one that learners hear from then on.
+     *
+     * @param recording The one that they heard.
+     * @returns The ids, for taking them back.
+     */
+    check(
+      line: AdminLine,
+      verdicts: Partial<Record<Subject, Verdict>>,
+      recording = snapshot.heardIn(line),
+    ): string[] {
       const at = new Date().toISOString();
       const ids: string[] = [];
       for (const subject of ['text', 'sound'] as const) {
-        const [verdict, hash] = [verdicts[subject], hashOf(line, subject)];
+        const verdict = verdicts[subject];
+        const hash = subject === 'text' ? line.textHash : recording?.hash;
         if (!verdict || !hash) continue;
-        const check = { id: crypto.randomUUID(), lineId: line.id, subject, hash, at, ...verdict };
+        const isChosen = subject === 'sound' && verdict.isRight && hash !== line.recording?.hash;
+        const check = {
+          ...{ id: crypto.randomUUID(), lineId: line.id, subject, hash, at },
+          ...verdict,
+          ...(isChosen && { chosenFor: line.lt }),
+        };
         room.add({ check });
         made.set(check.id, asSaved(check));
         see(asSaved(check));

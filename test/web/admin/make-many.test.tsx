@@ -33,6 +33,8 @@ async function open({
   const orders: RecordingOrder[] = [];
   vi.stubGlobal('fetch', async (request: Request) => {
     const { pathname } = new URL(request.url);
+    if (pathname === '/api/admin/checks' && request.method === 'POST')
+      return new Response(null, { status: 204 });
     if (request.method === 'POST') {
       const order: RecordingOrder = await request.json();
       orders.push(order);
@@ -88,6 +90,18 @@ test('one for each text that has nothing new yet, and then what it cost', async 
   expect(screen.queryByRole('button', { name: /^Make one for each/ })).not.toBeInTheDocument();
   expect(screen.getByRole('row', { name: /gėlė/ })).toHaveTextContent('1 to hear');
   expect(screen.getByRole('row', { name: /dovana/ })).toHaveTextContent('2 to compare');
+});
+
+test('what was just made can be listened to at once, and a wrong one made again', async () => {
+  const { orders } = await open({ lines: [FLOWER].map(silent), show: 'silent' });
+  await userEvent.click(await button(/^Make one for each/));
+  await waitFor(() => expect(screen.getByRole('row', { name: /gėlė/ })).toHaveTextContent('1 to hear'));
+  await userEvent.click(screen.getByRole('link', { name: 'Listen to these' }));
+  expect(await screen.findByText(/^It’s new/)).toBeInTheDocument();
+  await userEvent.click(await button('Sound is wrong'));
+  await userEvent.click(await screen.findByRole('link', { name: 'All lines' }));
+  expect(await button(/^Make one for each/)).toBeInTheDocument();
+  expect(orders).toHaveLength(1);
 });
 
 test('it can be stopped, and the one that is paid for still arrives', async () => {
