@@ -20,6 +20,7 @@ public static class ApplicationServices
             .AddSingleton<CourseChecker>()
             .AddScoped<CompareDraft>()
             .AddScoped<PreviewLine>()
+            .AddScoped<PreviewList>()
             .AddScoped<ImportCourse>()
             .AddScoped<ReviewRelease>()
             .AddScoped<ReleaseCourse>()

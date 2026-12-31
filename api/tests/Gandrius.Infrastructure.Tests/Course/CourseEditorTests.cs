@@ -128,6 +128,52 @@ public sealed class CourseEditorTests : DatabaseTest
         Assert.Equal(2, draft.Topics[0].Lessons.Count);
     }
 
+    [PostgresFact]
+    public async Task AListOfLinesIsAddedInItsOrderAndWaits()
+    {
+        var coffee = new Word("kava", "coffee");
+        PlacedLine[] lines =
+        [
+            new(1, IsPractice: false, coffee), // Lesson 1 has it already.
+            new(2, IsPractice: false, coffee),
+            new(1, IsPractice: false, Tea),
+            new(1, IsPractice: true, new Phrase("Arbata skani.", "Tea is tasty.", [], [])),
+            new(1, IsPractice: false, new FramedDrill("Su {arbata:ins}.", "With tea.", "su", [])),
+        ];
+
+        Assert.Equal(4, await AddManyAsync("maistas", lines));
+
+        var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
+        var added = draft.Lines.Where(line => line.TopicId == "maistas").OrderBy(line => line.Position).TakeLast(4).ToList();
+        Assert.Equal(["1w-kava", "1w-arbata", "1p-arbata-skani", "1d-su-arbata"], added.Select(line => line.Id));
+        Assert.All(added, line => Assert.True(line.IsHeld));
+        Assert.Equal([["w-kava", "p-skanu", "1w-arbata", "1d-su-arbata"], ["d-kava", "d-be-cukraus", "1w-kava"]], draft.Topics[0].Lessons);
+        Assert.Equal([["1p-arbata-skani"], []], draft.Topics[0].Practice);
+        Assert.Equal(LineEventKind.Added, Assert.Single(await ListEventsAsync("1w-arbata")).Kind);
+
+        // The answer got lost, so the same list comes again.
+        Assert.Equal(0, await AddManyAsync("maistas", lines));
+    }
+
+    [PostgresFact]
+    public async Task ALineThatWasTakenOutDoesNotComeBackWithAList()
+    {
+        await RunAsync<ICourseEditor>(async editor => await editor.TakeOutAsync(await EditOfAsync("w-kava"), isOut: true, default));
+
+        Assert.Equal(0, await AddManyAsync("maistas", new PlacedLine(1, IsPractice: false, new Word("kava", "coffee"))));
+    }
+
+    [PostgresTheory]
+    [InlineData("nothing", 1)]
+    [InlineData("maistas", 3)]
+    public async Task AListIsAddedAsAWholeOrNotAtAll(string topicId, int lesson)
+    {
+        Assert.Null(await AddManyAsync(topicId, new(1, IsPractice: false, Tea), new(lesson, IsPractice: false, Tea)));
+
+        var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
+        Assert.DoesNotContain(draft.Lines, line => line.Content == Tea);
+    }
+
     [PostgresTheory]
     [InlineData("nothing", 1)]
     [InlineData("maistas", 0)]
@@ -162,6 +208,10 @@ public sealed class CourseEditorTests : DatabaseTest
 
     private Task<string?> AddAsync(NewLine line) =>
         RunAsync<ICourseEditor, string?>(editor => editor.AddAsync(line, CourseEdits.Editor, DateTimeOffset.UtcNow, default));
+
+    private Task<int?> AddManyAsync(string topicId, params PlacedLine[] lines) =>
+        RunAsync<ICourseEditor, int?>(editor =>
+            editor.AddManyAsync(topicId, lines, CourseEdits.Editor, DateTimeOffset.UtcNow, default));
 
     private Task<IReadOnlyList<LineEvent>> ListEventsAsync(string id) =>
         RunAsync<ICourseEditor, IReadOnlyList<LineEvent>>(editor => editor.ListEventsAsync(id, default));

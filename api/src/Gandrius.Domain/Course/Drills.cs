@@ -53,4 +53,6 @@ public sealed record FramedDrill(
 {
     // There is nothing to read until the grammar rules have filled the gap.
     public override IEnumerable<string> Lithuanian => [];
+
+    public override string ToWrittenText() => Frame;
 }

@@ -46,5 +46,23 @@ public sealed class Topic(
 
     public void ArrangePractice(IReadOnlyList<IReadOnlyList<string>> practice) => Practice = practice;
 
+    /// <summary>Puts a line at the end of a lesson, or of its Practice sentences.</summary>
+    /// <param name="lesson">From 1.</param>
+    public void Append(string lineId, int lesson, bool isPractice)
+    {
+        if (isPractice)
+        {
+            // Until the first sentence, a topic has no lists for them at all.
+            Practice = WithLast(Practice.Count > 0 ? Practice : [.. Lessons.Select(_ => Array.Empty<string>())]);
+        }
+        else
+        {
+            Lessons = WithLast(Lessons);
+        }
+
+        IReadOnlyList<IReadOnlyList<string>> WithLast(IReadOnlyList<IReadOnlyList<string>> lists) =>
+            [.. lists.Select((ids, index) => index == lesson - 1 ? [.. ids, lineId] : ids)];
+    }
+
     public void Move(int levelNumber, int position) => (LevelNumber, Position) = (levelNumber, position);
 }

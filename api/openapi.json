@@ -2543,6 +2543,73 @@
         }
       }
     },
+    "/api/admin/topics/{id}/lines/preview": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What the grammar rules and the dictionary make of many lines together. It saves nothing.",
+        "operationId": "PreviewLines",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreviewInList"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/answers": {
       "get": {
         "tags": [
@@ -3484,6 +3551,87 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics/{id}/lines": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Puts many lines into a topic, all of them or none. They wait until someone says that they're ready.",
+        "operationId": "AddLines",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinesAdded"
+                }
+              }
+            }
           },
           "409": {
             "description": "Conflict",
@@ -5694,6 +5842,40 @@
           "lessons"
         ]
       },
+      "LineInList": {
+        "required": [
+          "lesson",
+          "isPractice",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "lesson": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
+          }
+        }
+      },
+      "LineListRequest": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInList"
+            }
+          }
+        }
+      },
       "LinePreview": {
         "required": [
           "finished",
@@ -5824,6 +6006,18 @@
           },
           "editing": {
             "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
+      "LinesAdded": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -6040,6 +6234,24 @@
             ],
             "description": "Null when they haven't opened the panel yet.",
             "format": "date-time"
+          }
+        }
+      },
+      "PreviewInList": {
+        "required": [
+          "isNew",
+          "problems"
+        ],
+        "type": "object",
+        "properties": {
+          "isNew": {
+            "type": "boolean"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineProblem"
+            }
           }
         }
       },

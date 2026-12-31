@@ -94,6 +94,68 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
         Assert.Equal((HttpStatusCode.Conflict, "not-possible"), (nowhere.StatusCode, await ProblemAsync(nowhere)));
     }
 
+    [PostgresFact]
+    public async Task AListIsTriedOutAndThenAddedOnce()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Editor, "Ona");
+        using var made = await ona.Browser.PostAsJsonAsync("/api/admin/topics", TopicOf("Mano spalvos"));
+        const string Lines = "/api/admin/topics/mano-spalvos/lines";
+        var list = new
+        {
+            lines = new[]
+            {
+                LineOf(new { kind = "word", lt = "raudona", en = "red" }),
+                LineOf(new { kind = "word", lt = "raudonna", en = "red" }),
+                LineOf(new { kind = "frame", frame = "Be {spalva:gen}.", en = "Without a colour.", rule = "be", avoid = Array.Empty<string>() }),
+            },
+        };
+
+        using var preview = await ona.Browser.PostAsJsonAsync($"{Lines}/preview", list);
+        var tried = (await preview.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        Assert.All(tried, line => Assert.True(line.GetProperty("isNew").GetBoolean()));
+        Assert.Equal([0, 1, 0], tried.Select(line => line.GetProperty("problems").GetArrayLength()));
+        Assert.Equal("raudonna", Text(tried[1].GetProperty("problems")[0], "unknownWord"));
+
+        foreach (var number in new[] { 3, 0 })
+        {
+            using var added = await ona.Browser.PostAsJsonAsync(Lines, list);
+            Assert.Equal(number, (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("number").GetInt32());
+        }
+
+        var lines = (await ReadAsync(ona, "lines")).GetProperty("lines").EnumerateArray()
+            .Where(line => Text(line, "topicId") == "mano-spalvos").ToList();
+        Assert.Equal(3, lines.Count);
+        Assert.All(lines, line => Assert.True(line.GetProperty("isHeld").GetBoolean()));
+    }
+
+    [PostgresFact]
+    public async Task AListWithSomethingThatCantBeSavedIsRefused()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Editor);
+        var word = new { kind = "word", lt = "labas", en = "hello" };
+        object?[][] lists =
+        [
+            [],
+            [null],
+            [LineOf(word), LineOf(new { kind = "word", lt = "labas", en = " " })],
+            [LineOf(word, isPractice: true)],
+            [LineOf(new { kind = "table", lt = "gerti", en = "to drink", form = "prs" })],
+            [.. Enumerable.Repeat(LineOf(word), 201)],
+        ];
+        foreach (var lines in lists)
+        {
+            using var refused = await ona.Browser.PostAsJsonAsync("/api/admin/topics/raides/lines", new { lines });
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        }
+
+        using var nowhere = await ona.Browser.PostAsJsonAsync("/api/admin/topics/raides/lines", new { lines = new[] { LineOf(word, lesson: 9) } });
+        Assert.Equal((HttpStatusCode.Conflict, "not-possible"), (nowhere.StatusCode, await ProblemAsync(nowhere)));
+        using var untried = await ona.Browser.PostAsJsonAsync("/api/admin/topics/nothing/lines/preview", new { lines = new[] { LineOf(word) } });
+        Assert.Equal(HttpStatusCode.NotFound, untried.StatusCode);
+    }
+
+    private static object LineOf(object line, int lesson = 1, bool isPractice = false) => new { lesson, isPractice, line };
+
     private static object TopicOf(string name, string after = "raides", int lessons = 1) =>
         new { name, translation = "Numbers", grammar = "One to ten", level = 1, after, lessons };
 

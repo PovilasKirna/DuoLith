@@ -47,34 +47,34 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             CourseDraftStore.DraftLock,
             async cancellation =>
             {
-                var topic = await database.Topics.SingleOrDefaultAsync(topic => topic.Id == line.TopicId, cancellation);
-                if (topic is null || line.Lesson < 1 || line.Lesson > topic.Lessons.Count)
+                var placed = new PlacedLine(line.Lesson, line.IsPractice, line.Content);
+                if (await FindTopicForAsync(line.TopicId, [placed], cancellation) is not { } topic)
                 {
                     return null;
                 }
 
-                var taken = (await database.Lines.Select(each => each.Id).ToListAsync(cancellation)).ToHashSet();
-                var id = CourseId.ForLine(topic.LevelNumber, line.Content, taken.Contains);
-                var last = await database.Lines.Where(each => each.TopicId == topic.Id)
-                    .MaxAsync(each => (int?)each.Position, cancellation);
-                var added = new Line(id, topic.Id, last + 1 ?? 0, line.Content);
-                added.Hold(line.IsHeld);
-                database.Add(added);
-                if (line.IsPractice)
+                var added = Append(topic, [placed], line.IsHeld, await ListAsync(cancellation), by, at);
+                await database.SaveChangesAsync(cancellation);
+                return added.Single();
+            },
+            cancellationToken);
+
+    public Task<int?> AddManyAsync(
+        string topicId, IReadOnlyList<PlacedLine> lines, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync<int?>(
+            CourseDraftStore.DraftLock,
+            async cancellation =>
+            {
+                if (await FindTopicForAsync(topicId, lines, cancellation) is not { } topic)
                 {
-                    topic.ArrangePractice(WithLast(
-                        topic.Practice.Count > 0 ? topic.Practice : [.. topic.Lessons.Select(_ => Array.Empty<string>())],
-                        line.Lesson,
-                        id));
-                }
-                else
-                {
-                    topic.ArrangeLessons(WithLast(topic.Lessons, line.Lesson, id));
+                    return null;
                 }
 
-                database.Add(StoredChange.OfLine(at, by, ChangeKind.LineAdded, id, before: null, LineState.Of(added)));
+                var all = await ListAsync(cancellation);
+                var isNew = topic.FindNew(lines, id => all.GetValueOrDefault(id)?.Content);
+                var added = Append(topic, [.. lines.Where((_, index) => isNew[index])], isHeld: true, all, by, at);
                 await database.SaveChangesAsync(cancellation);
-                return id;
+                return added.Count;
             },
             cancellationToken);
 
@@ -166,9 +166,35 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             },
             cancellationToken);
 
-    private static IReadOnlyList<IReadOnlyList<string>> WithLast(
-        IReadOnlyList<IReadOnlyList<string>> lists, int lesson, string id) =>
-        [.. lists.Select((ids, index) => index == lesson - 1 ? [.. ids, id] : ids)];
+    private async Task<Topic?> FindTopicForAsync(
+        string topicId, IReadOnlyList<PlacedLine> lines, CancellationToken cancellationToken) =>
+        await database.Topics.SingleOrDefaultAsync(topic => topic.Id == topicId, cancellationToken) is { } topic
+        && topic.HasRoomFor(lines) ? topic : null;
+
+    private Task<Dictionary<string, Line>> ListAsync(CancellationToken cancellationToken) =>
+        database.Lines.AsNoTracking().ToDictionaryAsync(line => line.Id, cancellationToken);
+
+    /// <param name="all">Every line of the course. A new one can't have the id of any of them.</param>
+    /// <returns>The ids of the new lines.</returns>
+    private List<string> Append(
+        Topic topic, IReadOnlyList<PlacedLine> lines, bool isHeld, Dictionary<string, Line> all, Guid by, DateTimeOffset at)
+    {
+        var taken = all.Keys.ToHashSet();
+        var next = all.Values.Where(line => line.TopicId == topic.Id).Select(line => line.Position + 1).DefaultIfEmpty(0).Max();
+        List<string> added = [];
+        foreach (var (lesson, isPractice, content) in lines)
+        {
+            var line = new Line(CourseId.ForLine(topic.LevelNumber, content, taken.Contains), topic.Id, next++, content);
+            line.Hold(isHeld);
+            taken.Add(line.Id);
+            topic.Append(line.Id, lesson, isPractice);
+            database.Add(line);
+            database.Add(StoredChange.OfLine(at, by, ChangeKind.LineAdded, line.Id, before: null, LineState.Of(line)));
+            added.Add(line.Id);
+        }
+
+        return added;
+    }
 
     private static LineEventKind KindOf(ChangeKind kind) => kind switch
     {

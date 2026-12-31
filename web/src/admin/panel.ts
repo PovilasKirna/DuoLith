@@ -9,6 +9,7 @@ export { InsightsPage } from './insights/InsightsPage';
 export { LinesPage } from './LinesPage';
 export { LinePage } from './line/LinePage';
 export { NewLinePage } from './line/NewLinePage';
+export { ManyLinesPage } from './list/ManyLinesPage';
 export { PeoplePage } from './PeoplePage';
 export { ReleasesPage } from './release/ReleasesPage';
 export { SoundPage } from './SoundPage';

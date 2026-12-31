@@ -173,6 +173,31 @@ export async function changeTopic(
   return refusal ?? 'saved';
 }
 
+export type LineInList = Schema<'LineInList'>;
+export type PreviewInList = Schema<'PreviewInList'>;
+
+/** What the rules and the dictionary make of many lines together, in the same order. */
+export const previewLines = (topicId: string, lines: LineInList[]) =>
+  ask(
+    api.POST('/api/admin/topics/{id}/lines/preview', {
+      params: { path: { id: topicId } },
+      body: { lines },
+      signal: timeout(),
+    }),
+  );
+
+/** Adds all of them or none. A second time does nothing, because their lessons have them by then. */
+export async function addLines(topicId: string, lines: LineInList[]): Promise<'added' | TopicOutcome> {
+  const answer = await api.POST('/api/admin/topics/{id}/lines', {
+    params: { path: { id: topicId } },
+    body: { lines },
+    signal: timeout(),
+  });
+  const refusal = refusalOf(answer);
+  if (!refusal) await ask(Promise.resolve(answer));
+  return refusal ?? 'added';
+}
+
 const refusalOf = ({ error, response }: { error?: unknown; response: Response }) =>
   response.status === 409 ? (error as Partial<Schema<'TopicConflict'>> | undefined)?.problem : undefined;
 

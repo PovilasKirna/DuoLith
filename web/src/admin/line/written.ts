@@ -25,14 +25,18 @@ export function isFilledIn(line: WrittenLine): boolean {
   return texts.every((text) => text.trim());
 }
 
+/** Changes one word in a text, and keeps its capital. */
+export function replaceIn(text: string, wrong: string, right: string): string {
+  const word = new RegExp(`(?<!\\p{L})${wrong}(?!\\p{L})`, 'giu');
+  const isCapital = (found: string) => found !== found.toLowerCase();
+  return text.replace(word, (found) =>
+    isCapital(found) ? right.slice(0, 1).toUpperCase() + right.slice(1) : right.toLowerCase(),
+  );
+}
+
 /** Changes one word in every Lithuanian text of a line, and leaves words alone that only have it inside. */
 export function replaceWord(line: WrittenLine, wrong: string, right: string): WrittenLine {
-  const word = new RegExp(`(?<!\\p{L})${wrong}(?!\\p{L})`, 'giu');
-  const isCapital = (text: string) => text !== text.toLowerCase();
-  const fix = (text: string) =>
-    text.replace(word, (found) =>
-      isCapital(found) ? right.slice(0, 1).toUpperCase() + right.slice(1) : right.toLowerCase(),
-    );
+  const fix = (text: string) => replaceIn(text, wrong, right);
   switch (line.kind) {
     case 'word':
     case 'drill':
