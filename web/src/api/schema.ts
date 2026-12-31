@@ -3401,6 +3401,8 @@ export interface operations {
         words?: string;
         /** @description From the page before this one. */
         before?: string;
+        /** @description Where a day begins, such as Europe/Vilnius. Without it, in UTC. */
+        zone?: string;
       };
       header?: never;
       path?: never;

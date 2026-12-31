@@ -10,7 +10,8 @@ const TYPING = 300;
 export function useHistory({ part, words }: HistorySearch) {
   const { close } = useAdmin();
   const [page, setPage] = useState<HistoryPage | null>(null);
-  const [isFailed, setFailed] = useState(false);
+  /** What didn't load: the page after this one, or the first. */
+  const [failed, setFailed] = useState<{ after: HistoryPage | null } | null>(null);
   const [isReading, setReading] = useState(true);
   const latest = useRef(0);
 
@@ -18,7 +19,7 @@ export function useHistory({ part, words }: HistorySearch) {
     async (after: HistoryPage | null) => {
       const turn = ++latest.current;
       setReading(true);
-      setFailed(false);
+      setFailed(null);
       try {
         const next = await readHistory({ part, words }, after?.before ?? undefined);
         if (turn !== latest.current) return;
@@ -26,7 +27,7 @@ export function useHistory({ part, words }: HistorySearch) {
       } catch (error) {
         if (turn !== latest.current) return;
         if (error instanceof PanelClosed) close(error.why);
-        else setFailed(true);
+        else setFailed({ after });
       }
       setReading(false);
     },
@@ -45,5 +46,11 @@ export function useHistory({ part, words }: HistorySearch) {
     };
   }, [read]);
 
-  return { page, isFailed, isReading, again: () => void read(null), more: () => void read(page) };
+  return {
+    page,
+    isFailed: !!failed,
+    isReading,
+    again: () => void read(failed?.after ?? null),
+    more: () => void read(page),
+  };
 }

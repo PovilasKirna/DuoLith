@@ -101,9 +101,9 @@ function Day({ entries }: { entries: HistoryEntry[] }) {
         <thead className="border-b-2 border-line text-sm text-muted max-lg:sr-only">
           <tr>
             <th className="w-[12%] py-2 pr-4 font-semibold">When</th>
-            <th className="w-[16%] py-2 pr-4 font-semibold">Who</th>
+            {wide && <th className="w-[16%] py-2 pr-4 font-semibold">Who</th>}
             <th className="w-[30%] py-2 pr-4 font-semibold">What</th>
-            <th className="py-2 font-semibold">Before and after</th>
+            {wide && <th className="py-2 font-semibold">Before and after</th>}
           </tr>
         </thead>
         <tbody>

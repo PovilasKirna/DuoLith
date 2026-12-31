@@ -7,8 +7,9 @@ public interface IPanelHistory
 {
     /// <param name="words">Each has to be in a line, a topic or a name. Without any, everything counts.</param>
     /// <param name="before">Only what happened before this time.</param>
+    /// <param name="zone">Where a day begins for whoever looks.</param>
     Task<HistoryPage> ReadAsync(
-        HistoryPart? part, string? words, DateTimeOffset? before, CancellationToken cancellationToken);
+        HistoryPart? part, string? words, DateTimeOffset? before, TimeZoneInfo zone, CancellationToken cancellationToken);
 }
 
 public enum HistoryPart

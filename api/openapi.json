@@ -2295,6 +2295,14 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "description": "Where a day begins, such as Europe/Vilnius. Without it, in UTC.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
