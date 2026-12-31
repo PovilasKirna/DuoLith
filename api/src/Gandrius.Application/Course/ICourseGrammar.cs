@@ -5,6 +5,9 @@ namespace Gandrius.Application.Course;
 /// <summary>What checking the course needs from the grammar rules and the dictionary.</summary>
 public interface ICourseGrammar
 {
+    /// <summary>What a framed drill can teach.</summary>
+    IReadOnlyList<DrillRule> Rules { get; }
+
     /// <summary>Works out the answer, the wrong options and the tip of a drill, or says what's wrong with it.</summary>
     /// <param name="lineId">Decides the order of the options, so that it stays the same in every release.</param>
     DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon);
@@ -18,6 +21,11 @@ public interface ICourseGrammar
     /// <summary>The dictionary's entries that this can be a form of. Forms of one word share an entry.</summary>
     IEnumerable<string> EntriesOf(string word);
 }
+
+/// <param name="Name">What <see cref="FramedDrill.Rule"/> says.</param>
+/// <param name="Reason">Why the word has this form, in English.</param>
+/// <param name="Forms">The first part of the codes in a gap that go with it, such as <c>gen</c> or <c>fut</c>.</param>
+public sealed record DrillRule(string Name, string Reason, IReadOnlyList<string> Forms);
 
 /// <param name="Drill">Null when there are problems.</param>
 public sealed record DrillExpansion(WrittenDrill? Drill, IReadOnlyList<string> Problems)

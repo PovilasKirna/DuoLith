@@ -40,6 +40,19 @@ public sealed class LineEndpointsTests(ReleasedCourse released) : IClassFixture<
     }
 
     [PostgresFact]
+    public async Task TheRulesSayWhichFormsGoWithThem()
+    {
+        var editor = await _panel!.NewMemberAsync(Role.Editor);
+
+        var rules = (await editor.Browser.GetFromJsonAsync<JsonElement>("/api/admin/rules"))
+            .EnumerateArray().ToDictionary(rule => Text(rule, "name")!);
+
+        Assert.Equal(["gen"], TextsOf(rules["nemėgti"], "forms"));
+        Assert.Equal("be (without) takes the genitive", Text(rules["be"], "reason"));
+        Assert.Equal(["prs", "pst", "fut"], TextsOf(rules["person"], "forms"));
+    }
+
+    [PostgresFact]
     public async Task OneLineIsThereAsItsWrittenAndAsLearnersGetIt()
     {
         var editor = await _panel!.NewMemberAsync(Role.Editor);

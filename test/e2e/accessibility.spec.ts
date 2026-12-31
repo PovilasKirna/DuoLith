@@ -538,6 +538,75 @@ test('correcting a line in the admin panel', async ({ page }) => {
   await inspect(page, 'two changes of the same line');
 });
 
+test('an ending drill in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+    }),
+  );
+  const written = {
+    ...{ kind: 'frame', frame: 'Nemėgstu {kava:gen}.', rule: 'nemėgti', en: 'I don’t like coffee.' },
+    avoid: ['ins'],
+  };
+  const hand = {
+    ...{ kind: 'drill', lt: '[š]uo', en: 'dog', tip: 'š sounds like sh in shoe.' },
+    options: [
+      { text: 'š', name: null },
+      { text: 's', name: 'without the mark' },
+    ],
+  };
+  const finished = {
+    ...{ kind: 'drill', id: 'd-kava', lt: 'Nemėgstu kav[os].', en: 'I don’t like coffee.' },
+    options: [
+      { text: 'a', name: 'nominative' },
+      { text: 'os', name: 'genitive' },
+      { text: 'ą', name: 'accusative' },
+    ],
+    tip: 'Say no, and the accusative turns into the genitive: kava becomes kavos.',
+  };
+  const lineOf = (id: string, text: object, item: object) => ({
+    ...{ id, topicId: 'maistas', version: 7, written: text, isHeld: false, isOut: false, live: null },
+    ...{ finished: { ...item, id }, change: 'none', editing: 'on', problems: [], usedIn: [], history: [] },
+  });
+  const listed = (id: string, lt: string) => ({
+    ...{ id, topicId: 'maistas', kind: 'drill', lt, en: 'x', textHash: '0'.repeat(64), newRecordings: 0 },
+    ...{ change: 'none', isHeld: false, isOut: false, recording: null, problems: [] },
+  });
+  const answers: Record<string, unknown> = {
+    lines: {
+      topics: [
+        {
+          ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
+          ...{ level: 1, lessons: [['d-kava', 'd-suo']], practice: [], grammar: '', problems: [] },
+        },
+      ],
+      lines: [listed('d-kava', 'Nemėgstu kavos.'), listed('d-suo', 'šuo')],
+      editing: 'on',
+    },
+    checks: [],
+    rules: [
+      {
+        ...{ name: 'nemėgti', reason: 'Say no, and the accusative turns into the genitive' },
+        forms: ['gen'],
+      },
+    ],
+    'lines/d-kava': lineOf('d-kava', written, finished),
+    'lines/d-suo': lineOf('d-suo', hand, hand),
+  };
+  for (const [path, json] of Object.entries(answers))
+    await page.route(`**/api/admin/${path}`, (route) => route.fulfill({ json }));
+
+  await page.goto('/admin/course/line/d-kava');
+  await expect(page.getByRole('heading', { name: 'Made by the grammar rules' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Rule' })).toContainText('Say no');
+  await inspect(page, 'an ending drill');
+  await page.goto('/admin/course/line/d-suo');
+  await expect(page.getByRole('button', { name: 'Add a choice' })).toBeVisible();
+  await inspect(page, 'a drill written by hand');
+});
+
 test('the history of the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

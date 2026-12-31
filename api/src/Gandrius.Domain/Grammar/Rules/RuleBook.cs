@@ -108,21 +108,26 @@ public static class RuleBook
         new GrammarRule.Would(),
         new GrammarRule.Infinitive(),
         new GrammarRule.Agreement(),
-        new GrammarRule.Comparison("than", Degree.Comparative),
-        new GrammarRule.Comparison("most", Degree.Superlative),
+        new GrammarRule.Comparison("than", Degree.Comparative, "Comparing one thing with another"),
+        new GrammarRule.Comparison("most", Degree.Superlative, "The most of all"),
     ];
 
-    private static readonly FrozenDictionary<string, GrammarRule> ByName = Enumerable.Empty<GrammarRule>()
-        .Concat(Prepositions)
-        .Concat(Existence)
-        .Concat(VerbsWithObject)
-        .Concat(VerbsWithObject.Select(rule => AfterNegatedVerb(rule.Name)))
-        .Concat(OtherVerbs)
-        .Concat(Meanings)
-        .Concat(Numbers)
-        .Concat(TimeWords)
-        .Concat(Forms)
-        .ToFrozenDictionary(rule => rule.Name, StringComparer.Ordinal);
+    /// <summary>Every rule that a drill can teach.</summary>
+    public static IReadOnlyList<GrammarRule> All { get; } =
+    [
+        .. Prepositions,
+        .. Existence,
+        .. VerbsWithObject,
+        .. VerbsWithObject.Select(rule => AfterNegatedVerb(rule.Name)),
+        .. OtherVerbs,
+        .. Meanings,
+        .. Numbers,
+        .. TimeWords,
+        .. Forms,
+    ];
+
+    private static readonly FrozenDictionary<string, GrammarRule> ByName =
+        All.ToFrozenDictionary(rule => rule.Name, StringComparer.Ordinal);
 
     public static GrammarRule? Find(string name) => ByName.GetValueOrDefault(Spelling.Compose(name));
 
