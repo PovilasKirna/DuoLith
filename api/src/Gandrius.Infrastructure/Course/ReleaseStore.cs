@@ -131,6 +131,30 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
             },
             cancellationToken);
 
+    public Task<bool> EditInPanelAsync(ReleaseSource inGit, CancellationToken cancellationToken) =>
+        database.InLockedTransactionAsync(
+            CourseDraftStore.DraftLock,
+            async cancellation =>
+            {
+                await database.LockAsync(ReleaseLock, cancellation);
+                var row = await database.CourseSources.SingleAsync(cancellation);
+                if (row.Source == CourseSource.Panel)
+                {
+                    return true;
+                }
+
+                if (await FindLiveAsync(cancellation) is not { } live
+                    || !inGit.IsSameAs(await FindSourceAsync(live.Number, cancellation)))
+                {
+                    return false;
+                }
+
+                (row.Source, row.Since) = (CourseSource.Panel, clock.GetUtcNow());
+                await database.SaveChangesAsync(cancellation);
+                return true;
+            },
+            cancellationToken);
+
     /// <summary>Lines that are new, different or gone.</summary>
     private static IEnumerable<string> ChangedIn(ReleasedCourse course, ReleasedCourse? before) =>
         from id in course.Lines.Concat(before?.Lines ?? []).Select(line => line.Id).Distinct()
