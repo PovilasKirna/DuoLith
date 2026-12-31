@@ -16,5 +16,11 @@ public sealed class LineDifferenceTests
             LineDifference.Between(before, after));
     }
 
+    [Fact]
+    public void SyllablesCount() =>
+        Assert.Equal(
+            [new FieldChange(LineField.Syllables, null, "ka-VA")],
+            LineDifference.Between(new Word("kava", "coffee"), new Word("kava", "coffee", "ka-VA")));
+
     private static WrittenDrill Drill(params DrillOption[] options) => new("Nam[o].", "Of the house.", options, "Genitive.");
 }

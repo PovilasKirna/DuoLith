@@ -578,6 +578,10 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await page.getByRole('textbox', { name: 'English' }).fill(written.en);
   await expect(page.getByRole('button', { name: 'Meaning' })).toBeVisible();
   await inspect(page, 'a new line');
+
+  await press(page, 'Word');
+  await page.getByRole('textbox', { name: /^Syllables/ }).fill('SŪ-ris');
+  await inspect(page, 'a new word');
 });
 
 test('releases in the admin panel', async ({ page }) => {

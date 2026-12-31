@@ -39,7 +39,7 @@ const KINDS: Record<Kind, string> = {
 type Others = { lines: Partial<Record<Kind, WrittenLine>>; lt: string };
 const NO_OTHERS: Others = { lines: {}, lt: '' };
 const EMPTY: { [K in Kind]: Extract<WrittenLine, { kind: K }> } = {
-  word: { kind: 'word', lt: '', en: '' },
+  word: { kind: 'word', lt: '', en: '', syllables: null },
   phrase: { kind: 'phrase', lt: '', en: '', alternatives: [], decoys: [] },
   frame: { kind: 'frame', frame: '{^:acc}.', rule: '', avoid: [], en: '' },
   drill: {

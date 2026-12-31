@@ -3,6 +3,7 @@ import type { FieldChange } from '@/api/admin';
 const NAMES: Record<FieldChange['field'], string> = {
   lithuanian: 'Lithuanian',
   english: 'English',
+  syllables: 'Syllables',
   alternatives: 'Other right answers',
   decoys: 'Wrong tiles',
   rule: 'Rule',
@@ -12,7 +13,13 @@ const NAMES: Record<FieldChange['field'], string> = {
   ready: 'Ready for the next release',
 };
 
-const IN_LITHUANIAN: FieldChange['field'][] = ['lithuanian', 'alternatives', 'decoys', 'options'];
+const IN_LITHUANIAN: FieldChange['field'][] = [
+  'lithuanian',
+  'syllables',
+  'alternatives',
+  'decoys',
+  'options',
+];
 
 /** A line, and what someone changed in it: the old text crossed out above the new one. */
 export function ChangedLine({ text, changes }: { text: string; changes: FieldChange[] }) {

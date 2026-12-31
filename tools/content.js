@@ -4,7 +4,8 @@ const vm = require('node:vm'),
   path = require('node:path'),
   yaml = require('js-yaml'),
   { CASES, noun } = require('../rules/lt.js'),
-  stepsOf = require('./steps.js');
+  stepsOf = require('./steps.js'),
+  syllablesOf = require('./syllables.js');
 const root = path.join(__dirname, '..'),
   out = path.join(root, 'web/src/content');
 const read = (f) => fs.readFileSync(path.join(root, 'app', f), 'utf8');
@@ -15,7 +16,7 @@ const { ITEMS, BOOKS, ART } = c.r;
 
 const items = ITEMS.map((i) => {
   const base = { id: i.id, lt: i.lt, en: i.en };
-  if (i.k === 'w') return { kind: 'word', ...base };
+  if (i.k === 'w') return { kind: 'word', ...base, syllables: i.sy ? syllablesOf(i.sy) : null };
   if (i.k === 'p')
     return {
       kind: 'phrase',

@@ -73,6 +73,7 @@ function Text({ title, line, other }: { title: string; line: WrittenLine; other:
 
 function restOf(line: WrittenLine): Record<string, string> {
   const english = { English: line.en };
+  if (line.kind === 'word') return { ...english, Syllables: line.syllables ?? '' };
   if (line.kind === 'phrase')
     return {
       ...english,

@@ -46,10 +46,13 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
             aim = new DrillAim(form, Use: null);
         }
 
-        if (content is WrittenDrill written)
+        var mistakes = content switch
         {
-            problems.AddRange(written.FindProblems().Select(message => new CourseProblem(line.Id, message)));
-        }
+            Word word => word.FindProblems(),
+            WrittenDrill written => written.FindProblems(),
+            _ => [],
+        };
+        problems.AddRange(mistakes.Select(message => new CourseProblem(line.Id, message)));
 
         return new ReleasedLine(line.Id, content, Aim: aim);
     }

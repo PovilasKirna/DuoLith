@@ -80,7 +80,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
         Assert.Equal(
             Texts(lesson.GetProperty("lesson").GetProperty("itemIds")),
             items.EnumerateArray().Select(item => item.GetProperty("id").GetString()));
-        AssertJson("""{ "kind": "word", "id": "1w-lova", "lt": "lova", "en": "bed" }""", items[0]);
+        AssertJson("""{ "kind": "word", "id": "1w-lova", "lt": "lova", "en": "bed", "syllables": null }""", items[0]);
         AssertJson(
             """
             {
@@ -122,7 +122,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
         Assert.Equal(taught.Count, items.Count);
         Assert.True(taught.SetEquals(items.Select(item => item.GetProperty("id").GetString())));
         AssertJson(
-            """{ "kind": "word", "id": "1w-lova", "lt": "lova", "en": "bed" }""",
+            """{ "kind": "word", "id": "1w-lova", "lt": "lova", "en": "bed", "syllables": null }""",
             items.Single(item => item.GetProperty("id").GetString() == "1w-lova"));
     }
 

@@ -67,9 +67,12 @@ internal static class CourseMapping
         lesson.TopicId,
         lesson.LevelNumber);
 
+    private static Syllables? SyllablesOf(Domain.Course.Word word) =>
+        word.Syllables is { } text && Domain.Course.Syllables.Read(text) is var (parts, louder) ? new Syllables(parts, louder) : null;
+
     public static Item ToItem(this ReleasedLine line) => line.Content switch
     {
-        Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation),
+        Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation, SyllablesOf(word)),
         Domain.Course.Phrase phrase =>
             new Phrase(line.Id, phrase.Text, phrase.Translation, phrase.Alternatives, phrase.Decoys),
         WrittenDrill drill => new Drill(

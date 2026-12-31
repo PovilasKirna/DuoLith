@@ -5114,6 +5114,7 @@
       },
       "ItemWord": {
         "required": [
+          "syllables",
           "id",
           "lt",
           "en",
@@ -5125,6 +5126,16 @@
               "word"
             ],
             "type": "string"
+          },
+          "syllables": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Syllables"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -5356,6 +5367,7 @@
         "enum": [
           "lithuanian",
           "english",
+          "syllables",
           "alternatives",
           "decoys",
           "rule",
@@ -6858,6 +6870,25 @@
           }
         }
       },
+      "Syllables": {
+        "required": [
+          "parts",
+          "louder"
+        ],
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "louder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Topic": {
         "required": [
           "id",
@@ -7238,6 +7269,12 @@
           },
           "lt": {
             "type": "string"
+          },
+          "syllables": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "en": {
             "type": "string"

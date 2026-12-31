@@ -46,6 +46,20 @@ export function LineFields({ line, onChange, isFixed }: Props) {
           onChange={({ target }) => onChange({ ...line, en: target.value })}
         />
       </Field>
+      {line.kind === 'word' && (
+        <Field id={`${id}-syllables`} label="Syllables, with the louder one in capitals">
+          <Input
+            id={`${id}-syllables`}
+            lang="lt"
+            autoComplete="off"
+            placeholder="ka-VA"
+            maxLength={MAX_LENGTH}
+            readOnly={isFixed}
+            value={line.syllables ?? ''}
+            onChange={({ target }) => onChange({ ...line, syllables: target.value || null })}
+          />
+        </Field>
+      )}
       {line.kind === 'phrase' && (
         <>
           <Chips

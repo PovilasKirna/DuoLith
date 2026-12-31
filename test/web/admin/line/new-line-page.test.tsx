@@ -80,7 +80,7 @@ const openForm = async (options = {}) => {
   return page;
 };
 
-const field = (name: string) => screen.getByRole('textbox', { name });
+const field = (name: string | RegExp) => screen.getByRole('textbox', { name });
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 async function write(lt: string, en: string) {
   await userEvent.type(field('Lithuanian'), lt);
@@ -114,11 +114,12 @@ test('another kind of line keeps the words', async () => {
   await write('sūris', 'cheese');
   await press('Word');
   expect(screen.queryByText('Wrong tiles')).not.toBeInTheDocument();
+  await userEvent.type(field(/^Syllables/), 'SŪ-ris');
   await press('Not ready yet');
   await waitFor(() => expect(server.added).toHaveLength(1));
   expect(server.added[0]).toMatchObject({
     ...{ lesson: 1, isPractice: false, isHeld: true },
-    line: { kind: 'word', lt: 'sūris', en: 'cheese' },
+    line: { kind: 'word', lt: 'sūris', en: 'cheese', syllables: 'SŪ-ris' },
   });
 });
 

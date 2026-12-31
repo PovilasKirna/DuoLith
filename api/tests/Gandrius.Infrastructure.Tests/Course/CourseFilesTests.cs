@@ -55,6 +55,19 @@ public sealed class CourseFilesTests : IDisposable
     }
 
     [Fact]
+    public void ReadsTheSyllablesOfAWord()
+    {
+        WriteTopic(
+            "kz1.7",
+            "- { Id: d-kava, Phrase: 'Kav[a].', Translation: Coffee., Options: [a], Tip: Tip. }",
+            "New words: [{ Id: w-kava, Word: kava, Syllables: ka-VA, Translation: coffee }]");
+
+        var word = CourseFiles.Read(_folder.FullName).Lines.Single(line => line.Id == "w-kava");
+
+        Assert.Equal(new Word("kava", "coffee", "ka-VA"), word.Content);
+    }
+
+    [Fact]
     public void ReadsThePracticeOfEachLesson()
     {
         WriteTopic("kz1.7", "[]", "Practice: [[p-kava], []]");

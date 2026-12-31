@@ -67,6 +67,8 @@ internal sealed class TopicFile
 
         public required string Word { get; init; }
 
+        public string? Syllables { get; init; }
+
         public required string Translation { get; init; }
     }
 

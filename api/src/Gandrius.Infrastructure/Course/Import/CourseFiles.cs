@@ -49,7 +49,7 @@ public static partial class CourseFiles
 
     private static IEnumerable<(string Id, LineContent Content)> ContentOf(TopicFile file, string path) =>
     [
-        .. file.Words.Select(word => (word.Id, (LineContent)new Word(word.Word, word.Translation))),
+        .. file.Words.Select(word => (word.Id, (LineContent)new Word(word.Word, word.Translation, word.Syllables))),
         .. file.Phrases.Select(phrase => (
             phrase.Id,
             (LineContent)new Phrase(phrase.Phrase, phrase.Translation, phrase.Alternatives, phrase.Decoys))),
