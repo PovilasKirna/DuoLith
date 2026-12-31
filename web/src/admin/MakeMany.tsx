@@ -1,36 +1,56 @@
-import { useCallback, useEffect, useState } from 'react';
-import { type AdminLine, type CreditsUsed, readCredits } from '@/api/admin';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { type AdminLine, type CreditsUsed, PanelClosed, readCredits } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
 import { Button, Buttons } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { Problem } from '@/ui/Problem';
 import { ProgressBar } from '@/ui/ProgressBar';
+import { useCheck } from './CheckData';
 import { inCredits } from './order';
-import { priceOfAll, toMake, useMany } from './useMany';
+import { useAdmin } from './useAdmin';
+import { priceOfAll, toMake } from './useMany';
 
 /** So many credits aren't spent with one press. */
 const ASK_ABOVE = 500;
 
+type Options = {
+  lines: AdminLine[];
+  /** Whether this list is about sounds, and this person may make them. */
+  isWanted: boolean;
+  /** Not while the list on the screen is still the one from before a change. */
+  isReady: boolean;
+};
+
 /** Making a recording for each of these lines. The parts stand in different places of the page. */
-export function useMakeMany(lines: AdminLine[], isWanted: boolean) {
+export function useMakeMany({ lines, isWanted, isReady }: Options) {
   const wide = useIsWide();
-  const [credits, setCredits] = useState<CreditsUsed | null>(null);
+  const { close } = useAdmin();
+  const { run, problem, notCut, start, stop } = useCheck().many;
+  const [credits, setCredits] = useState<CreditsUsed | 'failed' | null>(null);
   const [isAsking, setAsking] = useState(false);
-  // Without an answer, the button stays off.
-  const load = useCallback(() => void readCredits().then(setCredits, () => {}), []);
+  const isRunning = !!run;
+  const load = useEffectEvent(() => {
+    readCredits().then(setCredits, (error) => {
+      if (error instanceof PanelClosed) close(error.why);
+      else setCredits('failed');
+    });
+  });
+  const [tries, setTries] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies(tries): Asking again is one more try.
   useEffect(() => {
-    if (isWanted) load();
-  }, [isWanted, load]);
-  const { run, problem, start, stop } = useMany(load);
+    if (isWanted && !isRunning) load();
+  }, [isWanted, isRunning, tries]);
 
   const left = toMake(lines);
   const price = priceOfAll(left);
+  const known = credits !== 'failed' && credits;
+  const canMake = known ? known.canMake : false;
   const begin = () => {
     setAsking(false);
     void start(left);
   };
   // While they're being made, it can still be stopped from another list.
-  if (!isWanted && !run) return { current: null, button: null, state: null, used: null };
+  if (!isWanted && !run) return { button: null, state: null, used: null };
 
   const button = run ? (
     <Button variant="secondary" size={wide ? 'side' : undefined} onClick={stop}>
@@ -41,7 +61,7 @@ export function useMakeMany(lines: AdminLine[], isWanted: boolean) {
       <Button
         variant={wide ? 'default' : 'secondary'}
         size={wide ? 'side' : undefined}
-        disabled={!credits?.canMake}
+        disabled={!canMake || !isReady}
         onClick={price > ASK_ABOVE ? () => setAsking(true) : begin}
       >
         {wide ? 'Make one for each' : 'Make all'}, {inCredits(price)}
@@ -51,7 +71,15 @@ export function useMakeMany(lines: AdminLine[], isWanted: boolean) {
 
   const state = (
     <>
-      {credits && !credits.canMake && (
+      {credits === 'failed' && (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <Problem>Making new ones isn’t possible without a connection.</Problem>
+          <Button variant="secondary" size="sm" onClick={() => setTries(tries + 1)}>
+            Try again
+          </Button>
+        </div>
+      )}
+      {known && !canMake && (
         <p className="text-sm text-muted">
           New ones can’t be made here. This site doesn’t have the key for ElevenLabs.
         </p>
@@ -60,13 +88,21 @@ export function useMakeMany(lines: AdminLine[], isWanted: boolean) {
         <div className="flex items-center gap-4">
           <ProgressBar className="h-3 flex-1" label="Made" value={run.done} max={run.total} />
           <b>
-            {run.done} of {run.total} made
+            {run.done - notCut.length} of {run.total} made
           </b>
         </div>
       )}
       {problem && <Problem>{problem}</Problem>}
+      {notCut.length > 0 && (
+        <p role="status" className="wrap-anywhere">
+          Paid, but the words before it couldn’t be cut off:{' '}
+          <span lang="lt" className="font-semibold">
+            {notCut.map(({ lt }) => lt).join(', ')}
+          </span>
+        </p>
+      )}
       <Dialog open={isAsking} onOpenChange={setAsking}>
-        <DialogContent>
+        <DialogContent uninvited>
           <DialogTitle>Make {left.length.toLocaleString('en-GB')} recordings?</DialogTitle>
           <DialogDescription>
             That costs {inCredits(price)}. They’re made one after the other, and you can stop.
@@ -82,7 +118,7 @@ export function useMakeMany(lines: AdminLine[], isWanted: boolean) {
     </>
   );
 
-  return { current: run?.current ?? null, button, state, used: credits && <Used credits={credits} /> };
+  return { button, state, used: known && <Used credits={known} /> };
 }
 
 function Used({ credits: { used } }: { credits: CreditsUsed }) {

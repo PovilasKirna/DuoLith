@@ -20,6 +20,7 @@ type Options = {
   wide?: boolean;
   /** What making each of them gives. It can take its time. */
   make?: (order: RecordingOrder) => Promise<Partial<RecordingMade>>;
+  credits?: () => Response;
 };
 
 async function open({
@@ -27,6 +28,7 @@ async function open({
   show = 'sound',
   wide = true,
   make,
+  credits: answer,
 }: Options = {}) {
   const orders: RecordingOrder[] = [];
   vi.stubGlobal('fetch', async (request: Request) => {
@@ -37,6 +39,7 @@ async function open({
       const recording = { ...FLOWER.recording, text: order.text, hash: `new-${order.text}` };
       return Response.json({ recording, problem: null, credits: order.credits, ...(await make?.(order)) });
     }
+    if (answer && pathname.endsWith('/credits')) return answer();
     const credits = orders.reduce((sum, order) => sum + order.credits, 1000);
     const answers: Record<string, unknown> = {
       '/api/admin/me': {
@@ -137,6 +140,55 @@ test('after a lost connection it goes on with the same order', async () => {
   expect(ids.size).toBe(2);
 });
 
+test('it goes on when someone leaves the list, and cannot be started twice', async () => {
+  let finish = () => {};
+  const make = () =>
+    new Promise<object>((resolve) => {
+      finish = () => resolve({});
+    });
+  const { orders } = await open({ make });
+  await userEvent.click(await button(/^Make one for each/));
+  await userEvent.click(screen.getByRole('link', { name: 'Listen to these' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'All lines' }));
+  expect(await button('Stop')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Make one for each/ })).not.toBeInTheDocument();
+  finish();
+  await waitFor(() => expect(orders).toHaveLength(2));
+});
+
+test('on a phone it can also be stopped from a list with nothing in it', async () => {
+  await open({ make: () => new Promise(() => {}), wide: false });
+  await userEvent.click(await button(/^Make all/));
+  await userEvent.type(screen.getByRole('searchbox'), 'xyz');
+  await waitFor(() =>
+    expect(screen.queryByRole('link', { name: 'Listen to these' })).not.toBeInTheDocument(),
+  );
+  expect(await button('Stop')).toBeInTheDocument();
+});
+
+test('one that was paid but not cut is named, and the others go on', async () => {
+  await open({
+    make: async ({ text }) => (text === 'tortas' ? { recording: null, problem: 'not-cut' } : {}),
+  });
+  await userEvent.click(await button(/^Make one for each/));
+  const paid = await screen.findByText(/^Paid, but/);
+  expect(paid).toHaveTextContent('couldn’t be cut off: tortas');
+  await waitFor(() => expect(screen.getByRole('row', { name: /gėlė/ })).toHaveTextContent('1 to hear'));
+  expect(paid).toBeInTheDocument();
+});
+
+test('without an answer about the credits it says so, and asks again', async () => {
+  let isThere = false;
+  await open({
+    credits: () =>
+      isThere ? Response.json({ canMake: true, used: [] }) : new Response(null, { status: 500 }),
+  });
+  expect(await screen.findByRole('alert')).toHaveTextContent('isn’t possible without a connection');
+  isThere = true;
+  await userEvent.click(await button('Try again'));
+  expect(await button(/^Make one for each/)).toBeInTheDocument();
+});
+
 test('more than 500 credits asks again, and the lowest button costs nothing', async () => {
   const lines = Array.from({ length: 30 }, (_, i) => silent(line(`s${i}`, `žodis${i}`, `word ${i}`)));
   const { orders } = await open({ lines, show: 'silent', wide: false });
@@ -144,6 +196,7 @@ test('more than 500 credits asks again, and the lowest button costs nothing', as
   const dialog = await screen.findByRole('dialog', { name: 'Make 30 recordings?' });
   expect(within(dialog).getAllByRole('button').at(-1)).toHaveTextContent('Not now');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Not now' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Make all/ })).toHaveFocus());
   expect(orders).toEqual([]);
   await userEvent.click(await button(/^Make all/));
   await userEvent.click(await button('Make them'));

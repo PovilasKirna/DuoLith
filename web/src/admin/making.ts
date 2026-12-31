@@ -6,6 +6,8 @@ const LONGEST_MS = 150_000;
 
 type Options = {
   send: (order: RecordingOrder) => Promise<RecordingMade>;
+  /** Then one that the server doesn't know yet isn't ordered any more. */
+  isStopped?: () => boolean;
   wait?: (ms: number) => Promise<void>;
   clock?: () => number;
 };
@@ -20,17 +22,20 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  */
 export async function makeRecording(
   order: RecordingOrder,
-  { send, wait = pause, clock = Date.now }: Options,
+  { send, isStopped = () => false, wait = pause, clock = Date.now }: Options,
 ): Promise<RecordingMade | null> {
   const start = clock();
+  let isKnown = false;
   do {
     try {
       const made = await send(order);
+      isKnown = true;
       if (made.recording || made.problem) return made;
     } catch (error) {
       if (error instanceof PanelClosed || error instanceof NotAccepted) throw error;
     }
     await wait(WAIT_MS);
+    if (isStopped() && !isKnown) return null;
   } while (clock() - start < LONGEST_MS);
   return null;
 }

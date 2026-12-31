@@ -23,7 +23,12 @@ const PAGE = '/admin/check/list';
 
 /** All lines, for reading and searching. What it shows can also be listened to one by one. */
 export function LinesPage() {
-  const { lines, topics, said } = useCheck();
+  const {
+    lines,
+    topics,
+    said,
+    many: { run: making },
+  } = useCheck();
   const choice = useChoice();
   const wide = useIsWide();
   const change = useChange();
@@ -31,12 +36,17 @@ export function LinesPage() {
   const id = useId();
   useTitle('Lines');
   // Typing stays quick, also while a thousand lines are drawn again.
-  const found = chosen({ lines, topics }, useDeferredValue(choice), said);
+  const settled = useDeferredValue(choice);
+  const found = chosen({ lines, topics }, settled, said);
   const canListen = found.length > 0;
   const { me } = useAdmin();
   const isAboutSound = choice.show === 'sound' || choice.show === 'silent';
   const canMake = me.rights.includes('make-recordings');
-  const many = useMakeMany(found, isAboutSound && canMake);
+  const many = useMakeMany({
+    lines: found,
+    isWanted: isAboutSound && canMake,
+    isReady: settled === choice,
+  });
   const listen = 'Listen to these';
 
   return (
@@ -105,7 +115,7 @@ export function LinesPage() {
           </thead>
           <tbody>
             {found.slice(0, shown).map((line) => (
-              <LineRow key={line.id} line={line} isBeingMade={line === many.current} />
+              <LineRow key={line.id} line={line} isBeingMade={line.id === making?.current.id} />
             ))}
           </tbody>
         </table>
@@ -116,15 +126,17 @@ export function LinesPage() {
         </Button>
       )}
       {many.used}
-      {canListen && !wide && (
+      {(canListen || making) && !wide && (
         <div className="sticky bottom-0 -mx-5 mt-auto border-t-2 border-line bg-ground px-5 pt-3 pb-5 low:static">
           <Buttons>
             {many.button}
-            <Button asChild>
-              <Link to="/admin/check" search={choice}>
-                {listen}
-              </Link>
-            </Button>
+            {canListen && (
+              <Button asChild>
+                <Link to="/admin/check" search={choice}>
+                  {listen}
+                </Link>
+              </Button>
+            )}
           </Buttons>
         </div>
       )}
