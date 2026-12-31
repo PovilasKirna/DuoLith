@@ -560,6 +560,44 @@ test('releases in the admin panel', async ({ page }) => {
   await inspect(page, 'going back to a version');
 });
 
+test('answers in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        ...{ learner: LEARNER, name: 'Ona', role: 'admin' },
+        rights: ['check-lines', 'edit-course', 'decide-answers', 'see-insights'],
+      },
+    }),
+  );
+  const topic = { topic: 'Ką aš mėgstu valgyti?', level: 1 };
+  const ice = { id: 'p-ledus', lt: 'Aš mėgstu ledus.', en: 'I like ice cream.', ...topic };
+  const milk = { id: 'p-pienas', lt: 'Ar mėgsti pieną?', en: 'Do you like milk?', ...topic };
+  const at = '2026-12-30T10:00:00Z';
+  await page.route('**/api/admin/answers', (route) =>
+    route.fulfill({
+      json: {
+        toDecide: [
+          { line: ice, given: 'Man patinka ledai.', exercises: ['typing'], people: 14 },
+          { line: milk, given: 'Ar mėgsti pieno?', exercises: ['sentence', 'typing'], people: 5 },
+        ],
+        decided: [
+          { line: milk, given: 'Ar tau patinka pienas?', isAccepted: true, by: 'Jonas', at },
+          { line: ice, given: 'Aš mėgstu ledas.', isAccepted: false, by: null, at },
+        ],
+        editing: 'on',
+      },
+    }),
+  );
+  await page.goto('/admin/answers');
+  await expect(page.getByRole('heading', { name: 'I like ice cream.' })).toBeVisible();
+  await inspect(page, 'wrong answers');
+  await press(page, 'Accepted');
+  await expect(page.getByRole('link', { name: 'Open the line' })).toBeVisible();
+  await inspect(page, 'accepted answers');
+});
+
 test('correcting a line in the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

@@ -10,6 +10,7 @@ import { AdminContext } from './useAdmin';
 /* The rest of the panel is only loaded for people who may use it. */
 const panel = () => import('./panel');
 const AdminFrame = lazy(async () => ({ default: (await panel()).AdminFrame }));
+export const AnswersPage = lazy(async () => ({ default: (await panel()).AnswersPage }));
 export const CheckData = lazy(async () => ({ default: (await panel()).CheckData }));
 export const CheckPage = lazy(async () => ({ default: (await panel()).CheckPage }));
 export const CoursePage = lazy(async () => ({ default: (await panel()).CoursePage }));

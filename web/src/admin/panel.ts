@@ -1,5 +1,6 @@
 /* Everything that only people with a role download. */
 export { AdminFrame } from './AdminFrame';
+export { AnswersPage } from './answers/AnswersPage';
 export { CheckData } from './CheckData';
 export { CheckPage } from './CheckPage';
 export { CoursePage } from './CoursePage';
