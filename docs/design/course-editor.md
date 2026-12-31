@@ -22,7 +22,7 @@ A **clip** is the sound of one line: a short file with one of the four ElevenLab
 
 | | What | When |
 | --- | --- | --- |
-| Hardest lines | Each line and kind of exercise, with how often the first try is right and the most common mistake. By level, topic and exercise | 1 |
+| Hardest lines | Each line and kind of exercise, with how often the first try is right and the most common mistake. By level and exercise. The numbers of a whole topic are on its page in the course | 1 |
 | Wrong answers that many gave | One at a time: **accept it**, **it's wrong**, or open the line. What has been decided doesn't come back | 1 |
 | Numbers beside a line | The same numbers where the line is edited, counted since its text last changed | 1 |
 | Did it help? | One line week by week, with a mark at each release that changed it | 2 |
