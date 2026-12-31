@@ -1,11 +1,12 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { StepPage } from '@/account/FormPage';
-import { arePasskeysOffered, SignInButtons, waysOffered } from '@/account/SignInButtons';
+import { SignInButtons } from '@/account/SignInButtons';
 import { useAccount } from '@/account/useAccount';
-import { type Account, useAccountService } from '@/app/services';
+import { useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { keepPlace } from './lastPlace';
+import { strongWaysOf } from './strongWays';
 
 /** For someone with a role whose last strong sign-in is too long ago. */
 export function OpenPanelPage() {
@@ -18,8 +19,7 @@ export function OpenPanelPage() {
   const onBack = () => void navigate({ to: '/' });
   if (!account) return <StepPage onBack={onBack} />;
 
-  const ways = account === 'failed' ? [] : strongWays(account);
-  if (account !== 'failed' && arePasskeysOffered(account, service)) ways.push('passkey');
+  const ways = account === 'failed' ? [] : strongWaysOf(account, service);
   return (
     <StepPage
       title="Is it you?"
@@ -33,9 +33,3 @@ export function OpenPanelPage() {
     />
   );
 }
-
-/** With two steps, these ask for a second one. Without them, they show too little. */
-const strongWays = (account: Account) =>
-  account.hasTwoSteps
-    ? waysOffered(account).filter((way) => account.waysToSignIn.some((own) => own.way === way))
-    : [];

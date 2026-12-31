@@ -10,9 +10,12 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Stork } from '@/ui/Stork';
 import { useAdmin } from './useAdmin';
 
-type Place = { to: '/admin/check'; name: string; icon: IconName; needs: Right };
+type Place = { to: '/admin/check' | '/admin/people'; name: string; icon: IconName; needs: Right };
 
-const PLACES: Place[] = [{ to: '/admin/check', name: 'Check', icon: 'check', needs: 'check-lines' }];
+const PLACES: Place[] = [
+  { to: '/admin/check', name: 'Check', icon: 'check', needs: 'check-lines' },
+  { to: '/admin/people', name: 'People', icon: 'person', needs: 'manage-people' },
+];
 
 /** What this person may use, and which of it is open. */
 function usePlaces() {

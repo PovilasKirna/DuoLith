@@ -15,6 +15,11 @@ export type RecordingOrder = Schema<'RecordingRequest'>;
 export type RecordingMade = Schema<'RecordingMade'>;
 export type RecordingProblem = Schema<'RecordingProblem'>;
 export type CreditsUsed = Schema<'CreditsUsed'>;
+export type Role = Schema<'Role'>;
+export type People = Schema<'PeopleResponse'>;
+export type PersonWithRole = Schema<'PersonResponse'>;
+export type FoundPerson = Schema<'FoundPersonResponse'>;
+export type RoleOutcome = Schema<'RoleOutcome'>;
 
 /** `no-role` is also for when another tab has signed in someone else. Then it's no longer the panel of whoever opened it. */
 export type WhyClosed = 'no-role' | 'sign-in';
@@ -61,3 +66,37 @@ export const orderRecording = (order: RecordingOrder) =>
 
 export const chooseRecording = (lineId: string, text: string, hash: string) =>
   ask(api.PUT('/api/admin/spoken', { body: { lineId, text, hash }, signal: timeout() }));
+
+export const readPeople = () => ask(api.GET('/api/admin/people', { signal: timeout() }));
+
+/** @param address All of it. */
+export const findPeople = (address: string) =>
+  ask(api.POST('/api/admin/people/find', { body: { address }, signal: timeout() }));
+
+/** The last sign-in is more than ten minutes ago. */
+export type RoleAnswer = RoleOutcome | 'sign-in-again';
+
+export const giveRole = (learner: string, name: string, role: Role) =>
+  askAboutRole(
+    api.PUT('/api/admin/people/{learner}', {
+      params: { path: { learner } },
+      body: { name, role },
+      signal: timeout(),
+    }),
+  );
+
+export const takeRole = (learner: string) =>
+  askAboutRole(
+    api.DELETE('/api/admin/people/{learner}', { params: { path: { learner } }, signal: timeout() }),
+  );
+
+export const signOutPerson = (learner: string) =>
+  ask(api.POST('/api/admin/people/{learner}/sign-out', { params: { path: { learner } }, signal: timeout() }));
+
+/** Being an admin isn't enough for these, so the panel stays open. */
+async function askAboutRole(
+  request: Promise<{ data?: { result: RoleOutcome }; response: Response }>,
+): Promise<RoleAnswer> {
+  const answer = await request;
+  return answer.response.status === 403 ? 'sign-in-again' : (await ask(Promise.resolve(answer))).result;
+}

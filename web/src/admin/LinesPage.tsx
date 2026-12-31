@@ -14,6 +14,7 @@ import { AdminHeader } from './AdminFrame';
 import { useCheck, WaitingNotice } from './CheckData';
 import { TopicSelect, useChange, useChoice } from './ChoiceFields';
 import { chosen, SHOWN_NAMES, type Shown } from './choice';
+import { Field } from './Field';
 import { useMakeMany } from './MakeMany';
 import { useAdmin } from './useAdmin';
 import { inWords, KINDS, saidBy } from './words';
@@ -140,17 +141,6 @@ export function LinesPage() {
           </Buttons>
         </div>
       )}
-    </div>
-  );
-}
-
-function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {label}
-      </label>
-      {children}
     </div>
   );
 }
