@@ -6,8 +6,8 @@ namespace Gandrius.Infrastructure.Progress;
 
 /// <summary>
 /// Every table but the first belongs to a learner. Learners are never removed, only marked as deleted, and the database
-/// refuses to remove one with anything saved for them. Item and lesson ids don't refer to the course, because progress
-/// outlives the lines and lessons that leave it.
+/// refuses to remove one with anything saved for them, but for known words alone. Item and lesson ids don't refer to the
+/// course, because progress outlives the lines and lessons that leave it.
 /// </summary>
 internal sealed class ProgressTables :
     IEntityTypeConfiguration<Learner>,
@@ -49,7 +49,12 @@ internal sealed class ProgressTables :
     }
 
     public void Configure(EntityTypeBuilder<StoredKnownChange> builder) =>
-        BelongsToLearner(builder, "known_changes", change => new { change.LearnerId, change.EventId });
+        BelongsToLearner(
+            builder,
+            "known_changes",
+            change => new { change.LearnerId, change.EventId },
+            // After going back to the version from before this table, someone can still be erased.
+            DeleteBehavior.Cascade);
 
     public void Configure(EntityTypeBuilder<StoredSettings> builder) =>
         BelongsToLearner(builder, "settings_changes", change => new { change.LearnerId, change.EventId });
@@ -74,11 +79,14 @@ internal sealed class ProgressTables :
         BelongsToLearner(builder, "daily_xp", xp => new { xp.LearnerId, xp.Day });
 
     private static void BelongsToLearner<T>(
-        EntityTypeBuilder<T> builder, string table, Expression<Func<T, object?>> key)
+        EntityTypeBuilder<T> builder,
+        string table,
+        Expression<Func<T, object?>> key,
+        DeleteBehavior onDelete = DeleteBehavior.Restrict)
         where T : class
     {
         builder.ToTable(table, Schema);
         builder.HasKey(key);
-        builder.HasOne<Learner>().WithMany().HasForeignKey("LearnerId").OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Learner>().WithMany().HasForeignKey("LearnerId").OnDelete(onDelete);
     }
 }

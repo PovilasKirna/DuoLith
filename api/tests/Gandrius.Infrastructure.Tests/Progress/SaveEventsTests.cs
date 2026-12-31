@@ -128,6 +128,23 @@ public sealed class SaveEventsTests : ProgressTest
         Assert.Null((await ReadAsync(learner))!.Progress.Items["w-kava"].KnownAt);
     }
 
+    [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhatABrowserSendsAfterItsOwnImportIsNewerWhateverItsClockSays(bool isMiss)
+    {
+        var learner = await FindLearnerAsync();
+        var memory = new ItemMemory(2, Now.AddDays(3), KnownAt: Now);
+        await ImportAsync(learner, LearnerProgress.Blank with { Items = LearnerProgress.Blank.Items.Add("w-kava", memory) });
+
+        var miss = Answered("w-kava", isRight: false, at: Now.AddHours(-1));
+        await SaveAsync(learner, isMiss
+            ? miss with { Answer = miss.Answer with { IsRepeat = true } }
+            : Known("w-kava", isKnown: false, at: Now.AddHours(-1)));
+
+        Assert.Equal(memory with { KnownAt = null }, (await ReadAsync(learner))!.Progress.Items["w-kava"]);
+    }
+
     [PostgresFact]
     public async Task AKnownWordThatIsMissedLaterInALessonIsNotKnownAnyMore()
     {

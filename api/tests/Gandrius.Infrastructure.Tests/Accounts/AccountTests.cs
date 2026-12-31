@@ -498,6 +498,24 @@ public sealed class AccountTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task TheVersionFromBeforeKnownWordsCanEraseSomeoneToo()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona.Id, Answered("w-kava"), Known("w-kava"));
+
+        // It knows the other tables, but not this one.
+        await Database.ExecuteAsync(
+            $"""
+            DELETE FROM progress.answers;
+            DELETE FROM progress.item_memory;
+            DELETE FROM accounts.users;
+            DELETE FROM progress.learners WHERE id = '{ona.Id}';
+            """);
+
+        Assert.Equal(0, await Database.QueryAsync<long>("SELECT count(*) FROM progress.known_changes"));
+    }
+
+    [PostgresFact]
     public async Task ErasingKeepsAReportButNotWhatItWasAbout()
     {
         var ona = await SignInAsync(Ona, guest: null);

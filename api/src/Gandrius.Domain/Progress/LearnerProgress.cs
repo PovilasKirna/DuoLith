@@ -83,30 +83,38 @@ public sealed record LearnerProgress(
         Hearts = knownLater is not null
             ? Hearts
             : answer.IsRight || answer.IsPractice ? Hearts.CatchUp(answer.At) : Hearts.LoseOne(answer.At),
-        Items = ItemsAfter(answer, changesStrength: !answer.IsRepeat && knownLater?.Contains(answer.ItemId) != true),
+        Items = ItemsAfter(answer, knownLater),
     };
 
-    private ImmutableDictionary<string, ItemMemory> ItemsAfter(Answer answer, bool changesStrength)
+    private ImmutableDictionary<string, ItemMemory> ItemsAfter(Answer answer, IReadOnlySet<string>? knownLater)
     {
         var before = Items.GetValueOrDefault(answer.ItemId);
-        if (changesStrength)
+        if (!answer.IsRepeat && knownLater?.Contains(answer.ItemId) != true)
         {
             return Items.SetItem(answer.ItemId, ItemMemory.After(before, answer));
         }
 
-        return answer.IsRight || before is null || before.KnownAt > answer.At
+        return answer.IsRight || before is null || IsNewer(before.KnownAt, answer.At, answer.ItemId, knownLater)
             ? Items
             : Items.SetItem(answer.ItemId, before with { KnownAt = null });
     }
 
     /// <summary>
-    /// Only the page of a word says it, so an item that the learner hasn't met stays unknown. Totals from another browser
-    /// can have a mark that is newer than this change, and that one stays.
+    /// Only the page of a word says it, so an item that the learner hasn't met stays unknown.
     /// </summary>
-    public LearnerProgress After(KnownChange change) =>
-        !Items.TryGetValue(change.ItemId, out var memory) || memory.KnownAt > change.At
+    /// <param name="knownLater">The items of totals from another browser, if those are from after this change.</param>
+    public LearnerProgress After(KnownChange change, IReadOnlySet<string>? knownLater = null) =>
+        !Items.TryGetValue(change.ItemId, out var memory) || IsNewer(memory.KnownAt, change.At, change.ItemId, knownLater)
             ? this
             : this with { Items = Items.SetItem(change.ItemId, memory with { KnownAt = change.IsKnown ? change.At : null }) };
+
+    /// <summary>
+    /// Only a mark from another browser can be newer than what comes next. In one browser the order is clear, and a clock
+    /// that was put right can make the next thing look older.
+    /// </summary>
+    private static bool IsNewer(
+        DateTimeOffset? knownAt, DateTimeOffset at, string itemId, IReadOnlySet<string>? knownLater) =>
+        knownAt > at && knownLater?.Contains(itemId) == true;
 
     /// <param name="course">Says which steps come after this one.</param>
     /// <param name="keepsHearts">It's from before totals of another browser, which already say how many hearts there are.</param>

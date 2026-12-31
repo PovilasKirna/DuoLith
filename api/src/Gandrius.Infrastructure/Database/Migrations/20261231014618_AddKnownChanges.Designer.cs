@@ -1549,7 +1549,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_known_changes_learners_learner_id");
                 });

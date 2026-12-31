@@ -40,7 +40,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         principalSchema: "progress",
                         principalTable: "learners",
                         principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
         }
 
