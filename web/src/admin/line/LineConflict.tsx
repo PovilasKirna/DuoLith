@@ -7,14 +7,16 @@ import { lithuanianOf } from './written';
 type Props = {
   mine: WrittenLine;
   theirs: LineToEdit;
+  /** What the button says that does it all the same. */
+  again: string;
   isBusy: boolean;
   onTheirs: () => void;
-  onMine: () => void;
+  onAgain: () => void;
   onClose: () => void;
 };
 
 /** Someone else saved the same line first. Nothing is lost until one of the two is chosen. */
-export function LineConflict({ mine, theirs, isBusy, onTheirs, onMine, onClose }: Props) {
+export function LineConflict({ mine, theirs, again, isBusy, onTheirs, onAgain, onClose }: Props) {
   const [last] = theirs.history;
   const who = last?.by ?? 'Someone else';
   return (
@@ -31,8 +33,8 @@ export function LineConflict({ mine, theirs, isBusy, onTheirs, onMine, onClose }
           />
         </div>
         <Buttons>
-          <Button variant="secondary" disabled={isBusy} onClick={onMine}>
-            Save mine instead
+          <Button variant="secondary" disabled={isBusy} onClick={onAgain}>
+            {again}
           </Button>
           <Button disabled={isBusy} onClick={onTheirs}>
             {last?.by ? `Go on with ${last.by}’s` : 'Go on with the other one'}

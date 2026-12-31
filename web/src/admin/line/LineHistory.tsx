@@ -21,12 +21,13 @@ export function inWords({ by, kind, at }: LineEvent) {
 type Props = {
   events: LineEvent[];
   isFixed: boolean;
+  isBusy: boolean;
   onBringBack: (written: WrittenLine) => void;
   onClose: () => void;
 };
 
 /** Who changed this line, with the texts from before to go back to. */
-export function LineHistory({ events, isFixed, onBringBack, onClose }: Props) {
+export function LineHistory({ events, isFixed, isBusy, onBringBack, onClose }: Props) {
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent uninvited className="sm:max-w-[560px]">
@@ -43,7 +44,12 @@ export function LineHistory({ events, isFixed, onBringBack, onClose }: Props) {
               <Changes changes={event.changes} />
               {event.before && event.changes.length > 0 && !isFixed && (
                 <div className="-ml-2 flex">
-                  <Button variant="link" size="sm" onClick={() => event.before && onBringBack(event.before)}>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    disabled={isBusy}
+                    onClick={() => event.before && onBringBack(event.before)}
+                  >
                     Use the text from before
                   </Button>
                 </div>

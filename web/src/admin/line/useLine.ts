@@ -16,13 +16,16 @@ import { isSame } from './written';
 
 const FAILED = 'That didn’t work, and nothing was saved. Try again.';
 
+/** What someone asked for. After a conflict, it can be asked again. */
+type Action = { kind: 'save'; isHeld: boolean } | { kind: 'take-out'; isOut: boolean };
+
 /** One line of the draft, what someone is writing for it, and saving that. */
 export function useLine(id: string) {
   const { me, close } = useAdmin();
   const { reload } = useCheck();
   const [line, setLine] = useState<LineToEdit | 'failed' | 'unknown' | null>(null);
   const [unsaved, setUnsaved] = useState<Unsaved | null>(() => findUnsaved(me.learner, id));
-  const [conflict, setConflict] = useState<LineToEdit | null>(null);
+  const [conflict, setConflict] = useState<{ line: LineToEdit; action: Action } | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [news, setNews] = useState('');
@@ -42,6 +45,15 @@ export function useLine(id: string) {
   );
   useEffect(() => void load(), [load]);
   useEffect(() => keepUnsaved(me.learner, id, unsaved), [me.learner, id, unsaved]);
+
+  // It's gone with the tab, so the browser asks first.
+  const isUnsaved = !!unsaved;
+  useEffect(() => {
+    if (!isUnsaved) return;
+    const stay = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', stay);
+    return () => window.removeEventListener('beforeunload', stay);
+  }, [isUnsaved]);
 
   const saved = line === 'failed' || line === 'unknown' ? null : line;
 
@@ -73,9 +85,9 @@ export function useLine(id: string) {
       if (error instanceof PanelClosed) close(error.why);
     });
 
-  function accept(answer: LineAnswer, done: (line: LineToEdit) => void) {
+  function accept(answer: LineAnswer, action: Action, done: (line: LineToEdit) => void) {
     if (answer.outcome === 'off') return setLine((now) => (isLine(now) ? { ...now, editing: 'off' } : now));
-    if (answer.outcome === 'changed-since') return setConflict(answer.line);
+    if (answer.outcome === 'changed-since') return setConflict({ line: answer.line, action });
     setConflict(null);
     setLine(answer.line);
     done(answer.line);
@@ -83,13 +95,25 @@ export function useLine(id: string) {
   }
 
   const current = unsaved?.written ?? saved?.written;
-  /** @param version The one to write over. */
-  const save = (isHeld: boolean, version = unsaved?.version ?? saved?.version) =>
+  const save = (version: number, isHeld: boolean) =>
     run(async () => {
-      if (!current || version === undefined) return;
-      accept(await changeLine(id, version, current, isHeld), (after) => {
+      if (!current) return;
+      accept(await changeLine(id, version, current, isHeld), { kind: 'save', isHeld }, (after) => {
         setUnsaved(null);
         setNews(newsAfter(after));
+      });
+    });
+
+  const takeOut = (version: number, isOut: boolean) =>
+    run(async () => {
+      accept(await takeOutLine(id, version, isOut), { kind: 'take-out', isOut }, (after) => {
+        // A text that someone started from an older version hasn't seen what came between. Saving it has to say so.
+        setUnsaved((now) => (now?.version === version ? { ...now, version: after.version } : now));
+        setNews(
+          isOut
+            ? 'It’s out of the course. Learners have it until the next release.'
+            : 'It’s back in the course.',
+        );
       });
     });
 
@@ -102,22 +126,11 @@ export function useLine(id: string) {
     words,
     /** As it's on the screen. */
     written: current,
-    isUnsaved: !!unsaved,
+    isUnsaved,
     write,
-    save,
+    save: (isHeld: boolean) => saved && save(unsaved?.version ?? saved.version, isHeld),
     undo: () => setUnsaved(null),
-    takeOut: (isOut: boolean) =>
-      run(async () => {
-        if (!saved) return;
-        accept(await takeOutLine(id, saved.version, isOut), (after) => {
-          setUnsaved((now) => now && { ...now, version: after.version });
-          setNews(
-            isOut
-              ? 'It’s out of the course. Learners have it until the next release.'
-              : 'It’s back in the course.',
-          );
-        });
-      }),
+    takeOut: (isOut: boolean) => saved && takeOut(saved.version, isOut),
     allow: (word: string) =>
       run(async () => {
         if (!(await allowWord(word)))
@@ -128,8 +141,15 @@ export function useLine(id: string) {
       }),
     conflict,
     leaveConflict: () => setConflict(null),
+    /** Asks for the same again, over what the other one did. */
+    insist: () => {
+      if (!conflict) return;
+      const { line, action } = conflict;
+      return action.kind === 'save' ? save(line.version, action.isHeld) : takeOut(line.version, action.isOut);
+    },
     takeTheirs: () => {
-      setLine(conflict);
+      if (!conflict) return;
+      setLine(conflict.line);
       setUnsaved(null);
       setConflict(null);
       void refresh();
