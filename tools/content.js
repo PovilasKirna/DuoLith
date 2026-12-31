@@ -114,8 +114,13 @@ write('site.json', {
   topics: levels.flatMap(({ topics }) => topics).length,
   words: ofKind('word'),
   phrases: ofKind('phrase'),
-  // Only those in a lesson: a line can be recorded before its topic is in the course.
-  voices: new Set(items.flatMap(({ lt }) => recordings[textOf(lt)]?.voice ?? [])).size,
+  // Only those in a lesson: a line can be recorded before a lesson has it.
+  voices: new Set(
+    steps
+      .flat()
+      .flatMap(({ itemIds }) => itemIds)
+      .flatMap((id) => recordings[textOf(lineOf.get(id).lt)]?.voice ?? []),
+  ).size,
   levels: levels.map(({ number, name }) => ({ number, name })),
   lines: [...new Set([...shown, ...tables.map(({ id }) => lineOf.get(id))])],
   tables,

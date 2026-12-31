@@ -17,7 +17,7 @@ Single words sound wrong when they're generated alone, so the script reads them 
 
 ## Rima
 
-`tools/voice.js` doesn't know Rima. Her clips in `voice/rima/` were made in December 2026 through the ElevenLabs connector (MCP) in Claude, which took half the credits: one for every two letters. They have the same model, language and voice as the admin panel, so the two sound alike. Some are for topics that aren't in the course yet. A text only plays its clip once a lesson has it.
+`tools/voice.js` doesn't speak with Rima, but it skips a line that has a clip of hers. Those in `voice/rima/` were made in December 2026 through the ElevenLabs connector (MCP) in Claude, which took half the credits: one for every two letters. They have the same model, language and voice as the admin panel, so the two sound alike. Some are for topics that aren't in the course yet. A text only plays its clip once a lesson has it.
 
 - Her single words were read in lists of about six and cut apart, as above.
 - A list in a flow speaks up to 20 lines at once. Ask for one take, because the connector makes two otherwise and charges for both.
