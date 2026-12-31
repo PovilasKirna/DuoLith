@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Gandrius.Api.Hosting;
 using Gandrius.Application.Admin;
 using Gandrius.Application.Checks;
+using Gandrius.Application.Course;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Gandrius.Api.Admin;
@@ -23,6 +24,7 @@ internal static class AdminEndpoints
             .WithSummary("Who is asking, and what they may do.")
             .WithDescription("A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.");
         admin.MapChecks();
+        admin.MapLines();
         admin.MapSounds();
         admin.MapPeople();
         admin.MapHistory();
@@ -36,6 +38,7 @@ internal static class AdminEndpoints
         options.Converters.Add(new JsonStringEnumConverter<RoleOutcome>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<HistoryKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<CheckSubject>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<LineChange>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<AdminLineKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
     }
 

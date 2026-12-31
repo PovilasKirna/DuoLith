@@ -17,6 +17,8 @@ public static class ApplicationServices
         return services
             .AddSingleton<CourseChecker>()
             .AddScoped<EditCourse>()
+            .AddScoped<CompareDraft>()
+            .AddScoped<PreviewLine>()
             .AddScoped<ImportCourse>()
             .AddScoped<ReleaseCourse>()
             .AddScoped<MakeReleaseLive>()

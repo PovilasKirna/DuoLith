@@ -80,7 +80,7 @@ public sealed class CourseFilesTests : IDisposable
     {
         var checker = new CourseChecker(new GrammarRulesAdapter(new LithuanianDictionary()));
 
-        var (course, problems) = checker.Check(CourseFiles.Read(RealCourse.Root));
+        var (course, problems, _) = checker.Check(CourseFiles.Read(RealCourse.Root));
 
         Assert.Empty(problems);
         var steps = course!.Levels.SelectMany(level => level.Topics).SelectMany(course.LessonsOf).ToList();

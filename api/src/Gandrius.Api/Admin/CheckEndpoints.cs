@@ -18,10 +18,6 @@ internal static partial class CheckEndpoints
     /// <summary>Saying whether a line is right, and whether it sounds right.</summary>
     public static void MapChecks(this IEndpointRouteBuilder admin)
     {
-        admin.MapGet("/lines", GetLinesAsync)
-            .Needs(Right.CheckLines)
-            .WithName("GetLines")
-            .WithSummary("Every line of the live course in the order of the path, with the recording it plays now.");
         admin.MapGet("/checks", GetChecksAsync)
             .Needs(Right.CheckLines)
             .WithName("GetChecks")
@@ -32,60 +28,6 @@ internal static partial class CheckEndpoints
             .WithSummary($"Saves up to {MostAtOnce} checks. Sending one again changes nothing.")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
-    }
-
-    private static async Task<Ok<AdminLines>> GetLinesAsync(
-        IReleaseStore releases,
-        IRecordingStore recordings,
-        IRecordingChoices choices,
-        CancellationToken cancellationToken)
-    {
-        if (await releases.FindLiveAsync(cancellationToken) is not { } live)
-        {
-            return TypedResults.Ok(new AdminLines([], []));
-        }
-
-        var release = await releases.FindAsync(live.Number, cancellationToken)
-            ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
-        var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
-        var newOnes = await choices.CountNewAsync(cancellationToken);
-        var topics = release.Course.Levels
-            .SelectMany(level => level.Topics, (level, topic) => new AdminTopic(topic.Id, topic.Name, topic.Translation, level.Number))
-            .ToList();
-        return TypedResults.Ok(new AdminLines(
-            topics,
-            [
-                .. topics
-                    .SelectMany(
-                        topic => release.Course.LinesOf(release.Course.FindTopic(topic.Id)!),
-                        (topic, line) => ToLine(topic, line, spoken, newOnes))
-                    .DistinctBy(line => line.Id),
-            ]));
-    }
-
-    private static AdminLine ToLine(
-        AdminTopic topic,
-        ReleasedLine line,
-        Dictionary<string, Recording> spoken,
-        IReadOnlyDictionary<string, int> newOnes)
-    {
-        var text = line.Content.Lithuanian.First();
-        var key = SpokenText.KeyOf(text);
-        return new AdminLine(
-            line.Id,
-            topic.Id,
-            line.Content switch
-            {
-                Word => AdminLineKind.Word,
-                Phrase => AdminLineKind.Phrase,
-                WrittenDrill => AdminLineKind.Drill,
-                _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
-            },
-            text,
-            line.Content.Translation,
-            CheckedText.HashOf(text, line.Content.Translation),
-            spoken.GetValueOrDefault(key),
-            newOnes.GetValueOrDefault(key));
     }
 
     private static async Task<Ok<IEnumerable<CheckResponse>>> GetChecksAsync(
@@ -146,28 +88,6 @@ internal static partial class CheckEndpoints
 
     [GeneratedRegex(@"^[0-9a-f]{64}\z")]
     private static partial Regex Hash();
-}
-
-/// <param name="Topics">In the order of the path.</param>
-internal sealed record AdminLines(IReadOnlyList<AdminTopic> Topics, IReadOnlyList<AdminLine> Lines);
-
-internal sealed record AdminTopic(string Id, string Name, string Translation, int Level);
-
-internal sealed record AdminLine(
-    string Id,
-    string TopicId,
-    AdminLineKind Kind,
-    [property: Description("With the right ending when it's a drill.")] string Lt,
-    string En,
-    [property: Description("Changes with either side of the line. A check of the text names it.")] string TextHash,
-    [property: Description("What learners hear now. Null when the line is silent.")] Recording? Recording,
-    [property: Description("How many recordings are newer than that one, for someone to choose from.")] int NewRecordings);
-
-internal enum AdminLineKind
-{
-    Word,
-    Phrase,
-    Drill,
 }
 
 internal sealed record CheckResponse(

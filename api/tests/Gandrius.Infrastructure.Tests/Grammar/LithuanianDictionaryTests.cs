@@ -52,4 +52,14 @@ public sealed class LithuanianDictionaryTests
     [InlineData("eiti", "ateiti")]
     public void OtherWordsDoNot(string one, string other) =>
         Assert.Empty(_dictionary.EntriesOf(one).Intersect(_dictionary.EntriesOf(other)));
+
+    [Theory]
+    [InlineData("megstu", "mėgstu")]
+    [InlineData("Nemegstu", "Nemėgstu")]
+    [InlineData("zasis", "žąsis")]
+    public void FindsAWordWithTheRightMarks(string written, string meant) =>
+        Assert.Contains(meant, _dictionary.SimilarTo(written));
+
+    [Fact]
+    public void HasNothingSimilarForAWordThatIsntOne() => Assert.Empty(_dictionary.SimilarTo("xqzwk"));
 }

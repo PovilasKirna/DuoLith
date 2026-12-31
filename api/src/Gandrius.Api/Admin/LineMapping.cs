@@ -1,0 +1,95 @@
+using System.Diagnostics;
+using Gandrius.Api.Course;
+using Gandrius.Application.Checks;
+using Gandrius.Application.Course;
+using Gandrius.Application.Recordings;
+using Gandrius.Domain.Course;
+
+namespace Gandrius.Api.Admin;
+
+internal static class LineMapping
+{
+    public static AdminLines ToAdminLines(
+        this ComparedDraft compared, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
+    {
+        var problems = compared.Problems.ToLookup(problem => problem.Id, problem => problem.Message);
+        return new AdminLines(
+            [
+                .. compared.Draft.Topics.Select(topic => new AdminTopic(
+                    topic.Id,
+                    topic.Description.Name,
+                    topic.Description.Translation,
+                    topic.Description.Grammar,
+                    topic.LevelNumber,
+                    topic.Lessons,
+                    topic.Practice,
+                    [.. problems[topic.Id]])),
+            ],
+            [.. compared.Lines.Select(line => ToLine(line, spoken, newOnes))]);
+    }
+
+    public static LineResponse ToResponse(this ComparedLine line, CourseDraft draft, ICourseGrammar grammar) => new(
+        line.Written.Id,
+        line.Written.TopicId,
+        ToWritten(line.Written.Content),
+        ToItem(line.Written.Id, line.Finished),
+        ToItem(line.Written.Id, line.Live),
+        line.Change,
+        [.. line.Problems.Select(problem => problem.ToResponse(grammar))],
+        [
+            .. draft.Topics.SelectMany(topic =>
+                UsesIn(topic, topic.Lessons, isPractice: false).Concat(UsesIn(topic, topic.Practice, isPractice: true)))
+                .Where(use => use.LineIds.Contains(line.Written.Id))
+                .Select(use => use.Use),
+        ]);
+
+    public static LineProblem ToResponse(this CourseProblem problem, ICourseGrammar grammar) => new(
+        problem.Message, problem.UnknownWord, problem.UnknownWord is { } word ? [.. grammar.SimilarTo(word)] : []);
+
+    private static AdminLine ToLine(
+        ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
+    {
+        var content = line.Written.Content;
+        var text = line.Finished?.Lithuanian.First() ?? ((FramedDrill)content).Frame;
+        var key = SpokenText.KeyOf(text);
+        return new AdminLine(
+            line.Written.Id,
+            line.Written.TopicId,
+            content switch
+            {
+                Domain.Course.Word => AdminLineKind.Word,
+                Domain.Course.Phrase => AdminLineKind.Phrase,
+                WrittenDrill or FramedDrill => AdminLineKind.Drill,
+                _ => throw NotKnown(content),
+            },
+            text,
+            content.Translation,
+            CheckedText.HashOf(text, content.Translation),
+            spoken.GetValueOrDefault(key),
+            newOnes.GetValueOrDefault(key),
+            line.Change,
+            [.. line.Problems.Select(problem => problem.Message)]);
+    }
+
+    private static IEnumerable<(LineUse Use, IReadOnlyList<string> LineIds)> UsesIn(
+        Domain.Course.Topic topic, IReadOnlyList<IReadOnlyList<string>> lists, bool isPractice) =>
+        lists.Select((ids, index) => (new LineUse(topic.Id, index + 1, isPractice), ids));
+
+    private static Item? ToItem(string id, LineContent? content) =>
+        content is null ? null : new ReleasedLine(id, content).ToItem();
+
+    private static WrittenLine ToWritten(LineContent content) => content switch
+    {
+        Domain.Course.Word word => new WrittenWord(word.Text, word.Translation),
+        Domain.Course.Phrase phrase => new WrittenPhrase(phrase.Text, phrase.Translation, phrase.Alternatives, phrase.Decoys),
+        WrittenDrill drill => new HandDrill(
+            drill.Text,
+            drill.Translation,
+            [.. drill.Options.Select(option => new Course.DrillOption(option.Text, option.Name))],
+            drill.Tip),
+        FramedDrill drill => new FrameDrill(drill.Frame, drill.Translation, drill.Rule, drill.Avoid),
+        _ => throw NotKnown(content),
+    };
+
+    private static UnreachableException NotKnown(LineContent content) => new($"The panel can't show a {content.GetType().Name}");
+}

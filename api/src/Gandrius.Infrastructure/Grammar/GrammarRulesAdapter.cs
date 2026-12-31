@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Domain.Grammar;
@@ -8,6 +9,9 @@ namespace Gandrius.Infrastructure.Grammar;
 /// <summary>Joins the course to the grammar rules and the dictionary.</summary>
 internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICourseGrammar
 {
+    // All drills of a course come with the same one, and making it takes longer than a drill.
+    private readonly ConditionalWeakTable<CourseLexicon, DrillBuilder> _builders = [];
+
     public DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon)
     {
         List<GrammaticalCase> avoid = [];
@@ -21,7 +25,8 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
             avoid.Add(grammaticalCase);
         }
 
-        var result = new DrillBuilder(new Lexicon(lexicon.Verbs, lexicon.Genders))
+        var result = _builders
+            .GetValue(lexicon, words => new DrillBuilder(new Lexicon(words.Verbs, words.Genders)))
             .Build(new DrillTemplate(lineId, drill.Frame, drill.Rule, avoid));
         return result.TryGet(out var built, out var error)
             ? DrillExpansion.Done(new WrittenDrill(
@@ -33,6 +38,8 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
     }
 
     public bool IsWord(string word) => dictionary.Has(word);
+
+    public IEnumerable<string> SimilarTo(string word) => dictionary.SimilarTo(word);
 
     public IEnumerable<string> EntriesOf(string word) => dictionary.EntriesOf(word);
 }
