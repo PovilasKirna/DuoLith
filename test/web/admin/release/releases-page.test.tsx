@@ -11,7 +11,7 @@ const changed = (id: string, lt: string, more: Partial<AdminLine> = {}): AdminLi
   ...{ change: 'changed', ...more },
 });
 const change = (one: AdminLine, changes: CourseChange['changes'] = []): CourseChange => ({
-  ...{ line: one, changes, by: 'Jonas', isGone: false },
+  ...{ line: one, live: one.lt, changes, by: 'Jonas', isGone: false },
 });
 const ASK = change(silent(changed('kiek', 'Kiek tai kainuoja?')), [
   { field: 'lithuanian', before: 'Kiek kainuoja?', after: 'Kiek tai kainuoja?' },
@@ -40,7 +40,7 @@ beforeEach(() => {
   server = {
     changes: {
       live: { number: 14, since: '2025-12-28T10:00:00Z' },
-      ...{ seen: 'seen-1', isSame: false, problems: [], editing: 'on' },
+      ...{ seen: 'seen-1', isSame: false, newWords: [], problems: [], editing: 'on' },
       lines: [ICE, ASK, GONE, HELD],
     },
     releases: [release(14, { note: 'New words' }), release(13, { by: null, isByServer: true }), release(12)],
@@ -183,6 +183,39 @@ test('a line that the draft has lost can’t be brought back', async () => {
   server.changes = { ...server.changes, lines: [{ ...GONE, isGone: true, by: null }] };
   await open();
   expect(rows()[0]).toBe('Before: Ar turite kortelę? Taken outPhrase in Maistas');
+});
+
+test('a line that is taken out shows what learners have, not what someone wrote before', async () => {
+  server.changes = { ...server.changes, lines: [{ ...GONE, live: 'Ar turi kortelę?' }] };
+  await open();
+  expect(rows()[0]).toMatch(/^Before: Ar turi kortelę\? Taken out/);
+});
+
+test('an answer that is no longer right is shown next to the new ones', async () => {
+  const more = { field: 'alternatives', before: 'Ledai!', after: 'Man patinka ledai.' } as const;
+  server.changes = { ...server.changes, lines: [change(ICE.line, [more])] };
+  await open();
+  expect(rows()[0]).toContain('Before: Ledai!');
+  expect(rows()[0]).not.toContain('Also right: Man');
+});
+
+test('a new word for the dictionary is shown', async () => {
+  server.changes = { ...server.changes, lines: [], newWords: ['Rima', 'Žilvinas'] };
+  await open();
+  expect(screen.getByText('Words for the dictionary:')).toHaveTextContent('Rima, Žilvinas');
+  expect(releaseIt()).toBeEnabled();
+});
+
+test('the note stays when the changes can’t be loaded again', async () => {
+  await open();
+  await userEvent.type(screen.getByRole('textbox'), 'More answers');
+  server.answer = { status: 409, json: { isEditingOff: false } };
+  const { changes } = server;
+  server.changes = undefined as never;
+  await press('Release it');
+  server.changes = changes;
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('textbox')).toHaveValue('More answers');
 });
 
 test('of many versions, only the last ones and the live one are there at first', async () => {
