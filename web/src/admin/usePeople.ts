@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   giveRole,
   PanelClosed,
@@ -33,17 +33,27 @@ export function usePeople() {
     () =>
       readPeople().then(setLoaded, (error) => {
         if (error instanceof PanelClosed) close(error.why);
-        else setLoaded((before) => before ?? 'failed');
+        // An old list would say that nothing has changed.
+        else setLoaded('failed');
       }),
     [close],
   );
   useEffect(() => void load(), [load]);
 
+  // A slow answer must not open a dialog that was closed in the meantime.
+  const latestCheck = useRef(0);
+
+  function forget() {
+    latestCheck.current++;
+    setProblem(null);
+  }
+
   /** Changing a role takes a sign-in from the last ten minutes. Nobody should find out only at the end. */
   async function checkSignIn() {
+    const turn = ++latestCheck.current;
     // Without an answer the server still says it at the end.
     const account = await service?.read().catch(() => null);
-    if (account && !account.hasJustSignedIn) setProblem('sign-in-again');
+    if (turn === latestCheck.current && account && !account.hasJustSignedIn) setProblem('sign-in-again');
   }
 
   /** @returns Whether it's done. If not, the reason is in `problem`. */
@@ -72,7 +82,7 @@ export function usePeople() {
     isBusy,
     problem,
     checkSignIn,
-    forget: () => setProblem(null),
+    forget,
     give: (learner: string, name: string, role: Role) => run(() => giveRole(learner, name.trim(), role)),
     take: (learner: string) => run(() => takeRole(learner)),
     signOut: (learner: string) => run(() => signOutPerson(learner).then(() => 'done')),

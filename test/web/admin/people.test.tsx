@@ -1,10 +1,10 @@
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { FoundPerson, People, PersonWithRole, RoleOutcome } from '@/api/admin';
-import type { Account } from '@/app/services';
+import type { Account, AccountService } from '@/app/services';
 import { ONA } from './lines';
 
 const LINA = '01a2c310-fc40-7a0b-a501-315501960799';
@@ -55,6 +55,7 @@ type Options = {
   hasJustSignedIn?: boolean;
   /** What giving or taking a role answers. */
   answer?: RoleOutcome | 403;
+  account?: Partial<AccountService>;
   wide?: boolean;
 };
 
@@ -67,10 +68,11 @@ async function open(options: Options = {}) {
     wide = true,
   } = options;
   const asked: string[] = [];
-  const server = { people };
+  const server = { people, isDown: false };
   vi.stubGlobal('fetch', async (request: Request) => {
     const path = new URL(request.url).pathname.replace('/api/admin', '');
     if (request.method !== 'GET') asked.push(`${request.method} ${path} ${await request.text()}`.trim());
+    if (server.isDown && request.method === 'GET') return new Response(null, { status: 503 });
     if (path === '/people/find') return Response.json(found);
     if (path.endsWith('/sign-out')) return new Response(null, { status: 204 });
     if (request.method !== 'GET')
@@ -88,7 +90,7 @@ async function open(options: Options = {}) {
     ];
     return Response.json({ people: server.people, roles });
   });
-  const { service } = fakeAccount(account(hasJustSignedIn));
+  const { service } = fakeAccount(account(hasJustSignedIn), options.account);
   await renderAt('/admin/people', { wide, progress: { learner: ONA }, account: service });
   await screen.findByRole('heading', { name: 'Editors and admins' });
   return { asked, server };
@@ -101,7 +103,11 @@ async function find(address = 'lina@example.com') {
   await press('Find them');
 }
 
+// Dates in another year are written with it.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T12:00:00Z') }));
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
   sessionStorage.clear();
@@ -194,4 +200,37 @@ test.each([
   await userEvent.type(screen.getByRole('textbox', { name: 'Name that the others see' }), 'ute');
   await press('Save');
   await waitFor(() => expect(screen.getByRole(role)).toHaveTextContent(words));
+});
+
+test('looking for someone else takes the one before away at once', async () => {
+  await open();
+  await find();
+  const card = await screen.findByRole('region', { name: 'lina@example.com' });
+  vi.stubGlobal('fetch', () => new Promise(() => {}));
+  await press('Find them');
+  expect(card).not.toBeInTheDocument();
+});
+
+test('when the list doesn’t come back after a change, it doesn’t show the old one', async () => {
+  const { server } = await open({ people: [ona, person()] });
+  await press('Change Lina');
+  await press('Take the role away');
+  server.isDown = true;
+  await press('Take it away');
+  await press('Try again');
+  expect(screen.queryByRole('row', { name: /^Lina/ })).not.toBeInTheDocument();
+  Object.assign(server, { isDown: false, people: [ona] });
+  await press('Try again');
+  expect(await screen.findByText('Lina has no role any more.')).toBeInTheDocument();
+});
+
+test('a slow answer about the sign-in doesn’t open a closed dialog again', async () => {
+  let answer = (_: Account) => {};
+  const read = vi.fn(async () => account(false));
+  await open({ people: [ona, person()], account: { read } });
+  read.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  await press('Change Lina');
+  await press('Close');
+  await act(async () => answer(account(false)));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
