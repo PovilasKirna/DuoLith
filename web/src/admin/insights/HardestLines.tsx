@@ -138,7 +138,7 @@ function Lines({ lines, isOld }: { lines: HardLine[]; isOld: boolean }) {
                 to="/admin/course/line/$lineId"
                 params={{ lineId: line.id }}
                 lang="lt"
-                className="block font-semibold text-pick-text"
+                className="block font-semibold text-pick-text max-lg:-my-3 max-lg:py-3"
               >
                 {line.lt}
               </Link>

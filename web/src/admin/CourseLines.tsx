@@ -116,7 +116,7 @@ export function LinesTable({ name, lines, detail, tries }: Props) {
                   to="/admin/course/line/$lineId"
                   params={{ lineId: line.id }}
                   lang="lt"
-                  className="block leading-snug font-semibold text-pick-text"
+                  className="block leading-snug font-semibold text-pick-text max-lg:-my-3 max-lg:py-3"
                 >
                   {line.lt}
                 </Link>

@@ -26,6 +26,25 @@ async function press(page: Page, name: string | RegExp) {
 }
 
 async function inspect(page: Page, what: string, part = 'html') {
+  if (process.env.SHOTS)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.waitForTimeout(250);
+      await page.screenshot({
+        path: `${process.env.SHOTS}/${page.viewportSize()?.width}-${what.replaceAll(' ', '-')}-${colorScheme}.png`,
+        fullPage: true,
+      });
+      if ((page.viewportSize()?.width ?? 999) < 500 && colorScheme === 'light') {
+        const v = page.viewportSize();
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.waitForTimeout(150);
+        await page.screenshot({
+          path: `${process.env.SHOTS}/320-${what.replaceAll(' ', '-')}.png`,
+          fullPage: true,
+        });
+        if (v) await page.setViewportSize(v);
+      }
+    }
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.evaluate(() => {
@@ -277,7 +296,12 @@ test('what stays for someone with a role in the admin panel', async ({ page }) =
 test('the admin panel', async ({ page, isMobile }) => {
   const state = await openAccount(page);
   Object.assign(state.account, { hasRole: true });
-  const me = { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'make-recordings'] };
+  const me = {
+    learner: LEARNER,
+    name: 'Ona',
+    role: 'admin',
+    rights: ['check-lines', 'edit-course', 'make-recordings'],
+  };
   let isOpen = false;
   await page.route('**/api/admin/me', (route) =>
     route.fulfill(isOpen ? { json: me } : { status: 403, json: {} }),
