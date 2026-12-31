@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { FORMS, type Frame, fits, formFor, readFrame, startsSentence, writeFrame } from '@/admin/line/frame';
+import {
+  FORMS,
+  type Frame,
+  fits,
+  formFor,
+  readFrame,
+  rewritten,
+  startsSentence,
+  writeFrame,
+} from '@/admin/line/frame';
 import type { DrillRule } from '@/api/admin';
 
 const GOLDEN = 'api/tests/Gandrius.Domain.Tests/Grammar/Golden/drills.json';
@@ -43,6 +52,12 @@ test('the spaces around the gap come by themselves', () => {
 
 test('a word at the start of a sentence gets a capital', () => {
   expect(['', 'Labas! ', 'Kava be', 'Taip,'].map(startsSentence)).toEqual([true, true, false, false]);
+});
+
+test('only the word in the gap loses the marks of a gap', () => {
+  expect(rewritten(FRAME, 'before', 'Sako: {„').before).toBe('Sako: „');
+  expect(rewritten(FRAME, 'after', '. Yra: @{ne}').after).toBe('. Yra: @ne');
+  expect(rewritten(FRAME, 'word', '{^cuk@rus:gen}').word).toBe('cukrusgen');
 });
 
 test('a rule brings its form along', () => {

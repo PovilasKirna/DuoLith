@@ -78,7 +78,7 @@ function NewLine({ topic }: { topic: AdminTopic }) {
   const [words, setWords] = useState(0);
   const empty = EMPTY[written.kind];
   const isUnsaved = !isSame(written, empty);
-  const { finished, problems, isFailed } = usePreview(
+  const { finished, problems, isFailed, isOld } = usePreview(
     { id: NEW, written: empty, finished: null, problems: [] },
     written,
     words,
@@ -196,7 +196,9 @@ function NewLine({ topic }: { topic: AdminTopic }) {
           onAllow={allow}
         />
       }
-      tried={<Finished finished={finished} written={written} isFixed={isFixed} onChange={write} />}
+      tried={
+        <Finished finished={finished} written={written} isOld={isOld} isFixed={isFixed} onChange={write} />
+      }
     />
   );
 }

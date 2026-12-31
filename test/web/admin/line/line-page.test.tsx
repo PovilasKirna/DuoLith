@@ -46,7 +46,10 @@ type Answer = { status?: number; json?: unknown };
 /** The server of these tests. Each test says what it does with a change. */
 const server = {
   line: lineWith(),
-  onPreview: (written: WrittenLine): LinePreview => ({ finished: asItem(written), problems: [] }),
+  onPreview: (written: WrittenLine): LinePreview | Promise<LinePreview> => ({
+    finished: asItem(written),
+    problems: [],
+  }),
   onChange: (_: Call): Answer | Promise<Answer> => ({ status: 500 }),
 };
 let calls: Call[] = [];
@@ -82,7 +85,7 @@ async function open({ wide = true, rights = ['check-lines', 'edit-course'] } = {
       '/api/admin/rules': RULES,
       '/api/admin/lines/ledus': server.line,
     };
-    if (pathname === '/api/admin/lines/preview') return Response.json(server.onPreview(call.body.line));
+    if (pathname === '/api/admin/lines/preview') return Response.json(await server.onPreview(call.body.line));
     if (request.method === 'GET')
       return Response.json(reads[pathname] ?? null, { status: reads[pathname] ? 200 : 404 });
     const { status = 200, json } = await server.onChange(call);
@@ -437,6 +440,28 @@ test('the parts of a drill become its sentence with the gap', async () => {
     line: { frame: 'Aš geriu kavą su {pienas:ins}. Skanu', rule: 'su' },
     isHeld: true,
   });
+});
+
+test('a drill can’t get longer than the server takes, all of it together', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  await open();
+  await userEvent.click(field('Before the gap'));
+  await userEvent.paste(` ${'a'.repeat(170)}`);
+  await userEvent.click(field('After it'));
+  await userEvent.paste('b'.repeat(50));
+  expect(field('After it')).toHaveValue('.');
+});
+
+test('an ending can only be left out once the rules have answered', async () => {
+  server.line = lineWith({ finished: FINISHED }, FRAME);
+  let answer = (_: LinePreview) => {};
+  server.onPreview = () => new Promise<LinePreview>((done) => (answer = done));
+  await open();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Form' }), 'acc');
+  expect(screen.getByRole('button', { name: 'Leave out the accusative' })).toBeDisabled();
+  await new Promise((done) => setTimeout(done, 450));
+  answer({ finished: FINISHED, problems: [] });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Leave out the nominative' })).toBeEnabled());
 });
 
 test('a word can start the sentence of a drill', async () => {

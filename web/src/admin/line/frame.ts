@@ -38,7 +38,17 @@ export function writeFrame({ before, word, noun, form, isCapital, after }: Frame
 export const startsSentence = (before: string) => !before.trim() || /[.!?…]$/.test(before.trim());
 
 /** What the marks of a gap mean, so that they can't end up in its fields. */
-export const withoutMarks = (text: string) => text.replace(/[{}@:^]/g, '');
+const withoutMarks = (text: string) => text.replace(/[{}@:^]/g, '');
+const withoutBraces = (text: string) => text.replace(/[{}]/g, '');
+
+/** Puts what someone typed in one of the parts. The words around the gap keep their colons. */
+export function rewritten(frame: Frame, part: 'before' | 'word' | 'noun' | 'after', text: string): Frame {
+  if (part === 'word' || part === 'noun') return { ...frame, [part]: withoutMarks(text) };
+  const own = withoutBraces(text);
+  return part === 'after'
+    ? { ...frame, after: own }
+    : { ...frame, before: own, isCapital: startsSentence(own) };
+}
 
 const CASES = {
   nom: 'Nominative',

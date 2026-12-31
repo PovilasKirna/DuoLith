@@ -11,18 +11,20 @@ type Props = {
   /** Null when the rules can't make it. */
   drill: Drill | null;
   written: Extract<WrittenLine, { kind: 'frame' | 'drill' }>;
+  /** The text has changed, and the rules haven't answered yet. */
+  isOld: boolean;
   isFixed: boolean;
   onChange: (written: WrittenLine) => void;
 };
 
 /** What a drill becomes for learners: the sentence, its choices and the tip. */
-export function DrillChoices({ drill, written, isFixed, onChange }: Props) {
+export function DrillChoices({ drill, written, isOld, isFixed, onChange }: Props) {
   const isMade = written.kind === 'frame';
   return (
     <Card>
       <CardTitle>{isMade ? 'Made by the grammar rules' : 'As learners get it'}</CardTitle>
       {drill && /\[.+?\]/.test(drill.lt) ? (
-        <Choices drill={drill} written={written} isFixed={isFixed} onChange={onChange} />
+        <Choices drill={drill} written={written} isOld={isOld} isFixed={isFixed} onChange={onChange} />
       ) : (
         <p className="text-muted">There’s nothing to show until its problem is solved.</p>
       )}
@@ -51,7 +53,7 @@ export function DrillChoices({ drill, written, isFixed, onChange }: Props) {
   );
 }
 
-function Choices({ drill, written, isFixed, onChange }: Props & { drill: Drill }) {
+function Choices({ drill, written, isOld, isFixed, onChange }: Props & { drill: Drill }) {
   const { before, stem, answer, after } = splitDrill(drill);
   const rest = /^\p{L}*/u.exec(after)?.[0] ?? '';
   const frame = written.kind === 'frame' ? readFrame(written.frame) : null;
@@ -102,6 +104,7 @@ function Choices({ drill, written, isFixed, onChange }: Props & { drill: Drill }
                   <Button
                     variant="ghost"
                     size="icon"
+                    disabled={isOld}
                     aria-label={`Leave out the ${caseName(code)}`}
                     onClick={() => onChange({ ...written, avoid: [...written.avoid, code] })}
                   >

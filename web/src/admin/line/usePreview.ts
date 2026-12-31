@@ -39,11 +39,14 @@ export function usePreview(line: Saved, written: WrittenLine, words: number) {
     };
   }, [key, line.id, close]);
 
-  if (!key || !seen) return { finished: line.finished, problems: line.problems, isFailed: false };
+  if (!key || !seen)
+    return { finished: line.finished, problems: line.problems, isFailed: false, isOld: !!key };
   // Until the answer for the newest text is there, the one before it stays.
   return {
     finished: seen.preview?.finished ?? null,
     problems: seen.preview?.problems ?? [],
     isFailed: !seen.preview,
+    /** Whether it's still the answer for the text from before. */
+    isOld: seen.key !== key,
   };
 }

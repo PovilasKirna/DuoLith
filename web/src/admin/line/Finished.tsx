@@ -5,13 +5,15 @@ import { TryLine } from './TryLine';
 type Props = {
   finished: LinePreview['finished'];
   written: WrittenLine;
+  /** The text has changed, and the rules haven't answered yet. */
+  isOld: boolean;
   isFixed: boolean;
   onChange: (written: WrittenLine) => void;
 };
 
 /** What learners get for the text on the screen. */
-export function Finished({ finished, written, isFixed, onChange }: Props) {
+export function Finished({ finished, written, isOld, isFixed, onChange }: Props) {
   if (written.kind !== 'frame' && written.kind !== 'drill') return <TryLine item={finished} />;
   const drill = finished?.kind === 'drill' ? finished : null;
-  return <DrillChoices drill={drill} written={written} isFixed={isFixed} onChange={onChange} />;
+  return <DrillChoices drill={drill} written={written} isOld={isOld} isFixed={isFixed} onChange={onChange} />;
 }
