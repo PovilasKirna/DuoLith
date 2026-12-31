@@ -38,6 +38,25 @@ public sealed class CourseDraftTests
     }
 
     [Fact]
+    public void AReleaseHasTheLinesOfATopicInTheOrderOfTheFilesInGit()
+    {
+        var draft = Draft([Topic("a", ["w-1"]), Topic("b", ["w-3"])], ["w-1", "w-2", "w-3"]) with
+        {
+            Lines =
+            [
+                new Line("p-1", "a", 0, new Phrase("a", "a", [], [])),
+                new Line("w-1", "a", 1, new Word("a", "a")),
+                new Line("w-2", "a", 2, new Word("a", "a")),
+                new Line("w-3", "b", 0, new Word("a", "a")),
+            ],
+        };
+
+        var release = draft.ForRelease(new Dictionary<string, LineContent>());
+
+        Assert.Equal(["w-1", "w-2", "p-1", "w-3"], release.Lines.Select(line => line.Id));
+    }
+
+    [Fact]
     public void ALineThatWasTakenOutIsGoneAlsoWhenItsTextIsntReady()
     {
         var draft = Draft([Topic("a", ["w-1", "w-2"])], ["w-1", "w-2"]);

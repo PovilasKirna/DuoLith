@@ -104,3 +104,8 @@ internal sealed record Drill(
 
 /// <param name="Name">The form it is, such as "genitive", or null for a letter.</param>
 internal sealed record DrillOption(string Text, string? Name);
+
+/// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
+/// <param name="Live">Null before the first release.</param>
+/// <param name="IsEditedInPanel">False while the course still comes from git.</param>
+internal sealed record CourseReleases(IReadOnlyList<int> Versions, int? Live, bool IsEditedInPanel);

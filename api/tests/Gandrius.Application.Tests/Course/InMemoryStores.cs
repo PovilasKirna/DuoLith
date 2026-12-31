@@ -31,6 +31,9 @@ internal sealed class InMemoryReleaseStore : IReleaseStore
     public Task<ReleaseSource?> FindSourceAsync(int number, CancellationToken cancellationToken) =>
         Task.FromResult(_sources.ElementAtOrDefault(number - 1));
 
+    public Task<IReadOnlyList<int>> ListSourcesAsync(CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task<IReadOnlyList<ReleaseSummary>> ListAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 

@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using Gandrius.Api.Hosting;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
@@ -30,6 +31,13 @@ internal static class CourseEndpoints
         course.MapGet("/{version:int}/words/{wordId}", GetWordAsync)
             .WithName("GetWord")
             .WithSummary("The forms of a word, and which lines say it.");
+        course.MapGet("/releases", GetReleasesAsync)
+            .WithName("GetCourseReleases")
+            .WithSummary("Which versions there are, and which one is live. For the copy in git.");
+        course.MapGet("/releases/{version:int}/source", GetSourceAsync)
+            .WithName("GetCourseSource")
+            .WithSummary("What a version was made from: the lines as they're written, and the dictionary. For the copy in git.")
+            .Produces<string>(contentType: MediaTypeNames.Application.Json);
     }
 
     private static async Task<Results<Ok<CourseOverview>, StatusCodeHttpResult, NotFound>> GetCourseAsync(
@@ -99,6 +107,29 @@ internal static class CourseEndpoints
 
         response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToWordNotes(word));
+    }
+
+    private static async Task<CourseReleases> GetReleasesAsync(
+        HttpResponse response, IReleaseStore releases, ICourseEditor editor, CancellationToken cancellationToken)
+    {
+        response.Headers.CacheControl = "no-store";
+        return new CourseReleases(
+            await releases.ListSourcesAsync(cancellationToken),
+            (await releases.FindLiveAsync(cancellationToken))?.Number,
+            await editor.FindSourceAsync(cancellationToken) == CourseSource.Panel);
+    }
+
+    private static async Task<Results<ContentHttpResult, NotFound>> GetSourceAsync(
+        int version, HttpResponse response, IReleaseStore releases, CancellationToken cancellationToken)
+    {
+        if (await releases.FindSourceAsync(version, cancellationToken) is not { } source)
+        {
+            return TypedResults.NotFound();
+        }
+
+        response.Headers.CacheControl = Forever;
+        // In the form that it's stored in, because that one has to stay readable for good anyway.
+        return TypedResults.Text(CourseJson.Write(source), MediaTypeNames.Application.Json);
     }
 
     // The next version sends more at the same address, so nobody may keep what this one leaves out.

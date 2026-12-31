@@ -37,6 +37,9 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
         (await database.ReleaseSources.AsNoTracking()
             .SingleOrDefaultAsync(row => row.ReleaseNumber == number, cancellationToken))?.Source;
 
+    public async Task<IReadOnlyList<int>> ListSourcesAsync(CancellationToken cancellationToken) =>
+        await database.ReleaseSources.Select(row => row.ReleaseNumber).Order().ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ReleaseSummary>> ListAsync(CancellationToken cancellationToken) =>
         await (
             from release in database.Releases

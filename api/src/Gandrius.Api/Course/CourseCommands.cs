@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Gandrius.Api.Accounts;
 using Gandrius.Api.Admin;
 using Gandrius.Application.Course;
@@ -24,6 +25,8 @@ internal static class CourseCommands
           import-recordings <folder>
                               give each text without a recording the one in <folder>/course/recordings.yaml
           release             check the draft and make it the live version
+          compare <folder> <file>
+                              whether the course in <folder> is the same as the source of a version, saved as <file>
           make-live <number>  go back to an earlier version, or forward again
           find <address>      the learners whose account has this email address
           erase <learner id>  remove a learner with everything about them, for good
@@ -45,6 +48,7 @@ internal static class CourseCommands
             ["import", var folder] => await ImportAsync(scope.ServiceProvider, folder, output),
             ["import-recordings", var folder] => await ImportRecordingsAsync(scope.ServiceProvider, folder, output),
             ["release"] => await ReleaseAsync(scope.ServiceProvider, output),
+            ["compare", var folder, var file] => await CompareAsync(folder, file, output),
             ["make-live", var number] when int.TryParse(number, CultureInfo.InvariantCulture, out var parsed) =>
                 await MakeLiveAsync(scope.ServiceProvider, parsed, output),
             ["find", var address] => await EraseCommands.FindAsync(scope.ServiceProvider, address, output),
@@ -96,6 +100,25 @@ internal static class CourseCommands
             $"{course.Lines.Count} lines in {course.Topics.Count} topics. "
             + $"Added {changes.Added}, changed {changes.Changed}, removed {changes.Removed}.");
         return 0;
+    }
+
+    private static async Task<int> CompareAsync(string folder, string file, TextWriter output)
+    {
+        try
+        {
+            var source = CourseJson.Read<ReleaseSource>(await File.ReadAllTextAsync(file));
+            if (!ReleaseSource.Of(CourseFiles.Read(folder)).IsSameAs(source))
+            {
+                return await FailAsync(output, $"The course in {folder} isn't the same as {file}.");
+            }
+
+            await output.WriteLineAsync($"{source.Lines.Count} lines in {source.Topics.Count} topics, all the same.");
+            return 0;
+        }
+        catch (Exception problem) when (problem is InvalidDataException or IOException or JsonException)
+        {
+            return await FailAsync(output, problem.Message);
+        }
     }
 
     private static async Task<int> ImportRecordingsAsync(IServiceProvider services, string folder, TextWriter output)

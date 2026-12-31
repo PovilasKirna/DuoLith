@@ -11,6 +11,9 @@ public interface IReleaseStore
     /// <summary>What a release was made from. Null for the oldest ones, from before that was kept.</summary>
     Task<ReleaseSource?> FindSourceAsync(int number, CancellationToken cancellationToken);
 
+    /// <summary>The numbers of the releases that have a source, from the first to the last.</summary>
+    Task<IReadOnlyList<int>> ListSourcesAsync(CancellationToken cancellationToken);
+
     /// <summary>The newest first.</summary>
     Task<IReadOnlyList<ReleaseSummary>> ListAsync(CancellationToken cancellationToken);
 

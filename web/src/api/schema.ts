@@ -140,6 +140,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/course/releases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which versions there are, and which one is live. For the copy in git. */
+    get: operations['GetCourseReleases'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/course/releases/{version}/source': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What a version was made from: the lines as they're written, and the dictionary. For the copy in git. */
+    get: operations['GetCourseSource'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/progress': {
     parameters: {
       query?: never;
@@ -1089,6 +1123,12 @@ export interface components {
       /** Format: int32 */
       version: number;
       levels: components['schemas']['Level'][];
+    };
+    CourseReleases: {
+      versions: number[];
+      /** Format: int32 */
+      live: null | number;
+      isEditedInPanel: boolean;
     };
     CreditsUsed: {
       /** @description False without the keys for ElevenLabs and the store. */
@@ -2054,6 +2094,55 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['WordNotes'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetCourseReleases: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CourseReleases'];
+        };
+      };
+    };
+  };
+  GetCourseSource: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': string;
         };
       };
       /** @description Not Found */
