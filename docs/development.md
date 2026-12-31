@@ -168,7 +168,7 @@ Tables:
 
 It can only come after its verb and a drill of its time, or in the same New step.
 
-A pair says who does something to whom, for two pictures. The one it's done to stands in brackets, and so does the English verb. `Who` and `Whom` are words that have a picture. The wrong answer and the tip are made from these:
+A pair says who does something to whom, for two pictures. The one it's done to stands in brackets, and so does the English verb. `Who` and `Whom` are words that have a picture. It has to be one of each, because the picture shows one, and the wrong answer uses the same English verb. The wrong answer and the tip are made from these:
 
 ```yaml
 Pairs:

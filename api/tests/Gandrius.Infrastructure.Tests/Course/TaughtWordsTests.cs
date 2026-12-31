@@ -87,9 +87,10 @@ public sealed class TaughtWordsTests(TaughtWordsTests.RealWords real) : IClassFi
 
     [Theory]
     [InlineData("[Šunį] mato katė.", "w-kate", "w-suo")]
-    [InlineData("[Šunis] mato katės.", "w-kate", "w-suo")]
-    [InlineData("[Šunį] mato mama.", "w-kate", "w-suo", "r-1: katė doesn't do anything in it")]
-    [InlineData("[Katę] mato šuo.", "w-kate", "w-suo", "r-1: katė doesn't do anything in it", "r-1: katę is not the accusative of šuo")]
+    [InlineData("[Šunį] mato katės.", "w-kate", "w-suo", "r-1: the one who does it has to be katė")]
+    [InlineData("[Šunis] mato katė.", "w-kate", "w-suo", "r-1: the one that it's done to has to be šunį")]
+    [InlineData("[Šunį] mato mama.", "w-kate", "w-suo", "r-1: the one who does it has to be katė")]
+    [InlineData("[Katę] mato šuo.", "w-kate", "w-suo", "r-1: the one who does it has to be katė", "r-1: the one that it's done to has to be šunį")]
     [InlineData("[Šunį] mato katė.", "w-gone", "w-suo", "r-1: there is no word w-gone")]
     [InlineData("[Šunį] girdi katė.", "w-kate", "w-suo", "r-1: not taught by lesson 1 of maistas: girdi")]
     public void APairSaysWhatItsPicturesShow(string text, string who, string whom, params string[] expected) =>

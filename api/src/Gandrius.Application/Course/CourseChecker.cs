@@ -81,7 +81,10 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         return new ReleasedLine(line.Id, content, Aim: aim);
     }
 
-    /// <summary>The pictures have to show what the sentence says, and the right one of the two has it done to them.</summary>
+    /// <summary>
+    /// The pictures have to show what the sentence says, and the right one of the two has it done to them. Each shows one of
+    /// them. More than one would also need another verb in the English of the wrong answer: "the cats see", "the dog sees".
+    /// </summary>
     private IEnumerable<string> FindWrongPictures(Pair pair, CourseDraft draft)
     {
         foreach (var (id, isWhom) in new[] { (pair.Who, false), (pair.Whom, true) })
@@ -92,15 +95,18 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
                 continue;
             }
 
-            var cases = grammar.FormsOf(word.Text, draft.Lexicon).SelectMany(forms => new[] { forms.One, forms.Many }).OfType<CaseForms>().ToList();
-            if (isWhom && !cases.Any(each => each.Accusative == pair.MarkedWord))
+            var one = grammar.FormsOf(word.Text, draft.Lexicon).Select(forms => forms.One).FirstOrDefault(forms => forms is not null);
+            if (one is null)
             {
-                yield return $"{pair.MarkedWord} is not the accusative of {word.Text}";
+                yield return $"{word.Text} has no form for only one";
             }
-
-            if (!isWhom && !cases.Any(each => WordsIn(pair.Text.ToLowerInvariant()).Contains(each.Nominative)))
+            else if (isWhom && one.Accusative != pair.MarkedWord)
             {
-                yield return $"{word.Text} doesn't do anything in it";
+                yield return $"the one that it's done to has to be {one.Accusative}";
+            }
+            else if (!isWhom && !WordsIn(pair.Text.ToLowerInvariant()).Contains(one.Nominative))
+            {
+                yield return $"the one who does it has to be {one.Nominative}";
             }
         }
     }

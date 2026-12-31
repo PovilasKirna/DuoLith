@@ -32,6 +32,8 @@ const items = ITEMS.map((i) => {
   if (i.k === 't') return { kind: 'table', ...base, form: TIMES[i.form], forms: i.forms, decoys: i.x };
   if (i.k === 'r') {
     const { swapped, question, who, whom, tip } = i;
+    const bare = [who, whom].find((id) => !ART[id]);
+    if (bare) throw Error(`${i.id}: ${bare} has no picture`);
     return { kind: 'pair', ...base, swapped, question, who, whom, tip, form: 'accusative' };
   }
   // A form's name can hold a comma ("jis, ji and jie form"), so named options are cut only before the next name.
