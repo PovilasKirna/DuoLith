@@ -10,7 +10,7 @@ namespace Gandrius.Api.Admin;
 internal static class LineMapping
 {
     public static AdminLines ToAdminLines(
-        this ComparedDraft compared, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
+        this ComparedDraft compared, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes, EditingState editing)
     {
         var problems = compared.Problems.ToLookup(problem => problem.Id, problem => problem.Message);
         return new AdminLines(
@@ -25,13 +25,17 @@ internal static class LineMapping
                     topic.Practice,
                     [.. problems[topic.Id]])),
             ],
-            [.. compared.Lines.Select(line => ToLine(line, spoken, newOnes))]);
+            [.. compared.Lines.Select(line => ToLine(line, spoken, newOnes))],
+            editing);
     }
 
-    public static LineResponse ToResponse(this ComparedLine line, CourseDraft draft, ICourseGrammar grammar) => new(
+    public static LineResponse ToResponse(this ComparedLine line, CourseDraft draft, ICourseGrammar grammar, IReadOnlyList<LineEvent> events, EditingState editing) => new(
         line.Written.Id,
         line.Written.TopicId,
+        line.Written.Version,
         ToWritten(line.Written.Content),
+        line.Written.IsHeld,
+        line.Written.TakenOutAt is not null,
         ToItem(line.Written.Id, line.Finished),
         ToItem(line.Written.Id, line.Live),
         line.Change,
@@ -41,7 +45,12 @@ internal static class LineMapping
                 UsesIn(topic, topic.Lessons, isPractice: false).Concat(UsesIn(topic, topic.Practice, isPractice: true)))
                 .Where(use => use.LineIds.Contains(line.Written.Id))
                 .Select(use => use.Use),
-        ]);
+        ],
+        [
+            .. events.Select(each => new LineEventResponse(
+                each.Kind, each.At, each.By, each.Changes, each.Before is null ? null : ToWritten(each.Before))),
+        ],
+        editing);
 
     public static LineProblem ToResponse(this CourseProblem problem, ICourseGrammar grammar) => new(
         problem.Message, problem.UnknownWord, problem.UnknownWord is { } word ? [.. grammar.SimilarTo(word)] : []);
@@ -50,7 +59,8 @@ internal static class LineMapping
         ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
     {
         var content = line.Written.Content;
-        var text = line.Finished?.Lithuanian.First() ?? ((FramedDrill)content).Frame;
+        var text = line.Finished?.Lithuanian.First()
+            ?? (content is FramedDrill drill ? drill.Frame : content.Lithuanian.First());
         var key = SpokenText.KeyOf(text);
         return new AdminLine(
             line.Written.Id,
@@ -68,6 +78,8 @@ internal static class LineMapping
             spoken.GetValueOrDefault(key),
             newOnes.GetValueOrDefault(key),
             line.Change,
+            line.Written.IsHeld,
+            line.Written.TakenOutAt is not null,
             [.. line.Problems.Select(problem => problem.Message)]);
     }
 

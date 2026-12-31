@@ -77,8 +77,9 @@ export function CheckData() {
     loaded.book.load(saved);
     setLoaded({ ...course, book: loaded.book });
   };
+  const lines = loaded.lines.filter(({ isOut }) => !isOut);
   return (
-    <CheckContext value={{ ...loaded, reload, noteNew, many }}>
+    <CheckContext value={{ ...loaded, lines, reload, noteNew, many }}>
       <Outlet />
     </CheckContext>
   );

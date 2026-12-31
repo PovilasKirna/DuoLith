@@ -73,7 +73,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
 
     private static ChangeKind[] KindsOf(HistoryPart? part) => part switch
     {
-        HistoryPart.Course => [ChangeKind.RecordingChosen],
+        HistoryPart.Course => [ChangeKind.RecordingChosen, ChangeKind.WordAllowed, .. StoredChange.LineKinds],
         HistoryPart.People => [ChangeKind.RoleGiven, ChangeKind.RoleTaken, ChangeKind.SignedOut],
         HistoryPart.Releases => [],
         null => Enum.GetValues<ChangeKind>(),
@@ -122,26 +122,36 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             from change in changes
             let who = change.By is { } learner ? names.GetValueOrDefault(learner) : null
             let entry = ToEntry(change, who)
-            let line = course.ByText.GetValueOrDefault(change.Subject)
-            where Matches(search, who, entry.About, line?.Translation, line?.Topic, line?.TopicTranslation)
+            let line = course.ByText.GetValueOrDefault(change.Subject) ?? course.ById.GetValueOrDefault(change.Subject)
+            let changed = entry.Changes?.SelectMany(field => new[] { field.Before, field.After }) ?? []
+            where Matches(search, [who, entry.About, line?.Translation, line?.Topic, line?.TopicTranslation, .. changed])
             select entry;
 
         HistoryEntry ToEntry(StoredChange change, string? by)
         {
             var entry = new HistoryEntry(KindOf(change.Kind), change.At, by, IsByServer: change.By is null);
-            return change.Kind == ChangeKind.RecordingChosen
-                ? entry with
+            return change.Kind switch
+            {
+                ChangeKind.RecordingChosen => entry with
                 {
                     About = course.ByText.GetValueOrDefault(change.Subject)?.Text ?? change.Subject,
                     RecordingBefore = recordings.GetValueOrDefault(ValueOf(change.Before, "hash") ?? Nothing),
                     RecordingAfter = recordings.GetValueOrDefault(ValueOf(change.After, "hash") ?? Nothing),
-                }
-                : entry with
+                },
+                ChangeKind.WordAllowed => entry with { About = change.Subject },
+                _ when StoredChange.LineKinds.Contains(change.Kind) => entry with
+                {
+                    About = change.ReadLineText() ?? change.Subject,
+                    LineId = change.Subject,
+                    Changes = change.ReadFieldChanges(),
+                },
+                _ => entry with
                 {
                     About = names.GetValueOrDefault(Guid.Parse(change.Subject)),
                     RoleBefore = RoleOf(change.Before),
                     RoleAfter = RoleOf(change.After),
-                };
+                },
+            };
         }
     }
 
@@ -223,6 +233,11 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
         ChangeKind.RoleTaken => HistoryKind.RoleTaken,
         ChangeKind.SignedOut => HistoryKind.SignedOut,
         ChangeKind.RecordingChosen => HistoryKind.RecordingChosen,
+        ChangeKind.LineAdded => HistoryKind.LineAdded,
+        ChangeKind.LineChanged => HistoryKind.LineChanged,
+        ChangeKind.LineTakenOut => HistoryKind.LineTakenOut,
+        ChangeKind.LineBroughtBack => HistoryKind.LineBroughtBack,
+        ChangeKind.WordAllowed => HistoryKind.WordAllowed,
         _ => throw new UnreachableException($"The history can't show {kind}"),
     };
 

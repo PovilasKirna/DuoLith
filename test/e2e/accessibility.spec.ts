@@ -430,6 +430,13 @@ test('the history of the admin panel', async ({ page }) => {
                 recordingBefore: recording,
                 recordingAfter: { ...recording, voice: 'zilvinas', way: 'words-before' },
               }),
+              did('line-changed', 'Ona', {
+                ...{ about: 'Aš nemėgstu pieno.', lineId: '1p-as-nemegstu-pieno' },
+                changes: [
+                  { field: 'lithuanian', before: 'Aš nemėgstu pienas.', after: 'Aš nemėgstu pieno.' },
+                  { field: 'alternatives', before: null, after: 'Nemėgstu pieno.' },
+                ],
+              }),
               did('lines-checked', 'Jonas', { about: 'Mano šeima', lines: 24 }),
               did('role-given', 'Ona', { about: 'Rūta', roleAfter: 'editor' }),
               did('release-made-live', null, { at: '2026-12-27T20:04:00Z', release: 14 }),
@@ -439,7 +446,7 @@ test('the history of the admin panel', async ({ page }) => {
     }),
   );
   await page.goto('/admin/history');
-  await expect(page.getByRole('row')).toHaveCount(6);
+  await expect(page.getByRole('row')).toHaveCount(7);
   await inspect(page, 'the history');
   await page.getByRole('searchbox').fill('nobody');
   await expect(page.getByText('Nothing here fits that.')).toBeVisible();

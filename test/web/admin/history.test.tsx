@@ -99,6 +99,34 @@ test('on a phone, each column still has its heading', async () => {
   expect(screen.getByRole('cell')).toHaveTextContent('Ona: signed someone out everywhereLina');
 });
 
+test('a changed line shows what was changed in it', async () => {
+  const about = 'Nemėgstu {pienas:gen}.';
+  const entries = [
+    entry('line-changed', {
+      about: 'žąsis',
+      lineId: 'w-zasis',
+      changes: [{ field: 'lithuanian', before: 'zasis', after: 'žąsis' }],
+    }),
+    entry('line-changed', {
+      about,
+      lineId: 'd-pienas',
+      changes: [{ field: 'avoid', before: 'dat', after: null }],
+    }),
+    entry('line-taken-out', { about: 'katė', lineId: 'w-kate', changes: [] }),
+    entry('word-allowed', { about: 'Gandriukas' }),
+  ];
+  await open({ '': { entries, before: null } });
+
+  expect(cells().slice(1)).toEqual([
+    expect.stringMatching(/Changed a line.*LithuanianBefore: zasisžąsis$/),
+    expect.stringMatching(
+      /Changed a line.*Nemėgstu {pienas:gen}\.Endings to leave outBefore: datNothing now$/,
+    ),
+    expect.stringMatching(/Took a line out.*katė$/),
+    expect.stringMatching(/Said that a word is right.*Gandriukas$/),
+  ]);
+});
+
 test('the part and the words are in the address and ask the server', async () => {
   const nothing = { entries: [], before: null };
   const { asked } = await open(

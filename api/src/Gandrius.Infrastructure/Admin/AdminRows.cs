@@ -1,5 +1,8 @@
 using System.Text.Json;
 using Gandrius.Application.Admin;
+using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
+using Gandrius.Infrastructure.Course;
 
 namespace Gandrius.Infrastructure.Admin;
 
@@ -52,6 +55,35 @@ internal sealed record StoredChange(
         before is null ? null : JsonSerializer.Serialize(new { hash = before }),
         JsonSerializer.Serialize(new { hash = after }));
 
+    public static ChangeKind[] LineKinds { get; } =
+        [ChangeKind.LineAdded, ChangeKind.LineChanged, ChangeKind.LineTakenOut, ChangeKind.LineBroughtBack];
+
+    public static StoredChange OfLine(
+        DateTimeOffset at, Guid by, ChangeKind kind, string lineId, LineState? before, LineState after) =>
+        new(Id: 0, at.ToUniversalTime(), by, kind, lineId, before?.ToJson(), after.ToJson());
+
+    public static StoredChange OfWord(DateTimeOffset at, Guid by, string word) =>
+        new(Id: 0, at.ToUniversalTime(), by, ChangeKind.WordAllowed, word, Before: null, After: null);
+
+    /// <summary>What a change of a line did to its texts, and to whether it's ready.</summary>
+    public IReadOnlyList<FieldChange> ReadFieldChanges()
+    {
+        if (Kind != ChangeKind.LineChanged || LineState.Read(Before) is not { } before || LineState.Read(After) is not { } after)
+        {
+            return [];
+        }
+
+        var texts = LineDifference.Between(before.Line, after.Line);
+        return before.IsHeld == after.IsHeld ? texts : [.. texts, new(LineField.Ready, IsReady(before), IsReady(after))];
+
+        static string IsReady(LineState state) => state.IsHeld ? "Not yet" : "Yes";
+    }
+
+    /// <summary>What a line said after a change of it.</summary>
+    public string? ReadLineText() => LineState.Read(After)?.Line is { } line
+        ? line is FramedDrill drill ? drill.Frame : line.Lithuanian.FirstOrDefault()
+        : null;
+
     private static string? JsonOf(Role? role) =>
         role is null ? null : JsonSerializer.Serialize(new { role = role.ToString() });
 }
@@ -65,4 +97,13 @@ internal enum ChangeKind
 
     /// <summary>By an admin, on every device.</summary>
     SignedOut,
+    LineAdded,
+
+    /// <summary>Its text, or whether it's ready.</summary>
+    LineChanged,
+    LineTakenOut,
+    LineBroughtBack,
+
+    /// <summary>A word is right, although the dictionary doesn't have it.</summary>
+    WordAllowed,
 }

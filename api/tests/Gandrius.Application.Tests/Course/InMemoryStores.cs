@@ -5,38 +5,14 @@ namespace Gandrius.Application.Tests.Course;
 
 internal sealed class InMemoryDraftStore(CourseDraft draft) : ICourseDraftStore
 {
-    private readonly List<Line> _lines = [.. draft.Lines];
-
     public CourseDraft Draft { get; private set; } = draft;
 
-    public int Saves { get; private set; }
-
-    public Task<CourseDraft> LoadAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Draft with { Lines = [.. _lines] });
+    public Task<CourseDraft> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(Draft);
 
     public Task<DraftChanges> ReplaceAsync(CourseDraft draft, CancellationToken cancellationToken)
     {
         Draft = draft;
         return Task.FromResult(new DraftChanges(draft.Lines.Count, 0, 0));
-    }
-
-    public Task<Topic?> FindTopicAsync(string id, CancellationToken cancellationToken) =>
-        Task.FromResult(Draft.Topics.SingleOrDefault(topic => topic.Id == id));
-
-    public Task<Line?> FindLineAsync(string id, CancellationToken cancellationToken) =>
-        Task.FromResult(_lines.SingleOrDefault(line => line.Id == id));
-
-    public Task<int> NextLinePositionAsync(string topicId, CancellationToken cancellationToken) =>
-        Task.FromResult(_lines.Count(line => line.TopicId == topicId));
-
-    public void Add(Line line) => _lines.Add(line);
-
-    public void Remove(Line line) => _lines.Remove(line);
-
-    public Task SaveAsync(CancellationToken cancellationToken)
-    {
-        Saves++;
-        return Task.CompletedTask;
     }
 }
 

@@ -28,22 +28,21 @@ internal static class LineEndpoints
     }
 
     private static async Task<Ok<AdminLines>> GetLinesAsync(
-        CompareDraft compare, IRecordingStore recordings, IRecordingChoices choices, CancellationToken cancellationToken)
+        CompareDraft compare,
+        IRecordingStore recordings,
+        IRecordingChoices choices,
+        CourseEditing editing,
+        CancellationToken cancellationToken)
     {
         var compared = await compare.ExecuteAsync(cancellationToken);
         var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
         var newOnes = await choices.CountNewAsync(cancellationToken);
-        return TypedResults.Ok(compared.ToAdminLines(spoken, newOnes));
+        return TypedResults.Ok(compared.ToAdminLines(spoken, newOnes, await editing.FindStateAsync(cancellationToken)));
     }
 
     private static async Task<Results<Ok<LineResponse>, NotFound>> GetLineAsync(
-        string id, CompareDraft compare, ICourseGrammar grammar, CancellationToken cancellationToken)
-    {
-        var compared = await compare.ExecuteAsync(cancellationToken);
-        return compared.Lines.FirstOrDefault(line => line.Written.Id == id) is { } line
-            ? TypedResults.Ok(line.ToResponse(compared.Draft, grammar))
-            : TypedResults.NotFound();
-    }
+        string id, ReadLine read, CancellationToken cancellationToken) =>
+        await read.FindAsync(id, cancellationToken) is { } line ? TypedResults.Ok(line) : TypedResults.NotFound();
 
     private static async Task<Results<Ok<LinePreview>, ProblemHttpResult>> PreviewLineAsync(
         PreviewRequest request, PreviewLine preview, ICourseGrammar grammar, CancellationToken cancellationToken)

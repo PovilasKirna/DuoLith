@@ -16,7 +16,6 @@ public static class ApplicationServices
         services.TryAddSingleton(TimeProvider.System);
         return services
             .AddSingleton<CourseChecker>()
-            .AddScoped<EditCourse>()
             .AddScoped<CompareDraft>()
             .AddScoped<PreviewLine>()
             .AddScoped<ImportCourse>()

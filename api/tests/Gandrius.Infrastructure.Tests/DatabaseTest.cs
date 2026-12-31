@@ -1,4 +1,6 @@
 using Gandrius.Application;
+using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Tests.Support;
 using Microsoft.Extensions.Configuration;
@@ -50,6 +52,10 @@ public abstract class DatabaseTest : IAsyncLifetime
         await using var scope = _services!.CreateAsyncScope();
         return await work(scope.ServiceProvider.GetRequiredService<TService>());
     }
+
+    /// <summary>Gives a line of the draft another text.</summary>
+    protected Task RewriteAsync(string lineId, LineContent content) => RunAsync<ICourseDraftStore>(drafts =>
+        RunAsync<ICourseEditor>(editor => editor.RewriteAsync(drafts, lineId, content)));
 
     protected Task RunAsync<TService>(Func<TService, Task> work)
         where TService : notnull =>
