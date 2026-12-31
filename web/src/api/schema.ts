@@ -599,7 +599,8 @@ export interface paths {
     /** Every line of the draft in the order of the path, with the recording it plays now. */
     get: operations['GetLines'];
     put?: never;
-    post?: never;
+    /** Puts a new line at the end of a lesson. The answer has its id, which never changes. */
+    post: operations['AddLine'];
     delete?: never;
     options?: never;
     head?: never;
@@ -615,9 +616,11 @@ export interface paths {
     };
     /** One line of the draft, as it's written and as learners will get it. */
     get: operations['GetLine'];
-    put?: never;
+    /** Gives a line another text. It can be saved with problems, and those stop the next release. */
+    put: operations['ChangeLine'];
     post?: never;
-    delete?: never;
+    /** Takes a line out of the course. It's kept, so that it can come back. */
+    delete: operations['TakeOutLine'];
     options?: never;
     head?: never;
     patch?: never;
@@ -706,6 +709,40 @@ export interface paths {
     get: operations['GetHistory'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Brings a line back to where it was. */
+    post: operations['BringBackLine'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/words': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says that a word is right, although the dictionary doesn't have it. */
+    post: operations['AllowWord'];
     delete?: never;
     options?: never;
     head?: never;
@@ -854,6 +891,10 @@ export interface components {
       newRecordings: number;
       /** @description Compared with what learners have now. */
       change: components['schemas']['LineChange'];
+      /** @description Not ready yet, so the next release leaves it as it is. */
+      isHeld: boolean;
+      /** @description Taken out of the course. Lessons still say where it was. */
+      isOut: boolean;
       /** @description What would stop a release. */
       problems: string[];
     };
@@ -862,6 +903,7 @@ export interface components {
     AdminLines: {
       topics: components['schemas']['AdminTopic'][];
       lines: components['schemas']['AdminLine'][];
+      editing: components['schemas']['EditingState'];
     };
     AdminTopic: {
       id: string;
@@ -888,6 +930,12 @@ export interface components {
       instrumental: string;
       locative: string;
       vocative: string;
+    };
+    ChangeLineRequest: {
+      /** Format: uint32 */
+      version: number;
+      line: components['schemas']['WrittenLine'];
+      isHeld: boolean;
     };
     CheckRequest: {
       /** Format: uuid */
@@ -975,6 +1023,11 @@ export interface components {
       text: string;
       name: null | string;
     };
+    /**
+     * @description Until-deployment is on the test site: changes work, and the next deployment replaces them.
+     * @enum {unknown}
+     */
+    EditingState: 'on' | 'until-deployment' | 'off';
     EmailChoicesResponse: {
       /** @description The one that gets the codes, or else the one from Google. Null when Google hasn’t verified it. */
       address: null | string;
@@ -986,6 +1039,11 @@ export interface components {
       beenAway: boolean;
       /** @description The emails go by the time there. Null when it’s unknown, or when all are off. */
       timeZone: null | string;
+    };
+    FieldChange: {
+      field: components['schemas']['LineField'];
+      before: null | string;
+      after: null | string;
     };
     FindRequest: {
       address: string;
@@ -1024,6 +1082,8 @@ export interface components {
       roleAfter?: null | components['schemas']['Role'];
       recordingBefore?: null | components['schemas']['Recording'];
       recordingAfter?: null | components['schemas']['Recording'];
+      lineId?: null | string;
+      changes?: null | components['schemas']['FieldChange'][];
       /** Format: int32 */
       lines?: null | number;
       /** Format: int32 */
@@ -1035,6 +1095,11 @@ export interface components {
       | 'role-taken'
       | 'signed-out'
       | 'recording-chosen'
+      | 'line-added'
+      | 'line-changed'
+      | 'line-taken-out'
+      | 'line-brought-back'
+      | 'word-allowed'
       | 'lines-checked'
       | 'release-made-live';
     HistoryPage: {
@@ -1113,7 +1178,32 @@ export interface components {
       topics: components['schemas']['Topic'][];
     };
     /** @enum {unknown} */
-    LineChange: 'none' | 'new' | 'changed';
+    LineChange: 'none' | 'new' | 'changed' | 'taken-out';
+    LineConflict: {
+      isEditingOff: boolean;
+      line: null | components['schemas']['LineResponse'];
+    };
+    /** @enum {unknown} */
+    LineEventKind: 'added' | 'changed' | 'taken-out' | 'brought-back';
+    LineEventResponse: {
+      kind: components['schemas']['LineEventKind'];
+      /** Format: date-time */
+      at: string;
+      by: null | string;
+      changes: components['schemas']['FieldChange'][];
+      before: null | components['schemas']['WrittenLine'];
+    };
+    /** @enum {unknown} */
+    LineField:
+      | 'lithuanian'
+      | 'english'
+      | 'alternatives'
+      | 'decoys'
+      | 'rule'
+      | 'avoid'
+      | 'options'
+      | 'tip'
+      | 'ready';
     LinePreview: {
       finished: null | components['schemas']['Item'];
       problems: components['schemas']['LineProblem'][];
@@ -1126,12 +1216,18 @@ export interface components {
     LineResponse: {
       id: string;
       topicId: string;
+      /** Format: uint32 */
+      version: number;
       written: components['schemas']['WrittenLine'];
+      isHeld: boolean;
+      isOut: boolean;
       finished: null | components['schemas']['Item'];
       live: null | components['schemas']['Item'];
       change: components['schemas']['LineChange'];
       problems: components['schemas']['LineProblem'][];
       usedIn: components['schemas']['LineUse'][];
+      history: components['schemas']['LineEventResponse'][];
+      editing: components['schemas']['EditingState'];
     };
     LineUse: {
       topicId: string;
@@ -1146,6 +1242,14 @@ export interface components {
       name: string;
       role: components['schemas']['Role'];
       rights: components['schemas']['Right'][];
+    };
+    NewLineRequest: {
+      topicId: string;
+      /** Format: int32 */
+      lesson: number;
+      isPractice: boolean;
+      line: components['schemas']['WrittenLine'];
+      isHeld: boolean;
     };
     PasskeyOptions: {
       /** @description For PublicKeyCredential.parseCreationOptionsFromJSON or parseRequestOptionsFromJSON. */
@@ -1537,6 +1641,9 @@ export interface components {
       version: number;
       forms: components['schemas']['WordForms'][];
       uses: components['schemas']['WordUse'][];
+    };
+    WordRequest: {
+      word: string;
     };
     WordUse: {
       itemId: string;
@@ -3273,6 +3380,55 @@ export interface operations {
       };
     };
   };
+  AddLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewLineRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
   GetLine: {
     parameters: {
       query?: never;
@@ -3308,6 +3464,107 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  ChangeLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeLineRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  TakeOutLine: {
+    parameters: {
+      query: {
+        /** @description The one that was on the screen. */
+        version: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
       };
     };
   };
@@ -3601,6 +3858,105 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  BringBackLine: {
+    parameters: {
+      query: {
+        /** @description The one that was on the screen. */
+        version: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  AllowWord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WordRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
         };
       };
     };

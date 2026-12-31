@@ -51,14 +51,30 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("content");
 
+                    b.Property<bool>("IsHeld")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_held");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
+
+                    b.Property<DateTimeOffset?>("TakenOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_out_at");
 
                     b.Property<string>("TopicId")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("topic_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_lines");
@@ -533,6 +549,38 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_release_activations_release_number");
 
                     b.ToTable("release_activations", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredSource", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_source");
+
+                    b.ToTable("source", "course", t =>
+                        {
+                            t.HasCheckConstraint("ck_source_one_row", "id = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Since = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Source = "Git"
+                        });
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Email.EmailCount", b =>

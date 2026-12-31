@@ -69,6 +69,11 @@ const paths = {
       <path d="M12 7v5l3 2" />
     </>
   ),
+  warning: (
+    <>
+      <path d="M12 4L2.5 20h19zM12 10.5v4M12 17.3v.1" />
+    </>
+  ),
   person: (
     <>
       <circle cx="12" cy="8" r="4" fill="currentColor" />

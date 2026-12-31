@@ -16,7 +16,8 @@ internal sealed class CourseTables :
     IEntityTypeConfiguration<Line>,
     IEntityTypeConfiguration<DraftLexicon>,
     IEntityTypeConfiguration<Release>,
-    IEntityTypeConfiguration<ReleaseActivation>
+    IEntityTypeConfiguration<ReleaseActivation>,
+    IEntityTypeConfiguration<StoredSource>
 {
     private const string Schema = "course";
 
@@ -48,6 +49,10 @@ internal sealed class CourseTables :
         builder.ToTable("lines", Schema);
         builder.HasKey(line => line.Id);
         builder.HasOne<Topic>().WithMany().HasForeignKey(line => line.TopicId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(line => line.IsHeld).HasDefaultValue(false);
+
+        // Postgres has one for each row, so there's no column for it.
+        builder.Property(line => line.Version).IsRowVersion();
         StoreAsJson(builder.Property(line => line.Content), "jsonb");
     }
 
@@ -75,6 +80,14 @@ internal sealed class CourseTables :
         builder.ToTable("release_activations", Schema);
         builder.HasOne<Release>().WithMany().HasForeignKey(activation => activation.ReleaseNumber)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<StoredSource> builder)
+    {
+        builder.ToTable("source", Schema, table => table.HasCheckConstraint("ck_source_one_row", "id = 1"));
+        builder.Property(row => row.Id).ValueGeneratedNever();
+        builder.Property(row => row.Source).HasColumnName("name").HasConversion<string>();
+        builder.HasData(new StoredSource { Id = 1, Source = CourseSource.Git, Since = DateTimeOffset.UnixEpoch });
     }
 
     private static PropertyBuilder<T> StoreAsJson<T>(PropertyBuilder<T> property, string columnType) =>

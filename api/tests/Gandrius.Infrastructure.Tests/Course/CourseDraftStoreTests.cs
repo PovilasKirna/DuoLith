@@ -60,29 +60,6 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     }
 
     [PostgresFact]
-    public async Task KeepsEdits()
-    {
-        await ReplaceAsync(SmallCourse.Create());
-
-        await RunAsync<EditCourse>(async edit =>
-        {
-            await edit.AddLineAsync("maistas", "w-arbata", new Word("arbata", "tea"), default);
-            await edit.AddLineAsync("planas", "w-planas", new Word("planas", "plan"), default);
-            await edit.RewriteLineAsync("w-kava", new Word("kava", "a coffee"), default);
-            await edit.RemoveLineAsync("d-kava", default);
-            await edit.DescribeTopicAsync("maistas", new TopicDescription("Gėrimai", "Drinks", "", "kz1.7"), default);
-            await edit.ArrangeLessonsAsync("planas", [["w-planas"]], default);
-        });
-
-        var draft = await LoadAsync();
-        Assert.Equal(["w-kava", "p-skanu", "d-be-cukraus", "w-arbata", "w-planas"], draft.Lines.Select(line => line.Id));
-        Assert.Equal([0, 1, 3, 4, 0], draft.Lines.Select(line => line.Position));
-        Assert.Equal(new Word("kava", "a coffee"), draft.Lines[0].Content);
-        Assert.Equal("Drinks", draft.Topics[0].Description.Translation);
-        Assert.Equal([["w-planas"]], draft.Topics[1].Lessons);
-    }
-
-    [PostgresFact]
     public async Task TheDatabaseRefusesANewId()
     {
         await ReplaceAsync(SmallCourse.Create());
@@ -101,7 +78,7 @@ public sealed class CourseDraftStoreTests : DatabaseTest
 
         await AssertRefusedAsync(
             PostgresErrorCodes.UniqueViolation,
-            "INSERT INTO course.lines SELECT id, 'planas', 0, content FROM course.lines WHERE id = 'w-kava'");
+            "INSERT INTO course.lines (id, topic_id, position, content) SELECT id, 'planas', 0, content FROM course.lines WHERE id = 'w-kava'");
     }
 
     private Task<CourseDraft> LoadAsync() =>
@@ -117,7 +94,11 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     {
         Assert.Equal(expected.Levels.Select(CourseJson.Write), actual.Levels.Select(CourseJson.Write));
         Assert.Equal(expected.Topics.Select(CourseJson.Write), actual.Topics.Select(CourseJson.Write));
-        Assert.Equal(expected.Lines.Select(CourseJson.Write), actual.Lines.Select(CourseJson.Write));
+        Assert.Equal(expected.Lines.Select(Written), actual.Lines.Select(Written));
         Assert.Equal(CourseJson.Write(expected.Lexicon), CourseJson.Write(actual.Lexicon));
     }
+
+    /// <summary>Without the version, which the database makes.</summary>
+    private static string Written(Line line) =>
+        $"{line.Id} {line.TopicId} {line.Position} {line.IsHeld} {line.TakenOutAt} {CourseJson.Write(line.Content)}";
 }

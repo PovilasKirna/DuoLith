@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gandrius.Application.Course;
 using Gandrius.Application.Recordings;
 
 namespace Gandrius.Application.Admin;
@@ -42,6 +43,12 @@ public sealed record HistoryEntry(
 
     public Recording? RecordingAfter { get; init; }
 
+    /// <summary>When it was about one line.</summary>
+    public string? LineId { get; init; }
+
+    /// <summary>What was changed in the texts of a line.</summary>
+    public IReadOnlyList<FieldChange>? Changes { get; init; }
+
     /// <summary>How many lines were checked.</summary>
     public int? Lines { get; init; }
 
@@ -54,6 +61,13 @@ public enum HistoryKind
     RoleTaken,
     SignedOut,
     RecordingChosen,
+    LineAdded,
+    LineChanged,
+    LineTakenOut,
+    LineBroughtBack,
+
+    /// <summary>A word is right, although the dictionary doesn't have it.</summary>
+    WordAllowed,
 
     /// <summary>All that someone checked in one topic on one day.</summary>
     LinesChecked,

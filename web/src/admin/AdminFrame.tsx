@@ -11,13 +11,14 @@ import { Stork } from '@/ui/Stork';
 import { useAdmin } from './useAdmin';
 
 type Place = {
-  to: '/admin/check' | '/admin/people' | '/admin/history';
+  to: '/admin/course' | '/admin/check' | '/admin/people' | '/admin/history';
   name: string;
   icon: IconName;
   needs: Right;
 };
 
 const PLACES: Place[] = [
+  { to: '/admin/course', name: 'Course', icon: 'book', needs: 'edit-course' },
   { to: '/admin/check', name: 'Check', icon: 'check', needs: 'check-lines' },
   { to: '/admin/people', name: 'People', icon: 'person', needs: 'manage-people' },
   { to: '/admin/history', name: 'History', icon: 'clock', needs: 'see-history' },

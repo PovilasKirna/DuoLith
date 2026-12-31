@@ -212,7 +212,7 @@ public sealed class SaveEventsTests : ProgressTest
     public async Task KeepsWhatTheCourseDoesNotKnowAndTheVersionOfTheCourse()
     {
         var learner = await FindLearnerAsync();
-        await RunAsync<EditCourse>(edit => edit.RewriteLineAsync("w-kava", new Word("kava", "a coffee"), default));
+        await RewriteAsync("w-kava", new Word("kava", "a coffee"));
         await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
 
         var saved = await SaveAsync(learner, Answered("w-gone"), Finished("gone-1"), Finished("maistas-r"));

@@ -20,6 +20,8 @@ type Loaded = Course & {
   /** A recording was made. All lines with the same words have one more to choose from. */
   noteNew: (line: AdminLine) => void;
   many: Many;
+  /** Also the ones that were taken out, which nobody has to check. */
+  everyLine: AdminLine[];
 };
 const CheckContext = createContext<Loaded | null>(null);
 
@@ -77,8 +79,9 @@ export function CheckData() {
     loaded.book.load(saved);
     setLoaded({ ...course, book: loaded.book });
   };
+  const lines = loaded.lines.filter(({ isOut }) => !isOut);
   return (
-    <CheckContext value={{ ...loaded, reload, noteNew, many }}>
+    <CheckContext value={{ ...loaded, lines, everyLine: loaded.lines, reload, noteNew, many }}>
       <Outlet />
     </CheckContext>
   );

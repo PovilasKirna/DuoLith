@@ -34,6 +34,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<ReleaseActivation> Activations => Set<ReleaseActivation>();
 
+    public DbSet<StoredSource> CourseSources => Set<StoredSource>();
+
     public DbSet<StoredRecording> Recordings => Set<StoredRecording>();
 
     public DbSet<SpokenRow> Spoken => Set<SpokenRow>();

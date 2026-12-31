@@ -29,7 +29,7 @@ public sealed class ReleaseStoreTests : DatabaseTest
     public async Task KeepsAReleaseAsItWasWhenTheDraftChanges()
     {
         Assert.Equal(new CourseReleased(1), await ReleaseAsync());
-        await RunAsync<EditCourse>(edit => edit.RewriteLineAsync("w-kava", NewCoffee, default));
+        await RewriteAsync("w-kava", NewCoffee);
         Assert.Equal(new CourseReleased(2), await ReleaseAsync());
 
         Assert.Equal(2, (await FindLiveAsync())!.Number);
@@ -78,7 +78,7 @@ public sealed class ReleaseStoreTests : DatabaseTest
     public async Task GoingBackAddsToTheHistory()
     {
         await ReleaseAsync();
-        await RunAsync<EditCourse>(edit => edit.RewriteLineAsync("w-kava", NewCoffee, default));
+        await RewriteAsync("w-kava", NewCoffee);
         await ReleaseAsync();
 
         Assert.True(await MakeLiveAsync(1));
