@@ -1,7 +1,12 @@
 import type { WrittenLine } from '@/api/admin';
 
 /** What someone has written and not saved, with the version of the line that they started from. */
-export type Unsaved = { version: number; written: WrittenLine };
+export type Unsaved = {
+  version: number;
+  written: WrittenLine;
+  /** Where a new line goes, such as `practice-2`. */
+  place?: string;
+};
 
 const nameOf = (learner: string, lineId: string) => `gandrius-line-${learner}-${lineId}`;
 

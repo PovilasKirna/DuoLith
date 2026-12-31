@@ -12,6 +12,7 @@ import {
 import { useCheck } from '../CheckData';
 import { useAdmin } from '../useAdmin';
 import { findUnsaved, keepUnsaved, type Unsaved } from './unsaved';
+import { useStayOnPage } from './useStayOnPage';
 import { isSame } from './written';
 
 const FAILED = 'That didn’t work, and nothing was saved. Try again.';
@@ -46,14 +47,8 @@ export function useLine(id: string) {
   useEffect(() => void load(), [load]);
   useEffect(() => keepUnsaved(me.learner, id, unsaved), [me.learner, id, unsaved]);
 
-  // It's gone with the tab, so the browser asks first.
   const isUnsaved = !!unsaved;
-  useEffect(() => {
-    if (!isUnsaved) return;
-    const stay = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', stay);
-    return () => window.removeEventListener('beforeunload', stay);
-  }, [isUnsaved]);
+  useStayOnPage(isUnsaved);
 
   const saved = line === 'failed' || line === 'unknown' ? null : line;
 
