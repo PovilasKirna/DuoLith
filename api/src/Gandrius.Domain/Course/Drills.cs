@@ -14,6 +14,10 @@ public sealed partial record WrittenDrill(
 {
     public override IEnumerable<string> Lithuanian => [Text.Replace("[", "").Replace("]", "")];
 
+    /// <summary>The right option, or null when there's a mistake in the drill.</summary>
+    public DrillOption? FindAnswer() =>
+        Options.FirstOrDefault(option => option.Text == Gap().Match(Text).Groups["answer"].Value);
+
     public IEnumerable<string> FindProblems()
     {
         var gap = Gap().Match(Text);

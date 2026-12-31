@@ -592,7 +592,70 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WordMistakes"
+                  "$ref": "#/components/schemas/LastMistakes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress/mistakes/forms/{form}": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Which drills of a case or a time this learner missed last.",
+        "operationId": "GetFormMistakes",
+        "parameters": [
+          {
+            "name": "form",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseVersion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LastMistakes"
                 }
               }
             }
@@ -4318,6 +4381,23 @@
           }
         }
       },
+      "DrillForm": {
+        "enum": [
+          "nominative",
+          "genitive",
+          "dative",
+          "accusative",
+          "instrumental",
+          "locative",
+          "vocative",
+          "present",
+          "past",
+          "future",
+          "habit",
+          "command",
+          "would"
+        ]
+      },
       "DrillOption": {
         "required": [
           "text",
@@ -4702,6 +4782,8 @@
         "required": [
           "options",
           "tip",
+          "form",
+          "use",
           "id",
           "lt",
           "en",
@@ -4722,6 +4804,22 @@
           },
           "tip": {
             "type": "string"
+          },
+          "form": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DrillForm"
+              }
+            ]
+          },
+          "use": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "id": {
             "type": "string"
@@ -4843,6 +4941,20 @@
         }
       },
       "JsonElement": { },
+      "LastMistakes": {
+        "required": [
+          "mistakes"
+        ],
+        "type": "object",
+        "properties": {
+          "mistakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedMistake"
+            }
+          }
+        }
+      },
       "Lesson": {
         "required": [
           "id",
@@ -5615,8 +5727,7 @@
           "refused",
           "no-answer",
           "not-cut",
-          "not-saved",
-          null
+          "not-saved"
         ]
       },
       "RecordingRequest": {
@@ -6672,20 +6783,6 @@
                 "$ref": "#/components/schemas/CaseForms"
               }
             ]
-          }
-        }
-      },
-      "WordMistakes": {
-        "required": [
-          "mistakes"
-        ],
-        "type": "object",
-        "properties": {
-          "mistakes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SavedMistake"
-            }
           }
         }
       },

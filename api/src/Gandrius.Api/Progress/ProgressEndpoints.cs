@@ -1,8 +1,10 @@
+using System.Text.Json;
 using Gandrius.Api.Hosting;
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar.Drills;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -50,14 +52,58 @@ internal static class ProgressEndpoints
             .WithName("GetMistakes")
             .WithSummary("Where this learner missed a word last: the word itself, or a line that says it.")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+        progress.MapGet("/mistakes/forms/{form}", GetFormMistakesAsync)
+            .WithName("GetFormMistakes")
+            .WithSummary("Which drills of a case or a time this learner missed last.")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
     }
 
-    private static async Task<Results<Ok<WordMistakes>, NotFound, ProblemHttpResult>> GetMistakesAsync(
+    private static Task<Results<Ok<LastMistakes>, NotFound, ProblemHttpResult>> GetMistakesAsync(
         string wordId,
         int courseVersion,
         HttpContext context,
         ILearnerStore learners,
         IReleaseStore releases,
+        CancellationToken cancellationToken) => FindMistakesAsync(
+            context,
+            courseVersion,
+            learners,
+            releases,
+            course => course.FindLine(wordId) is { Content: Word } word
+                ? [wordId, .. (word.Word?.Uses ?? []).Select(use => use.LineId)]
+                : null,
+            cancellationToken);
+
+    private static Task<Results<Ok<LastMistakes>, NotFound, ProblemHttpResult>> GetFormMistakesAsync(
+        string form,
+        int courseVersion,
+        HttpContext context,
+        ILearnerStore learners,
+        IReleaseStore releases,
+        CancellationToken cancellationToken) => FindMistakesAsync(
+            context,
+            courseVersion,
+            learners,
+            releases,
+            course => FormNamed(form) is { } known
+                ? [.. course.Lines.Where(line => line.Aim?.Form == known).Select(line => line.Id)]
+                : null,
+            cancellationToken);
+
+    // A route would read an enum by its name in C#, with a capital, and by its number too.
+    private static DrillForm? FormNamed(string name) => Enum.GetValues<DrillForm>()
+        .Where(form => JsonNamingPolicy.KebabCaseLower.ConvertName(form.ToString()) == name)
+        .Select(form => (DrillForm?)form)
+        .FirstOrDefault();
+
+    /// <param name="courseVersion">The one on their screen, which can be older than the live one.</param>
+    /// <param name="linesOf">The ids of the lines to look in, or null when what they ask about isn't in the course.</param>
+    private static async Task<Results<Ok<LastMistakes>, NotFound, ProblemHttpResult>> FindMistakesAsync(
+        HttpContext context,
+        int courseVersion,
+        ILearnerStore learners,
+        IReleaseStore releases,
+        Func<ReleasedCourse, IReadOnlyCollection<string>?> linesOf,
         CancellationToken cancellationToken)
     {
         if (await context.ReadLearnerAsync() is not { } learner)
@@ -65,16 +111,14 @@ internal static class ProgressEndpoints
             return Problem(StatusCodes.Status401Unauthorized, "Nobody is known by this cookie.");
         }
 
-        // The version on their screen, which can be older than the live one.
         if (await releases.FindAsync(courseVersion, cancellationToken) is not { } release
-            || release.Course.FindLine(wordId) is not { Content: Word } word)
+            || linesOf(release.Course) is not { } lines)
         {
             return TypedResults.NotFound();
         }
 
-        var mistakes = await learners.FindMistakesAsync(
-            learner.Id, [wordId, .. (word.Word?.Uses ?? []).Select(use => use.LineId)], ShownMistakes, cancellationToken);
-        return TypedResults.Ok(new WordMistakes(
+        var mistakes = await learners.FindMistakesAsync(learner.Id, lines, ShownMistakes, cancellationToken);
+        return TypedResults.Ok(new LastMistakes(
             [.. mistakes.Select(one => new SavedMistake(one.ItemId, one.Exercise, one.Given, one.At))]));
     }
 

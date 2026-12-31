@@ -1,9 +1,11 @@
 using System.Net.Mime;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Gandrius.Api.Hosting;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Microsoft.AspNetCore.Http.HttpResults;
+using DrillForm = Gandrius.Domain.Grammar.Drills.DrillForm;
 
 namespace Gandrius.Api.Course;
 
@@ -41,6 +43,10 @@ internal static class CourseEndpoints
             // Without saying more about it: it's the form that sources are stored in, and only the copy reads it.
             .Produces<JsonElement>();
     }
+
+    /// <summary>The names of the cases and times that drills train, as in "genitive".</summary>
+    public static void AddCourseNames(this JsonSerializerOptions options) =>
+        options.Converters.Add(new JsonStringEnumConverter<DrillForm>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
 
     private static async Task<Results<Ok<CourseOverview>, StatusCodeHttpResult, NotFound>> GetCourseAsync(
         HttpContext context, IReleaseStore releases, CancellationToken cancellationToken)

@@ -39,9 +39,11 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
                 built.Text,
                 drill.Translation,
                 [.. built.Options.Select(option => new Domain.Course.DrillOption(option.Ending, option.Name))],
-                built.Tip))
+                built.Tip), built.Aim)
             : DrillExpansion.Refused(error.Message);
     }
+
+    public DrillForm? FormNamed(string name) => DrillForms.Named(name);
 
     public IReadOnlyList<WordForms> FormsOf(string text, CourseLexicon lexicon)
     {

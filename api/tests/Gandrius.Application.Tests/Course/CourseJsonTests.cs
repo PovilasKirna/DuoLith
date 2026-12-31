@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar.Drills;
 using Gandrius.Tests.Support;
 
 namespace Gandrius.Application.Tests.Course;
@@ -39,6 +40,18 @@ public sealed class CourseJsonTests
         Assert.Empty(CourseJson.Read<ReleasedTopic>(CourseJson.Write(topic)).Practice);
         Assert.Equal(
             [["p-1"]], CourseJson.Read<ReleasedTopic>(CourseJson.Write(topic with { Practice = [["p-1"]] })).Practice);
+    }
+
+    [Fact]
+    public void ADrillFromBeforeTheyHadAnAimIsReadAndWrittenAsItWas()
+    {
+        var line = new ReleasedLine("d-1", new WrittenDrill("Kava su pien[u].", "Coffee with milk.", [new("u", null)], "Tip."));
+        var old = CourseJson.Write(line);
+
+        Assert.DoesNotContain("aim", old, StringComparison.Ordinal);
+        Assert.Null(CourseJson.Read<ReleasedLine>(old).Aim);
+        var aim = new DrillAim(DrillForm.Instrumental, "su");
+        Assert.Equal(aim, CourseJson.Read<ReleasedLine>(CourseJson.Write(line with { Aim = aim })).Aim);
     }
 
     [Fact]

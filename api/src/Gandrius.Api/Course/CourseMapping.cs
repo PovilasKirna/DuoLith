@@ -77,7 +77,9 @@ internal static class CourseMapping
             drill.Text,
             drill.Translation,
             [.. drill.Options.Select(option => new DrillOption(option.Text, option.Name))],
-            drill.Tip),
+            drill.Tip,
+            line.Aim?.Form,
+            line.Aim?.Use),
         _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
     };
 }

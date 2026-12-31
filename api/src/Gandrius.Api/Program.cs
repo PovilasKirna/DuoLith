@@ -19,7 +19,7 @@ builder.AddContainerHosting();
 // It reads the keys at startup already, and reports an error when there's no database, as in every build. Nothing is lost:
 // a request that needs the keys tries again and fails with the same error.
 builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection.KeyManagement.KeyRingProvider", LogLevel.None);
-builder.Services.AddOpenApi(options => options.RequireKind());
+builder.Services.AddOpenApi(options => options.RequireKind().SayNullOnce());
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -35,6 +35,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RefuseMissingKind();
     options.SerializerOptions.AddAdminNames();
     options.SerializerOptions.AddRecordingNames();
+    options.SerializerOptions.AddCourseNames();
 });
 builder.Services.AddProblemDetails();
 

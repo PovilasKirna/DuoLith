@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
 
 namespace Gandrius.Api.Course;
 
@@ -14,6 +15,21 @@ internal static class CourseSchemas
             if (schema.Properties?.ContainsKey("kind") == true)
             {
                 schema.Required = new HashSet<string>(schema.Required ?? new HashSet<string>()) { "kind" };
+            }
+
+            return Task.CompletedTask;
+        });
+
+    /// <summary>
+    /// Takes null out of the values of an enum that some answers leave empty. The generated description says it there and
+    /// again at the property, which allows only one of the two to be true, so an empty one would be against it.
+    /// </summary>
+    public static OpenApiOptions SayNullOnce(this OpenApiOptions options) =>
+        options.AddDocumentTransformer((document, _, _) =>
+        {
+            foreach (var schema in document.Components?.Schemas?.Values.OfType<OpenApiSchema>() ?? [])
+            {
+                schema.Enum = schema.Enum?.Where(value => value is not null && !value.IsJsonNullSentinel()).ToList();
             }
 
             return Task.CompletedTask;

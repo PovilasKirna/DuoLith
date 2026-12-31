@@ -30,39 +30,39 @@ public static class RuleBook
     private static readonly GrammarRule.Government[] Existence =
     [
         AfterWord("yra", Nominative, "What is there stays in the nominative"),
-        AfterWord("nėra", Genitive, "nėra (there isn’t) takes the genitive"),
+        AfterWord("nėra", Genitive, "nėra (there isn’t) takes the genitive", use: "ne"),
     ];
 
     /// <summary>Verbs with a direct object. The object turns from accusative to genitive when the verb is negated.</summary>
     private static readonly GrammarRule.Government[] VerbsWithObject =
     [
-        AfterVerb("turėti", Accusative, "The thing you have is in the accusative"),
-        AfterVerb("mėgti", Accusative, "What you like, with mėgti, is in the accusative"),
-        AfterVerb("valgyti", Accusative, "What you eat is in the accusative"),
-        AfterVerb("gerti", Accusative, "What you drink is in the accusative"),
-        AfterVerb("žaisti", Accusative, "The game you play is in the accusative"),
-        AfterVerb("skaityti", Accusative, "What you read is in the accusative"),
-        AfterVerb("rašyti", Accusative, "What you write is in the accusative"),
-        AfterVerb("piešti", Accusative, "What you draw is in the accusative"),
-        AfterVerb("matyti", Accusative, "What you see is in the accusative"),
-        AfterVerb("auginti", Accusative, "What you raise or grow is in the accusative"),
-        AfterVerb("pirkti", Accusative, "What you buy is in the accusative"),
-        AfterVerb("lankyti", Accusative, "What you attend or visit is in the accusative"),
+        AfterVerb("turėti", Accusative, "The thing you have is in the accusative", "object"),
+        AfterVerb("mėgti", Accusative, "What you like, with mėgti, is in the accusative", "object"),
+        AfterVerb("valgyti", Accusative, "What you eat is in the accusative", "object"),
+        AfterVerb("gerti", Accusative, "What you drink is in the accusative", "object"),
+        AfterVerb("žaisti", Accusative, "The game you play is in the accusative", "object"),
+        AfterVerb("skaityti", Accusative, "What you read is in the accusative", "object"),
+        AfterVerb("rašyti", Accusative, "What you write is in the accusative", "object"),
+        AfterVerb("piešti", Accusative, "What you draw is in the accusative", "object"),
+        AfterVerb("matyti", Accusative, "What you see is in the accusative", "object"),
+        AfterVerb("auginti", Accusative, "What you raise or grow is in the accusative", "object"),
+        AfterVerb("pirkti", Accusative, "What you buy is in the accusative", "object"),
+        AfterVerb("lankyti", Accusative, "What you attend or visit is in the accusative", "object"),
     ];
 
     private static readonly GrammarRule.Government[] OtherVerbs =
     [
-        AfterVerb("patikti", Nominative, "With patinka, the thing you like is the subject, so it stays in the nominative"),
-        AfterVerb("skaudėti", Accusative, "The part that hurts is in the accusative"),
-        AfterVerb("norėti", Genitive, "norėti (to want) takes the genitive"),
-        AfterVerb("reikėti", Genitive, "reikia (to need) takes the genitive"),
-        AfterVerb("laukti", Genitive, "laukti (to wait for) takes the genitive"),
-        AfterVerb("linkėti", Genitive, "linkėti (to wish) takes the genitive"),
-        AfterVerb("ieškoti", Genitive, "ieškoti (to look for) takes the genitive"),
-        AfterVerb("padėti", Dative, "padėti (to help) takes the dative"),
-        AfterVerb("skambinti", Dative, "skambinti (to phone) takes the dative"),
-        AfterVerb("groti", Instrumental, "The instrument you play is in the instrumental"),
-        AfterVerb("domėtis", Instrumental, "domėtis (to be interested in) takes the instrumental"),
+        AfterVerb("patikti", Nominative, "With patinka, the thing you like is the subject, so it stays in the nominative", "likes"),
+        AfterVerb("skaudėti", Accusative, "The part that hurts is in the accusative", "aches"),
+        AfterVerb("norėti", Genitive, "norėti (to want) takes the genitive", "wish"),
+        AfterVerb("reikėti", Genitive, "reikia (to need) takes the genitive", "wish"),
+        AfterVerb("laukti", Genitive, "laukti (to wait for) takes the genitive", "wish"),
+        AfterVerb("linkėti", Genitive, "linkėti (to wish) takes the genitive", "wish"),
+        AfterVerb("ieškoti", Genitive, "ieškoti (to look for) takes the genitive", "wish"),
+        AfterVerb("padėti", Dative, "padėti (to help) takes the dative", "to"),
+        AfterVerb("skambinti", Dative, "skambinti (to phone) takes the dative", "to"),
+        AfterVerb("groti", Instrumental, "The instrument you play is in the instrumental", "tool"),
+        AfterVerb("domėtis", Instrumental, "domėtis (to be interested in) takes the instrumental", "interest"),
     ];
 
     private static readonly GrammarRule.Government[] Meanings =
@@ -71,12 +71,12 @@ public static class RuleBook
         ByMeaning("when", Accusative, "The time when it happens goes in the accusative"),
         ByMeaning("long", Accusative, "How long something lasts goes in the accusative"),
         ByMeaning("whose", Genitive, "The owner is in the genitive"),
-        ByMeaning("name", Genitive, "In a name like this, the first word is in the genitive"),
+        ByMeaning("name", Genitive, "In a name like this, the first word is in the genitive", use: "whose"),
         ByMeaning("date", Genitive, "In a date, the month is in the genitive"),
         ByMeaning("to", Dative, "The person something is for is in the dative"),
-        ByMeaning("who", Dative, "With patinka, the person who likes it is in the dative"),
-        ByMeaning("needs", Dative, "With reikia, the person who needs it is in the dative"),
-        ByMeaning("hurts", Dative, "With skauda, the person who is hurting is in the dative"),
+        ByMeaning("who", Dative, "With patinka, the person who likes it is in the dative", use: "feels"),
+        ByMeaning("needs", Dative, "With reikia, the person who needs it is in the dative", use: "feels"),
+        ByMeaning("hurts", Dative, "With skauda, the person who is hurting is in the dative", use: "feels"),
         ByMeaning("tool", Instrumental, "The tool you use is in the instrumental"),
         ByMeaning("transport", Instrumental, "What you travel by is in the instrumental"),
         ByMeaning("path", Instrumental, "The way you go along is in the instrumental"),
@@ -87,8 +87,8 @@ public static class RuleBook
 
     private static readonly GrammarRule.Government[] Numbers =
     [
-        new("many", Nominative, "After two to nine, use the plural", new Cue.SmallNumber()),
-        new("lots", Genitive, "After ten and more, and after kiek or daug, use the genitive plural", new Cue.LargeNumber()),
+        new("many", Nominative, "After two to nine, use the plural", new Cue.SmallNumber(), "many"),
+        new("lots", Genitive, "After ten and more, and after kiek or daug, use the genitive plural", new Cue.LargeNumber(), "lots"),
     ];
 
     private static readonly GrammarRule.TimeWord[] TimeWords =
@@ -131,18 +131,19 @@ public static class RuleBook
 
     public static GrammarRule? Find(string name) => ByName.GetValueOrDefault(Spelling.Compose(name));
 
-    private static GrammarRule.Government AfterWord(string word, GrammaticalCase grammaticalCase, string reason) =>
-        new(word, grammaticalCase, reason, new Cue.WordBefore(word));
+    private static GrammarRule.Government AfterWord(string word, GrammaticalCase grammaticalCase, string reason, string? use = null) =>
+        new(word, grammaticalCase, reason, new Cue.WordBefore(word), use ?? word);
 
-    private static GrammarRule.Government AfterVerb(string infinitive, GrammaticalCase grammaticalCase, string reason) =>
-        new(infinitive, grammaticalCase, reason, new Cue.VerbForm(infinitive, Negated: false));
+    private static GrammarRule.Government AfterVerb(string infinitive, GrammaticalCase grammaticalCase, string reason, string use) =>
+        new(infinitive, grammaticalCase, reason, new Cue.VerbForm(infinitive, Negated: false), use);
 
     private static GrammarRule.Government AfterNegatedVerb(string infinitive) => new(
         "ne" + infinitive,
         Genitive,
         "Say no, and the accusative turns into the genitive",
-        new Cue.VerbForm(infinitive, Negated: true));
+        new Cue.VerbForm(infinitive, Negated: true),
+        "ne");
 
-    private static GrammarRule.Government ByMeaning(string name, GrammaticalCase grammaticalCase, string reason) =>
-        new(name, grammaticalCase, reason, new Cue.Meaning());
+    private static GrammarRule.Government ByMeaning(string name, GrammaticalCase grammaticalCase, string reason, string? use = null) =>
+        new(name, grammaticalCase, reason, new Cue.Meaning(), use ?? name);
 }

@@ -30,6 +30,12 @@ public sealed class RealCourseReleaseTests : DatabaseTest
             var drill = drills[expected.Id]!;
             return (expected.Id, drill.Text, Join(drill.Options), drill.Tip);
         }));
+
+        // Learners see how each case is doing, so a drill that asks for one has to say so.
+        Assert.All(
+            release.Course.Lines.Where(line => line.Content is WrittenDrill drill
+                && drill.FindAnswer()?.Name?.Split(' ')[0] is "genitive" or "dative" or "accusative" or "instrumental" or "locative"),
+            line => Assert.NotNull(line.Aim));
     }
 
     // The file has the options as one text. Ours are joined to compare them, because a name can have a comma in it.

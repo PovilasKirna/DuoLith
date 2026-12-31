@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
+using DrillForm = Gandrius.Domain.Grammar.Drills.DrillForm;
 
 namespace Gandrius.Tests.Support;
 
@@ -20,9 +21,11 @@ internal sealed partial class FakeGrammar(params string[] unknownWords) : ICours
                 Gap().Replace(drill.Frame, "[${word}]"),
                 drill.Translation,
                 [new DrillOption(gap.Groups["word"].Value, "right"), new DrillOption("x", "wrong")],
-                $"Because of {drill.Rule}."))
+                $"Because of {drill.Rule}."), aim: null)
             : DrillExpansion.Refused("bad frame");
     }
+
+    public DrillForm? FormNamed(string name) => null;
 
     public bool IsWord(string word) => !unknownWords.Contains(word);
 

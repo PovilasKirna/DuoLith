@@ -20,7 +20,7 @@ public static class CourseJson
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, ReadLaterKinds, LeaveOutComputed, LeaveOutEmptyPractice, LeaveOutMissingWord } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, ReadLaterKinds, LeaveOutComputed, LeaveOutEmptyPractice, LeaveOutMissingDetails } },
     };
 
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
@@ -74,12 +74,15 @@ public static class CourseJson
         }
     }
 
-    /// <summary>Only words have a page, and a release from before they had is written as it was.</summary>
-    private static void LeaveOutMissingWord(JsonTypeInfo type)
+    /// <summary>Only words have a page, and only drills an aim. A release from before is written as it was.</summary>
+    private static void LeaveOutMissingDetails(JsonTypeInfo type)
     {
         if (type.Type == typeof(ReleasedLine))
         {
-            type.Properties.Single(property => property.Name == "word").ShouldSerialize = (_, word) => word is not null;
+            foreach (var property in type.Properties.Where(property => property.Name is "word" or "aim"))
+            {
+                property.ShouldSerialize = (_, details) => details is not null;
+            }
         }
     }
 

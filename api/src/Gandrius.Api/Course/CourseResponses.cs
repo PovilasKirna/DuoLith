@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using DrillForm = Gandrius.Domain.Grammar.Drills.DrillForm;
 
 namespace Gandrius.Api.Course;
 
@@ -99,8 +100,12 @@ internal sealed record Phrase(
     string Id, string Lt, string En, IReadOnlyList<string> Alternatives, IReadOnlyList<string> Decoys) : Item(Id, Lt, En);
 
 /// <param name="Lt">Holds the answer in square brackets: "Kava be cukr[aus]."</param>
+/// <param name="Form">The case or time it trains. Null for a letter, and in a version from before drills had one.</param>
+/// <param name="Use">
+/// Why the form is needed: a word such as "be", a meaning such as "tool", or the person of a verb, such as "1sg".
+/// </param>
 internal sealed record Drill(
-    string Id, string Lt, string En, IReadOnlyList<DrillOption> Options, string Tip) : Item(Id, Lt, En);
+    string Id, string Lt, string En, IReadOnlyList<DrillOption> Options, string Tip, DrillForm? Form, string? Use) : Item(Id, Lt, En);
 
 /// <param name="Name">The form it is, such as "genitive", or null for a letter.</param>
 internal sealed record DrillOption(string Text, string? Name);
