@@ -39,8 +39,7 @@ export async function showPage(root: HTMLElement) {
   lastPressed?.click();
   if (page.path !== '/' || !(await isLearner())) return;
   const { showApp } = await loadApp();
-  // The app has a sound of its own, which can't stop this one.
-  sound.stop();
+  sound.close();
   leave();
   showApp(root);
 }

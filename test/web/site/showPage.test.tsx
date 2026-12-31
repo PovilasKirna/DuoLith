@@ -11,7 +11,7 @@ import { showPage } from '@/site/showPage';
 const showApp = vi.hoisted(() => vi.fn());
 vi.mock('@/showApp', () => ({ showApp }));
 // jsdom has no sound.
-vi.mock('@/audio/sound', () => ({ createSound: vi.fn(() => fakeSound()) }));
+vi.mock('@/audio/sound', () => ({ createSound: vi.fn(() => ({ ...fakeSound(), close: vi.fn() })) }));
 vi.mock('@/api/progress', () => ({ progressServer: { read: vi.fn() } }));
 
 const nobody = {
@@ -89,8 +89,8 @@ test.each([
   vi.mocked(progressServer.read).mockResolvedValue({ ...nobody, ...progress } as Snapshot);
   const root = await open();
   await waitFor(() => expect(showApp).toHaveBeenCalledWith(root));
-  const sound = vi.mocked(createSound).mock.results.at(-1)?.value;
-  expect(sound.stop, 'a recording that would go on over the app').toHaveBeenCalledOnce();
+  // Otherwise a recording goes on over the app, and each tap also reaches the page that is gone.
+  expect(vi.mocked(createSound).mock.results.at(-1)?.value.close).toHaveBeenCalledOnce();
   expect(root).toBeEmptyDOMElement();
 });
 

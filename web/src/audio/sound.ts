@@ -19,6 +19,11 @@ type Options = {
   effectsOn: () => boolean;
 };
 
+type ClosableSound = Sound & {
+  /** For a page that makes way for the app. Taps are the app's from then on, and phones allow only a few contexts. */
+  close(): void;
+};
+
 const SLOW = 0.7;
 const DEVICE_VOICE_RATE = 0.85;
 const RESUME_WAIT_MS = 400;
@@ -44,7 +49,7 @@ function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Pr
 }
 
 /** Make one for the whole app: it keeps the recordings it has loaded, and listens for the tap that unlocks sound. */
-export function createSound({ course, recordings, effectsOn }: Options): Sound {
+export function createSound({ course, recordings, effectsOn }: Options): ClosableSound {
   const files = new Map<string, Promise<ArrayBuffer>>();
   const decoded = new Map<string, Promise<AudioBuffer>>();
   const deviceVoice = createDeviceVoice();
@@ -168,19 +173,22 @@ export function createSound({ course, recordings, effectsOn }: Options): Sound {
     return mine !== turn;
   }
 
+  function stop() {
+    turn++;
+    silencePlaying();
+  }
+
   return {
     canHear: (id) => !!recordingOf(id) || deviceVoice.available(),
     async say(id, { slow = false } = {}) {
-      turn++;
-      silencePlaying();
+      stop();
       const recording = recordingOf(id);
       return recording
         ? playRecording(recording.hash, slow)
         : deviceVoice.say(textOf(id), DEVICE_VOICE_RATE * (slow ? SLOW : 1));
     },
     playFile(hash) {
-      turn++;
-      silencePlaying();
+      stop();
       return playRecording(hash, false);
     },
     preloadFiles(hashes) {
@@ -200,9 +208,12 @@ export function createSound({ course, recordings, effectsOn }: Options): Sound {
       const wanted = new Set(ids.flatMap((id) => recordingOf(id)?.hash ?? []));
       for (const hash of wanted) loadFile(hash).catch(() => {});
     },
-    stop() {
-      turn++;
-      silencePlaying();
+    stop,
+    close() {
+      stop();
+      window.removeEventListener('click', unlock, true);
+      URL.revokeObjectURL(silence);
+      context?.close().catch(() => {});
     },
   };
 }

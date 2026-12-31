@@ -43,6 +43,7 @@ class FakeAudioContext {
   state = FakeAudioContext.state;
   currentTime = 0;
   destination = {};
+  close = async () => void log.push('web closed');
   resume = () => (this.state === 'running' ? Promise.resolve() : new Promise<void>(() => {}));
   createBuffer = () => 'silence';
   createGain = node;
@@ -212,6 +213,20 @@ test('taps unlock the element until it has worked once', async () => {
   FakeAudio.last.paused = true;
   document.body.click();
   expect(log).toEqual(['element blob:0 x1']);
+});
+
+test('once it is closed, it plays no more and taps are not its business', async () => {
+  const sound = make();
+  document.body.click();
+  const loading = sound.say('cat');
+  sound.close();
+  await loading;
+  // Every tap starts a moment of silence while the sound is in use.
+  const starts = vi.spyOn(FakeAudioContext.prototype, 'createBufferSource');
+  document.body.click();
+  expect(starts).not.toHaveBeenCalled();
+  expect(log).toContain('web closed');
+  expect(log).not.toContain('web KATE');
 });
 
 test('effects follow the setting', () => {
