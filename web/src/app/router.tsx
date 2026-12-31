@@ -27,12 +27,14 @@ import {
   AdminGate,
   CheckData,
   CheckPage,
+  CoursePage,
   HistoryPage,
   LinesPage,
   PeoplePage,
   SoundPage,
 } from '@/admin/AdminGate';
 import { readChoice } from '@/admin/choice';
+import { readCourseSearch } from '@/admin/courseSearch';
 import { readHistorySearch } from '@/admin/historySearch';
 import { toLastPlace } from '@/admin/lastPlace';
 import { hasStarted } from '@/engine/progress';
@@ -406,11 +408,21 @@ const adminHomeRoute = createRoute({
   },
 });
 
+/** Checking and the course have the same lines, so they're only loaded once. */
+const linesRoute = createRoute({ getParentRoute: () => adminRoute, id: 'lines', component: CheckData });
+
+const courseRoute = createRoute({
+  getParentRoute: () => linesRoute,
+  path: '/course',
+  validateSearch: readCourseSearch,
+});
+
+const courseHomeRoute = createRoute({ getParentRoute: () => courseRoute, path: '/', component: CoursePage });
+
 const checkRoute = createRoute({
-  getParentRoute: () => adminRoute,
+  getParentRoute: () => linesRoute,
   path: '/check',
   validateSearch: readChoice,
-  component: CheckData,
 });
 
 const checkOneRoute = createRoute({ getParentRoute: () => checkRoute, path: '/', component: CheckPage });
@@ -448,7 +460,10 @@ const routeTree = rootRoute.addChildren([
   switchOffRoute,
   adminRoute.addChildren([
     adminHomeRoute,
-    checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
+    linesRoute.addChildren([
+      courseRoute.addChildren([courseHomeRoute]),
+      checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
+    ]),
     peopleRoute,
     historyRoute,
   ]),
