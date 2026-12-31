@@ -1937,6 +1937,58 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Puts a new line at the end of a lesson. The answer has its id, which never changes.",
+        "operationId": "AddLine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/admin/lines/{id}": {
@@ -1976,6 +2028,130 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Gives a line another text. It can be saved with problems, and those stop the next release.",
+        "operationId": "ChangeLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Takes a line out of the course. It's kept, so that it can come back.",
+        "operationId": "TakeOutLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The one that was on the screen.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
                 }
               }
             }
@@ -2342,6 +2518,124 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines/{id}/restore": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Brings a line back to where it was.",
+        "operationId": "BringBackLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The one that was on the screen.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/words": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Says that a word is right, although the dictionary doesn't have it.",
+        "operationId": "AllowWord",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
                 }
               }
             }
@@ -2734,6 +3028,8 @@
           "recording",
           "newRecordings",
           "change",
+          "isHeld",
+          "isOut",
           "problems"
         ],
         "type": "object",
@@ -2779,6 +3075,14 @@
             "description": "Compared with what learners have now.",
             "$ref": "#/components/schemas/LineChange"
           },
+          "isHeld": {
+            "type": "boolean",
+            "description": "Not ready yet, so the next release leaves it as it is."
+          },
+          "isOut": {
+            "type": "boolean",
+            "description": "Taken out of the course. Lessons still say where it was."
+          },
           "problems": {
             "type": "array",
             "items": {
@@ -2798,7 +3102,8 @@
       "AdminLines": {
         "required": [
           "topics",
-          "lines"
+          "lines",
+          "editing"
         ],
         "type": "object",
         "properties": {
@@ -2813,6 +3118,9 @@
             "items": {
               "$ref": "#/components/schemas/AdminLine"
             }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
           }
         }
       },
@@ -2885,6 +3193,26 @@
           "uri": {
             "type": "string",
             "description": "What the QR code says."
+          }
+        }
+      },
+      "ChangeLineRequest": {
+        "required": [
+          "version",
+          "line",
+          "isHeld"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
+          },
+          "isHeld": {
+            "type": "boolean"
           }
         }
       },
@@ -3161,6 +3489,14 @@
           }
         }
       },
+      "EditingState": {
+        "enum": [
+          "on",
+          "until-deployment",
+          "off"
+        ],
+        "description": "Until-deployment is on the test site: changes work, and the next deployment replaces them."
+      },
       "EmailChoicesResponse": {
         "required": [
           "address",
@@ -3196,6 +3532,31 @@
               "string"
             ],
             "description": "The emails go by the time there. Null when it’s unknown, or when all are off."
+          }
+        }
+      },
+      "FieldChange": {
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/LineField"
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3362,6 +3723,21 @@
               }
             ]
           },
+          "lineId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
           "lines": {
             "type": [
               "null",
@@ -3384,6 +3760,11 @@
           "role-taken",
           "signed-out",
           "recording-chosen",
+          "line-added",
+          "line-changed",
+          "line-taken-out",
+          "line-brought-back",
+          "word-allowed",
           "lines-checked",
           "release-made-live"
         ]
@@ -3678,7 +4059,91 @@
         "enum": [
           "none",
           "new",
-          "changed"
+          "changed",
+          "taken-out"
+        ]
+      },
+      "LineConflict": {
+        "required": [
+          "isEditingOff",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "isEditingOff": {
+            "type": "boolean"
+          },
+          "line": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LineResponse"
+              }
+            ]
+          }
+        }
+      },
+      "LineEventKind": {
+        "enum": [
+          "added",
+          "changed",
+          "taken-out",
+          "brought-back"
+        ]
+      },
+      "LineEventResponse": {
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "changes",
+          "before"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LineEventKind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WrittenLine"
+              }
+            ]
+          }
+        }
+      },
+      "LineField": {
+        "enum": [
+          "lithuanian",
+          "english",
+          "alternatives",
+          "decoys",
+          "rule",
+          "avoid",
+          "options",
+          "tip"
         ]
       },
       "LinePreview": {
@@ -3735,12 +4200,17 @@
         "required": [
           "id",
           "topicId",
+          "version",
           "written",
+          "isHeld",
+          "isOut",
           "finished",
           "live",
           "change",
           "problems",
-          "usedIn"
+          "usedIn",
+          "history",
+          "editing"
         ],
         "type": "object",
         "properties": {
@@ -3750,8 +4220,18 @@
           "topicId": {
             "type": "string"
           },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
           "written": {
             "$ref": "#/components/schemas/WrittenLine"
+          },
+          "isHeld": {
+            "type": "boolean"
+          },
+          "isOut": {
+            "type": "boolean"
           },
           "finished": {
             "oneOf": [
@@ -3787,6 +4267,15 @@
             "items": {
               "$ref": "#/components/schemas/LineUse"
             }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineEventResponse"
+            }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
           }
         }
       },
@@ -3835,6 +4324,34 @@
             "items": {
               "$ref": "#/components/schemas/Right"
             }
+          }
+        }
+      },
+      "NewLineRequest": {
+        "required": [
+          "topicId",
+          "lesson",
+          "isPractice",
+          "line",
+          "isHeld"
+        ],
+        "type": "object",
+        "properties": {
+          "topicId": {
+            "type": "string"
+          },
+          "lesson": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
+          },
+          "isHeld": {
+            "type": "boolean"
           }
         }
       },
@@ -4995,6 +5512,17 @@
               "string"
             ],
             "description": "The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it."
+          }
+        }
+      },
+      "WordRequest": {
+        "required": [
+          "word"
+        ],
+        "type": "object",
+        "properties": {
+          "word": {
+            "type": "string"
           }
         }
       },

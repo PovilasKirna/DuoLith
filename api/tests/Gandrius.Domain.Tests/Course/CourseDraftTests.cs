@@ -21,6 +21,32 @@ public sealed class CourseDraftTests
         Assert.Equal(["a: lesson 2 is empty"], Problems([Topic("a", ["w-1"], [])], ["w-1"]));
 
     [Fact]
+    public void AReleaseLeavesOutLinesThatWereTakenOutOrArentReadyYet()
+    {
+        var draft = Draft([Topic("a", ["w-1", "w-out", "w-new", "w-old"])], ["w-1", "w-out", "w-new", "w-old"]);
+        draft.Lines[1].TakeOut(DateTimeOffset.UnixEpoch);
+        draft.Lines[2].Hold(true);
+        draft.Lines[3].Hold(true);
+        var live = new Dictionary<string, LineContent> { ["w-out"] = new Word("a", "a"), ["w-old"] = new Word("live", "live") };
+
+        var release = draft.ForRelease(live);
+
+        Assert.Equal([["w-1", "w-old"]], release.Topics[0].Lessons);
+        Assert.Equal(["w-1", "w-old"], release.Lines.Select(line => line.Id));
+        Assert.Equal(live["w-old"], release.Lines[1].Content);
+        Assert.Equal([["w-1", "w-new", "w-old"]], draft.WithoutTakenOut().Topics[0].Lessons);
+    }
+
+    [Fact]
+    public void ALessonWhoseLinesWereAllTakenOutIsEmpty()
+    {
+        var draft = Draft([Topic("a", ["w-1"], ["w-2"])], ["w-1", "w-2"]);
+        draft.Lines[1].TakeOut(DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(["a: lesson 2 is empty"], draft.WithoutTakenOut().FindProblems().Select(problem => problem.ToString()));
+    }
+
+    [Fact]
     public void FindsRepeatedIds() =>
         Assert.Equal(
             ["w-1: repeated line id", "a: repeated topic id"],
@@ -65,12 +91,14 @@ public sealed class CourseDraftTests
         return Problems([topic], ["w-1", "w-2", "w-9", "p-0", "p-1", "p-2"]);
     }
 
-    private static IEnumerable<string> Problems(IReadOnlyList<Topic> topics, string[] lineIds)
-    {
-        Line[] lines = [.. lineIds.Select((id, i) => new Line(id, "a", i, ContentOf(id)))];
-        return new CourseDraft([new Level(1, "One")], topics, lines, CourseLexicon.Empty)
-            .FindProblems().Select(problem => problem.ToString());
-    }
+    private static IEnumerable<string> Problems(IReadOnlyList<Topic> topics, string[] lineIds) =>
+        Draft(topics, lineIds).FindProblems().Select(problem => problem.ToString());
+
+    private static CourseDraft Draft(IReadOnlyList<Topic> topics, string[] lineIds) => new(
+        [new Level(1, "One")],
+        topics,
+        [.. lineIds.Select((id, i) => new Line(id, "a", i, ContentOf(id)))],
+        CourseLexicon.Empty);
 
     private static LineContent ContentOf(string id) =>
         id.StartsWith('p') ? new Phrase(id, id, [], []) : new Word(id, id);

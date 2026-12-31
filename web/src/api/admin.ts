@@ -21,6 +21,7 @@ export type PersonWithRole = Schema<'PersonResponse'>;
 export type FoundPerson = Schema<'FoundPersonResponse'>;
 export type RoleOutcome = Schema<'RoleOutcome'>;
 export type HistoryEntry = Schema<'HistoryEntry'>;
+export type FieldChange = Schema<'FieldChange'>;
 export type HistoryPage = Schema<'HistoryPage'>;
 export type HistoryPart = 'course' | 'releases' | 'people';
 

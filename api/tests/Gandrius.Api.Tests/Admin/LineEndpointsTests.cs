@@ -110,7 +110,7 @@ public sealed class LineEndpointsTests(ReleasedCourse released) : IClassFixture<
     private async Task RewriteAsync(string lineId, LineContent content)
     {
         await using var scope = _panel!.Services.CreateAsyncScope();
-        var edit = scope.ServiceProvider.GetRequiredService<EditCourse>();
-        Assert.Equal(EditResult.Done, await edit.RewriteLineAsync(lineId, content, CancellationToken.None));
+        await scope.ServiceProvider.GetRequiredService<ICourseEditor>()
+            .RewriteAsync(scope.ServiceProvider.GetRequiredService<ICourseDraftStore>(), lineId, content);
     }
 }

@@ -19,7 +19,7 @@ internal sealed class Panel : IDisposable
     private readonly WebApplicationFactory<Program> _api;
     private readonly List<IDisposable> _used = [];
 
-    public Panel(ReleasedCourse released)
+    public Panel(ReleasedCourse released, Action<IServiceCollection>? replace = null)
     {
         _released = released;
         _api = FakeGoogle.AddTo(released.Api.WithWebHostBuilder(host => host.ConfigureTestServices(
@@ -28,6 +28,7 @@ internal sealed class Panel : IDisposable
                 services.AddSingleton<IAccountEmails>(new FakeEmails());
                 services.AddSingleton<IRoleEmails>(Emails);
                 Voices.AddTo(services);
+                replace?.Invoke(services);
             })));
         _used.Add(_api);
     }

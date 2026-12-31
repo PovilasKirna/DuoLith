@@ -10,6 +10,7 @@ import { Input } from '@/ui/Input';
 import { Problem } from '@/ui/Problem';
 import { Toggle } from '@/ui/Toggle';
 import { AdminHeader } from './AdminFrame';
+import { ChangedLine } from './ChangedLine';
 import { type HistorySearch, PARTS, readHistorySearch } from './historySearch';
 import { WAYS } from './order';
 import { useHistory } from './useHistory';
@@ -148,6 +149,11 @@ function inWords({ kind, by, isByServer, roleAfter, lines, release }: HistoryEnt
     'role-taken': 'Took a role away',
     'signed-out': 'Signed someone out everywhere',
     'recording-chosen': 'Chose a recording',
+    'line-added': 'Added a line',
+    'line-changed': 'Changed a line',
+    'line-taken-out': 'Took a line out',
+    'line-brought-back': 'Brought a line back',
+    'word-allowed': 'Said that a word is right',
     'lines-checked': lines === 1 ? 'Checked a line' : `Checked ${lines} lines`,
     'release-made-live': `Released version ${release}`,
   };
@@ -155,9 +161,11 @@ function inWords({ kind, by, isByServer, roleAfter, lines, release }: HistoryEnt
 }
 
 function Changed({ entry }: { entry: HistoryEntry }): ReactNode {
-  const { kind, about, recordingBefore, recordingAfter } = entry;
+  const { kind, about, lineId, changes, recordingBefore, recordingAfter } = entry;
   if (kind === 'release-made-live') return null;
   if (kind === 'lines-checked') return <span lang="lt">{about ?? 'Lines that are gone'}</span>;
+  if (lineId) return <ChangedLine text={about ?? lineId} changes={changes ?? []} />;
+  if (kind === 'word-allowed') return <span lang="lt">{about}</span>;
   if (kind !== 'recording-chosen') return about ?? LEFT;
   return (
     <>

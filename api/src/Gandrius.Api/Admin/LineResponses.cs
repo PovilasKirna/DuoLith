@@ -9,7 +9,7 @@ using Gandrius.Domain.Course;
 namespace Gandrius.Api.Admin;
 
 /// <param name="Topics">In the order of the path.</param>
-internal sealed record AdminLines(IReadOnlyList<AdminTopic> Topics, IReadOnlyList<AdminLine> Lines);
+internal sealed record AdminLines(IReadOnlyList<AdminTopic> Topics, IReadOnlyList<AdminLine> Lines, EditingState Editing);
 
 /// <param name="Lessons">Line ids of each New step.</param>
 /// <param name="Practice">Line ids of the sentences to practise after each New step, or nothing.</param>
@@ -35,6 +35,8 @@ internal sealed record AdminLine(
     [property: Description("What learners hear now. Null when the line is silent.")] Recording? Recording,
     [property: Description("How many recordings are newer than that one, for someone to choose from.")] int NewRecordings,
     [property: Description("Compared with what learners have now.")] LineChange Change,
+    [property: Description("Not ready yet, so the next release leaves it as it is.")] bool IsHeld,
+    [property: Description("Taken out of the course. Lessons still say where it was.")] bool IsOut,
     [property: Description("What would stop a release.")] IReadOnlyList<string> Problems);
 
 internal enum AdminLineKind
@@ -44,17 +46,29 @@ internal enum AdminLineKind
     Drill,
 }
 
+/// <param name="Version">To send back with a change, so that nobody writes over someone else's.</param>
 /// <param name="Finished">As learners will get it. Null when the grammar rules can't finish it.</param>
 /// <param name="Live">As learners get it now. Null when they don't have it.</param>
 internal sealed record LineResponse(
     string Id,
     string TopicId,
+    uint Version,
     WrittenLine Written,
+    bool IsHeld,
+    bool IsOut,
     Item? Finished,
     Item? Live,
     LineChange Change,
     IReadOnlyList<LineProblem> Problems,
-    IReadOnlyList<LineUse> UsedIn);
+    IReadOnlyList<LineUse> UsedIn,
+    IReadOnlyList<LineEventResponse> History,
+    EditingState Editing);
+
+/// <param name="By">Their name in the panel. Null when their account was erased.</param>
+/// <param name="Changes">Empty when only something else about the line changed.</param>
+/// <param name="Before">The whole line before it, to go back to. Null when it was new.</param>
+internal sealed record LineEventResponse(
+    LineEventKind Kind, DateTimeOffset At, string? By, IReadOnlyList<FieldChange> Changes, WrittenLine? Before);
 
 /// <param name="Lesson">From 1.</param>
 /// <param name="IsPractice">Among the Practice sentences after that lesson, not in the lesson itself.</param>

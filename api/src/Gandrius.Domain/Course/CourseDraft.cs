@@ -7,6 +7,38 @@ public sealed record CourseDraft(
     IReadOnlyList<Line> Lines,
     CourseLexicon Lexicon)
 {
+    /// <summary>The course without the lines that were taken out, also in the lessons.</summary>
+    public CourseDraft WithoutTakenOut() => Without(line => line.TakenOutAt is not null);
+
+    /// <summary>What a release is made of: a line that isn't ready yet stays as it is live, or away when it's new.</summary>
+    /// <param name="live">What the live version was made of, by the ids of its lines.</param>
+    public CourseDraft ForRelease(IReadOnlyDictionary<string, LineContent> live)
+    {
+        var draft = Without(line => line.TakenOutAt is not null || (line.IsHeld && !live.ContainsKey(line.Id)));
+        return draft with
+        {
+            Lines =
+            [
+                .. draft.Lines.Select(line =>
+                    line.IsHeld ? new Line(line.Id, line.TopicId, line.Position, live[line.Id]) : line),
+            ],
+        };
+    }
+
+    private CourseDraft Without(Func<Line, bool> isOut)
+    {
+        var gone = Lines.Where(isOut).Select(line => line.Id).ToHashSet();
+        return gone.Count == 0 ? this : this with
+        {
+            Topics = [.. Topics.Select(topic => new Topic(
+                topic.Id, topic.LevelNumber, topic.Position, topic.Description, Left(topic.Lessons), Left(topic.Practice)))],
+            Lines = [.. Lines.Where(line => !gone.Contains(line.Id))],
+        };
+
+        IReadOnlyList<IReadOnlyList<string>> Left(IReadOnlyList<IReadOnlyList<string>> lists) =>
+            [.. lists.Select(ids => (IReadOnlyList<string>)[.. ids.Where(id => !gone.Contains(id))])];
+    }
+
     /// <summary>Finds repeated and overlong ids, and lessons that can't be played.</summary>
     public IEnumerable<CourseProblem> FindProblems()
     {

@@ -25,6 +25,7 @@ internal static class AdminEndpoints
             .WithDescription("A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.");
         admin.MapChecks();
         admin.MapLines();
+        admin.MapEdits();
         admin.MapSounds();
         admin.MapPeople();
         admin.MapHistory();
@@ -39,6 +40,9 @@ internal static class AdminEndpoints
         options.Converters.Add(new JsonStringEnumConverter<HistoryKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<CheckSubject>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<LineChange>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<LineEventKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<LineField>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<EditingState>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<AdminLineKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
     }
 

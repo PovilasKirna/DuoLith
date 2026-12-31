@@ -48,6 +48,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand, builder.Configuration[CookieKeySettings.Certificate]);
 builder.Services.AddEmails(orToLog: builder.Environment.IsDevelopment());
 builder.Services.AddRecordings();
+builder.Services.AddScoped<CourseEditing>().AddScoped<ReadLine>();
 
 var app = builder.Build();
 if (isCommand)

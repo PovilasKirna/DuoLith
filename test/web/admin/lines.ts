@@ -14,6 +14,8 @@ export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis'
   newRecordings: 0,
   change: 'none',
   problems: [],
+  isHeld: false,
+  isOut: false,
   recording: { text: lt, hash: `sound-${sound}`, voice: 'alice', way: 'alone', says: null, meaning: null },
 });
 

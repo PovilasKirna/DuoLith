@@ -8,7 +8,7 @@ public sealed class PreviewLine(ICourseDraftStore drafts, CourseChecker checker)
     /// <param name="id">Of a line that's in the draft, or a new one.</param>
     public async Task<LineTry> ExecuteAsync(string id, LineContent content, CancellationToken cancellationToken)
     {
-        var draft = await drafts.LoadAsync(cancellationToken);
+        var draft = (await drafts.LoadAsync(cancellationToken)).WithoutTakenOut();
         var before = checker.Check(draft).Problems.ToHashSet();
         var after = checker.Check(draft with
         {

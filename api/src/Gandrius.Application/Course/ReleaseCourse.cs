@@ -8,7 +8,9 @@ public sealed class ReleaseCourse(
 {
     public async Task<ReleaseResult> ExecuteAsync(CancellationToken cancellationToken)
     {
-        var check = checker.Check(await drafts.LoadAsync(cancellationToken));
+        var draft = await drafts.LoadAsync(cancellationToken);
+        var live = await releases.LoadLiveAsync(cancellationToken);
+        var check = checker.Check(draft.ForRelease(live.ContentsById()));
         return check.Course is { } course
             ? await releases.ReleaseAsync(course, CourseJson.HashOf(course), clock.GetUtcNow(), cancellationToken)
             : new CourseRefused(check.Problems);
