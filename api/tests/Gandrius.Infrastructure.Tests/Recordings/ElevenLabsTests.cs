@@ -81,6 +81,16 @@ public sealed class ElevenLabsTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAnswerWithoutASoundIsNone()
+    {
+        _api.Answer = () => Sound("");
+
+        var error = await Assert.ThrowsAsync<SpeechNotMadeException>(() => ReadAsync("Kava.", Voice.Rima));
+
+        Assert.Equal(SpeechProblem.NoAnswer, error.Problem);
+    }
+
+    [Fact]
     public async Task ADroppedConnectionIsNotTriedAgain()
     {
         _api.Answer = () => throw new HttpRequestException("No connection");

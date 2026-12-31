@@ -35,7 +35,10 @@ internal static partial class CheckEndpoints
     }
 
     private static async Task<Ok<AdminLines>> GetLinesAsync(
-        IReleaseStore releases, IRecordingStore recordings, CancellationToken cancellationToken)
+        IReleaseStore releases,
+        IRecordingStore recordings,
+        IRecordingChoices choices,
+        CancellationToken cancellationToken)
     {
         if (await releases.FindLiveAsync(cancellationToken) is not { } live)
         {
@@ -45,6 +48,7 @@ internal static partial class CheckEndpoints
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
         var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
+        var newOnes = await choices.CountNewAsync(cancellationToken);
         var topics = release.Course.Levels
             .SelectMany(level => level.Topics, (level, topic) => new AdminTopic(topic.Id, topic.Name, topic.Translation, level.Number))
             .ToList();
@@ -54,14 +58,19 @@ internal static partial class CheckEndpoints
                 .. topics
                     .SelectMany(
                         topic => release.Course.LinesOf(release.Course.FindTopic(topic.Id)!),
-                        (topic, line) => ToLine(topic, line, spoken))
+                        (topic, line) => ToLine(topic, line, spoken, newOnes))
                     .DistinctBy(line => line.Id),
             ]));
     }
 
-    private static AdminLine ToLine(AdminTopic topic, ReleasedLine line, Dictionary<string, Recording> spoken)
+    private static AdminLine ToLine(
+        AdminTopic topic,
+        ReleasedLine line,
+        Dictionary<string, Recording> spoken,
+        IReadOnlyDictionary<string, int> newOnes)
     {
         var text = line.Content.Lithuanian.First();
+        var key = SpokenText.KeyOf(text);
         return new AdminLine(
             line.Id,
             topic.Id,
@@ -75,7 +84,8 @@ internal static partial class CheckEndpoints
             text,
             line.Content.Translation,
             CheckedText.HashOf(text, line.Content.Translation),
-            spoken.GetValueOrDefault(SpokenText.KeyOf(text)));
+            spoken.GetValueOrDefault(key),
+            newOnes.GetValueOrDefault(key));
     }
 
     private static async Task<Ok<IEnumerable<CheckResponse>>> GetChecksAsync(
@@ -150,7 +160,8 @@ internal sealed record AdminLine(
     [property: Description("With the right ending when it's a drill.")] string Lt,
     string En,
     [property: Description("Changes with either side of the line. A check of the text names it.")] string TextHash,
-    [property: Description("What learners hear now. Null when the line is silent.")] Recording? Recording);
+    [property: Description("What learners hear now. Null when the line is silent.")] Recording? Recording,
+    [property: Description("How many recordings are newer than that one, for someone to choose from.")] int NewRecordings);
 
 internal enum AdminLineKind
 {
