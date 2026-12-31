@@ -1,5 +1,4 @@
 using Gandrius.Application.Course;
-using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
 
 namespace Gandrius.Application.Answers;
@@ -20,7 +19,7 @@ public sealed class ReviewAnswers(IWrongAnswers answers, ICourseDraftStore draft
         var phrases = draft.Lines.Where(line => line is { Content: Phrase, TakenOutAt: null }).ToDictionary(line => line.Id);
         var decisions = await answers.ListDecisionsAsync(cancellationToken);
         var refused = decisions.Where(decision => !decision.IsAccepted)
-            .Select(decision => (decision.LineId, SpokenText.KeyOf(decision.Given))).ToHashSet();
+            .Select(decision => (decision.LineId, AnswerText.KeyOf(decision.Given))).ToHashSet();
 
         // The draft says whether something is right. Someone can have added an answer, or taken it out, on the page of the line.
         return new AnswerReview(
@@ -28,26 +27,26 @@ public sealed class ReviewAnswers(IWrongAnswers answers, ICourseDraftStore draft
                 .. from answer in await answers.ListAsync(FewestPeople, cancellationToken)
                    where phrases.ContainsKey(answer.LineId)
                        && !IsRight(answer.LineId, answer.Given)
-                       && !refused.Contains((answer.LineId, SpokenText.KeyOf(answer.Given)))
-                   select new AnswerToDecide(answer, PhraseOf(answer.LineId), TopicOf(answer.LineId)),
+                       && !refused.Contains((answer.LineId, AnswerText.KeyOf(answer.Given)))
+                   select new AnswerToDecide(answer, phrases[answer.LineId], TopicOf(answer.LineId)),
             ],
             [
                 .. from decision in decisions
                    where phrases.ContainsKey(decision.LineId)
                        && decision.IsAccepted == IsRight(decision.LineId, decision.Given)
-                   select new DecidedAnswer(decision, PhraseOf(decision.LineId), TopicOf(decision.LineId)),
+                   select new DecidedAnswer(decision, phrases[decision.LineId], TopicOf(decision.LineId)),
             ]);
-
-        Phrase PhraseOf(string lineId) => (Phrase)phrases[lineId].Content;
 
         Topic TopicOf(string lineId) => topics[phrases[lineId].TopicId];
 
-        bool IsRight(string lineId, string given) => PhraseOf(lineId).HasAnswer(given);
+        bool IsRight(string lineId, string given) => ((Phrase)phrases[lineId].Content).HasAnswer(given);
     }
 }
 
 public sealed record AnswerReview(IReadOnlyList<AnswerToDecide> ToDecide, IReadOnlyList<DecidedAnswer> Decided);
 
-public sealed record AnswerToDecide(WrongAnswer Answer, Phrase Phrase, Topic Topic);
+/// <param name="Line">As it is in the draft. It's always a phrase.</param>
+public sealed record AnswerToDecide(WrongAnswer Answer, Line Line, Topic Topic);
 
-public sealed record DecidedAnswer(AnswerDecision Decision, Phrase Phrase, Topic Topic);
+/// <param name="Line">As it is in the draft. It's always a phrase.</param>
+public sealed record DecidedAnswer(AnswerDecision Decision, Line Line, Topic Topic);

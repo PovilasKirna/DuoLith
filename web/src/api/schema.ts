@@ -1058,6 +1058,8 @@ export interface components {
     };
     AnsweredLine: {
       id: string;
+      /** Format: uint32 */
+      version: number;
       lt: string;
       en: string;
       topic: string;
@@ -1205,6 +1207,8 @@ export interface components {
     };
     DecisionRequest: {
       lineId: string;
+      /** Format: uint32 */
+      version: number;
       given: string;
       isAccepted: boolean;
     };
@@ -4016,6 +4020,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
       /** @description Forbidden */
       403: {

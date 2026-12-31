@@ -22,7 +22,7 @@ public sealed class WrongAnswersTests : ProgressTest
 
         Assert.Equal(("p-skanu", "Labai gardu", 3), (answer.Answer.LineId, answer.Answer.Given, answer.Answer.People));
         Assert.Equal(["sentence", "typing"], answer.Answer.Exercises);
-        Assert.Equal(("Labai skanu!", "Maistas"), (answer.Phrase.Text, answer.Topic.Description.Name));
+        Assert.Equal(("Labai skanu!", "Maistas"), (((Phrase)answer.Line.Content).Text, answer.Topic.Description.Name));
     }
 
     [PostgresFact]
@@ -36,6 +36,7 @@ public sealed class WrongAnswersTests : ProgressTest
                 Tried("Very nice", "meaning"),
                 Tried("Skanu", "typing"), // Right by now, but not in the version they had
                 Tried("...", "typing"),
+                Tried("___", "typing"),
                 Tried("arbata", "typing", line: "w-kava"));
         }
 
@@ -109,6 +110,11 @@ public sealed class WrongAnswersTests : ProgressTest
         var review = await ReviewAsync();
         Assert.Single(review.ToDecide);
         Assert.Empty(review.Decided);
+
+        // It's as new as the first time, with whoever it was now.
+        var other = Guid.NewGuid();
+        await DecideAsync("Labai gardu", isAccepted: true, by: other);
+        Assert.Equal(other, await Database.QueryAsync<Guid>("SELECT by FROM course.answer_decisions"));
     }
 
     [PostgresFact]
@@ -116,6 +122,27 @@ public sealed class WrongAnswersTests : ProgressTest
     {
         Assert.Equal(DecisionResult.NotFound, await DecideAsync("arbata", isAccepted: true, line: "w-kava"));
         Assert.Equal(DecisionResult.NotFound, await DecideAsync("arbata", isAccepted: true, line: "p-gone"));
+    }
+
+    [PostgresFact]
+    public async Task NothingIsSaidAboutALineThatHasChanged()
+    {
+        var seen = (await FindLineAsync()).Version;
+        await RewriteAsync("Buvo skanu!");
+
+        Assert.Equal(DecisionResult.ChangedSince, await DecideAsync("Labai gardu", isAccepted: true, version: seen));
+        Assert.Equal(DecisionResult.ChangedSince, await DecideAsync("Labai gardu", isAccepted: false, version: seen));
+        Assert.Equal(["Skanu!"], (await FindPhraseAsync()).Alternatives);
+    }
+
+    [PostgresFact]
+    public async Task ALineGetsNoMoreAnswersThanAnEditorCanWrite()
+    {
+        Assert.Equal(DecisionResult.TooMuch, await DecideAsync(new string('a', LineLimits.MostLetters), isAccepted: true));
+
+        await RewriteAsync("Labai skanu!", [.. Enumerable.Range(0, LineLimits.MostTexts).Select(number => $"Skanu {number}!")]);
+        Assert.Equal(DecisionResult.TooMuch, await DecideAsync("Labai gardu", isAccepted: true));
+        Assert.Equal(DecisionResult.Done, await DecideAsync("Labai gardu", isAccepted: false));
     }
 
     private Task GiveAsync(params string[] answers) => GiveAsync(courseVersion: null, answers);
@@ -136,21 +163,26 @@ public sealed class WrongAnswersTests : ProgressTest
     private Task<AnswerReview> ReviewAsync() =>
         RunAsync<ReviewAnswers, AnswerReview>(review => review.ExecuteAsync(default));
 
-    private Task<DecisionResult> DecideAsync(string given, bool isAccepted, string line = "p-skanu") =>
-        RunAsync<IWrongAnswers, DecisionResult>(answers =>
-            answers.DecideAsync(line, given, isAccepted, Editor, Now, default));
-
-    private async Task<Phrase> FindPhraseAsync() =>
-        (Phrase)(await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default)))
-            .Lines.Single(line => line.Id == "p-skanu").Content;
-
-    private async Task RewriteAsync(string text)
+    private async Task<DecisionResult> DecideAsync(
+        string given, bool isAccepted, string line = "p-skanu", uint? version = null, Guid? by = null)
     {
-        var line = (await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default)))
+        var decision = new NewDecision(
+            line, version ?? (await FindLineAsync()).Version, given, isAccepted, by ?? Editor, Now);
+        return await RunAsync<IWrongAnswers, DecisionResult>(answers => answers.DecideAsync(decision, default));
+    }
+
+    private async Task<Line> FindLineAsync() =>
+        (await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default)))
             .Lines.Single(line => line.Id == "p-skanu");
+
+    private async Task<Phrase> FindPhraseAsync() => (Phrase)(await FindLineAsync()).Content;
+
+    private async Task RewriteAsync(string text, string[]? alternatives = null)
+    {
+        var line = await FindLineAsync();
         await RunAsync<ICourseEditor, EditResult>(editor => editor.RewriteAsync(
             new LineEdit(line.Id, line.Version, Editor, Now),
-            new Phrase(text, "Very tasty!", ["Skanu!"], ["kava"]),
+            new Phrase(text, "Very tasty!", alternatives ?? ["Skanu!"], ["kava"]),
             isHeld: false,
             default));
     }

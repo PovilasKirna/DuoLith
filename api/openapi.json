@@ -2501,6 +2501,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -3687,6 +3697,7 @@
       "AnsweredLine": {
         "required": [
           "id",
+          "version",
           "lt",
           "en",
           "topic",
@@ -3696,6 +3707,10 @@
         "properties": {
           "id": {
             "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
           },
           "lt": {
             "type": "string"
@@ -4219,6 +4234,7 @@
       "DecisionRequest": {
         "required": [
           "lineId",
+          "version",
           "given",
           "isAccepted"
         ],
@@ -4226,6 +4242,10 @@
         "properties": {
           "lineId": {
             "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
           },
           "given": {
             "type": "string"
