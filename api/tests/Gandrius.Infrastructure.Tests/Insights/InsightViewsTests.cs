@@ -34,7 +34,7 @@ public sealed class InsightViewsTests : ProgressTest
             await SaveAsync(
                 await FindLearnerAsync(),
                 Tried("Labai gardu", isRight: false),
-                Tried("labai gardu!", isRight: false),
+                Tried(i == 0 ? "labai gardu!" : "Labai gardu", isRight: false),
                 Tried("skanu", isRight: true),
                 Again(Tried("skanu", isRight: true)),
                 Tried("w-kava", isRight: false, exercise: "picture", line: "w-kava"));
