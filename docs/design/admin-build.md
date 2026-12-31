@@ -137,9 +137,9 @@ In `course`, which has the draft and the releases:
 | `release_activations` | Gets who did it: whoever released a version, or went back to one |
 | `line_changes` | New: line and release, for each line that isn't the same as in the version numbered before it. The insights count from there |
 | `source` | New, one row: whether the course comes from git or from the panel |
-| `answer_decisions` | New: line, exercise, the answer, accepted or wrong, who and when |
+| `answer_decisions` | New: line, the answer, accepted or wrong, who and when. Not the exercise, because another right answer counts in all of them |
 
-`progress.answers` gets `course_version`, empty for everything before it. It says which text an answer was given to.
+`progress.answers` and `placement_answers` get `course_version`, empty for everything before it. It says which text an answer was given to.
 
 **Two people on one line.** Each line that the page loads comes with its version (Postgres has one for each row, `xmin`). Saving sends it back. If it's another one by then, the answer is a 409 with the line as it is now, and the page shows both.
 
@@ -163,8 +163,9 @@ All under `/api/admin`, never cached, and only from this site.
 | `POST /words` | "This word is right" | `EditCourse` |
 | `GET /changes` | What the next release changes, and what stops it | `EditCourse` |
 | `GET /releases`, `POST /releases`, `POST /releases/{number}/live` | The versions, a new one, and going back. A new one names the draft that was on the screen, so nothing goes out that nobody saw | `EditCourse` to read, `Release` for the others |
-| `GET /insights`, `GET /answers` | From the views in `insights`. With fewer than ten answers there's no percentage | `SeeInsights` |
-| `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong | `DecideAnswers` |
+| `GET /insights` | From the views in `insights`. With fewer than ten answers there's no percentage | `SeeInsights` |
+| `GET /answers` | Wrong answers that at least three people gave to a sentence as it is now, by typing it or with tiles. Also what was decided about earlier ones | `SeeInsights` |
+| `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong. The draft says whether an answer is right: one that was accepted and later taken out of the line comes back, and one that the line has can't be wrong | `DecideAnswers` |
 | `GET /people`, `PUT /people/{account}`, `DELETE /people/{account}` | Who has a role, giving one and taking it | `ManagePeople` |
 | `POST /people/find` | An account by its whole address. The address is in the body, so it doesn't end up in a log | `ManagePeople` |
 | `POST /people/{account}/sign-out` | Gives the learner a new stamp, which ends every cookie | `ManagePeople` |

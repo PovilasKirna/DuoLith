@@ -2417,6 +2417,94 @@
         }
       }
     },
+    "/api/admin/answers": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Answers that were marked as wrong but came from at least 3 people, and what was decided about earlier ones. Never who gave them.",
+        "operationId": "GetWrongAnswers",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/answers/decisions": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Says whether an answer is right. A right one goes into the draft, and learners get it with the next release.",
+        "operationId": "DecideAnswer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/changes": {
       "get": {
         "tags": [
@@ -3585,6 +3673,70 @@
           }
         }
       },
+      "AnswerConflict": {
+        "required": [
+          "isEditingOff"
+        ],
+        "type": "object",
+        "properties": {
+          "isEditingOff": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnsweredLine": {
+        "required": [
+          "id",
+          "lt",
+          "en",
+          "topic",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AnswersResponse": {
+        "required": [
+          "toDecide",
+          "decided",
+          "editing"
+        ],
+        "type": "object",
+        "properties": {
+          "toDecide": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WrongAnswerResponse"
+            }
+          },
+          "decided": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecidedAnswerResponse"
+            }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
       "AuthenticatorResponse": {
         "required": [
           "secret",
@@ -4030,6 +4182,56 @@
           "credits": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "DecidedAnswerResponse": {
+        "required": [
+          "line",
+          "given",
+          "isAccepted",
+          "by",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/AnsweredLine"
+          },
+          "given": {
+            "type": "string"
+          },
+          "isAccepted": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DecisionRequest": {
+        "required": [
+          "lineId",
+          "given",
+          "isAccepted"
+        ],
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "given": {
+            "type": "string"
+          },
+          "isAccepted": {
+            "type": "boolean"
           }
         }
       },
@@ -6564,6 +6766,33 @@
           },
           "en": {
             "type": "string"
+          }
+        }
+      },
+      "WrongAnswerResponse": {
+        "required": [
+          "line",
+          "given",
+          "exercises",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/AnsweredLine"
+          },
+          "given": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

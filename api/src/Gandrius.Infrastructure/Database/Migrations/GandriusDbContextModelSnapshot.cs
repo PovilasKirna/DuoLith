@@ -430,6 +430,39 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("members", "admin");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Answers.StoredAnswerDecision", b =>
+                {
+                    b.Property<string>("LineId")
+                        .HasColumnType("text")
+                        .HasColumnName("line_id");
+
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<string>("Given")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("given");
+
+                    b.Property<bool>("IsAccepted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_accepted");
+
+                    b.HasKey("LineId", "Key")
+                        .HasName("pk_answer_decisions");
+
+                    b.ToTable("answer_decisions", "course");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Checks.StoredCheck", b =>
                 {
                     b.Property<Guid>("Id")

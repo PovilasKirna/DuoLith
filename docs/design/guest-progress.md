@@ -104,7 +104,7 @@ To see which lines are too hard, or marked too strictly, it isn't enough to know
 - The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
 - Answers from before this have no exercise and no text.
 
-Seven views make it readable. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
+The admin panel shows [the wrong answers that several people gave](course-editor.md#see-what-goes-wrong), but only those to a line as it is now, from `insights.current_answers`. Seven more views are for looking at everything. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
 
 | Query | Shows |
 | --- | --- |
