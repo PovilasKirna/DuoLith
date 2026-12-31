@@ -14,7 +14,8 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         problems.AddRange(FindUntaughtWords(draft, lines));
         return problems.Count > 0
             ? new CourseCheck(null, problems)
-            : new CourseCheck(new ReleasedCourse(LevelsOf(draft), lines), []);
+            : new CourseCheck(
+                new ReleasedCourse(LevelsOf(draft), new WordPages(grammar, draft.Lexicon).AddTo(lines)), []);
     }
 
     private ReleasedLine? Finish(Line line, CourseLexicon lexicon, List<CourseProblem> problems)

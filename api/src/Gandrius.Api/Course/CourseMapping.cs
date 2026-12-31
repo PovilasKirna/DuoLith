@@ -26,6 +26,25 @@ internal static class CourseMapping
         ToTopic(topic, release.Course),
         [.. release.Course.LinesTaughtIn(topic).Select(ToItem)]);
 
+    public static WordNotes ToWordNotes(this Release release, ReleasedLine line) => new(
+        release.Number,
+        [.. (line.Word?.Forms ?? []).Select(ToForms)],
+        [.. (line.Word?.LineIds ?? []).Where(id => release.Course.FindLine(id) is not null)]);
+
+    private static WordForms ToForms(Domain.Course.WordForms forms) => new(
+        forms.Gender is Domain.Grammar.Gender.Feminine ? Gender.Feminine : Gender.Masculine,
+        forms.One is { } one ? ToForms(one) : null,
+        forms.Many is { } many ? ToForms(many) : null);
+
+    private static CaseForms ToForms(Domain.Grammar.CaseForms forms) => new(
+        forms.Nominative,
+        forms.Genitive,
+        forms.Dative,
+        forms.Accusative,
+        forms.Instrumental,
+        forms.Locative,
+        forms.Vocative);
+
     private static Topic ToTopic(ReleasedTopic topic, ReleasedCourse course) => new(
         topic.Id, topic.Name, topic.Translation, topic.Grammar, [.. course.LessonsOf(topic).Select(ToLesson)]);
 

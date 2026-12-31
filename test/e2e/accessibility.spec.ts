@@ -88,6 +88,8 @@ test('the pages around lessons', async ({ page }) => {
     ['/topic/kambarys', 'Kambarys'],
     ['/practise', 'Practise'],
     ['/words', 'My words'],
+    ['/words/w-kate', 'katė'],
+    ['/words/3w-senas', 'senas'],
     ['/settings', 'Settings'],
     ['/privacy', 'What we save'],
     ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],

@@ -1,7 +1,9 @@
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Domain.Grammar;
+using Gandrius.Domain.Grammar.Adjectives;
 using Gandrius.Domain.Grammar.Drills;
+using Gandrius.Domain.Grammar.Nouns;
 
 namespace Gandrius.Infrastructure.Grammar;
 
@@ -30,6 +32,28 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
                 [.. built.Options.Select(option => new Domain.Course.DrillOption(option.Ending, option.Name))],
                 built.Tip))
             : DrillExpansion.Refused(error.Message);
+    }
+
+    public IReadOnlyList<WordForms> FormsOf(string text, CourseLexicon lexicon)
+    {
+        var last = text.LastIndexOf(' ') + 1;
+        var (before, word) = (text[..last], text[last..]);
+        var masculine = word is [.. var stem, 'a'] ? stem + "as" : word;
+        if (lexicon.Adjectives.Contains(masculine) && Adjective.Decline(masculine).Value is { } adjective)
+        {
+            var gender = adjective.Lemma == word ? Gender.Masculine : Gender.Feminine;
+            return [.. new[] { gender, 1 - gender }.Select(each => new WordForms(
+                each, After(adjective.In(each, GrammaticalNumber.Singular)), After(adjective.In(each, GrammaticalNumber.Plural))))];
+        }
+
+        return (new Lexicon(lexicon.Verbs, lexicon.Genders).FindNoun(word).Value ?? Noun.DeclinePlural(word).Value) is { } noun
+            ? [new WordForms(noun.Gender, noun.Singular is { } one ? After(one) : null, IsName(word) ? null : After(noun.Plural))]
+            : [];
+
+        // Nobody needs two Lithuanias. Christmas and Easter only have a plural.
+        bool IsName(string name) => char.IsUpper(name[0]) && noun?.Singular is not null;
+
+        CaseForms After(CaseForms forms) => forms.Select(form => before + form);
     }
 
     public bool IsWord(string word) => dictionary.Has(word);

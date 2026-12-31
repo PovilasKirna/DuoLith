@@ -35,7 +35,9 @@ Someone with progress would see the front page for a moment before their path. A
 
 A tap on a word in My words opens `/words/<id>`. It shows the picture, the sound, every form, the lines that have the word in them, and where this person missed it.
 
-- **The forms** come from the rules in C#, worked out when a version is released, as the drills are. Words without forms, such as *ačiū*, show none.
+- **The forms** come from the rules in C#, worked out when a version is released, as the drills are. Words without forms, such as *ačiū*, show none. An adjective has a table for each gender, and a name has no plural.
+- **The lines** only include those that surely say the word. *Miegu* is "I sleep" and also a form of *miegas*, and *gydytojai* can be one woman or several men, so lines with those are left out.
+- **"Practise this word"** asks the word and the lines with it that this person has met. When there are fewer than five, others go between, so that the same word doesn't come twice in a row.
 - **"Where you missed it"** shows the last three wrong answers, with what they wrote. They're saved already, but until now nothing in the app showed them. The page `/privacy` has to say so. Without a connection, this part is left out.
 - **The louder part of the word** is filled. Lithuanian doesn't write it, so somebody who knows has to say it for each word.
 

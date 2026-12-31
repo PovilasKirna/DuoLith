@@ -16,7 +16,8 @@ public sealed record ReleasedTopic(
 }
 
 /// <param name="Content">Never a frame: a release holds the finished drills.</param>
-public sealed record ReleasedLine(string Id, LineContent Content);
+/// <param name="Word">What its page shows, for a word. Older releases have none.</param>
+public sealed record ReleasedLine(string Id, LineContent Content, WordDetails? Word = null);
 
 /// <summary>A finished course, ready to serve. Lines are in the order of the course files.</summary>
 public sealed class ReleasedCourse

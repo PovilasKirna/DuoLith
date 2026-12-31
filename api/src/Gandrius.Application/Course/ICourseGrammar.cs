@@ -9,6 +9,10 @@ public interface ICourseGrammar
     /// <param name="lineId">Decides the order of the options, so that it stays the same in every release.</param>
     DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon);
 
+    /// <summary>Every form of a noun or an adjective. Empty for any other word.</summary>
+    /// <param name="text">Can have a word in front that stays the same: "oro uostas", "oro uoste".</param>
+    IReadOnlyList<WordForms> FormsOf(string text, CourseLexicon lexicon);
+
     /// <summary>Whether the dictionary has this word, in any form. Capitals don't matter.</summary>
     bool IsWord(string word);
 

@@ -23,5 +23,12 @@ public sealed record Noun(string Lemma, Gender Gender, CaseForms? Singular, Case
             : new GrammarError.NoDeclension(lemma);
     }
 
+    /// <summary>For a word that's taught in the plural, although it has a singular too: batai (shoes), pinigai (money).</summary>
+    public static GrammarResult<Noun> DeclinePlural(string plural)
+    {
+        plural = Spelling.Compose(plural);
+        return NounDeclension.DeclinePlural(plural) is { } noun ? noun : new GrammarError.NoDeclension(plural);
+    }
+
     public CaseForms? In(GrammaticalNumber number) => number is GrammaticalNumber.Singular ? Singular : Plural;
 }

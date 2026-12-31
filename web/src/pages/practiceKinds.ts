@@ -27,6 +27,8 @@ export function practiceItems(kind: PracticeKind, { course, sound, store }: Serv
 }
 
 const LINES = 9;
+/** With fewer, the same word would have to come twice in a row. */
+const FEWEST = 5;
 
 /** One session of a kind of practice, or null when there is nothing to practise yet. */
 export function practiceLesson(kind: PracticeKind, services: Services): Lesson | null {
@@ -34,5 +36,28 @@ export function practiceLesson(kind: PracticeKind, services: Services): Lesson |
   if (!items.length) return null;
   // Reviews go in the order the lines became due; for the rest, a new mix each time.
   const itemIds = (kind === 'review' ? items : shuffle(items, Math.random)).slice(0, LINES);
-  return { id: 'practice', name: 'Practice', kind: 'practice', itemIds, topicId: null, level: null };
+  return practiceOf(itemIds);
 }
+
+/** A word with the learnt lines that say it, and a few others to go between when those are few. */
+export function wordPractice(
+  wordId: ItemId,
+  saidIn: ItemId[],
+  { course, store }: Omit<Services, 'sound'>,
+): Lesson | null {
+  const allLearnt = course.items.map((item) => item.id).filter((id) => store.progress.items[id]);
+  const learnt = (id: ItemId) => allLearnt.includes(id);
+  if (!learnt(wordId)) return null;
+  const own = [wordId, ...shuffle(saidIn.filter(learnt), Math.random)].slice(0, LINES);
+  const others = [...store.dueItems, ...shuffle(allLearnt, Math.random)];
+  return practiceOf([...new Set([...own, ...others])].slice(0, Math.max(own.length, FEWEST)));
+}
+
+const practiceOf = (itemIds: ItemId[]): Lesson => ({
+  id: 'practice',
+  name: 'Practice',
+  kind: 'practice',
+  itemIds,
+  topicId: null,
+  level: null,
+});

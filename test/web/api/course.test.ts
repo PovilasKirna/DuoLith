@@ -51,6 +51,17 @@ test('the path, the lines, the lessons and the notes all come from one version',
   expect(asked().filter((path) => path === '/api/course')).toHaveLength(1);
 });
 
+test('a word has its forms and the lines that this version of the site can show', async () => {
+  const forms = [{ gender: 'feminine', one: null, many: null }];
+  serve({
+    ...start,
+    '/api/course/3/words/w-kate': { version: 3, forms, itemIds: ['w-zuvis', 'table-1'] },
+  });
+  const { load } = await loadCourse();
+  expect(await load.word('w-kate')).toEqual({ forms, itemIds: ['w-zuvis'] });
+  expect(await load.word('nothing')).toBeNull();
+});
+
 test('a copy from before steps had parts gets them from the course', async () => {
   const { parts, ...oldLesson } = lesson;
   serve({
