@@ -644,6 +644,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Who changed what, with the newest first, and a page at a time. */
+    get: operations['GetHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/people': {
     parameters: {
       query?: never;
@@ -922,6 +939,37 @@ export interface components {
       status: string;
       version: string;
       commit: null | string;
+    };
+    HistoryEntry: {
+      kind: components['schemas']['HistoryKind'];
+      /** Format: date-time */
+      at: string;
+      /** @description Their name in the panel. Null when their account was erased, or when it wasn't a person. */
+      by: null | string;
+      /** @description A command or a deployment did it. */
+      isByServer: boolean;
+      about?: null | string;
+      roleBefore?: null | components['schemas']['Role'];
+      roleAfter?: null | components['schemas']['Role'];
+      recordingBefore?: null | components['schemas']['Recording'];
+      recordingAfter?: null | components['schemas']['Recording'];
+      /** Format: int32 */
+      lines?: null | number;
+      /** Format: int32 */
+      release?: null | number;
+    };
+    /** @enum {unknown} */
+    HistoryKind:
+      | 'role-given'
+      | 'role-taken'
+      | 'signed-out'
+      | 'recording-chosen'
+      | 'lines-checked'
+      | 'release-made-live';
+    HistoryPage: {
+      entries: components['schemas']['HistoryEntry'][];
+      /** Format: date-time */
+      before: null | string;
     };
     Item:
       | components['schemas']['ItemWord']
@@ -3200,6 +3248,62 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetHistory: {
+    parameters: {
+      query?: {
+        /** @description It's course, releases or people. Without it, everything. */
+        part?: string;
+        /** @description Each word has to be in a line, a topic or a name. */
+        words?: string;
+        /** @description From the page before this one. */
+        before?: string;
+        /** @description Where a day begins, such as Europe/Vilnius. Without it, in UTC. */
+        zone?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoryPage'];
+        };
       };
       /** @description Bad Request */
       400: {
