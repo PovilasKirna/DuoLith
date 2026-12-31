@@ -41,6 +41,7 @@ import {
   LinesPage,
   NewLinePage,
   PeoplePage,
+  ReleasesPage,
   SoundPage,
 } from '@/admin/AdminGate';
 import { readChoice } from '@/admin/choice';
@@ -493,6 +494,12 @@ const checkOneRoute = createRoute({ getParentRoute: () => checkRoute, path: '/',
 
 const checkListRoute = createRoute({ getParentRoute: () => checkRoute, path: '/list', component: LinesPage });
 
+const releasesRoute = createRoute({
+  getParentRoute: () => linesRoute,
+  path: '/releases',
+  component: ReleasesPage,
+});
+
 const peopleRoute = createRoute({ getParentRoute: () => adminRoute, path: '/people', component: PeoplePage });
 
 const historyRoute = createRoute({
@@ -528,6 +535,7 @@ const routeTree = rootRoute.addChildren([
     linesRoute.addChildren([
       courseRoute.addChildren([courseHomeRoute, lineRoute, newLineRoute]),
       checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
+      releasesRoute,
     ]),
     peopleRoute,
     historyRoute,
