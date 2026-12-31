@@ -38,8 +38,11 @@ public sealed record ItemMemory(int Strength, DateTimeOffset DueAt, DateTimeOffs
 
     /// <summary>
     /// The memory of two browsers together: the one that is due later. Which of them was right about knowing it can't be
-    /// said, so it counts if either did. The next miss takes it back.
+    /// said, so it counts if either did, since the later time. The next miss takes it back.
     /// </summary>
     internal ItemMemory With(ItemMemory other) =>
-        (other.DueAt > DueAt ? other : this) with { KnownAt = KnownAt ?? other.KnownAt };
+        (other.DueAt > DueAt ? other : this) with
+        {
+            KnownAt = KnownAt is null || other.KnownAt > KnownAt ? other.KnownAt : KnownAt,
+        };
 }

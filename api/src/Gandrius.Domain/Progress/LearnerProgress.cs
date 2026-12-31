@@ -76,25 +76,27 @@ public sealed record LearnerProgress(
     /// </summary>
     /// <param name="knownLater">
     /// The items of totals from another browser, if those are from after this answer. Nobody can say in which order things
-    /// happened before them, so an old answer changes neither the hearts nor these items.
+    /// happened before them, so an old answer changes neither the hearts nor how strong these items are.
     /// </param>
     public LearnerProgress After(Answer answer, IReadOnlySet<string>? knownLater = null) => this with
     {
         Hearts = knownLater is not null
             ? Hearts
             : answer.IsRight || answer.IsPractice ? Hearts.CatchUp(answer.At) : Hearts.LoseOne(answer.At),
-        Items = knownLater?.Contains(answer.ItemId) == true ? Items : ItemsAfter(answer),
+        Items = ItemsAfter(answer, changesStrength: !answer.IsRepeat && knownLater?.Contains(answer.ItemId) != true),
     };
 
-    private ImmutableDictionary<string, ItemMemory> ItemsAfter(Answer answer)
+    private ImmutableDictionary<string, ItemMemory> ItemsAfter(Answer answer, bool changesStrength)
     {
         var before = Items.GetValueOrDefault(answer.ItemId);
-        if (!answer.IsRepeat)
+        if (changesStrength)
         {
             return Items.SetItem(answer.ItemId, ItemMemory.After(before, answer));
         }
 
-        return before is null || answer.IsRight ? Items : Items.SetItem(answer.ItemId, before with { KnownAt = null });
+        return answer.IsRight || before is null || before.KnownAt > answer.At
+            ? Items
+            : Items.SetItem(answer.ItemId, before with { KnownAt = null });
     }
 
     /// <summary>
