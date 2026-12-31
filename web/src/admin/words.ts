@@ -9,6 +9,20 @@ export const KINDS: Record<AdminLine['kind'], string> = {
   drill: 'Ending drill',
 };
 
+/** The kinds of exercise, as an editor would call them. */
+export const EXERCISES: Record<string, string> = {
+  picture: 'Picture',
+  word: 'Word',
+  meaning: 'Meaning',
+  sentence: 'Tiles',
+  typing: 'Typing',
+  'tap-hear': 'Tiles by ear',
+  dictation: 'Typing by ear',
+  letter: 'Letter',
+  ending: 'Ending',
+  match: 'Pairs',
+};
+
 /** As people write them. The store and the course list have them in plain letters. */
 const VOICES: Record<string, string> = { zilvinas: 'Žilvinas' };
 export const voiceName = (voice: string) => VOICES[voice] ?? capital(voice);

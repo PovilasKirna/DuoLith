@@ -17,6 +17,7 @@ export const CoursePage = lazy(async () => ({ default: (await panel()).CoursePag
 export const LinePage = lazy(async () => ({ default: (await panel()).LinePage }));
 export const NewLinePage = lazy(async () => ({ default: (await panel()).NewLinePage }));
 export const HistoryPage = lazy(async () => ({ default: (await panel()).HistoryPage }));
+export const InsightsPage = lazy(async () => ({ default: (await panel()).InsightsPage }));
 export const LinesPage = lazy(async () => ({ default: (await panel()).LinesPage }));
 export const PeoplePage = lazy(async () => ({ default: (await panel()).PeoplePage }));
 export const ReleasesPage = lazy(async () => ({ default: (await panel()).ReleasesPage }));

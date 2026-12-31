@@ -15,6 +15,7 @@ type Place = {
     | '/admin/course'
     | '/admin/check'
     | '/admin/answers'
+    | '/admin/insights'
     | '/admin/releases'
     | '/admin/people'
     | '/admin/history';
@@ -27,6 +28,7 @@ const PLACES: Place[] = [
   { to: '/admin/course', name: 'Course', icon: 'book', needs: 'edit-course' },
   { to: '/admin/check', name: 'Check', icon: 'check', needs: 'check-lines' },
   { to: '/admin/answers', name: 'Answers', icon: 'speech', needs: 'see-insights' },
+  { to: '/admin/insights', name: 'Insights', icon: 'bars', needs: 'see-insights' },
   { to: '/admin/releases', name: 'Releases', icon: 'up', needs: 'edit-course' },
   { to: '/admin/people', name: 'People', icon: 'person', needs: 'manage-people' },
   { to: '/admin/history', name: 'History', icon: 'clock', needs: 'see-history' },
