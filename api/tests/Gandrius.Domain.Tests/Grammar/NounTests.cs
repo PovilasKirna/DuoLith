@@ -14,6 +14,7 @@ public class NounTests
     [InlineData("mama", "mama mamos mamai mamą mama mamoje mama", "mamos mamų mamoms mamas mamomis mamose mamos")]
     [InlineData("katė", "katė katės katei katę kate katėje kate", "katės kačių katėms kates katėmis katėse katės")]
     [InlineData("naktis", "naktis nakties nakčiai naktį naktimi naktyje naktie", "naktys naktų naktims naktis naktimis naktyse naktys")]
+    [InlineData("paslaptis", "paslaptis paslapties paslapčiai paslaptį paslaptimi paslaptyje paslaptie", "paslaptys paslapčių paslaptims paslaptis paslaptimis paslaptyse paslaptys")]
     [InlineData("šuo", "šuo šuns šuniui šunį šunimi šunyje šunie", "šunys šunų šunims šunis šunimis šunyse šunys")]
     [InlineData("žmogus", "žmogus žmogaus žmogui žmogų žmogumi žmoguje žmogau", "žmonės žmonių žmonėms žmones žmonėmis žmonėse žmonės")]
     public void Declines(string lemma, string singular, string plural)

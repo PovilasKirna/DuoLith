@@ -32,10 +32,35 @@ export type TopicNotes = {
   /** Every line of its lessons. */
   items: Item[];
 };
-/** Gets parts of the course when a page needs them. Null when there is no such lesson or topic. */
+/** A word in every case. */
+export type CaseForms = {
+  nominative: string;
+  genitive: string;
+  dative: string;
+  accusative: string;
+  instrumental: string;
+  locative: string;
+  vocative: string;
+};
+export type WordForms = {
+  gender: 'masculine' | 'feminine';
+  /** Null for a word that's taught in the plural, such as Kalėdos. */
+  one: CaseForms | null;
+  /** Null for a name, such as Lietuva. */
+  many: CaseForms | null;
+};
+/** What the page of a word shows besides the word. */
+export type WordNotes = {
+  /** One for a noun, and one for each gender of an adjective, its own first. */
+  forms: WordForms[];
+  /** The sentences and drills that say it, with the form as the line says it, in small letters. */
+  uses: { itemId: ItemId; form: string }[];
+};
+/** Gets parts of the course when a page needs them. Null when there is no such lesson, topic or word. */
 export type CourseLoader = {
   lesson(id: string): Promise<LessonContent | null>;
   topic(id: string): Promise<TopicNotes | null>;
+  word(id: ItemId): Promise<WordNotes | null>;
 };
 
 export type SoundEffect = 'tap' | 'right' | 'wrong' | 'win';

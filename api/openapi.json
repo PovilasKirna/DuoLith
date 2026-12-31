@@ -255,6 +255,49 @@
         }
       }
     },
+    "/api/course/{version}/words/{wordId}": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "The forms of a word, and which lines say it.",
+        "operationId": "GetWord",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "wordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordNotes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/progress": {
       "get": {
         "tags": [
@@ -3250,6 +3293,41 @@
           }
         }
       },
+      "CaseForms": {
+        "required": [
+          "nominative",
+          "genitive",
+          "dative",
+          "accusative",
+          "instrumental",
+          "locative",
+          "vocative"
+        ],
+        "type": "object",
+        "properties": {
+          "nominative": {
+            "type": "string"
+          },
+          "genitive": {
+            "type": "string"
+          },
+          "dative": {
+            "type": "string"
+          },
+          "accusative": {
+            "type": "string"
+          },
+          "instrumental": {
+            "type": "string"
+          },
+          "locative": {
+            "type": "string"
+          },
+          "vocative": {
+            "type": "string"
+          }
+        }
+      },
       "ChangeLineRequest": {
         "required": [
           "version",
@@ -3681,6 +3759,12 @@
             ]
           }
         }
+      },
+      "Gender": {
+        "enum": [
+          "masculine",
+          "feminine"
+        ]
       },
       "HealthResponse": {
         "required": [
@@ -5617,6 +5701,65 @@
           }
         }
       },
+      "WordForms": {
+        "required": [
+          "gender",
+          "one",
+          "many"
+        ],
+        "type": "object",
+        "properties": {
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "one": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CaseForms"
+              }
+            ]
+          },
+          "many": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CaseForms"
+              }
+            ]
+          }
+        }
+      },
+      "WordNotes": {
+        "required": [
+          "version",
+          "forms",
+          "uses"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordForms"
+            }
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordUse"
+            }
+          }
+        }
+      },
       "WordRequest": {
         "required": [
           "word"
@@ -5624,6 +5767,21 @@
         "type": "object",
         "properties": {
           "word": {
+            "type": "string"
+          }
+        }
+      },
+      "WordUse": {
+        "required": [
+          "itemId",
+          "form"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "form": {
             "type": "string"
           }
         }

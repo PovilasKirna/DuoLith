@@ -30,4 +30,6 @@ internal sealed partial class FakeGrammar(params string[] unknownWords) : ICours
 
     [GeneratedRegex(@"\{\^?(?<word>[^:}@]+)[^}]*\}")]
     private static partial Regex Gap();
+
+    public IReadOnlyList<WordForms> FormsOf(string text, CourseLexicon lexicon) => [];
 }

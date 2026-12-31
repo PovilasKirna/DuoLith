@@ -31,6 +31,12 @@ export const load: CourseLoader = {
     const ids = new Set(taught.flatMap((lesson) => lesson.itemIds));
     return { topic, items: [...ids].map(course.item) };
   },
+  // The forms come from the rules in C#, so a test that needs them brings its own.
+  async word(id) {
+    return course.items.some((item) => item.id === id && item.kind === 'word')
+      ? { forms: [], uses: [] }
+      : null;
+  },
 };
 
 /** The same numbers every time (mulberry32). */

@@ -27,6 +27,10 @@ internal static class NounDeclension
         return Forms(lemma, gender) is var (singular, bothPlural) ? new Noun(lemma, gender, singular, bothPlural) : null;
     }
 
+    public static Noun? DeclinePlural(string plural) => PluralOnly(plural) is { } forms
+        ? new Noun(plural, plural is [.., 'o' or 'ė', 's'] ? Gender.Feminine : Gender.Masculine, null, forms)
+        : null;
+
     private static (CaseForms Singular, CaseForms Plural)? Forms(string lemma, Gender gender) => lemma switch
     {
         // Irregular nouns, some with another stem in the plural

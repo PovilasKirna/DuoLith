@@ -7,6 +7,7 @@ import { Icon } from '@/ui/Icon';
 
 type PlayProps = {
   text: string;
+  slow?: boolean;
   /** Resolves false when there was no sound. */
   play: () => Promise<boolean>;
   onPlayed?: () => void;
@@ -14,7 +15,7 @@ type PlayProps = {
 };
 
 /** A button that says something, and tells when it couldn't. */
-export function PlayButton({ text, play, onPlayed, className }: PlayProps) {
+export function PlayButton({ text, slow = false, play, onPlayed, className }: PlayProps) {
   const [refused, setRefused] = useState(0);
 
   useEffect(() => {
@@ -32,9 +33,9 @@ export function PlayButton({ text, play, onPlayed, className }: PlayProps) {
     <>
       <Button variant="info" size="icon" onClick={press} className={className}>
         <span className="sr-only">
-          Listen to <span lang="lt">{text}</span>
+          {slow ? 'Listen slowly to' : 'Listen to'} <span lang="lt">{text}</span>
         </span>
-        <Icon name="vol" size={24} />
+        <Icon name={slow ? 'slow' : 'vol'} size={24} />
       </Button>
       {refused > 0 &&
         createPortal(
@@ -55,5 +56,6 @@ type Props = Omit<PlayProps, 'play'> & { itemId: ItemId };
 /** Says one line. There's no button when the line has no sound. */
 export function Speaker({ itemId, ...rest }: Props) {
   const sound = useSound();
-  return sound.canHear(itemId) ? <PlayButton play={() => sound.say(itemId)} {...rest} /> : null;
+  const play = () => (rest.slow ? sound.say(itemId, { slow: true }) : sound.say(itemId));
+  return sound.canHear(itemId) ? <PlayButton play={play} {...rest} /> : null;
 }
