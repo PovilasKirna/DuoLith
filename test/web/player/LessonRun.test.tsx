@@ -190,6 +190,14 @@ test('a card shows its meaning when it’s turned, and one they didn’t know co
   expect(screen.getByRole('button', { name: 'finished 1' })).toBeInTheDocument();
 });
 
+test('a word stops when its card goes away', async () => {
+  const { sound } = startCards();
+  await press('Turn it over');
+  expect(sound.stop).not.toHaveBeenCalled();
+  await press('I knew it');
+  expect(sound.stop).toHaveBeenCalledTimes(1);
+});
+
 test('cards work with the keyboard, and the focus stays on the card', async () => {
   const { progress } = startCards();
   expect(document.activeElement).toContainElement(word());

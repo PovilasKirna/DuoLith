@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { useCourse } from '@/app/services';
+import { useCourse, useSound } from '@/app/services';
 import { hasOwnUseForEnter, useLessonKeys, useNumberKeys } from '@/exercises/keys';
 import { Speaker, SpeakerHint, useCanHear } from '@/exercises/Speaker';
 import { useSayOnce, useSpeech } from '@/exercises/speech';
@@ -18,6 +18,8 @@ type Props = {
 export function CardScreen({ itemId, onAnswer }: Props) {
   const word = useCourse().item(itemId);
   const canHear = useCanHear(itemId);
+  const sound = useSound();
+  useEffect(() => () => sound.stop(), [sound]);
   const speech = useSpeech();
   useSayOnce(speech, itemId);
   const [isTurned, setIsTurned] = useState(false);
