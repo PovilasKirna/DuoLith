@@ -31,7 +31,7 @@ import { useListPreview } from './useListPreview';
 
 const FAILED = 'That didn’t work. Try again. What’s there already isn’t added twice.';
 const REFUSED = 'The server can’t save a list like this.';
-const NOT_POSSIBLE = 'The topic has changed. Open it again to see its lessons.';
+const NOT_POSSIBLE = 'Someone has changed the topic in the meantime. Look where the lines go now.';
 
 type Draft = { text: string; place: string };
 
@@ -52,11 +52,12 @@ function ManyLines({ topic }: { topic: AdminTopic }) {
   const { reload, ...course } = useCheck();
   const [editing, setEditing] = useState<LineToEdit['editing']>(course.editing);
   const name = `gandrius-list-${me.learner}-${topic.id}`;
-  const [{ text, place }, setDraft] = useState<Draft>(() => {
+  const [{ text, place: chosen }, setDraft] = useState<Draft>(() => {
     const kept = findInTab<Draft>(name);
-    const isThere = placesIn(topic).some(({ value }) => value === kept?.place);
-    return { text: `${kept?.text ?? ''}`, place: (isThere && kept?.place) || 'lesson-1' };
+    return { text: `${kept?.text ?? ''}`, place: `${kept?.place}` };
   });
+  // The topic can lose a lesson, also while someone is on this page.
+  const place = placesIn(topic).some(({ value }) => value === chosen) ? chosen : 'lesson-1';
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [words, setWords] = useState(0);
@@ -71,9 +72,17 @@ function ManyLines({ topic }: { topic: AdminTopic }) {
   const readable = read.filter(({ line }) => line);
   const lines = readable.flatMap(({ line, place }) => (line ? { ...place, line } : []));
   const isTooLong = lines.length > MOST_LINES;
-  const { found, isFailed } = useListPreview(topic.id, isTooLong ? [] : lines, words);
+  const { found, isFailed } = useListPreview(topic.id, isTooLong ? [] : lines, words, showNow);
   const number = lines.filter((_, at) => found[at]?.isNew !== false).length;
   const isReadable = lines.length === read.length;
+
+  /** The list stays. Only the lessons that it goes into are read again. */
+  async function showNow() {
+    setProblem(NOT_POSSIBLE);
+    await reload().catch((error) => {
+      if (error instanceof PanelClosed) close(error.why);
+    });
+  }
 
   const write = (next: string) => {
     setProblem(null);
@@ -97,7 +106,7 @@ function ManyLines({ topic }: { topic: AdminTopic }) {
     run(async () => {
       const answer = await addLines(topic.id, lines);
       if (answer === 'editing-off') return setEditing('off');
-      if (answer !== 'added') return setProblem(NOT_POSSIBLE);
+      if (answer !== 'added') return showNow();
       keepInTab(name, null);
       // The lines are saved, so it doesn't matter when this fails.
       await reload().catch(() => {});

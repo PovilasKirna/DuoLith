@@ -151,6 +151,16 @@ test('many lines of a topic that wait are one row, until someone opens it', asyn
   expect(screen.queryByRole('link', { name: 'keturi' })).not.toBeInTheDocument();
 });
 
+test('lines of a topic that was made after the page was loaded are there too', async () => {
+  const held = ['du', 'trys', 'keturi', 'penki'].map((id) =>
+    change({ ...changed(id, id, { change: 'new', isHeld: true }), topicId: 'laikas' }),
+  );
+  server.changes = { ...server.changes, lines: held };
+  await open();
+  await press('Show the lines of A new topic');
+  expect(screen.getByRole('link', { name: 'keturi' })).toBeInTheDocument();
+});
+
 test('what was on the screen goes out, with the note', async () => {
   await open();
   await userEvent.type(screen.getByRole('textbox', { name: 'What’s new, for the history' }), 'More answers');

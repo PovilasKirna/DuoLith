@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { type LineInList, PanelClosed, type PreviewInList, previewLines } from '@/api/admin';
 import { useAdmin } from '../useAdmin';
 
@@ -15,11 +15,19 @@ type Seen = { key: string; found: Found | null };
 /**
  * What the grammar rules and the dictionary make of the list on the screen.
  * @param words Goes up when the dictionary has learned a word, so that it's asked again.
+ * @param onGone The topic has fewer lessons by now than the list needs.
  */
-export function useListPreview(topicId: string, lines: LineInList[], words: number) {
+export function useListPreview(
+  topicId: string,
+  lines: LineInList[],
+  words: number,
+  onGone: () => Promise<void>,
+) {
   const { close } = useAdmin();
   const [seen, setSeen] = useState<Seen | null>(null);
   const key = lines.length ? `${words} ${JSON.stringify(lines)}` : null;
+
+  const tellGone = useEffectEvent(onGone);
 
   useEffect(() => {
     if (!key) return;
@@ -28,6 +36,11 @@ export function useListPreview(topicId: string, lines: LineInList[], words: numb
       const asked: LineInList[] = JSON.parse(key.slice(key.indexOf(' ') + 1));
       try {
         const answers = await previewLines(topicId, asked);
+        if (!answers) {
+          if (isGone) return;
+          setSeen({ key, found: null });
+          return tellGone();
+        }
         const found: Found = new Map();
         for (const [at, answer] of answers.entries()) {
           const line = asked[at];

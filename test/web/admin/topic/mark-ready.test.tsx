@@ -104,6 +104,16 @@ test('a line that has changed since stays, and the page says so', async () => {
   ).toBeInTheDocument();
 });
 
+test('more lines than the server takes at once go in parts', async () => {
+  const many = Array.from({ length: 501 }, (_, at) => held(`n${at}`));
+  server.lines = many;
+  server.checks = many.map(({ id }) => saved(id, id, 'text'));
+  await open();
+  await userEvent.click(screen.getByRole('button', { name: 'Mark 501 as ready' }));
+  await waitFor(() => expect(server.sent).toHaveLength(2));
+  expect(server.sent[1]?.body).toEqual({ lines: [{ id: 'n500', version: 1 }] });
+});
+
 test('when it doesn’t work, it can be tried again', async () => {
   await open();
   for (const [status, reason] of [

@@ -12,14 +12,17 @@ const FEW = 3;
 export function WaitingLines({ changes, ...list }: ComponentProps<typeof ChangeList>) {
   const { topics } = useCheck();
   const few = changes.filter(({ line }) => numberIn(changes, line.topicId) <= FEW);
-  const many = topics.filter(({ id }) => numberIn(changes, id) > FEW);
+  const ids = [...new Set(changes.map(({ line }) => line.topicId))];
+  const many = ids.filter((id) => numberIn(changes, id) > FEW);
+  // Someone can have made a topic after this page was loaded. Its lines still have to be here.
+  const nameOf = (id: string) => topics.find((topic) => topic.id === id)?.name ?? 'A new topic';
   return (
     <>
       <ul className="flex flex-col empty:hidden">
-        {many.map(({ id, name }) => (
+        {many.map((id) => (
           <Topic
             key={id}
-            {...{ id, name }}
+            {...{ id, name: nameOf(id) }}
             changes={changes.filter(({ line }) => line.topicId === id)}
             {...list}
           />
