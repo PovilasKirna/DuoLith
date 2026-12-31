@@ -143,6 +143,34 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
+    public async Task TheMistakesWithACaseAreThoseOfItsDrills()
+    {
+        const string Genitive = """
+            {
+              "kind": "answer", "id": "ID", "at": "2026-12-29T22:40:00Z", "itemId": "d-cukraus", "isRight": false,
+              "isPractice": false, "isRepeat": false, "exercise": "ending", "given": "ų"
+            }
+            """;
+        using var sent = await SendAsync(_browser, NewKey(), New(TypedAnswer), New(Genitive));
+
+        using var genitive = await _browser.GetAsync("/api/progress/mistakes/forms/genitive?courseVersion=1");
+        using var dative = await _browser.GetAsync("/api/progress/mistakes/forms/dative?courseVersion=1");
+        using var unknown = await _browser.GetAsync("/api/progress/mistakes/forms/ergative?courseVersion=1");
+
+        AssertJson(
+            """
+            {
+              "mistakes": [
+                { "itemId": "d-cukraus", "exercise": "ending", "given": "ų", "at": "2026-12-29T22:40:00+00:00" }
+              ]
+            }
+            """,
+            await genitive.Content.ReadAsStringAsync());
+        AssertJson("""{ "mistakes": [] }""", await dative.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task AFirstRequestThatIsRepeatedCountsOnce()
     {
         var (key, answer, guests) = (NewKey(), New(Answer), await CountGuestsAsync());

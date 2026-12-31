@@ -6,7 +6,29 @@ type ItemBase = { id: ItemId; lt: string; en: string };
 export type Word = ItemBase & { kind: 'word' };
 export type Phrase = ItemBase & { kind: 'phrase'; alternatives: string[]; decoys: string[] };
 /** `lt` holds the answer in square brackets: "Kava be cukr[aus]." */
-export type Drill = ItemBase & { kind: 'drill'; options: DrillOption[]; tip: string };
+export type Drill = ItemBase & {
+  kind: 'drill';
+  options: DrillOption[];
+  tip: string;
+  /** The case or the time it trains. Null for a letter, and in a version from before drills had one. */
+  form: DrillForm | null;
+  /** Why that form is needed, such as "be", "tool" or "1sg". */
+  use: string | null;
+};
+export type DrillForm =
+  | 'nominative'
+  | 'genitive'
+  | 'dative'
+  | 'accusative'
+  | 'instrumental'
+  | 'locative'
+  | 'vocative'
+  | 'present'
+  | 'past'
+  | 'future'
+  | 'habit'
+  | 'command'
+  | 'would';
 export type DrillOption = { text: string; name: string | null };
 export type Item = Word | Phrase | Drill;
 

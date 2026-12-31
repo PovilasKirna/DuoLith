@@ -161,8 +161,9 @@ public sealed class ReleaseStoreTests : DatabaseTest
     public async Task AReleaseRemembersANewSourceAlsoWhenLearnersGetTheSame()
     {
         await ReleaseAsync();
-        var drill = (await FindAsync(1))!.Course.Lines.Single(line => line.Id == "d-be-cukraus").Content;
-        await RewriteAsync("d-be-cukraus", drill);
+        var draft = SmallCourse.Create();
+        var lexicon = draft.Lexicon with { CheckedByHand = [.. draft.Lexicon.CheckedByHand, "naujas"] };
+        await RunAsync<ICourseDraftStore>(drafts => drafts.ReplaceAsync(draft with { Lexicon = lexicon }, default));
 
         Assert.Equal(new CourseReleased(2), await ReleaseAsync());
 

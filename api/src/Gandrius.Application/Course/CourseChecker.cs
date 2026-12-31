@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar.Drills;
 
 namespace Gandrius.Application.Course;
 
@@ -28,6 +29,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
     private ReleasedLine? Finish(Line line, CourseLexicon lexicon, List<CourseProblem> problems)
     {
         var content = line.Content;
+        DrillAim? aim = null;
         if (content is FramedDrill framed)
         {
             var expansion = grammar.Expand(line.Id, framed, lexicon);
@@ -37,7 +39,11 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
                 return null;
             }
 
-            content = expansion.Drill;
+            (content, aim) = (expansion.Drill, expansion.Aim);
+        }
+        else if (content is WrittenDrill byHand && byHand.FindAnswer()?.Name is { } name && grammar.FormNamed(name) is { } form)
+        {
+            aim = new DrillAim(form, Use: null);
         }
 
         if (content is WrittenDrill written)
@@ -45,7 +51,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
             problems.AddRange(written.FindProblems().Select(message => new CourseProblem(line.Id, message)));
         }
 
-        return new ReleasedLine(line.Id, content);
+        return new ReleasedLine(line.Id, content, Aim: aim);
     }
 
     /// <summary>In a drill that the rules can't finish, only the words around the gap can be looked up.</summary>

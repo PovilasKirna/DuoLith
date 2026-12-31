@@ -1,3 +1,5 @@
+using Gandrius.Domain.Grammar.Drills;
+
 namespace Gandrius.Domain.Course;
 
 public sealed record ReleasedLevel(int Number, string Name, IReadOnlyList<ReleasedTopic> Topics);
@@ -17,7 +19,8 @@ public sealed record ReleasedTopic(
 
 /// <param name="Content">Never a frame: a release holds the finished drills.</param>
 /// <param name="Word">What its page shows, for a word. Older releases have none.</param>
-public sealed record ReleasedLine(string Id, LineContent Content, WordDetails? Word = null);
+/// <param name="Aim">For a drill of a case or a time. Older releases have none.</param>
+public sealed record ReleasedLine(string Id, LineContent Content, WordDetails? Word = null, DrillAim? Aim = null);
 
 /// <summary>A finished course, ready to serve. Lines are in the order of the course files.</summary>
 public sealed class ReleasedCourse

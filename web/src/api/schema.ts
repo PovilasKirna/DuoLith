@@ -242,6 +242,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/progress/mistakes/forms/{form}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which drills of a case or a time this learner missed last. */
+    get: operations['GetFormMistakes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/account': {
     parameters: {
       query?: never;
@@ -1162,6 +1179,22 @@ export interface components {
       /** Format: int32 */
       credits: number;
     };
+    /** @enum {unknown} */
+    DrillForm:
+      | 'nominative'
+      | 'genitive'
+      | 'dative'
+      | 'accusative'
+      | 'instrumental'
+      | 'locative'
+      | 'vocative'
+      | 'present'
+      | 'past'
+      | 'future'
+      | 'habit'
+      | 'command'
+      | 'would'
+      | null;
     DrillOption: {
       text: string;
       name: null | string;
@@ -1266,6 +1299,8 @@ export interface components {
       kind: 'drill';
       options: components['schemas']['DrillOption'][];
       tip: string;
+      form: null | components['schemas']['DrillForm'];
+      use: null | string;
       id: string;
       lt: string;
       en: string;
@@ -1303,6 +1338,9 @@ export interface components {
       outcome: components['schemas']['JoinOutcome'];
     };
     JsonElement: unknown;
+    LastMistakes: {
+      mistakes: components['schemas']['SavedMistake'][];
+    };
     Lesson: {
       id: string;
       name: string;
@@ -1838,9 +1876,6 @@ export interface components {
       gender: components['schemas']['Gender'];
       one: null | components['schemas']['CaseForms'];
       many: null | components['schemas']['CaseForms'];
-    };
-    WordMistakes: {
-      mistakes: components['schemas']['SavedMistake'][];
     };
     WordNotes: {
       /** Format: int32 */
@@ -2390,7 +2425,56 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['WordMistakes'];
+          'application/json': components['schemas']['LastMistakes'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetFormMistakes: {
+    parameters: {
+      query: {
+        courseVersion: number;
+      };
+      header?: never;
+      path: {
+        form: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LastMistakes'];
         };
       };
       /** @description Unauthorized */

@@ -1,4 +1,5 @@
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar.Drills;
 
 namespace Gandrius.Application.Course;
 
@@ -11,6 +12,9 @@ public interface ICourseGrammar
     /// <summary>Works out the answer, the wrong options and the tip of a drill, or says what's wrong with it.</summary>
     /// <param name="lineId">Decides the order of the options, so that it stays the same in every release.</param>
     DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon);
+
+    /// <summary>The case or time that a drill written by hand trains, from what its answer is called. Null for anything else.</summary>
+    DrillForm? FormNamed(string name);
 
     /// <summary>Every form of a noun or an adjective. Empty for any other word.</summary>
     /// <param name="text">Can have a word in front that stays the same: "oro uostas", "oro uoste".</param>
@@ -32,9 +36,9 @@ public interface ICourseGrammar
 public sealed record DrillRule(string Name, string Reason, IReadOnlyList<string> Forms);
 
 /// <param name="Drill">Null when there are problems.</param>
-public sealed record DrillExpansion(WrittenDrill? Drill, IReadOnlyList<string> Problems)
+public sealed record DrillExpansion(WrittenDrill? Drill, DrillAim? Aim, IReadOnlyList<string> Problems)
 {
-    public static DrillExpansion Done(WrittenDrill drill) => new(drill, []);
+    public static DrillExpansion Done(WrittenDrill drill, DrillAim? aim) => new(drill, aim, []);
 
-    public static DrillExpansion Refused(params IReadOnlyList<string> problems) => new(null, problems);
+    public static DrillExpansion Refused(params IReadOnlyList<string> problems) => new(null, null, problems);
 }

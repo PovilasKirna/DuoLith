@@ -28,7 +28,9 @@ public abstract record GrammarRule
 
     /// <summary>Something in the sentence asks for a case.</summary>
     /// <param name="Cue">What to look for in the sentence.</param>
-    public sealed record Government(string Name, GrammaticalCase Case, string Reason, Cue Cue) : GrammarRule(Name, Reason);
+    /// <param name="Use">What learners know it as. Several rules can share one: all verbs with "ne" are "ne".</param>
+    public sealed record Government(string Name, GrammaticalCase Case, string Reason, Cue Cue, string Use)
+        : GrammarRule(Name, Reason);
 
     /// <summary>A word such as vakar (yesterday) decides the tense.</summary>
     public sealed record TimeWord(string Name, Tense Tense, string Reason) : GrammarRule(Name, Reason);

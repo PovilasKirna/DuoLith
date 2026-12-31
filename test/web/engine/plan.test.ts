@@ -18,6 +18,8 @@ const drill = (id: ItemId): Drill => ({
   en: `A house ${id}.`,
   options: ['as', 'o', 'e'].map((text) => ({ text, name: `form ${text}` })),
   tip: 'Tip.',
+  form: null,
+  use: null,
 });
 const many = (count: number, name: string) => Array.from({ length: count }, (_, i) => `${name}${i + 1}`);
 const kinds: [string, number, (id: ItemId) => Item][] = [

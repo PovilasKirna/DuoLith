@@ -24,6 +24,7 @@ const FRAME: WrittenLine = {
 };
 const FINISHED: LinePreview['finished'] = {
   ...{ kind: 'drill', id: 'ledus', lt: 'Kava be cukr[aus].', en: 'Coffee without sugar.' },
+  ...{ form: 'genitive', use: 'be' },
   options: [
     { text: 'us', name: 'nominative' },
     { text: 'aus', name: 'genitive' },
@@ -480,7 +481,7 @@ test('a drill that was written by hand has its own choices', async () => {
       { text: 's', name: 'plain' },
     ],
   };
-  server.line = lineWith({ finished: { id: 'ledus', ...hand } }, hand);
+  server.line = lineWith({ finished: { id: 'ledus', ...hand, form: null, use: null } }, hand);
   await open();
   expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
     'šuoRight',

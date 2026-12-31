@@ -35,6 +35,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RefuseMissingKind();
     options.SerializerOptions.AddAdminNames();
     options.SerializerOptions.AddRecordingNames();
+    options.SerializerOptions.AddCourseNames();
 });
 builder.Services.AddProblemDetails();
 

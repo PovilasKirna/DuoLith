@@ -22,7 +22,9 @@ public sealed class DrillBuilder(Lexicon lexicon)
             return new GrammarError.UnknownRule(template.Rule);
         }
 
-        return Plan(frame, rule, template.Avoid).TryGet(out DrillPlan? plan, out error) ? Assemble(template.Id, frame, plan) : error;
+        return Plan(frame, rule, template.Avoid).TryGet(out DrillPlan? plan, out error)
+            ? Assemble(template.Id, frame, plan, DrillForms.AimOf(frame.Gap, rule))
+            : error;
     }
 
     private GrammarResult<DrillPlan> Plan(SentenceFrame frame, GrammarRule rule, IReadOnlyCollection<GrammaticalCase> avoid) => frame.Gap switch
@@ -35,7 +37,7 @@ public sealed class DrillBuilder(Lexicon lexicon)
         _ => throw new InvalidOperationException($"No drill for {frame.Gap}"),
     };
 
-    private static GrammarResult<Drill> Assemble(string id, SentenceFrame frame, DrillPlan plan)
+    private static GrammarResult<Drill> Assemble(string id, SentenceFrame frame, DrillPlan plan, DrillAim? aim)
     {
         // The answer comes first, so a mistake that looks the same as the answer is dropped
         (string Word, string Name)[] choices =
@@ -59,7 +61,7 @@ public sealed class DrillBuilder(Lexicon lexicon)
 
         int answerPosition = (int)(Hash(id) % (uint)choices.Length);
         (choices[0], choices[answerPosition]) = (choices[answerPosition], choices[0]);
-        return new Drill(text, [.. choices.Select(choice => new DrillOption(choice.Word[stemLength..], choice.Name))], plan.Tip);
+        return new Drill(text, [.. choices.Select(choice => new DrillOption(choice.Word[stemLength..], choice.Name))], plan.Tip, aim);
     }
 
     /// <summary>

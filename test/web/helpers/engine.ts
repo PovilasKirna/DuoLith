@@ -6,7 +6,21 @@ import type { StepContext } from '@/engine/steps';
 import { findTopic } from '@/layout/coursePath';
 import type { CourseData, Drill, ItemId, Lesson, Phrase, Play, Word } from '@/types';
 
-export const course = createCourse(data as CourseData);
+/** What a drill trains comes from the rules in C#, and the file doesn't have it. These are the ones that tests ask about. */
+const trains: Record<ItemId, Pick<Drill, 'form' | 'use'>> = {
+  'd-cukraus': { form: 'genitive', use: 'be' },
+  'c-citrinos': { form: 'genitive', use: 'be' },
+  '2d-neturiu-brolio': { form: 'genitive', use: 'ne' },
+  'd-pienu': { form: 'instrumental', use: 'su' },
+  'b-tu': { form: 'past', use: '2sg' },
+};
+const { levels, items } = data as unknown as CourseData;
+export const course = createCourse({
+  levels,
+  items: items.map((item) =>
+    item.kind === 'drill' ? { ...item, ...(trains[item.id] ?? { form: null, use: null }) } : item,
+  ),
+});
 export const allLessons = course.levels.flatMap((level) => level.topics).flatMap((topic) => topic.lessons);
 
 /** Each lesson of a step, and the hard one. Three when the course doesn't say how many. */
@@ -78,6 +92,8 @@ export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): 
   en: '',
   options,
   tip,
+  form: null,
+  use: null,
 });
 
 export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({

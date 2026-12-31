@@ -33,7 +33,7 @@ internal readonly record struct ItemStrength(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? KnownAt = null);
 
 /// <param name="Mistakes">At most three, the newest first. Each line is there once.</param>
-internal sealed record WordMistakes(IReadOnlyList<SavedMistake> Mistakes);
+internal sealed record LastMistakes(IReadOnlyList<SavedMistake> Mistakes);
 
 /// <param name="Exercise">The kind of exercise, as it was sent with the answer.</param>
 /// <param name="Given">What the learner typed or picked. For a picture or a meaning, that's the id of its word.</param>
