@@ -54,13 +54,15 @@ public sealed class TaughtWordsTests(TaughtWordsTests.RealWords real) : IClassFi
         return new CourseChecker(real.Grammar).Check(draft).Problems.Select(problem => problem.ToString());
     }
 
-    [Fact]
-    public void ADrillThatTheRulesCantFinishStillTeachesItsWords()
+    [Theory]
+    [InlineData("Kava be {cukrus:ins}.", "Be cukraus!")]
+    [InlineData("Kava be {me\u0307nuo:ins}.", "Be mėnesio!")]
+    public void ADrillThatTheRulesCantFinishStillTeachesItsWords(string frame, string sentence)
     {
-        var draft = SmallCourse.Create(new Line("p-cukrus", "maistas", 4, new Phrase("Be cukraus!", "Without sugar!", [], [])));
+        var draft = SmallCourse.Create(new Line("p-cukrus", "maistas", 4, new Phrase(sentence, "Without it!", [], [])));
         draft.Topics[0].ArrangePractice([[], ["p-cukrus"]]);
         var drill = draft.Lines.Single(line => line.Id == "d-be-cukraus");
-        drill.Rewrite(((FramedDrill)drill.Content) with { Frame = "Kava be {cukrus:ins}." });
+        drill.Rewrite(((FramedDrill)drill.Content) with { Frame = frame });
 
         var problem = Assert.Single(new CourseChecker(real.Grammar).Check(draft).Problems);
 

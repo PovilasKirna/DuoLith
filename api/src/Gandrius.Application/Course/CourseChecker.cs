@@ -62,7 +62,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         var texts = lines.Select(line => (line.Id, Texts: line.Content.Lithuanian)).Concat(
             from line in draft.Lines
             where !finished.Contains(line.Id)
-            select (line.Id, Texts: (IEnumerable<string>)[FormToFill().Replace(((FramedDrill)line.Content).Frame, "")]));
+            select (line.Id, Texts: (IEnumerable<string>)[FormToFill().Replace(((FramedDrill)line.Content).Frame.Normalize(), "")]));
         return
             from line in texts
             from word in line.Texts.SelectMany(WordsIn).Distinct()
@@ -79,7 +79,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         {
             if (line.Content is FramedDrill framed)
             {
-                textOf.TryAdd(line.Id, FormToFill().Replace(framed.Frame, "${word}"));
+                textOf.TryAdd(line.Id, FormToFill().Replace(framed.Frame.Normalize(), "${word}"));
             }
         }
 
