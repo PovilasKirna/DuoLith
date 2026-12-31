@@ -13,6 +13,7 @@ import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { Button } from '@/ui/Button';
+import { hasPicture } from '@/ui/Picture';
 import { Select } from '@/ui/Select';
 import { TextArea } from '@/ui/TextArea';
 import { useCheck } from '../CheckData';
@@ -65,9 +66,13 @@ function ManyLines({ topic }: { topic: AdminTopic }) {
   useEffect(() => keepInTab(name, isUnsaved ? { text, place } : null), [name, isUnsaved, text, place]);
   useStayOnPage(isUnsaved);
 
+  const pictures = useMemo(
+    () => course.lines.filter(({ id, kind }) => kind === 'word' && hasPicture(id)),
+    [course.lines],
+  );
   const read = useMemo(
-    () => readList(text, readPlace(place), topic.lessons.length),
-    [text, place, topic.lessons.length],
+    () => readList(text, readPlace(place), topic.lessons.length, pictures),
+    [text, place, topic.lessons.length, pictures],
   );
   const readable = read.filter(({ line }) => line);
   const lines = readable.flatMap(({ line, place }) => (line ? { ...place, line } : []));

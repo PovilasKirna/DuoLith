@@ -6,6 +6,13 @@ brolis = brother
   syllables: BRO-lis
 Turiu {brolis:acc}. = I have a brother.
   rule: turėti
+gerti = to drink
+  time: present
+[Šunį] mato katė. = The cat [sees] the dog.
+  who: katė
+  whom: šuo
+Pusė keturių. = Half past three.
+  shows: 3:30
 
 Practice 1
 Mėgstu duoną. = I like bread.
@@ -23,6 +30,11 @@ export function HowToWrite() {
         <li>With a full stop, a question mark or an exclamation mark at its end, it’s a phrase.</li>
         <li>Without one, it’s a word.</li>
         <li>With curly brackets, it’s an ending drill, and needs a rule.</li>
+        <li>
+          With square brackets, it’s who and whom. Both words need a picture, and have to be in the course.
+        </li>
+        <li>With a time under it, it’s the table of a verb.</li>
+        <li>With digits after “shows”, it’s a price, a time or a number.</li>
         <li>Two columns from a spreadsheet work too.</li>
       </ul>
       {rules !== 'failed' && rules.length > 0 && (
