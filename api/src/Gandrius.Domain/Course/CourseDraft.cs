@@ -15,9 +15,15 @@ public sealed record CourseDraft(
     /// out is a decision of its own, so it counts whether its text is ready or not.
     /// </summary>
     /// <param name="live">What the live version was made of, by the ids of its lines.</param>
-    public CourseDraft ForRelease(IReadOnlyDictionary<string, LineContent> live)
+    /// <param name="liveTopics">The topics that learners have. Null before the first release, when nothing can wait for a later one.</param>
+    public CourseDraft ForRelease(IReadOnlyDictionary<string, LineContent> live, IReadOnlySet<string>? liveTopics = null)
     {
-        var draft = Without(line => line.TakenOutAt is not null || (line.IsHeld && !live.ContainsKey(line.Id)));
+        var waiting = FindWaitingTopics(liveTopics);
+        var draft = (waiting.Count == 0 ? this : this with
+        {
+            Topics = [.. Topics.Where(topic => !waiting.Contains(topic.Id))],
+            Lines = [.. Lines.Where(line => !waiting.Contains(line.TopicId))],
+        }).Without(line => line.TakenOutAt is not null || (line.IsHeld && !live.ContainsKey(line.Id)));
         return draft with
         {
             Lines =
@@ -26,6 +32,25 @@ public sealed record CourseDraft(
                     line.IsHeld ? new Line(line.Id, line.TopicId, line.Position, live[line.Id]) : line)),
             ],
         };
+    }
+
+    /// <summary>
+    /// The topics that learners don't have yet, and don't get with the next release either: one of their lines isn't ready,
+    /// or one of their lessons is empty. Otherwise a release would have half a topic. One without lessons is only a plan.
+    /// </summary>
+    public IReadOnlySet<string> FindWaitingTopics(IReadOnlySet<string>? liveTopics)
+    {
+        if (liveTopics is null)
+        {
+            return new HashSet<string>();
+        }
+
+        var held = Lines.Where(line => line.IsHeld && line.TakenOutAt is null).Select(line => line.TopicId).ToHashSet();
+        return WithoutTakenOut().Topics
+            .Where(topic => !liveTopics.Contains(topic.Id) && topic.Lessons.Count > 0)
+            .Where(topic => held.Contains(topic.Id) || topic.Lessons.Any(lesson => lesson.Count == 0))
+            .Select(topic => topic.Id)
+            .ToHashSet();
     }
 
     /// <summary>

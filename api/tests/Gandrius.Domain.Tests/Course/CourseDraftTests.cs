@@ -82,6 +82,38 @@ public sealed class CourseDraftTests
     }
 
     [Fact]
+    public void ANewTopicWaitsWhileOneOfItsLinesDoesOrALessonIsEmpty()
+    {
+        var draft = Draft([Topic("a", ["w-1"]), Topic("empty", [[]]), Topic("planned")], ["w-1", "w-2"]);
+        draft.Lines[1].Hold(true);
+
+        Assert.Equal(["a", "empty"], draft.FindWaitingTopics(new HashSet<string>()));
+        Assert.Equal(["empty"], draft.FindWaitingTopics(new HashSet<string> { "a" }));
+        Assert.Empty(draft.FindWaitingTopics(liveTopics: null));
+
+        // Nobody has to finish a line that isn't in the course.
+        draft.Lines[1].TakeOut(DateTimeOffset.UnixEpoch);
+        Assert.Equal(["empty"], draft.FindWaitingTopics(new HashSet<string>()));
+        draft.Lines[0].TakeOut(DateTimeOffset.UnixEpoch);
+        Assert.Equal(["a", "empty"], draft.FindWaitingTopics(new HashSet<string>()));
+    }
+
+    [Fact]
+    public void AReleaseHasNothingOfATopicThatWaits()
+    {
+        var draft = Draft([Topic("a", ["w-1", "w-2"]), Topic("b", ["w-3"])], ["w-1", "w-2"]) with
+        {
+            Lines = [new Line("w-1", "a", 0, ContentOf("w-1")), new Line("w-2", "a", 1, ContentOf("w-2")), new Line("w-3", "b", 0, ContentOf("w-3"))],
+        };
+        draft.Lines[1].Hold(true);
+
+        var release = draft.ForRelease(new Dictionary<string, LineContent>(), new HashSet<string>());
+
+        Assert.Equal(["b"], release.Topics.Select(topic => topic.Id));
+        Assert.Equal(["w-3"], release.Lines.Select(line => line.Id));
+    }
+
+    [Fact]
     public void FindsRepeatedIds() =>
         Assert.Equal(
             ["w-1: repeated line id", "a: repeated topic id"],

@@ -146,6 +146,36 @@ export const changeLine = (id: string, version: number, line: WrittenLine, isHel
     }),
   );
 
+/** What an editor decides about a topic. */
+export type TopicPlan = Schema<'WrittenTopic'>;
+/** `not-possible` is when there's no such place any more, or learners have the topic by now. */
+export type TopicOutcome = Schema<'TopicProblem'>;
+
+/** @returns The id of the new topic, or why there is none. */
+export async function addTopic(topic: TopicPlan): Promise<{ id: string } | TopicOutcome> {
+  const answer = await api.POST('/api/admin/topics', { body: topic, signal: timeout() });
+  return refusalOf(answer) ?? ask(Promise.resolve(answer));
+}
+
+/** @param seen The topic as it was on the screen. */
+export async function changeTopic(
+  id: string,
+  seen: TopicPlan,
+  topic: TopicPlan,
+): Promise<'saved' | TopicOutcome> {
+  const answer = await api.PUT('/api/admin/topics/{id}', {
+    params: { path: { id } },
+    body: { seen, topic },
+    signal: timeout(),
+  });
+  const refusal = refusalOf(answer);
+  if (!refusal) await ask(Promise.resolve(answer));
+  return refusal ?? 'saved';
+}
+
+const refusalOf = ({ error, response }: { error?: unknown; response: Response }) =>
+  response.status === 409 ? (error as Partial<Schema<'TopicConflict'>> | undefined)?.problem : undefined;
+
 export type NewLine = Schema<'NewLineRequest'>;
 
 /** The answer has the id of the line. */
@@ -182,6 +212,7 @@ export async function allowWord(word: string): Promise<boolean> {
 
 export type CourseChanges = Schema<'CourseChanges'>;
 export type CourseChange = Schema<'CourseChange'>;
+export type ChangedTopic = Schema<'ChangedTopic'>;
 export type ReleaseSummary = Schema<'ReleaseSummary'>;
 
 export const readChanges = () => ask(api.GET('/api/admin/changes', { signal: timeout() }));

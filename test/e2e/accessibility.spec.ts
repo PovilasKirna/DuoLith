@@ -246,7 +246,9 @@ async function openAccount(page: Page) {
   );
   // The menu of the admin panel asks for these. A test about them answers itself, which then counts.
   await page.route('**/api/admin/changes', (route) =>
-    route.fulfill({ json: { live: null, seen: null, isSame: true, lines: [], newWords: [], problems: [] } }),
+    route.fulfill({
+      json: { live: null, seen: null, isSame: true, lines: [], topics: [], newWords: [], problems: [] },
+    }),
   );
   await page.route('**/api/admin/answers', (route) =>
     route.fulfill({ json: { toDecide: [], decided: [], editing: 'on' } }),
@@ -521,7 +523,7 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   );
   const topic = (id: string, name: string, translation: string, level: number, lessons: string[][]) => ({
     ...{ id, name, translation, level, lessons, practice: [] },
-    ...{ grammar: 'mėgstu + accusative, nemėgstu + genitive', problems: [] },
+    ...{ grammar: 'mėgstu + accusative, nemėgstu + genitive', problems: [], state: 'live' },
   });
   const line = (id: string, lt: string, en: string, more: object = {}) => ({
     ...{ id, lt, en, topicId: 'maistas', kind: 'phrase', textHash: id.padEnd(64, '0'), newRecordings: 0 },
@@ -533,7 +535,7 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
       ['l1', 'l2', 'l3'],
       ['l4', 'l5'],
     ]),
-    topic('gimtadienis', 'Mano gimimo diena', 'My birthday', 1, [['l1']]),
+    { ...topic('gimtadienis', 'Mano gimimo diena', 'My birthday', 1, [['l1'], []]), state: 'waiting' },
     ...[2, 3, 4, 5, 6, 7].map((level) => topic(`t${level}`, 'Orai', 'The weather', level, [['l1']])),
   ];
   const lines = [
@@ -571,6 +573,14 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await expect(page.getByText('1 line', { exact: true })).toBeVisible();
   await inspect(page, 'lines with a problem');
 
+  await page.goto('/admin/course?topic=gimtadienis');
+  await expect(page.getByText(/^Learners don’t have this topic yet/)).toBeVisible();
+  await inspect(page, 'a topic that waits');
+  await page.getByRole('link', { name: 'Change the topic' }).click();
+  await expect(page.getByRole('combobox', { name: 'Comes after' })).toBeVisible();
+  await inspect(page, 'changing a topic');
+  await page.goto('/admin/course');
+
   const written = {
     kind: 'phrase',
     lt: 'Man patinka sūris.',
@@ -586,7 +596,6 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
     const line = { table, pair, number }[route.request().postDataJSON().line.kind as string] ?? written;
     return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
   });
-  await press(page, 'All');
   await page.getByRole('link', { name: 'Add a line' }).click();
   await page.getByRole('textbox', { name: 'Lithuanian' }).fill(written.lt);
   await page.getByRole('textbox', { name: 'English' }).fill(written.en);
@@ -638,7 +647,7 @@ test('releases in the admin panel', async ({ page }) => {
       recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
       ...{ change: 'changed', problems: [], isHeld: false, isOut: false, ...more },
     },
-    ...{ live: lt, changes, by: 'Jonas', isGone: false },
+    ...{ live: lt, changes, by: 'Jonas', isGone: false, waits: 'isHeld' in more },
   });
   const lines = [
     changed('l1', 'Aš mėgstu ledus.', {}, [
@@ -655,7 +664,13 @@ test('releases in the admin panel', async ({ page }) => {
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({
       json: {
-        topics: [{ ...food, level: 1, lessons: [], practice: [], grammar: '', problems: [] }],
+        topics: [
+          { ...food, level: 1, lessons: [], practice: [], grammar: '', problems: [], state: 'live' },
+          {
+            ...{ id: 'skaiciai', name: 'Skaičiai', translation: 'Numbers', level: 1, grammar: '' },
+            ...{ lessons: [[], []], practice: [], problems: [], state: 'waiting' },
+          },
+        ],
         ...{ lines: lines.map(({ line }) => line), editing: 'on' },
       },
     }),
@@ -669,6 +684,9 @@ test('releases in the admin panel', async ({ page }) => {
           seen: null,
           isSame: false,
           lines,
+          topics: [
+            { id: 'skaiciai', name: 'Skaičiai', translation: 'Numbers', state: 'waiting', changes: [] },
+          ],
           newWords: ['Rima'],
           editing: 'on',
           problems: [{ id: 'l3', message: 'bad' }],
@@ -728,11 +746,11 @@ test('the start of the admin panel', async ({ page }) => {
     checks: [],
     changes: {
       live: { number: 14, since: '2025-12-28T10:00:00Z' },
-      ...{ seen: 'a', isSame: false, newWords: [], editing: 'on' },
+      ...{ seen: 'a', isSame: false, topics: [], newWords: [], editing: 'on' },
       problems: [{ id: 'd1', message: 'The dictionary doesn’t know a word.' }],
       lines: lines
         .slice(0, 7)
-        .map((one) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false })),
+        .map((one) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false, waits: false })),
     },
     answers: { toDecide: Array.from({ length: 9 }, () => ({})), decided: [], editing: 'on' },
     history: {
@@ -871,7 +889,7 @@ test('correcting a line in the admin panel', async ({ page }) => {
         topics: [
           {
             ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
-            ...{ level: 1, lessons: [['p-ledus']], practice: [], grammar: '', problems: [] },
+            ...{ level: 1, lessons: [['p-ledus']], practice: [], grammar: '', problems: [], state: 'live' },
           },
         ],
         lines: [
@@ -968,7 +986,14 @@ test('an ending drill in the admin panel', async ({ page }) => {
       topics: [
         {
           ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
-          ...{ level: 1, lessons: [['d-kava', 'd-suo']], practice: [], grammar: '', problems: [] },
+          ...{
+            level: 1,
+            lessons: [['d-kava', 'd-suo']],
+            practice: [],
+            grammar: '',
+            problems: [],
+            state: 'live',
+          },
         },
       ],
       lines: [listed('d-kava', 'Nemėgstu kavos.'), listed('d-suo', 'šuo')],

@@ -142,10 +142,11 @@ function Day({ entries }: { entries: HistoryEntry[] }) {
 }
 
 function Changed({ entry }: { entry: HistoryEntry }): ReactNode {
-  const { kind, about, lineId, changes, note, recordingBefore, recordingAfter } = entry;
+  const { kind, about, lineId, topicId, changes, note, recordingBefore, recordingAfter } = entry;
   if (kind === 'release-made-live' || kind === 'went-back-to-release') return note;
   if (kind === 'lines-checked') return <span lang="lt">{about ?? 'Lines that are gone'}</span>;
-  if (lineId) return <ChangedLine text={about ?? lineId} changes={changes ?? []} />;
+  const subject = lineId ?? topicId;
+  if (subject) return <ChangedLine text={about ?? subject} changes={changes ?? []} />;
   if (kind === 'word-allowed') return <span lang="lt">{about}</span>;
   if (kind !== 'recording-chosen') return about ?? LEFT;
   return (

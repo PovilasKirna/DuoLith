@@ -26,6 +26,7 @@ internal static class AdminEndpoints
         admin.MapChecks();
         admin.MapLines();
         admin.MapEdits();
+        admin.MapTopics();
         admin.MapAnswers();
         admin.MapInsights();
         admin.MapReleases();
@@ -43,6 +44,8 @@ internal static class AdminEndpoints
         options.Converters.Add(new JsonStringEnumConverter<HistoryKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<CheckSubject>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<LineChange>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<TopicState>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<TopicProblem>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<LineEventKind>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<LineField>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<EditingState>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));

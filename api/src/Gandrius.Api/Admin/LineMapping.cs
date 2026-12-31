@@ -23,7 +23,9 @@ internal static class LineMapping
                     topic.LevelNumber,
                     topic.Lessons,
                     topic.Practice,
-                    [.. problems[topic.Id]])),
+                    compared.StateOf(topic.Id),
+                    // An empty lesson is no mistake while a new topic is being written. It stays out of the release.
+                    compared.StateOf(topic.Id) == TopicState.Waiting ? [] : [.. problems[topic.Id]])),
             ],
             [.. compared.Lines.Select(line => ToLine(line, spoken, newOnes))],
             editing);

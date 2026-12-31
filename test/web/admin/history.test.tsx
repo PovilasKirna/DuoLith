@@ -137,6 +137,23 @@ test('a changed line shows what was changed in it', async () => {
   ]);
 });
 
+test('a topic shows its name and what was changed in it', async () => {
+  const entries = [
+    entry('topic-changed', {
+      ...{ about: 'Skaičiai', topicId: 'skaiciai' },
+      changes: [{ field: 'place', before: 'Level 1, the first one', after: 'Level 1, after Maistas' }],
+    }),
+    entry('topic-added', { about: 'Skaičiai', topicId: 'skaiciai', changes: [] }),
+  ];
+  await open({ '': { entries, before: null } });
+  expect(cells().slice(1)).toEqual([
+    expect.stringMatching(
+      /Changed a topic.*SkaičiaiPlaceBefore: Level 1, the first oneLevel 1, after Maistas$/,
+    ),
+    expect.stringMatching(/Made a topic.*Skaičiai$/),
+  ]);
+});
+
 test('the part and the words are in the address and ask the server', async () => {
   const nothing = { entries: [], before: null };
   const { asked } = await open(

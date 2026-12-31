@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { ProgressStore, StepProgress } from '@/app/services';
 import { blankProgress } from '@/engine/progress';
 import { currentLesson, homeLevel, lessonsIn, placeOf, stepState, topicBefore } from '@/layout/coursePath';
-import type { Progress } from '@/types';
+import type { Lesson, Progress } from '@/types';
 
 type ProgressOf = ProgressStore['stepProgress'];
 
@@ -30,6 +30,12 @@ test('a step that was started says where someone is, as a finished one does', ()
   expect(home(started('parduotuve-1'))).toBe(2);
 });
 
+test('a new topic before the furthest step sends nobody back', () => {
+  const older = lessons.filter(({ topicId }) => topicId !== 'labas');
+  const done = among(...older.slice(0, 8).map(({ id }) => id));
+  expect(currentLesson(lessons, done)).toEqual(currentLesson(older, done));
+});
+
 test('at the end of a level, the steps that were skipped come next', () => {
   expect(currentLesson(lessons, among(...all.slice(3)))?.id).toBe(all[0]);
   expect(currentLesson(lessons, among(...all))).toBeNull();
@@ -50,6 +56,15 @@ test('a finished level leads to the next one', () => {
   expect(home(among(...all))).toBe(2);
   const everything = course.levels.flatMap((level) => lessonsIn(level)).map(({ id }) => id);
   expect(home(among(...everything))).toBe(7);
+});
+
+test('a new topic in the last finished level comes next, until the next level is started', () => {
+  const isOlder = ({ topicId }: Lesson) => topicId !== 'labas';
+  const older = lessons.filter(isOlder).map(({ id }) => id);
+  const further = course.levels[1]?.topics[0]?.lessons[0]?.id ?? '';
+  expect(home(among(...older))).toBe(1);
+  expect(currentLesson(lessons, among(...older))?.topicId).toBe('labas');
+  expect(home(among(...older, further))).toBe(2);
 });
 
 describe('how a step looks', () => {

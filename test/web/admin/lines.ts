@@ -23,7 +23,7 @@ export const silent = (one: AdminLine): AdminLine => ({ ...one, recording: null 
 
 export const topic = (id: string, name: string, translation: string, level = 1): AdminTopic => ({
   ...{ id, name, translation, level },
-  ...{ grammar: '', lessons: [], practice: [], problems: [] },
+  ...{ grammar: '', lessons: [], practice: [], state: 'live' as const, problems: [] },
 });
 
 export const topics: AdminTopic[] = [
@@ -54,5 +54,5 @@ export const saved = (
 export const noAnswers: Answers = { toDecide: [], decided: [], editing: 'on' };
 export const noChanges: CourseChanges = {
   live: { number: 14, since: '2025-12-28T10:00:00Z' },
-  ...{ seen: 'seen-1', isSame: true, lines: [], newWords: [], problems: [], editing: 'on' },
+  ...{ seen: 'seen-1', isSame: true, lines: [], topics: [], newWords: [], problems: [], editing: 'on' },
 };

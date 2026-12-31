@@ -37,12 +37,30 @@ public static partial class CourseId
             Number number => ("n", number.Text),
             _ => throw new ArgumentException($"No id for a {content.GetType().Name}", nameof(content)),
         };
+        var words = InPlainLetters(text);
+        var id = words.Length > 0 ? $"{level}{kind}-{words}" : $"{level}{kind}";
+        return Enumerable.Range(1, int.MaxValue).Select(number => number == 1 ? id : $"{id}-{number}").First(each => !isTaken(each));
+    }
+
+    /// <summary>A new id for a topic, from its name: "mano-gimtadienis".</summary>
+    /// <param name="others">Of all topics. Their steps are named after them, so "raides-2" is taken by "raides".</param>
+    public static string ForTopic(string name, IReadOnlyCollection<string> others)
+    {
+        var words = InPlainLetters(name);
+        var id = words.Length > 0 ? words : "tema";
+        return Enumerable.Range(1, int.MaxValue).Select(number => number == 1 ? id : $"{id}-t{number}")
+            .First(each => !others.Any(other => other == each || IsStepOf(other, each) || IsStepOf(each, other)));
+
+        static bool IsStepOf(string id, string topic) =>
+            id.StartsWith($"{topic}-", StringComparison.Ordinal) && StepPlan.IsPart(id[(topic.Length + 1)..]);
+    }
+
+    private static string InPlainLetters(string text)
+    {
         var plain = string.Concat(text.ToLowerInvariant().Normalize(NormalizationForm.FormD)
             .Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark));
         var words = string.Join('-', PlainWords().Matches(plain).Select(match => match.Value));
-        words = words[..Math.Min(words.Length, MostLettersOfText)].Trim('-');
-        var id = words.Length > 0 ? $"{level}{kind}-{words}" : $"{level}{kind}";
-        return Enumerable.Range(1, int.MaxValue).Select(number => number == 1 ? id : $"{id}-{number}").First(each => !isTaken(each));
+        return words[..Math.Min(words.Length, MostLettersOfText)].Trim('-');
     }
 
     internal static string Checked(string id) =>
