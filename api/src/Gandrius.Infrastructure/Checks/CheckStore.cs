@@ -63,9 +63,10 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
     /// <summary>A phone can have been offline for hours, and others can have listened to it in the meantime.</summary>
     private async Task<bool> StillCountsAsync(Check check, string text, CancellationToken cancellationToken)
     {
-        var soundsRight = await database.Checks
-            .Where(row => row.Subject == CheckSubject.Sound && row.Hash == check.Hash
-                && !database.ChecksTakenBack.Any(undone => undone.CheckId == row.Id && undone.By == row.By))
+        var sounds = database.Checks.Where(row => row.Subject == CheckSubject.Sound
+            && !database.ChecksTakenBack.Any(undone => undone.CheckId == row.Id && undone.By == row.By));
+        var soundsRight = await sounds
+            .Where(row => row.Hash == check.Hash)
             .OrderByDescending(row => row.At).ThenByDescending(row => row.Number)
             .Select(row => row.IsRight)
             .FirstOrDefaultAsync(cancellationToken);
@@ -73,6 +74,11 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
             && await database.Recordings.AnyAsync(row => row.Text == text && row.Hash == check.Hash, cancellationToken)
             && !await database.Changes.AnyAsync(
                 change => change.Kind == ChangeKind.RecordingChosen && change.Subject == text && change.At > check.At,
+                cancellationToken)
+            // Someone who says that the one learners hear is right has chosen it too, without a change.
+            && !await sounds.AnyAsync(
+                row => row.IsRight && row.At > check.At && row.Hash != check.Hash
+                    && database.Spoken.Any(spoken => spoken.Text == text && spoken.Hash == row.Hash),
                 cancellationToken);
     }
 

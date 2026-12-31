@@ -253,7 +253,26 @@ test('a voice that was approved without a connection stays approved after coming
   await waitFor(() => expect(checksIn(sent)).toHaveLength(2));
   const row = await screen.findByRole('row', { name: /gimtadienis/ });
   await waitFor(() => expect(row).toHaveTextContent('Both are right'));
-  expect(row).not.toHaveTextContent('1 to hear');
+  expect(row).not.toHaveTextContent('1 new');
+});
+
+test('after waiting for a connection, it shows what someone else chose in the meantime', async () => {
+  const lines = [withNew(QUESTION), RAIN];
+  const { server } = await open('/admin/check', {
+    ...{ lines, checks: [], saving: 0, rights: ['check-lines', 'make-recordings'] },
+    onSaved: () => {
+      lines[0] = { ...withNew(QUESTION), recording: withNew(QUESTION, 'theirs').newest };
+    },
+  });
+  await heading('Kada tavo gimtadienis?');
+  await press('Both are right');
+  expect(await screen.findByText(/^No connection/)).toBeInTheDocument();
+  server.saving = 204;
+  fireEvent(window, new Event('online'));
+  await waitFor(() => expect(screen.queryByText(/^No connection/)).not.toBeInTheDocument());
+
+  await userEvent.click(screen.getByRole('link', { name: 'All lines' }));
+  expect(await screen.findByRole('row', { name: /gimtadienis/ })).toHaveTextContent('1 new');
 });
 
 test('who can’t choose recordings hears what learners hear', async () => {

@@ -140,6 +140,22 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
     }
 
     [PostgresFact]
+    public async Task AnOlderAnswerDoesNotReplaceOneThatWasFoundRightSince()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var (current, other) = (await MakeAsync(ona, NewOrder()), await MakeAsync(ona, NewOrder()));
+        var hourAgo = DateTimeOffset.UtcNow.AddHours(-1);
+        await CheckAsync(ona, NewCheck(current.Hash, isRight: true, chosenFor: _text, at: hourAgo));
+        await CheckAsync(ona, NewCheck(current.Hash, isRight: true, at: hourAgo.AddMinutes(2)));
+
+        await CheckAsync(ona, NewCheck(other.Hash, isRight: true, chosenFor: _text, at: hourAgo.AddMinutes(1)));
+        Assert.Equal(current.Hash, await FindSpokenAsync());
+
+        await CheckAsync(ona, NewCheck(other.Hash, isRight: true, chosenFor: _text, at: hourAgo.AddMinutes(3)));
+        Assert.Equal(other.Hash, await FindSpokenAsync());
+    }
+
+    [PostgresFact]
     public async Task WhoMayNotChooseOnlySaysThatItSoundsRight()
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin);

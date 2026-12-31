@@ -65,7 +65,10 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
   /** Those that were made on this page, since it was opened. */
   const made = new Map<string, Said>();
   const takenBack = new Set<string>();
-  /** Something was sent that was made in another tab, or before a reload. Then only the server knows what counts now. */
+  /**
+   * Something was sent that was made in another tab or before a reload, or that had to wait, so others can have been
+   * first. Then only the server knows what counts now.
+   */
   let isBehind = false;
   let isSending = false;
   let hasFailed = false;
@@ -151,6 +154,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
       hasFailed = false;
     } catch (error) {
       hasFailed = true;
+      isBehind = true;
       if (error instanceof PanelClosed) onClosed(error.why);
     } finally {
       isSending = false;
