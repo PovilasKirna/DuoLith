@@ -8,8 +8,7 @@ const picked = (name: string | RegExp) => screen.getByRole('button', { name, pre
 
 test('a new learner gives a reason and a goal, then starts at the beginning', async () => {
   const onDone = vi.fn();
-  render(<Onboarding onDone={onDone} />);
-  await press('Start from zero');
+  render(<Onboarding onBack={vi.fn()} onDone={onDone} />);
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await press('Travel');
   await press('Continue');
@@ -19,18 +18,20 @@ test('a new learner gives a reason and a goal, then starts at the beginning', as
 });
 
 test('answers are kept while going back and forth', async () => {
-  render(<Onboarding onDone={vi.fn()} />);
-  await press('Start from zero');
+  const onBack = vi.fn();
+  render(<Onboarding onBack={onBack} onDone={vi.fn()} />);
   await press('Work or study');
   await press('Continue');
   expect(picked(/Regular/)).toBeInTheDocument();
   await press(/Intense/);
   await press('Back');
   expect(picked('Work or study')).toBeInTheDocument();
-  await press('Back');
-  await press('Start from zero');
+  expect(onBack).not.toHaveBeenCalled();
   await press('Continue');
   expect(picked(/Intense/)).toBeInTheDocument();
+  await press('Back');
+  await press('Back');
+  expect(onBack).toHaveBeenCalledOnce();
 });
 
 test.each([
@@ -38,8 +39,7 @@ test.each([
   ['Begin at level 1', 'beginning'],
 ])('someone who knows some Lithuanian can choose "%s"', async (choice, start) => {
   const onDone = vi.fn();
-  render(<Onboarding onDone={onDone} />);
-  await press('I know some already');
+  render(<Onboarding knowsSome onBack={vi.fn()} onDone={onDone} />);
   await press('Family or partner');
   await press('Continue');
   await press('Continue');

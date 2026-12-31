@@ -1,8 +1,7 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { LearningReason } from '@/types';
 import { PlacementIntro } from './PlacementIntro';
 import { GoalQuestion, ReasonQuestion } from './questions';
-import { Welcome } from './Welcome';
 
 export type OnboardingResult = {
   reason: LearningReason;
@@ -10,18 +9,18 @@ export type OnboardingResult = {
   start: 'beginning' | 'placement';
 };
 
-type Page = 'welcome' | 'reason' | 'goal' | 'placement';
+type Page = 'reason' | 'goal' | 'placement';
 
 type Props = {
+  /** Then they can take the placement test. */
+  knowsSome?: boolean;
+  onBack: () => void;
   onDone: (result: OnboardingResult) => void;
-  /** Links on the first page. */
-  links?: ReactNode;
 };
 
 /** The first visit: why you're learning and your daily goal, then the first lesson or the placement test. */
-export function Onboarding({ onDone, links }: Props) {
-  const [page, setPage] = useState<Page>('welcome');
-  const [knowsSome, setKnowsSome] = useState(false);
+export function Onboarding({ knowsSome, onBack, onDone }: Props) {
+  const [page, setPage] = useState<Page>('reason');
   const [reason, setReason] = useState<LearningReason | null>(null);
   const [dailyGoal, setDailyGoal] = useState(20);
 
@@ -33,24 +32,17 @@ export function Onboarding({ onDone, links }: Props) {
     root.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [page]);
 
-  const begin = (knows: boolean) => {
-    setKnowsSome(knows);
-    setPage('reason');
-  };
   const finish = (start: OnboardingResult['start']) => {
     if (reason) onDone({ reason, dailyGoal, start });
   };
 
   return (
     <div ref={root}>
-      {page === 'welcome' && (
-        <Welcome onNew={() => begin(false)} onKnowsSome={() => begin(true)} links={links} />
-      )}
       {page === 'reason' && (
         <ReasonQuestion
           value={reason}
           onChange={setReason}
-          onBack={() => setPage('welcome')}
+          onBack={onBack}
           onContinue={() => setPage('goal')}
         />
       )}

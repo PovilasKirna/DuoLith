@@ -29,8 +29,8 @@ import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
 import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
+import { useAccount } from '@/account/useAccount';
 import { useTimeZone } from '@/account/useTimeZone';
-import { WelcomeLinks } from '@/account/WelcomeLinks';
 import {
   AdminGate,
   AnswersPage,
@@ -80,6 +80,7 @@ import { WordPage } from '@/pages/WordPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
+import { FrontPage } from '@/site/FrontPage';
 import type { DrillForm, ItemId, Lesson } from '@/types';
 import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
@@ -112,8 +113,18 @@ const homeRoute = createRoute({
   component: function Home() {
     const course = useCourse();
     const store = useProgress();
-    if (!hasStarted(store.progress)) return <Navigate to="/welcome" replace />;
-    return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
+    const isNew = !hasStarted(store.progress);
+    const account = useAccount(isNew);
+    if (!isNew) return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
+    // Someone who has just made an account doesn't have to hear what this is.
+    if (account && account !== 'failed' && account.waysToSignIn.length)
+      return <Navigate to="/welcome" replace />;
+    return (
+      <>
+        <FrontPage />
+        <AccountDialogs />
+      </>
+    );
   },
 });
 
@@ -250,13 +261,15 @@ const settingsRoute = createRoute({
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
+  validateSearch: ({ knows }): { knows?: 'some' } => ({ knows: knows === 'some' ? knows : undefined }),
   component: function Welcome() {
+    const { knows } = welcomeRoute.useSearch();
     const { begin, progress } = useProgress();
     const course = useCourse();
     const navigate = useNavigate();
     const [isNew] = useState(!hasStarted(progress));
     const [isDone, setDone] = useState(false);
-    useTitle('Learn Lithuanian');
+    useTitle('Getting started');
 
     // The server knew this learner, although the browser had forgotten them.
     if (isNew && !isDone && hasStarted(progress)) return <Navigate to="/" replace />;
@@ -271,7 +284,7 @@ const welcomeRoute = createRoute({
     }
     return (
       <>
-        <Onboarding onDone={done} links={<WelcomeLinks />} />
+        <Onboarding knowsSome={knows === 'some'} onBack={() => void navigate({ to: '/' })} onDone={done} />
         <AccountDialogs />
       </>
     );

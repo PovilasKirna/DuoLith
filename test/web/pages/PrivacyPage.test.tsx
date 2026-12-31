@@ -1,6 +1,6 @@
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { Account } from '@/app/services';
@@ -39,7 +39,7 @@ test('is a page of its own, without the tabs, and goes back to where the link wa
 test('goes to the first page when nothing was open before', async () => {
   const { path } = await renderAt('/privacy');
   await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
-  await waitFor(() => expect(path()).toBe('/welcome'));
+  await waitFor(() => expect(path()).toBe('/'));
 });
 
 test('says by which number a guest can be erased', async () => {
@@ -56,8 +56,10 @@ test('someone with an account needs no number', async () => {
 });
 
 test('is found before the first question, when there is no number yet', async () => {
-  const { path } = await renderAt('/welcome');
-  await userEvent.click(await screen.findByRole('link', { name: 'What we save' }));
-  expect(path()).toBe('/privacy');
+  await renderAt('/');
+  expect(await screen.findByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+  cleanup();
+  await renderAt('/privacy');
+  expect(await screen.findByRole('heading', { level: 1, name: 'What we save' })).toBeInTheDocument();
   expect(screen.queryByText(/this number instead/)).not.toBeInTheDocument();
 });

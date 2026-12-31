@@ -1,9 +1,23 @@
 import { course, load } from '@test/helpers/engine';
+import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
+import type { Account } from '@/app/services';
 import { LESSON_KEY } from '@/player/savedLesson';
+
+const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
+const ACCOUNT: Account = {
+  learner: ONA,
+  waysToSignIn: [{ way: 'email', address: 'ona@example.com' }],
+  hasJustSignedIn: true,
+  isOfferDue: false,
+  hasTwoSteps: false,
+  hasRole: false,
+  needsSecondStep: false,
+  offered: ['email'],
+};
 
 test.each(['/#level-3', '/#klase-3'])('the old link %s opens level 3', async (link) => {
   const { path } = await renderAt(link);
@@ -12,10 +26,8 @@ test.each(['/#level-3', '/#klase-3'])('the old link %s opens level 3', async (li
 });
 
 test('a new learner answers the first questions and starts the first lesson', async () => {
-  const { path, progress } = await renderAt('/');
-  await userEvent.click(await screen.findByRole('button', { name: 'Start from zero' }));
-  expect(path()).toBe('/welcome');
-  await userEvent.click(screen.getByRole('button', { name: /work/i }));
+  const { path, progress } = await renderAt('/welcome');
+  await userEvent.click(await screen.findByRole('button', { name: /work/i }));
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
   await userEvent.click(screen.getByRole('button', { name: /Serious/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
@@ -24,13 +36,26 @@ test('a new learner answers the first questions and starts the first lesson', as
 });
 
 test('someone who knows some Lithuanian can take the placement test', async () => {
-  const { path } = await renderAt('/welcome');
-  await userEvent.click(await screen.findByRole('button', { name: 'I know some already' }));
-  await userEvent.click(screen.getByRole('button', { name: /work/i }));
+  const { path } = await renderAt('/welcome?knows=some');
+  await userEvent.click(await screen.findByRole('button', { name: /work/i }));
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
   await userEvent.click(screen.getByRole('button', { name: 'Start the test' }));
   await waitFor(() => expect(path()).toBe('/placement'));
+});
+
+test('someone new sees the front page, also after the first question', async () => {
+  const { path } = await renderAt('/');
+  expect(await screen.findByRole('link', { name: 'Start from zero' })).toHaveAttribute('href', '/welcome');
+  const { path: next } = await renderAt('/welcome');
+  await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+  await waitFor(() => expect(next()).toBe('/'));
+  expect(path()).toBe('/');
+});
+
+test('someone who has just made an account goes on to the first question', async () => {
+  const { path } = await renderAt('/', { progress: { learner: ONA }, account: fakeAccount(ACCOUNT).service });
+  await waitFor(() => expect(path()).toBe('/welcome'));
 });
 
 test('a learner whose lessons come back from the server leaves the first questions', async () => {

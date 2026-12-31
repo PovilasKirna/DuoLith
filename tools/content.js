@@ -2,6 +2,7 @@
 const vm = require('node:vm'),
   fs = require('node:fs'),
   path = require('node:path'),
+  yaml = require('js-yaml'),
   stepsOf = require('./steps.js');
 const root = path.join(__dirname, '..'),
   out = path.join(root, 'web/src/content');
@@ -50,6 +51,28 @@ fs.mkdirSync(out, { recursive: true });
 const write = (name, data) => fs.writeFileSync(path.join(out, name), `${JSON.stringify(data)}\n`);
 write('course.json', { items, levels });
 write('art.json', ART);
+
+// The pages that are finished before anyone opens them need little of all that, so that they load quickly.
+const recordings = yaml.load(fs.readFileSync(path.join(root, 'course/recordings.yaml'), 'utf8'));
+const ofKind = (kind) => items.filter((item) => item.kind === kind).length;
+const shown = ['d-cukraus', 'd-pienu', 'g-labas'].map((id) => {
+  const line = items.find((item) => item.id === id);
+  if (!line) throw new Error(`The front page shows ${id}, which isn't in the course`);
+  return line;
+});
+write('site.json', {
+  topics: levels.flatMap(({ topics }) => topics).length,
+  words: ofKind('word'),
+  phrases: ofKind('phrase'),
+  voices: new Set(Object.values(recordings).map(({ voice }) => voice)).size,
+  levels: levels.map(({ number, name }) => ({ number, name })),
+  lines: shown,
+  // By what they say, as the API gives them.
+  recordings: shown.flatMap(({ lt }) => {
+    const text = lt.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '');
+    return recordings[text] ? [{ text, hash: recordings[text].hash }] : [];
+  }),
+});
 // For pages that were opened before the recordings moved to the store. The release after the next can leave them out.
 const pub = path.join(root, 'web/public/voice');
 fs.rmSync(pub, { recursive: true, force: true });

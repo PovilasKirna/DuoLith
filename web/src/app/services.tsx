@@ -324,22 +324,30 @@ export type Services = {
   findMistakes(about: MistakesAbout): Promise<Mistake[]>;
 };
 
-const ServicesContext = createContext<Services | null>(null);
+const ServicesContext = createContext<Partial<Services> | null>(null);
 
 export function ServicesProvider({ services, children }: { services: Services; children: ReactNode }) {
   return <ServicesContext value={services}>{children}</ServicesContext>;
 }
 
-function useServices(): Services {
-  const services = useContext(ServicesContext);
-  if (!services) throw new Error('Wrap this in ServicesProvider');
-  return services;
+/** For the pages that are finished before anyone opens them. They have a few lines and a voice, and no learner. */
+export function LinesProvider({
+  children,
+  ...lines
+}: Pick<Services, 'course' | 'sound'> & { children: ReactNode }) {
+  return <ServicesContext value={lines}>{children}</ServicesContext>;
 }
-export const useCourse = () => useServices().course;
-export const useSound = () => useServices().sound;
-export const useProgress = () => useServices().progress;
-export const useJudge = () => useServices().judge;
-export const useAccountService = () => useServices().account;
-export const useFindMistakes = () => useServices().findMistakes;
-export const useSendReport = () => useServices().sendReport;
-export const useSwitchEmailOff = () => useServices().switchEmailOff;
+
+function useService<Name extends keyof Services>(name: Name): Services[Name] {
+  const service: Services[Name] | undefined = useContext(ServicesContext)?.[name];
+  if (service === undefined) throw new Error(`No ${name} here. Wrap this in ServicesProvider`);
+  return service;
+}
+export const useCourse = () => useService('course');
+export const useSound = () => useService('sound');
+export const useProgress = () => useService('progress');
+export const useJudge = () => useService('judge');
+export const useAccountService = () => useService('account');
+export const useFindMistakes = () => useService('findMistakes');
+export const useSendReport = () => useService('sendReport');
+export const useSwitchEmailOff = () => useService('switchEmailOff');

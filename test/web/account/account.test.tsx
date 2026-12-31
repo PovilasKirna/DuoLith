@@ -413,10 +413,10 @@ describe('coming back from Google', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  test('on the welcome page, the keyboard goes on at the heading', async () => {
-    await renderAt('/welcome', { account: fakeAccount(GUEST, { problem: 'failed' }).service });
+  test('on the front page, the keyboard goes on at the heading', async () => {
+    await renderAt('/', { account: fakeAccount(GUEST, { problem: 'failed' }).service });
     await userEvent.click(await screen.findByRole('button', { name: 'OK' }));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Learn Lithuanian' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^Learn Lithuanian/ })).toHaveFocus());
   });
 
   test('says so after a lesson that they opened too soon', async () => {

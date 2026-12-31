@@ -37,8 +37,8 @@ type Props = {
   onPick: () => void;
   lang?: 'lt' | 'en';
   className?: string;
-  /** Where the number key is. */
-  badge?: string;
+  /** Where the number key is. Null when it has none. */
+  badge?: string | null;
   /** Where the mark is. A low, wide tile has it at the end of the line, where the number was. */
   mark?: string;
   children: ReactNode;
@@ -83,7 +83,7 @@ export function Option({
             <span className="sr-only">{state === 'right' ? ', right' : ', wrong'}</span>
           </span>
         ) : (
-          <KeyBadge index={index} className={cn('absolute', badge ?? 'right-3 bottom-3')} />
+          badge !== null && <KeyBadge index={index} className={cn('absolute', badge ?? 'right-3 bottom-3')} />
         )}
       </Choice>
     </Reaction>
