@@ -111,6 +111,8 @@ internal sealed class LexiconFile
 
     public required Dictionary<string, string> Gender { get; init; }
 
+    public required List<string> Adjectives { get; init; }
+
     [YamlMember(Alias = "Checked by hand")]
     public required List<string> CheckedByHand { get; init; }
 }

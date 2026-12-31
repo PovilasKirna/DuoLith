@@ -132,6 +132,34 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
     }
 
     [PostgresFact]
+    public async Task AWordHasItsFormsAndTheLinesThatSayIt()
+    {
+        AssertJson(
+            """
+            {
+              "version": 1,
+              "forms": [{
+                "gender": "feminine",
+                "one": {
+                  "nominative": "lova", "genitive": "lovos", "dative": "lovai", "accusative": "lovą",
+                  "instrumental": "lova", "locative": "lovoje", "vocative": "lova"
+                },
+                "many": {
+                  "nominative": "lovos", "genitive": "lovų", "dative": "lovoms", "accusative": "lovas",
+                  "instrumental": "lovomis", "locative": "lovose", "vocative": "lovos"
+                }
+              }],
+              "uses": [
+                { "itemId": "1d-prie-lovos", "form": "lovos" },
+                { "itemId": "2d-yra-lova", "form": "lova" },
+                { "itemId": "3d-kloju-lova", "form": "lovą" }
+              ]
+            }
+            """,
+            await ReadForeverAsync("/api/course/1/words/1w-lova"));
+    }
+
+    [PostgresFact]
     public async Task AsksTheDatabaseAsLittleAsPossible()
     {
         await using var fresh = released.StartAnother();
@@ -150,7 +178,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
     public async Task WhatDoesNotExistIsNotFoundAndNotKept()
     {
         foreach (var path in (string[])
-            ["2/items", "2/lessons/raides-1", "1/lessons/raides-9", "1/topics/nothing", "0/topics/raides", "x/topics/raides"])
+            ["2/items", "2/lessons/raides-1", "1/lessons/raides-9", "1/topics/nothing", "1/words/nothing", "1/words/1p-kambarys", "0/topics/raides", "x/topics/raides"])
         {
             using var response = await _client.GetAsync($"/api/course/{path}");
 
@@ -174,7 +202,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
             }')
             """);
 
-        foreach (var path in (string[])["items", "lessons/raides-1", "topics/raides"])
+        foreach (var path in (string[])["items", "lessons/raides-1", "topics/raides", "words/w-suo"])
         {
             using var response = await _client.GetAsync($"/api/course/900/{path}");
 

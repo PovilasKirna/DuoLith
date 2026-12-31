@@ -34,7 +34,18 @@ type Props = {
 };
 
 /** A lesson with everything around it: the second round, winning a heart back, and the results. */
-export function LessonFlow({ lesson, wrongOptions, hard, visit, saveAs, byEar, onLeave, onDone }: Props) {
+export function LessonFlow({
+  lesson,
+  wrongOptions,
+  hard,
+  visit: visitNow,
+  saveAs,
+  byEar,
+  onLeave,
+  onDone,
+}: Props) {
+  // The address changes before this page is gone. This lesson mustn't be saved as part of that next visit.
+  const [visit] = useState(visitNow);
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();

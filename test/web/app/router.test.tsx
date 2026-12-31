@@ -153,3 +153,25 @@ test('a topic that the API no longer has leads back to Learn', async () => {
   expect(screen.getByRole('link', { name: 'Go to Learn' })).toBeInTheDocument();
   expect(screen.getAllByRole('main')).toHaveLength(1);
 });
+
+/* The old lesson hears of the new address before its page is gone. It mustn't be saved as the lesson that is there now. */
+test.each([
+  ['/words/w-kate/practice', '/words/w-suo/practice'],
+  ['/practice/review', '/practice/weak'],
+  ['/lesson/raides-1', '/lesson/raides-2'],
+])('going from %s to %s starts the other one', async (from, to) => {
+  const { go } = await renderAt(from, {
+    progress: {
+      items: {
+        'w-kate': { strength: 1, dueAt: 1 },
+        'w-suo': { strength: 0, dueAt: Date.now() + 86_400_000 },
+      },
+      lessonsDone: { 'raides-1': 1 },
+    },
+    load: { word: async () => ({ forms: [], uses: [] }) },
+  });
+  const lines = () => JSON.parse(sessionStorage.getItem(LESSON_KEY) ?? '{}').session.lesson.itemIds;
+  const before = lines();
+  await go(to);
+  await waitFor(() => expect(lines()).not.toEqual(before));
+});

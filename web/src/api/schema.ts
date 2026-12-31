@@ -123,6 +123,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/course/{version}/words/{wordId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The forms of a word, and which lines say it. */
+    get: operations['GetWord'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/progress': {
     parameters: {
       query?: never;
@@ -922,6 +939,15 @@ export interface components {
       /** @description What the QR code says. */
       uri: string;
     };
+    CaseForms: {
+      nominative: string;
+      genitive: string;
+      dative: string;
+      accusative: string;
+      instrumental: string;
+      locative: string;
+      vocative: string;
+    };
     ChangeLineRequest: {
       /** Format: uint32 */
       version: number;
@@ -1058,6 +1084,8 @@ export interface components {
       name: null | string;
       role: null | components['schemas']['Role'];
     };
+    /** @enum {unknown} */
+    Gender: 'masculine' | 'feminine';
     HealthResponse: {
       status: string;
       version: string;
@@ -1625,8 +1653,23 @@ export interface components {
       /** @description The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it. */
       address: null | string;
     };
+    WordForms: {
+      gender: components['schemas']['Gender'];
+      one: null | components['schemas']['CaseForms'];
+      many: null | components['schemas']['CaseForms'];
+    };
+    WordNotes: {
+      /** Format: int32 */
+      version: number;
+      forms: components['schemas']['WordForms'][];
+      uses: components['schemas']['WordUse'][];
+    };
     WordRequest: {
       word: string;
+    };
+    WordUse: {
+      itemId: string;
+      form: string;
     };
     WrittenLine:
       | components['schemas']['WrittenLineWrittenWord']
@@ -1880,6 +1923,36 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TopicNotes'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetWord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: number;
+        wordId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WordNotes'];
         };
       };
       /** @description Not Found */

@@ -12,7 +12,15 @@ import {
   useParams,
   useRouter,
 } from '@tanstack/react-router';
-import { createContext, type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { AccountDialogs } from '@/account/AccountDialogs';
 import { AddEmailPage } from '@/account/AddEmailPage';
 import { NotificationsPage } from '@/account/NotificationsPage';
@@ -53,12 +61,14 @@ import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PractisePage } from '@/pages/PractisePage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
-import { isPracticeKind, type PracticeKind, practiceLesson } from '@/pages/practiceKinds';
+import { isPracticeKind, type PracticeKind, practiceLesson, wordPractice } from '@/pages/practiceKinds';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { TopicPage } from '@/pages/TopicPage';
+import { WordPage } from '@/pages/WordPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
+import type { ItemId, Lesson } from '@/types';
 import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
 
@@ -132,7 +142,7 @@ const shellRoute = createRoute({
 
     if (asked !== undefined && !open) return <NotFoundPage />;
     return (
-      <Shell level={level} tabsOnPhone={!params.topicId}>
+      <Shell level={level} tabsOnPhone={!params.topicId && !params.wordId}>
         <Outlet />
         <AccountDialogs />
       </Shell>
@@ -177,6 +187,22 @@ const wordsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/words',
   component: WordsPage,
+});
+
+const wordRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/words/$wordId',
+  loader: ({ context, params }) => context.load.word(params.wordId),
+  staleTime: Number.POSITIVE_INFINITY,
+  pendingComponent: () => <LoadingPage as="div" />,
+  errorComponent: () => <Failed as="div" />,
+  // Its type is written out, or working out the types of the routes goes in a circle.
+  component: function OneWord(): ReactNode {
+    const notes = wordRoute.useLoaderData();
+    const { wordId } = wordRoute.useParams();
+    const word = useCourse().items.find(({ id }) => id === wordId);
+    return notes && word?.kind === 'word' ? <WordPage word={word} {...notes} /> : <NotFoundPage as="div" />;
+  },
 });
 
 const settingsRoute = createRoute({
@@ -268,18 +294,46 @@ function Practice({ kind }: { kind: PracticeKind }) {
   const course = useCourse();
   const sound = useSound();
   const store = useProgress();
+  const { lesson, visit } = usePractice(() => practiceLesson(kind, { course, sound, store }));
   const navigate = useNavigate();
-  const visit = useVisit();
-  const [lesson] = useState(
-    () =>
-      (visit && savedLesson(visit, course)?.session.lesson) || practiceLesson(kind, { course, sound, store }),
-  );
-  useTitle('Practice');
   if (!lesson) return <Navigate to="/practise" replace />;
   const back = () => navigate({ to: '/practise', replace: true });
   return (
     <LessonFlow lesson={lesson} visit={visit} byEar={kind === 'listening'} onLeave={back} onDone={back} />
   );
+}
+
+/** The practice that was open before a refresh, or a new one. */
+function usePractice(start: () => Lesson | null) {
+  const course = useCourse();
+  const visit = useVisit();
+  const [lesson] = useState(() => (visit && savedLesson(visit, course)?.session.lesson) || start());
+  useTitle('Practice');
+  return { lesson, visit };
+}
+
+const wordPracticeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/words/$wordId/practice',
+  loader: ({ context, params }) => context.load.word(params.wordId),
+  staleTime: Number.POSITIVE_INFINITY,
+  component: function WordPracticePlace(): ReactNode {
+    const notes = wordPracticeRoute.useLoaderData();
+    const { wordId } = wordPracticeRoute.useParams();
+    const saidIn = notes?.uses.map(({ itemId }) => itemId);
+    return saidIn ? <WordPractice key={wordId} wordId={wordId} saidIn={saidIn} /> : <NotFoundPage />;
+  },
+});
+
+function WordPractice({ wordId, saidIn }: { wordId: ItemId; saidIn: ItemId[] }) {
+  const course = useCourse();
+  const store = useProgress();
+  const { lesson, visit } = usePractice(() => wordPractice(wordId, saidIn, { course, store }));
+  const navigate = useNavigate();
+  const params = { wordId };
+  if (!lesson) return <Navigate to="/words/$wordId" params={params} replace />;
+  const back = () => navigate({ to: '/words/$wordId', params, replace: true });
+  return <LessonFlow lesson={lesson} visit={visit} onLeave={back} onDone={back} />;
 }
 
 const placementRoute = createRoute({
@@ -456,10 +510,11 @@ const soundRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
+  shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, wordRoute, settingsRoute]),
   privacyRoute,
   lessonRoute,
   practiceRoute,
+  wordPracticeRoute,
   placementRoute,
   welcomeRoute,
   signInRoute,

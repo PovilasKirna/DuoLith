@@ -33,7 +33,7 @@ function needed<T>(what: string, answer: { data?: T; response: Response }): T {
 }
 
 /**
- * Gets lessons whole, so that one that has started doesn't need a connection, and the notes of a topic. A browser keeps
+ * Gets lessons whole, so that one that has started doesn't need a connection, and the notes of a topic or a word. A browser keeps
  * these forever, so they can be from before steps had parts and all their kinds. The course itself is always from now.
  */
 const loaderFor = (version: number, course: Course): CourseLoader => ({
@@ -61,6 +61,13 @@ const loaderFor = (version: number, course: Course): CourseLoader => ({
         topic: topics.find(({ id }) => id === topicId) ?? notes.topic,
       }
     );
+  },
+  async word(wordId) {
+    const params = { path: { version, wordId } };
+    const answer = await api.GET('/api/course/{version}/words/{wordId}', { params });
+    const notes = found(`Word ${wordId}`, answer);
+    const known = new Set(course.items.map(({ id }) => id));
+    return notes && { forms: notes.forms, uses: notes.uses.filter(({ itemId }) => known.has(itemId)) };
   },
 });
 

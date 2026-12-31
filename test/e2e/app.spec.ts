@@ -132,6 +132,21 @@ test('a learner reports a line and goes on with the lesson', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
 });
 
+test('a learnt word has a page with its forms, and can be practised', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await page.goto('/words');
+  await page.getByRole('link', { name: /^katė/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'katė' })).toBeVisible();
+  await expect(page.getByRole('row', { name: 'Genitive katės kačių' })).toBeVisible();
+  await expect(page.getByText(/^Back (later today|tomorrow|in)/)).toBeVisible();
+  await page.getByRole('link', { name: 'Practise this word' }).click();
+  await playLesson(page);
+  await expect(page).toHaveURL('/words/w-kate/practice');
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+});
+
 test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');
