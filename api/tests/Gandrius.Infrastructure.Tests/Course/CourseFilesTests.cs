@@ -86,7 +86,14 @@ public sealed class CourseFilesTests : IDisposable
         var course = CourseFiles.Read(_folder.FullName);
 
         Assert.Equal([("w-kava", false), ("w-arbata", true)], course.Lines.Select(line => (line.Id, line.IsHeld)));
-        Assert.Equal(["w-kava"], ReleaseSource.OfFiles(course).Lines.Select(line => line.Id));
+        Assert.Equal(["w-kava"], ReleaseSource.OfFiles(course, live: null).Lines.Select(line => line.Id));
+
+        // Learners have this one already, so it stays as they know it.
+        var live = ReleaseSource.Of(course) with
+        {
+            Lines = [.. course.Lines.Select(line => new SourceLine(line.Id, line.TopicId, new Word(line.Id, "as it was")))],
+        };
+        Assert.Equal(["coffee", "as it was"], ReleaseSource.OfFiles(course, live).Lines.Select(line => line.Content).Cast<Word>().Select(word => word.Translation));
     }
 
     // The same numbers as tools/build.js prints.

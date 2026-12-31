@@ -181,7 +181,7 @@ Practice:
 
 They can only use words that a New step has taught by then, in any form. A deployment stops at one that hasn't been taught, and so does `dotnet test`.
 
-A line that still has to be checked gets `Not ready: true`. It's in the admin panel, as part of the next version, but learners don't get it until that is gone:
+A line that still has to be checked gets `Not ready: true`. It's in the admin panel, as part of the next version, but learners don't get it until that is gone. A line that they have already stays as it was:
 
 ```yaml
 - Id: 1p-suo-ant-lovos

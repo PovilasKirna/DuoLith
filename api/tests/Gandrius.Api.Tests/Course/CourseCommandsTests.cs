@@ -48,7 +48,7 @@ public sealed class CourseCommandsTests : IAsyncLifetime
     public async Task ComparesTheFilesWithTheSourceOfAVersion()
     {
         var file = Path.GetTempFileName();
-        var source = ReleaseSource.OfFiles(CourseFiles.Read(RealCourse.Root));
+        var source = ReleaseSource.OfFiles(CourseFiles.Read(RealCourse.Root), live: null);
         await File.WriteAllTextAsync(file, CourseJson.Write(source));
         var (same, _) = await Api.RunAsync("compare", RealCourse.Root, file);
         await File.WriteAllTextAsync(file, CourseJson.Write(source with { Lines = [.. source.Lines.Skip(1)] }));

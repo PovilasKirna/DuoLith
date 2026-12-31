@@ -302,7 +302,7 @@ public sealed class ReleaseStoreTests : DatabaseTest
     }
 
     private Task<bool> EditInPanelAsync() => RunAsync<IReleaseStore, bool>(
-        releases => releases.EditInPanelAsync(ReleaseSource.Of(SmallCourse.Create()), default));
+        releases => releases.EditInPanelAsync(SmallCourse.Create(), default));
 
     private Task<ReleaseResult> ReleaseAsync() =>
         RunAsync<ReleaseCourse, ReleaseResult>(release => release.ExecuteAsync(default));

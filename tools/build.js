@@ -320,13 +320,17 @@ for (const mod of course.Modules) {
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
-    const ready = (lists) => lists.map((ids) => ids.filter((id) => !waiting.has(id)));
-    if (s.Lessons) t.ls = ready(s.Lessons);
-    if (s.Practice?.flat().some((id) => !waiting.has(id))) t.pr = ready(s.Practice);
+    if (s.Lessons) t.ls = s.Lessons;
+    if (s.Practice) t.pr = s.Practice;
   }
 }
+// A lesson can have a line of a later topic, so this comes when every topic has been read.
+const ready = (lists) => lists.map((ids) => ids.filter((id) => !waiting.has(id)));
 for (const b of BOOKS)
   for (const t of b.t) {
+    if (t.ls) t.ls = ready(t.ls);
+    if (t.pr) t.pr = ready(t.pr);
+    if (!t.pr?.flat().length) delete t.pr;
     for (const i of (t.ls || []).flat()) if (!ids.has(i)) errs.push(`${t.id}: lesson uses unknown line ${i}`);
     for (const i of (t.pr || []).flat())
       if (!ids.has(i)) errs.push(`${t.id}: Practice uses unknown line ${i}`);
