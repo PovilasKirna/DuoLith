@@ -46,20 +46,67 @@
       "changes": { "items": { "w-kate": { "strength": 5, "dueAt": "2027-01-14T17:30:00+02:00" } } }
     },
     {
-      "name": "strength stops at 5",
+      "name": "strength 6 waits thirty-two days",
       "before": { "items": { "w-kate": { "strength": 5, "dueAt": "2026-12-29T17:30:00+02:00" } } },
       "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
-      "changes": { "items": { "w-kate": { "strength": 5, "dueAt": "2027-01-14T17:30:00+02:00" } } }
+      "changes": { "items": { "w-kate": { "strength": 6, "dueAt": "2027-01-30T17:30:00+02:00" } } }
     },
     {
-      "name": "a strength above 5, from a later version, counts as 5",
+      "name": "strength 7 waits sixty-four days",
+      "before": { "items": { "w-kate": { "strength": 6, "dueAt": "2026-12-29T17:30:00+02:00" } } },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 7, "dueAt": "2027-03-03T17:30:00+02:00" } } }
+    },
+    {
+      "name": "strength 8 waits a hundred and twenty-eight days",
+      "before": { "items": { "w-kate": { "strength": 7, "dueAt": "2026-12-29T17:30:00+02:00" } } },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 8, "dueAt": "2027-05-06T18:30:00+03:00" } } }
+    },
+    {
+      "name": "strength 9 waits two hundred and fifty-six days",
       "before": { "items": { "w-kate": { "strength": 8, "dueAt": "2026-12-29T17:30:00+02:00" } } },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 9, "dueAt": "2027-09-11T18:30:00+03:00" } } }
+    },
+    {
+      "name": "strength stops at 9",
+      "before": { "items": { "w-kate": { "strength": 9, "dueAt": "2026-12-29T17:30:00+02:00" } } },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 9, "dueAt": "2027-09-11T18:30:00+03:00" } } }
+    },
+    {
+      "name": "an item gets to strength 5 also before it is due",
+      "before": { "items": { "w-kate": { "strength": 4, "dueAt": "2027-01-03T17:30:00+02:00" } } },
       "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
       "changes": { "items": { "w-kate": { "strength": 5, "dueAt": "2027-01-14T17:30:00+02:00" } } }
     },
     {
-      "name": "a miss after a strength above 5 leaves 4",
-      "before": { "items": { "w-kate": { "strength": 8, "dueAt": "2026-12-29T17:30:00+02:00" } } },
+      "name": "from strength 5 on, a right answer a second too early changes neither the strength nor the wait",
+      "before": { "items": { "w-kate": { "strength": 5, "dueAt": "2026-12-29T18:30:01+02:00" } } },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 5, "dueAt": "2026-12-29T18:30:01+02:00" } } }
+    },
+    {
+      "name": "at strength 5, a right answer counts from the moment that it is due",
+      "before": { "items": { "w-kate": { "strength": 5, "dueAt": "2026-12-29T18:30:00+02:00" } } },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 6, "dueAt": "2027-01-30T17:30:00+02:00" } } }
+    },
+    {
+      "name": "a miss at strength 5 leaves 4",
+      "before": { "items": { "w-kate": { "strength": 5, "dueAt": "2026-12-29T17:30:00+02:00" } } },
+      "event": {
+        "itemId": "w-kate",
+        "isRight": false,
+        "isPractice": true,
+        "at": "2026-12-29T18:30:00+02:00"
+      },
+      "changes": { "items": { "w-kate": { "strength": 4, "dueAt": "2026-12-29T18:30:00+02:00" } } }
+    },
+    {
+      "name": "a miss at any higher strength leaves 4 too, also before it is due",
+      "before": { "items": { "w-kate": { "strength": 9, "dueAt": "2027-06-01T17:30:00+03:00" } } },
       "event": {
         "itemId": "w-kate",
         "isRight": false,
@@ -193,6 +240,125 @@
       "before": {},
       "event": { "itemId": "w-kate", "isRight": false, "isRepeat": true, "at": "2026-10-25T03:50:00+03:00" },
       "changes": { "hearts": { "count": 4, "nextAt": "2026-10-25T03:20:00+02:00" } }
+    },
+    {
+      "name": "a right answer keeps a known word known",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 1,
+            "dueAt": "2026-12-29T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": { "itemId": "w-kate", "isRight": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": {
+        "items": {
+          "w-kate": {
+            "strength": 2,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      }
+    },
+    {
+      "name": "a miss brings a known word back",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": {
+        "itemId": "w-kate",
+        "isRight": false,
+        "isPractice": true,
+        "at": "2026-12-29T18:30:00+02:00"
+      },
+      "changes": { "items": { "w-kate": { "strength": 2, "dueAt": "2026-12-29T18:30:00+02:00" } } }
+    },
+    {
+      "name": "a repeated miss brings a known word back too, with its strength as it was",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": {
+        "itemId": "w-kate",
+        "isRight": false,
+        "isPractice": true,
+        "isRepeat": true,
+        "at": "2026-12-29T18:30:00+02:00"
+      },
+      "changes": { "items": { "w-kate": { "strength": 3, "dueAt": "2026-12-31T17:30:00+02:00" } } }
+    },
+    {
+      "name": "a repeated right answer keeps a known word known",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": { "itemId": "w-kate", "isRight": true, "isRepeat": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      }
+    }
+  ],
+  "known": [
+    {
+      "name": "a word that they say they know keeps its strength and its next review",
+      "before": { "items": { "w-kate": { "strength": 3, "dueAt": "2026-12-31T17:30:00+02:00" } } },
+      "event": { "itemId": "w-kate", "isKnown": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-29T18:30:00+02:00"
+          }
+        }
+      }
+    },
+    {
+      "name": "taking it back leaves the word as it was",
+      "before": {
+        "items": {
+          "w-kate": {
+            "strength": 3,
+            "dueAt": "2026-12-31T17:30:00+02:00",
+            "knownAt": "2026-12-20T12:00:00+02:00"
+          }
+        }
+      },
+      "event": { "itemId": "w-kate", "isKnown": false, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": { "w-kate": { "strength": 3, "dueAt": "2026-12-31T17:30:00+02:00" } } }
+    },
+    {
+      "name": "a word that they never met stays unknown",
+      "before": { "items": {} },
+      "event": { "itemId": "w-kate", "isKnown": true, "at": "2026-12-29T18:30:00+02:00" },
+      "changes": { "items": {} }
     }
   ],
   "finishedLessons": [

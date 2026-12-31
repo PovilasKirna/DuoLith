@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { createCourse } from '@/engine/course';
-import { answer, blankProgress, dayOf, finishLesson } from '@/engine/progress';
+import { answer, blankProgress, dayOf, finishLesson, setKnown } from '@/engine/progress';
 import type { ItemId, LessonKind, Progress } from '@/types';
 import stepsOf from '../../../tools/steps.js';
 import file from '../../progress-cases.json';
@@ -13,6 +13,7 @@ type SharedCases = {
   timeZone: string;
   topics: { id: string; lessons: ItemId[][] }[];
   answers: Case<Answered>[];
+  known: Case<{ itemId: ItemId; isKnown: boolean; at: string }>[];
   finishedLessons: (Case<Finished> & { reward: Reward })[];
   /** What a learner has after these lessons, from the beginning. */
   histories: { name: string; events: Finished[]; ends: Changes }[];
@@ -25,7 +26,7 @@ type Changes = {
   goldAt?: Record<string, string>;
   xpByDay?: Record<string, number>;
   hearts?: { count: number; nextAt: string | null };
-  items?: Record<ItemId, { strength: number; dueAt: string }>;
+  items?: Record<ItemId, { strength: number; dueAt: string; knownAt?: string }>;
 };
 /** Practice and repeats are the exception, so they're only mentioned when they are true. */
 type Answered = { itemId: ItemId; isRight: boolean; isPractice?: boolean; isRepeat?: boolean; at: string };
@@ -70,8 +71,9 @@ afterAll(() => {
 const timeOf = (text: string | null) => (text === null ? null : Date.parse(text));
 
 function apply(progress: Progress, { goldAt, hearts, items, ...same }: Changes): Progress {
-  const memories = Object.entries(items ?? {}).map(([id, { strength, dueAt }]) => {
-    return [id, { strength, dueAt: Date.parse(dueAt) }] as const;
+  const memories = Object.entries(items ?? {}).map(([id, { strength, dueAt, knownAt }]) => {
+    const known = knownAt && { knownAt: Date.parse(knownAt) };
+    return [id, { strength, dueAt: Date.parse(dueAt), ...known }] as const;
   });
   return {
     ...progress,
@@ -91,6 +93,14 @@ test.each(shared.answers)('$name', ({ before, event, changes }) => {
   const { itemId, isRight: ok, isRepeat: repeat = false } = event;
 
   const after = answer(progress, { itemId, ok, kind: kindOf(event), repeat }, Date.parse(event.at));
+
+  expect(after).toEqual(apply(progress, changes));
+});
+
+test.each(shared.known)('$name', ({ before, event, changes }) => {
+  const progress = apply(blankProgress(), before);
+
+  const after = setKnown(progress, event.itemId, event.isKnown, Date.parse(event.at));
 
   expect(after).toEqual(apply(progress, changes));
 });

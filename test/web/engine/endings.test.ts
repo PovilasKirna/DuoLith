@@ -9,7 +9,7 @@ const count = ({ strong, met }: { strong: number; met: unknown[] }) => `${strong
 test('counts the strong ones of those they have met, weakest first', () => {
   const items = {
     'd-cukraus': saved(5),
-    'c-citrinos': saved(8), // From a later version, which counts further.
+    'c-citrinos': saved(8),
     '2d-neturiu-brolio': saved(4),
     'd-pienu': saved(0),
     'w-kate': saved(5),

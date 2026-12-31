@@ -1,5 +1,5 @@
 import type { LearningReason, Progress } from '@/types';
-import { blankProgress, MAX_HEARTS } from './progress';
+import { blankProgress, MAX_HEARTS, MAX_STRENGTH } from './progress';
 
 /* Reading what a browser has kept. Anything may be missing or damaged, so each part is checked by itself. */
 
@@ -20,21 +20,18 @@ function heartsFrom(value: unknown) {
   return isCount ? Math.min(MAX_HEARTS, value) : MAX_HEARTS;
 }
 
-/** This version goes up to 5. A later one can have saved more, and an earlier one can be open next to it. */
-const HIGHEST_LATER = 9;
-
 function itemsFrom(value: unknown, strengthKey: string, dueKey: string): Progress['items'] {
   const items: Progress['items'] = {};
   for (const [id, saved] of Object.entries(fields(value))) {
-    const { [strengthKey]: strength, [dueKey]: due } = fields(saved);
+    const { [strengthKey]: strength, [dueKey]: due, knownAt } = fields(saved);
     if (
       typeof strength !== 'number' ||
       !Number.isInteger(strength) ||
       strength < 0 ||
-      strength > HIGHEST_LATER
+      strength > MAX_STRENGTH
     )
       continue;
-    items[id] = { strength, dueAt: positive(due) ? due : 0 };
+    items[id] = { strength, dueAt: positive(due) ? due : 0, ...(positive(knownAt) && { knownAt }) };
   }
   return items;
 }

@@ -23,6 +23,8 @@ public sealed class SharedCasesTests
 
     public static TheoryData<string> AnswerNames => [.. Cases.Answers.Select(one => one.Name)];
 
+    public static TheoryData<string> KnownNames => [.. Cases.Known.Select(one => one.Name)];
+
     public static TheoryData<string> FinishedLessonNames => [.. Cases.FinishedLessons.Select(one => one.Name)];
 
     public static TheoryData<string> HistoryNames => [.. Cases.Histories.Select(one => one.Name)];
@@ -35,6 +37,16 @@ public sealed class SharedCasesTests
         var progress = before.ApplyTo(LearnerProgress.Blank);
 
         AssertSame(changes.ApplyTo(progress), progress.After(answer));
+    }
+
+    [Theory]
+    [MemberData(nameof(KnownNames))]
+    public void SayingThatTheyKnowItChangesProgress(string name)
+    {
+        var (_, before, change, changes) = Cases.Known.Single(one => one.Name == name);
+        var progress = before.ApplyTo(LearnerProgress.Blank);
+
+        AssertSame(changes.ApplyTo(progress), progress.After(change));
     }
 
     [Theory]
@@ -77,12 +89,15 @@ public sealed class SharedCasesTests
         string TimeZone,
         SharedTopic[] Topics,
         AnswerCase[] Answers,
+        KnownCase[] Known,
         FinishedLessonCase[] FinishedLessons,
         HistoryCase[] Histories);
 
     private sealed record SharedTopic(string Id, string[][] Lessons);
 
     private sealed record AnswerCase(string Name, Changes Before, Answer Event, Changes Changes);
+
+    private sealed record KnownCase(string Name, Changes Before, KnownChange Event, Changes Changes);
 
     private sealed record FinishedLessonCase(
         string Name, Changes Before, FinishedLesson Event, Changes Changes, LessonReward Reward);

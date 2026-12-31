@@ -130,6 +130,17 @@ describe('Reminder', () => {
     for (const id of strong) expect(chosen).not.toContain(id);
   });
 
+  test('leaves out what they said they know, unless hardly anything else is left', () => {
+    const known = lines('before').slice(0, 2);
+    const chosen = plan(steps.reminder, play(1, 2), { isKnown: (id) => known.includes(id) });
+    for (const id of known) expect(chosen).not.toContain(id);
+
+    const [last = ''] = lines('before');
+    const few = plan(steps.reminder, play(1, 2), { isKnown: (id) => id !== last });
+    expect(few).toHaveLength(5);
+    expect(few).toContain(last);
+  });
+
   test('has up to three older lines that are due, and none that are newer', () => {
     const chosen = plan(steps.reminder, play(1, 2), { dueItems: lines('one', 'later', 'before', 'old') });
     expect(chosen).toHaveLength(8);

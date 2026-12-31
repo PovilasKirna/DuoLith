@@ -76,6 +76,7 @@ export const contextWith = (changes: Partial<StepContext> = {}): StepContext => 
   canHear: () => true,
   listeningPaused: false,
   strengthOf: () => null,
+  isKnown: () => false,
   dueItems: [],
   drawing: (id) => (course.items.findIndex((item) => item.id === id) % 2 ? id : undefined),
   random: seeded(1),
