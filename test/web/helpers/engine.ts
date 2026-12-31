@@ -4,7 +4,7 @@ import { createCourse } from '@/engine/course';
 import type { Random } from '@/engine/random';
 import type { StepContext } from '@/engine/steps';
 import { findTopic } from '@/layout/coursePath';
-import type { CourseData, Drill, ItemId, Lesson, Pair, Phrase, Play, Table, Word } from '@/types';
+import type { CourseData, Drill, ItemId, Lesson, Pair, Phrase, Play, SaidNumber, Table, Word } from '@/types';
 
 /** What a drill trains comes from the rules in C#, and the file doesn't have it. These are the ones that tests ask about. */
 const trains: Record<ItemId, Pick<Drill, 'form' | 'use'>> = {
@@ -109,7 +109,7 @@ export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): 
   use: null,
 });
 
-/** Nobody has written a table or a pair yet, so the tests bring their own. */
+/** Nobody has written a table, a pair or a number yet, so the tests bring their own. */
 export const gerti: Table = {
   kind: 'table',
   id: '4t-gerti-prs',
@@ -131,6 +131,17 @@ export const suniMatoKate: Pair = {
   whom: 'w-suo',
   tip: 'The accusative, šunį, says whom. The order of the words doesn’t change that.',
   form: 'accusative',
+};
+
+export const puseKeturiu: SaidNumber = {
+  kind: 'number',
+  id: '4n-puse-keturiu',
+  lt: 'Pusė keturių.',
+  en: 'Half past three.',
+  shows: '3:30',
+  decoys: ['4:30', '4:00', '3:00'],
+  question: 'What time is it?',
+  tip: 'It says that half of the fourth hour has gone.',
 };
 
 export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({

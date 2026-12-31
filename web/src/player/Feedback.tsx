@@ -111,6 +111,12 @@ function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verd
   // Their notes say it all.
   if (step.type === 'table' || step.type === 'pair') return null;
   const lt = plain(item.lt);
+  if (step.type === 'number')
+    return (
+      <>
+        <b lang="lt">{closed(lt)}</b> {closed(item.en)}
+      </>
+    );
   if (step.type === 'ending')
     return (
       <>

@@ -4,7 +4,14 @@ import type { Item, Level } from '@/types';
 import { api, type Schema } from './client';
 
 /* A page that is open while a new version comes online can get kinds of lines that only that one can show. */
-const KINDS: readonly string[] = ['word', 'phrase', 'drill', 'table', 'pair'] satisfies Item['kind'][];
+const KINDS: readonly string[] = [
+  'word',
+  'phrase',
+  'drill',
+  'table',
+  'pair',
+  'number',
+] satisfies Item['kind'][];
 const knownIn = (items: Schema<'Item'>[]) => items.filter((item): item is Item => KINDS.includes(item.kind));
 
 /** The levels without other lines than these, and without steps that have none left. */

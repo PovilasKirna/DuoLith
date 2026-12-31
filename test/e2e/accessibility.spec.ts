@@ -1458,6 +1458,16 @@ const puseKeturiu = {
   question: 'What time is it?',
   tip: 'It says that half of the fourth hour has gone.',
 };
+const penkiolika = {
+  ...puseKeturiu,
+  id: 'n-penkiolika',
+  lt: 'Penkiolika eurų.',
+  en: 'Fifteen euros.',
+  shows: '15 €',
+  decoys: ['5 €', '50 €', '55 €'],
+  question: 'How much is it?',
+  tip: 'Numbers from 11 to 19 end in -lika.',
+};
 
 // Nobody has written lines like these yet, so the course gets them here, in place of two drills.
 test('a table to fill in, and in the notes, and who sees whom', async ({ page, isMobile }) => {
@@ -1492,6 +1502,44 @@ test('a table to fill in, and in the notes, and who sees whom', async ({ page, i
   await page.goto('/topic/parduotuve');
   await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
   await inspect(page, 'notes with a table');
+});
+
+test('a price and a time', async ({ page }) => {
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const text = (await answer.text())
+      .replaceAll('"2d-desimt-euru"', '"n-penkiolika"')
+      .replaceAll('"2d-trys-eurai"', '"n-puse"');
+    const swapped = JSON.parse(text, (_, each) => {
+      if (each?.id === 'parduotuve-1') return { ...each, itemIds: [penkiolika.id] };
+      if (each?.id === 'parduotuve-2') return { ...each, itemIds: [puseKeturiu.id] };
+      return [penkiolika, puseKeturiu].find(({ id }) => id === each?.id) ?? each;
+    });
+    await route.fulfill({ response: answer, json: swapped });
+  });
+  await page.route('**/api/recordings', async (route) => {
+    const answer = await route.fetch();
+    const [one] = await answer.json();
+    const said = ['penkiolika eurų', 'pusė keturių'].map((text) => ({ ...one, text }));
+    await route.fulfill({ response: answer, json: [one, ...said] });
+  });
+  await page.goto('/lesson/parduotuve-1');
+  await expect(page.getByRole('heading', { name: 'How much is it?' })).toBeVisible();
+  await inspect(page, 'how much is it?');
+  await press(page, '50 €');
+  await press(page, 'Check');
+  await inspect(page, 'how much is it?, answered');
+
+  await page.goto('/lesson/parduotuve-2');
+  await expect(page.getByRole('heading', { name: 'What time is it?' })).toBeVisible();
+  await inspect(page, 'what time is it?');
+  await press(page, 'Can’t listen now');
+  await press(page, 'Continue');
+  await expect(page.getByText(puseKeturiu.lt)).toBeVisible();
+  await inspect(page, 'a time to read');
+  await press(page, '3:30');
+  await press(page, 'Check');
+  await inspect(page, 'what time is it?, answered');
 });
 
 test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {

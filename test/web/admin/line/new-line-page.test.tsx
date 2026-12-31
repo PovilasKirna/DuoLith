@@ -1,4 +1,4 @@
-import { gerti, suniMatoKate } from '@test/helpers/engine';
+import { gerti, puseKeturiu, suniMatoKate } from '@test/helpers/engine';
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
@@ -50,7 +50,7 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
         const made = {
           table: { form: 'present', forms: gerti.forms, decoys: ['gerk'] },
           pair: { swapped: suniMatoKate.swapped, question: suniMatoKate.question, tip: suniMatoKate.tip },
-          number: { decoys: ['4:30', '4:00', '3:00'], question: 'What time is it?', tip: null },
+          number: { decoys: puseKeturiu.decoys, question: puseKeturiu.question, tip: puseKeturiu.tip },
         }[body.line.kind as string];
         return answer({ finished: { id: 'new-line', ...body.line, ...made }, problems: server.problems });
       }

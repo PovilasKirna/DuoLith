@@ -7,6 +7,7 @@ import { FillTable } from './FillTable';
 import { Letter } from './Letter';
 import { Match } from './Match';
 import { PickMeaning } from './PickMeaning';
+import { PickNumber } from './PickNumber';
 import { PickPicture } from './PickPicture';
 import { Typing } from './Typing';
 import { WhoWhom } from './WhoWhom';
@@ -26,6 +27,7 @@ const exercises: { [T in ExerciseType]: ComponentType<ExerciseProps<T>> } = {
   ending: Ending,
   table: FillTable,
   pair: WhoWhom,
+  number: PickNumber,
   match: Match,
 };
 
