@@ -1,4 +1,4 @@
-import type { AdminLine } from '@/api/admin';
+import type { AdminLine, SavedCheck } from '@/api/admin';
 import type { LineState, Subject } from './checkbook';
 
 export const capital = (words: string) => words.slice(0, 1).toUpperCase() + words.slice(1);
@@ -40,8 +40,17 @@ export const voiceName = (voice: string) => VOICES[voice] ?? capital(voice);
 
 export const wrongWords: Record<Subject, string> = { text: 'text is wrong', sound: 'sound is wrong' };
 
+const UNCHECKED = {
+  nothing: 'no sound yet',
+  'the usual one': 'sound not checked',
+  'a new one': 'new sound to hear',
+};
+
 /** What counts for a line, in words. */
-export function inWords({ text, sound }: LineState, hasSound: boolean): string {
+export function inWords(
+  { text, sound }: LineState,
+  heard: 'nothing' | 'the usual one' | 'a new one',
+): string {
   const wrong = [text, sound].filter((check) => check?.isRight === false);
   if (wrong.length) {
     const parts = wrong.map(
@@ -50,9 +59,15 @@ export function inWords({ text, sound }: LineState, hasSound: boolean): string {
     return capital(parts.join('. The '));
   }
   if (text && sound) return 'Both are right';
-  if (text) return hasSound ? 'Text is right, sound not checked' : 'Text is right, no sound yet';
+  if (text) return `Text is right, ${UNCHECKED[heard]}`;
   if (sound) return 'Sound is right, text not checked';
-  return hasSound ? 'Not checked' : 'Not checked, no sound yet';
+  return heard === 'the usual one' ? 'Not checked' : `Not checked, ${UNCHECKED[heard]}`;
+}
+
+/** What was wrong with the recording that learners still hear, once there's a new one to listen to. */
+export function oldInWords(old?: SavedCheck): string | null {
+  if (old?.isRight !== false) return null;
+  return `The old one sounds wrong${old.note ? `: ${old.note}` : ''}`;
 }
 
 const MINUTE = 60_000;

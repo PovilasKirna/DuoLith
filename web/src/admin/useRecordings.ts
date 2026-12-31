@@ -84,7 +84,7 @@ export function useRecordings(line: AdminLine) {
         setLoaded((now) =>
           now && now !== 'failed' ? { ...now, recordings: [one, ...now.recordings] } : now,
         );
-        noteNew(line);
+        noteNew(line, recording);
         setNews('The new one is there.');
         void sound.playFile(recording.hash).then((isPlayed) => {
           if (!isPlayed) setProblem('The sound didn’t load. Press its speaker to try again.');

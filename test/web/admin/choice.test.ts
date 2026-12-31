@@ -14,7 +14,9 @@ const stateOf = ({ id }: { id: string }) => ({
   isWrong: id === 'b',
   isLeft: id === 'a' || id === 'c',
 });
-const ids = (choice: Parameters<typeof chosen>[1]) => chosen(course, choice, { stateOf }).map(({ id }) => id);
+const soundOf = (hash: string) => (hash === 'sound-b' ? wrong : undefined);
+const ids = (choice: Parameters<typeof chosen>[1]) =>
+  chosen(course, choice, { stateOf, soundOf }).map(({ id }) => id);
 
 test('an address gives a choice, and nonsense is left out', () => {
   expect(readChoice({ topic: 'raides', level: 1, show: 'sound', words: 7 })).toEqual({
@@ -32,6 +34,11 @@ test('what is left, sounds wrong, is without sound, or everything', () => {
   expect(ids({ show: 'text' })).toEqual([]);
   expect(ids({ show: 'silent' })).toEqual(['c']);
   expect(ids({ show: 'all' })).toEqual(['a', 'b', 'c', 'd']);
+});
+
+test('one that learners hear wrong stays there when there’s a new one to listen to', () => {
+  const said = { stateOf: () => ({ isWrong: false, isLeft: true }), soundOf };
+  expect(chosen(course, { show: 'sound' }, said).map(({ id }) => id)).toEqual(['b']);
 });
 
 test('a level, a topic, and the start of words in both languages', () => {

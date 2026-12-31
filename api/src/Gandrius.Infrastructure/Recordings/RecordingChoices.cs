@@ -23,13 +23,17 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
         return [.. rows.Select(row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken))];
     }
 
-    public async Task<IReadOnlyDictionary<string, int>> CountNewAsync(CancellationToken cancellationToken) =>
-        await database.Recordings
+    public async Task<IReadOnlyDictionary<string, NewRecordings>> FindNewAsync(CancellationToken cancellationToken)
+    {
+        var rows = await database.Recordings.AsNoTracking()
             .Where(recording => !database.Spoken.Any(spoken => spoken.Text == recording.Text
                 && database.Recordings.Any(current => current.Hash == spoken.Hash && current.AddedAt >= recording.AddedAt)))
+            .OrderByDescending(recording => recording.AddedAt).ThenBy(recording => recording.Hash)
+            .ToListAsync(cancellationToken);
+        return rows
             .GroupBy(recording => recording.Text)
-            .Select(group => new { Text = group.Key, Count = group.Count() })
-            .ToDictionaryAsync(group => group.Text, group => group.Count, cancellationToken);
+            .ToDictionary(group => group.Key, group => new NewRecordings(group.Count(), group.First().ToRecording()));
+    }
 
     public Task<bool> ChooseAsync(
         string text, string hash, string lineId, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>

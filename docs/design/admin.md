@@ -119,7 +119,7 @@ Where the panel differs from the drawings:
 
 <img src="admin/history.webp" width="100%" alt="History: a table for each day with the time, the person, what they did, and the text before and after.">
 
-**Recordings that sound wrong:** part of Check. Make a new one for each, or open one. The price is always on the button.
+**Recordings that sound wrong:** part of Check. Make a new one for each, or open one. The price is always on the button. "Listen to these" then plays the new ones one after the other, and "Both are right" puts the recording in the course too.
 
 <img src="admin/sounds.webp" width="100%" alt="Check, showing what sounds wrong: a table of recordings with a button to hear each, what is wrong with it, whether there are new ones to compare, and a button to open it. A button at the top makes one for each, for 112 credits. Under the table are the credits used this month and by whom.">
 

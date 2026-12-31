@@ -9,7 +9,7 @@ namespace Gandrius.Api.Admin;
 internal static class LineMapping
 {
     public static AdminLines ToAdminLines(
-        this ComparedDraft compared, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes, EditingState editing)
+        this ComparedDraft compared, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, NewRecordings> newOnes, EditingState editing)
     {
         var problems = compared.Problems.ToLookup(problem => problem.Id, problem => problem.Message);
         return new AdminLines(
@@ -57,7 +57,7 @@ internal static class LineMapping
         problem.Message, problem.UnknownWord, problem.UnknownWord is { } word ? [.. grammar.SimilarTo(word)] : []);
 
     public static AdminLine ToLine(
-        this ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
+        this ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, NewRecordings> newOnes)
     {
         var content = line.Written.Content;
         var key = SpokenText.KeyOf(line.Text);
@@ -79,7 +79,8 @@ internal static class LineMapping
             content.Translation,
             line.TextHash,
             spoken.GetValueOrDefault(key),
-            newOnes.GetValueOrDefault(key),
+            newOnes.GetValueOrDefault(key)?.Count ?? 0,
+            newOnes.GetValueOrDefault(key)?.Newest,
             line.Change,
             line.Written.IsHeld,
             line.Written.TakenOutAt is not null,

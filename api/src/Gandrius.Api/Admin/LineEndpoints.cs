@@ -40,7 +40,7 @@ internal static class LineEndpoints
     {
         var compared = await compare.ExecuteAsync(cancellationToken);
         var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
-        var newOnes = await choices.CountNewAsync(cancellationToken);
+        var newOnes = await choices.FindNewAsync(cancellationToken);
         return TypedResults.Ok(compared.ToAdminLines(spoken, newOnes, await editing.FindStateAsync(cancellationToken)));
     }
 

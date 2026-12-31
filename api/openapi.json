@@ -4170,6 +4170,7 @@
           "textHash",
           "recording",
           "newRecordings",
+          "newest",
           "change",
           "isHeld",
           "isOut",
@@ -4218,6 +4219,17 @@
             "type": "integer",
             "description": "How many recordings are newer than that one, for someone to choose from.",
             "format": "int32"
+          },
+          "newest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The last of those. Null when there are none.",
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
           },
           "change": {
             "description": "Compared with what learners have now.",
@@ -4557,6 +4569,13 @@
               "null",
               "string"
             ]
+          },
+          "chosenFor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings."
           }
         }
       },

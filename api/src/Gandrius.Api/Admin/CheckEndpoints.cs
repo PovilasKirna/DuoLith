@@ -47,9 +47,15 @@ internal static partial class CheckEndpoints
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> SaveChecksAsync(
-        ChecksRequest request, HttpContext context, ICheckStore checks, TimeProvider clock, CancellationToken cancellationToken)
+        ChecksRequest request,
+        HttpContext context,
+        ICheckStore checks,
+        IRecordingChoices recordings,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
     {
-        var me = context.ReadMember().LearnerId;
+        var member = context.ReadMember();
+        var me = member.LearnerId;
         if (request.By != me)
         {
             return RecentSignIn.SomeoneElse();
@@ -80,6 +86,16 @@ internal static partial class CheckEndpoints
         }
 
         await checks.SaveAsync(me, read, request.TakenBack, now, cancellationToken);
+        if (member.May(Right.MakeRecordings))
+        {
+            // When this fails, the browser sends all of it again, and what's saved already stays as it is.
+            foreach (var sent in request.Checks.Where(sent => sent is { Subject: CheckSubject.Sound, IsRight: true, ChosenFor: not null }))
+            {
+                await recordings.ChooseAsync(
+                    SpokenText.KeyOf(sent.ChosenFor!), sent.Hash, sent.LineId, me, now, cancellationToken);
+            }
+        }
+
         return TypedResults.NoContent();
 
         static ProblemHttpResult Refuse(string detail) =>
@@ -114,4 +130,6 @@ internal sealed record CheckRequest(
     string Hash,
     bool IsRight,
     [property: Description("When it was said. One that waited for a connection doesn't count over a later one.")] DateTimeOffset At,
-    string? Note = null);
+    string? Note = null,
+    [property: Description("The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings.")]
+    string? ChosenFor = null);

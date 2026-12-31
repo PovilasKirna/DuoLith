@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { AdminLine, NewCheck, SavedCheck } from '@/api/admin';
 import type { Sound } from '@/app/services';
-import { line, noChanges, ONA, saved, silent, topics } from './lines';
+import { line, noChanges, ONA, saved, silent, topics, withNew } from './lines';
 
 const LETTER = line('a', 'Ačiū', 'Thank you', 'raides');
 const PRESENT = line('b', 'Tai yra dovana.', 'This is a present.');
@@ -190,6 +190,47 @@ test('a line without a recording only asks about the text', async () => {
   await press('The text is right');
   await heading('That’s all of them');
   await waitFor(() => expect(checksIn(sent)).toMatchObject([{ lineId: 'c', subject: 'text' }]));
+});
+
+test('new voices are heard and chosen together with the text', async () => {
+  const lines = [withNew(silent(LETTER)), withNew(PRESENT), withNew(QUESTION)];
+  const checks = [
+    saved('1', 'a', 'text'),
+    saved('2', 'b', 'text'),
+    saved('3', 'b', 'sound', { isRight: false, note: 'too fast' }),
+  ];
+  const rights = ['check-lines', 'make-recordings'];
+  const { sound, sent } = await open('/admin/check', { lines, checks, rights });
+  expect(await heading('Ačiū')).toBeInTheDocument();
+  expect(sound.playFile).toHaveBeenLastCalledWith('new-a');
+  expect(screen.getByText(/^It’s new/)).toBeInTheDocument();
+  await press('Both are right');
+
+  expect(await heading('Tai yra dovana.')).toBeInTheDocument();
+  expect(sound.playFile).toHaveBeenLastCalledWith('new-b');
+  expect(screen.getByText('The old one sounds wrong: too fast')).toBeInTheDocument();
+  await press('Both are right');
+
+  expect(await heading('Kada tavo gimtadienis?')).toBeInTheDocument();
+  await press('Sound is wrong');
+  expect(await heading('That’s all of them')).toBeInTheDocument();
+
+  await waitFor(() => expect(checksIn(sent)).toHaveLength(5));
+  const sounds = checksIn(sent).filter(({ subject }) => subject === 'sound');
+  expect(sounds.map(({ hash, isRight, chosenFor }) => [hash, isRight, chosenFor])).toEqual([
+    ['new-a', true, 'Ačiū'],
+    ['new-b', true, 'Tai yra dovana.'],
+    ['new-c', false, undefined],
+  ]);
+  await userEvent.click(screen.getByRole('link', { name: 'See the list' }));
+  expect(await screen.findByRole('row', { name: /Ačiū/ })).toHaveTextContent('Both are right');
+  expect(screen.getByRole('row', { name: /dovana/ })).toHaveTextContent('Both are right');
+});
+
+test('who can’t choose recordings hears what learners hear', async () => {
+  await open('/admin/check', { lines: [withNew(QUESTION)] });
+  expect(await heading('Kada tavo gimtadienis?')).toBeInTheDocument();
+  expect(screen.getByText('This line has no sound yet.')).toBeInTheDocument();
 });
 
 test('it goes on after the last line, and comes back to the skipped ones', async () => {

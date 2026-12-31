@@ -232,7 +232,8 @@ function BackLink() {
 
 /** What it means, and what someone found wrong with its sound. */
 function Meaning({ line }: { line: AdminLine }) {
-  const { sound } = useCheck().said.stateOf(line);
+  const { said } = useCheck();
+  const sound = line.recording ? said.soundOf(line.recording.hash) : undefined;
   const isWrong = sound?.isRight === false;
   return (
     <p className="text-lg leading-snug text-muted wrap-anywhere">

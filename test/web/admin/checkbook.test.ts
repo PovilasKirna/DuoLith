@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { createCheckbook } from '@/admin/checkbook';
 import { createWaitingRoom } from '@/admin/waiting';
 import { PanelClosed, type SavedCheck } from '@/api/admin';
-import { line, ONA, saved, silent } from './lines';
+import { line, ONA, saved, silent, withNew } from './lines';
 
 const cat = line('w1', 'katė', 'cat');
 const dog = line('w2', 'šuo', 'dog');
@@ -147,4 +147,49 @@ test('when the panel has closed, it says so and keeps the check', async () => {
   book.check(cat, { text: { isRight: true } });
   await vi.waitFor(() => expect(onClosed).toHaveBeenCalledWith('sign-in'));
   expect(room.list().size).toBe(1);
+});
+
+test('a new recording is listened to when learners have none, or a wrong one', () => {
+  const { book } = open([saved('1', 'w2', 'sound', { isRight: false })]);
+  const heard = (one: Parameters<typeof silent>[0]) => book.getSnapshot().heardIn(one)?.hash;
+  expect(heard(silent(cat))).toBeUndefined();
+  expect(heard(withNew(silent(cat)))).toBe('new-w1');
+  expect(heard(withNew(cat))).toBe('sound-w1');
+  expect(heard(withNew(dog))).toBe('new-w2');
+});
+
+test('a line with the right text comes back for its new recording, and is done once it was chosen', () => {
+  const { book, room, state } = open(
+    [saved('1', 'w1', 'text')],
+    vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+  );
+  const fresh = withNew(silent(cat));
+  expect(state(silent(cat)).isLeft).toBe(false);
+  expect(state(fresh)).toMatchObject({ isLeft: true, sound: undefined });
+
+  book.check(fresh, right);
+
+  expect(state(fresh)).toMatchObject({ isLeft: false, sound: { isRight: true } });
+  expect([...room.list().values()]).toMatchObject([
+    { check: { subject: 'text', hash: 'text-w1' } },
+    { check: { subject: 'sound', hash: 'new-w1', chosenFor: 'katė' } },
+  ]);
+});
+
+test('a new recording that sounds wrong isn’t chosen, and neither is one that learners hear already', () => {
+  const { book, room, state } = open([], vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+  const fresh = withNew(silent(cat));
+  book.check(fresh, { sound: { isRight: false } });
+  book.check(dog, right);
+  expect(state(fresh)).toMatchObject({ isLeft: false, isWrong: true });
+  expect(JSON.stringify([...room.list().values()])).not.toContain('chosenFor');
+});
+
+test('one that was right before but isn’t what learners hear still has to be chosen', () => {
+  const { state } = open([
+    saved('1', 'w1', 'text'),
+    saved('2', 'w1', 'sound', { isRight: false }),
+    saved('3', 'w1', 'sound', { hash: 'new-w1' }),
+  ]);
+  expect(state(withNew(cat))).toMatchObject({ isLeft: true, isWrong: false, sound: undefined });
 });

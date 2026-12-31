@@ -1,5 +1,6 @@
 using Gandrius.Api.Admin;
 using Gandrius.Application.Course;
+using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
 using Gandrius.Domain.Grammar.Drills;
 
@@ -23,6 +24,6 @@ public sealed class LineMappingTests
         written.TakeOut(DateTimeOffset.UnixEpoch);
         var gone = new ComparedLine(written, Finished: null, content, LiveWritten: null, Problems: []);
 
-        Assert.Equal(kind, $"{gone.ToLine([], new Dictionary<string, int>()).Kind}");
+        Assert.Equal(kind, $"{gone.ToLine([], new Dictionary<string, NewRecordings>()).Kind}");
     }
 }
