@@ -407,6 +407,62 @@ test('people in the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'signing in again before changing a role');
 });
 
+test('the course in the admin panel', async ({ page, isMobile }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+    }),
+  );
+  const topic = (id: string, name: string, translation: string, level: number, lessons: string[][]) => ({
+    ...{ id, name, translation, level, lessons, practice: [] },
+    ...{ grammar: 'mėgstu + accusative, nemėgstu + genitive', problems: [] },
+  });
+  const line = (id: string, lt: string, en: string, more: object = {}) => ({
+    ...{ id, lt, en, topicId: 'maistas', kind: 'phrase', textHash: id.padEnd(64, '0'), newRecordings: 0 },
+    recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
+    ...{ change: 'none', problems: [], isHeld: false, isOut: false, ...more },
+  });
+  const topics = [
+    topic('maistas', 'Ką aš mėgstu valgyti?', 'What do I like to eat?', 1, [
+      ['l1', 'l2', 'l3'],
+      ['l4', 'l5'],
+    ]),
+    topic('gimtadienis', 'Mano gimimo diena', 'My birthday', 1, [['l1']]),
+    ...[2, 3, 4, 5, 6, 7].map((level) => topic(`t${level}`, 'Orai', 'The weather', level, [['l1']])),
+  ];
+  const lines = [
+    line('l1', 'duona', 'bread'),
+    line('l2', 'Aš mėgstu ledus.', 'I like ice cream.', { change: 'changed', isHeld: true }),
+    line('l3', 'Aš norėčiau susitarti dėl vizito pas gydytoją.', 'I would like to make an appointment.', {
+      ...{ change: 'new', problems: ['bad'], recording: null },
+    }),
+    line('l4', 'obuolys', 'apple', { isOut: true, change: 'taken-out' }),
+    line('l5', 'Ar mėgsti pieną?', 'Do you like milk?'),
+  ];
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({ json: { topics, lines, editing: 'on' } }),
+  );
+  const at = '2026-12-30T10:00:00Z';
+  const check = { lineId: 'l5', isRight: true, note: null, by: 'Jonas', isMine: false, at };
+  await page.route('**/api/admin/checks', (route) =>
+    route.fulfill({
+      json: [
+        { ...check, id: '1', subject: 'text', hash: 'l5'.padEnd(64, '0') },
+        { ...check, id: '2', subject: 'sound', hash: 'l5'.padEnd(64, '1') },
+      ],
+    }),
+  );
+  await page.goto('/admin/course');
+  await expect(page.getByRole('heading', { name: 'Lesson 2' })).toBeVisible();
+  await inspect(page, 'a topic of the course');
+  if (!isMobile) await expect(page.getByRole('link', { name: 'Level 7' })).toBeVisible();
+  await press(page, 'Problems');
+  await expect(page.getByText('1 line', { exact: true })).toBeVisible();
+  await inspect(page, 'lines with a problem');
+});
+
 test('the history of the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

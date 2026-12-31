@@ -21,7 +21,7 @@ export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis'
 
 export const silent = (one: AdminLine): AdminLine => ({ ...one, recording: null });
 
-const topic = (id: string, name: string, translation: string, level = 1): AdminTopic => ({
+export const topic = (id: string, name: string, translation: string, level = 1): AdminTopic => ({
   ...{ id, name, translation, level },
   ...{ grammar: '', lessons: [], practice: [], problems: [] },
 });
