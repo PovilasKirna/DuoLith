@@ -1,5 +1,11 @@
+import type { ReactNode } from 'react';
+import { levelColour } from '@/layout/levelColour';
+import { cn } from '@/lib/cn';
 import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { RowText, rowVariants } from '@/ui/Row';
 import { Stork } from '@/ui/Stork';
+import { guides } from './guides';
 
 /** As wide as the text of these pages gets. */
 export const wide = 'mx-auto w-full max-w-[1120px] px-5';
@@ -8,17 +14,65 @@ export function SiteHeader() {
   return (
     <header className="bg-sky">
       <div className={`${wide} flex flex-wrap items-center justify-between gap-3 py-4`}>
-        <a href="/" className="flex items-center gap-2.5 text-[min(1.5rem,9vw)] font-extrabold">
-          <span className="grid size-11.5 flex-none place-items-center rounded-xl bg-amber">
-            <Stork size={37} />
-          </span>
-          Gandrius
-        </a>
-        <Button asChild variant="outline" size="sm">
-          <a href="/sign-in">Sign in</a>
-        </Button>
+        <Logo />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <a href="#guides" className="flex min-h-11 items-center font-semibold">
+            Guides
+          </a>
+          <Button asChild variant="outline" size="sm">
+            <a href="/sign-in">Sign in</a>
+          </Button>
+        </div>
       </div>
     </header>
+  );
+}
+
+export function Logo() {
+  return (
+    <a href="/" className="flex items-center gap-2.5 text-[min(1.5rem,9vw)] font-extrabold">
+      <span className="grid size-11.5 flex-none place-items-center rounded-xl bg-amber">
+        <Stork size={37} />
+      </span>
+      Gandrius
+    </a>
+  );
+}
+
+export function Heading({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.15] font-extrabold text-balance">
+      {children}
+    </h2>
+  );
+}
+
+/** A card for each guide, but not for the one they're reading. */
+export function GuideCards({ except }: { except?: string }) {
+  return (
+    <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-x-4 gap-y-3">
+      {guides
+        .filter(({ path }) => path !== except)
+        .map(({ path, name, about, tile, level }) => (
+          <li key={path}>
+            <a href={path} className={rowVariants({ variant: 'button' })}>
+              <span
+                lang="lt"
+                aria-hidden="true"
+                className={cn(
+                  levelColour(level),
+                  'grid size-16 flex-none place-items-center rounded-2xl bg-(--level) font-extrabold text-white',
+                  tile.length > 3 ? 'text-base' : 'text-2xl',
+                )}
+              >
+                {tile}
+              </span>
+              <RowText title={name} detail={about} />
+              <Icon name="next" size={22} weight={3} className="flex-none text-muted" />
+            </a>
+          </li>
+        ))}
+    </ul>
   );
 }
 
@@ -33,6 +87,7 @@ export function SiteFooter() {
           aria-label="More"
           className="flex flex-wrap gap-x-6 *:flex *:min-h-11 *:items-center *:underline"
         >
+          <a href="/#guides">Guides</a>
           <a href="/privacy">Privacy</a>
           <a href="https://github.com/PovilasKirna/Gandrius">Source code</a>
         </nav>

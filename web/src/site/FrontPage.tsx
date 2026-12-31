@@ -10,7 +10,7 @@ import { levelColour } from '@/layout/levelColour';
 import { cn } from '@/lib/cn';
 import type { Drill } from '@/types';
 import { Button, Buttons } from '@/ui/Button';
-import { SiteFooter, SiteHeader, Sky, wide } from './SiteParts';
+import { GuideCards, Heading, SiteFooter, SiteHeader, Sky, wide } from './SiteParts';
 import { TryOne } from './TryOne';
 
 /** What visitors see first. Its links load the app, which they don't have yet. */
@@ -52,6 +52,10 @@ export function FrontPage() {
         </div>
         <Levels />
         <HowItWorks />
+        <section aria-labelledby="guides" className={cn(wide, 'pt-13 md:pt-20')}>
+          <Heading id="guides">Free guides to look things up</Heading>
+          <GuideCards />
+        </section>
       </main>
       <SiteFooter />
     </MotionConfig>
@@ -155,13 +159,5 @@ function Reason({ title, text, children }: { title: string; text: string; childr
       <h2 className="text-xl leading-tight font-bold">{title}</h2>
       <p className="text-muted">{text}</p>
     </div>
-  );
-}
-
-function Heading({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <h2 id={id} className="text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.15] font-extrabold text-balance">
-      {children}
-    </h2>
   );
 }

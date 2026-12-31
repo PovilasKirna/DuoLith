@@ -1,29 +1,18 @@
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useCourse, useProgress, useSound, type WordForms, type WordNotes } from '@/app/services';
 import { dayOf, strengthOf } from '@/engine/progress';
 import { plain } from '@/engine/text';
-import { type Ending, formRows } from '@/engine/word-forms';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
-import { cn } from '@/lib/cn';
 import type { Item, Word } from '@/types';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { FormTable } from './FormTable';
 import { Mistakes } from './Mistakes';
 import { Strength } from './Strength';
-import { Form, Line, Section } from './WordParts';
+import { Line, Section } from './WordParts';
 import { WordPicture } from './WordPicture';
-
-const caseNames = {
-  nominative: 'Nominative',
-  genitive: 'Genitive',
-  dative: 'Dative',
-  accusative: 'Accusative',
-  instrumental: 'Instrumental',
-  locative: 'Locative',
-  vocative: 'Calling form',
-};
 
 /** One word: how well they know it, all its forms, and the lines that say it. */
 export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
@@ -131,61 +120,6 @@ export function whenBack(dueAt: number, now: number): string {
   let days = 2;
   while (dayOf(dueAt, days) > dayOf(now)) days++;
   return `Back in ${days} days`;
-}
-
-function FormTable({ forms, caption }: { forms: WordForms; caption: string | null }) {
-  const heading = 'bg-soft px-3 py-[11px] text-left text-sm font-bold text-muted max-[359px]:px-2';
-  const cell = 'border-t-2 border-line px-3 py-[11px] text-left max-[359px]:px-2';
-  const captionId = useId();
-  return (
-    <div>
-      {caption && (
-        <h3 id={captionId} className="mb-2 font-semibold">
-          {caption}
-        </h3>
-      )}
-      <div className="overflow-hidden rounded-2xl border-2 border-line">
-        <table aria-labelledby={caption ? captionId : undefined} className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th scope="col" className={heading}>
-                Case
-              </th>
-              {forms.one && (
-                <th scope="col" className={heading}>
-                  One
-                </th>
-              )}
-              {forms.many && (
-                <th scope="col" className={heading}>
-                  Many
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {formRows(forms).map(({ of, one, many }) => (
-              <tr key={of}>
-                <th scope="row" className={cn(cell, 'whitespace-nowrap font-normal text-muted')}>
-                  {caseNames[of]}
-                </th>
-                {forms.one && <FormCell form={one} className={cell} />}
-                {forms.many && <FormCell form={many} className={cell} />}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function FormCell({ form, className }: { form: Ending | null; className: string }) {
-  return (
-    <td lang="lt" className={cn(className, 'font-medium wrap-break-word hyphens-auto')}>
-      {form && <Form {...form} canBreak />}
-    </td>
-  );
 }
 
 function Sentence({ item, form, forms }: { item: Item; form: string; forms: WordForms[] }) {

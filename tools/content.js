@@ -3,6 +3,7 @@ const vm = require('node:vm'),
   fs = require('node:fs'),
   path = require('node:path'),
   yaml = require('js-yaml'),
+  { CASES, noun } = require('../rules/lt.js'),
   stepsOf = require('./steps.js');
 const root = path.join(__dirname, '..'),
   out = path.join(root, 'web/src/content');
@@ -55,10 +56,40 @@ write('art.json', ART);
 // The pages that are finished before anyone opens them need little of all that, so that they load quickly.
 const recordings = yaml.load(fs.readFileSync(path.join(root, 'course/recordings.yaml'), 'utf8'));
 const ofKind = (kind) => items.filter((item) => item.kind === kind).length;
-const shown = ['d-cukraus', 'd-pienu', 'g-labas'].map((id) => {
-  const line = items.find((item) => item.id === id);
-  if (!line) throw new Error(`The front page shows ${id}, which isn't in the course`);
-  return line;
+const shownOn = {
+  'the front page': ['d-cukraus', 'd-pienu', 'g-labas'],
+  'the guide to the cases': [
+    '5p-geras-draugas-visada-padeda',
+    '5d-negeriu-kava',
+    '6d-rasau-laiska-draugas',
+    '2d-piesiu-nama',
+    'd-pienu',
+    '2d-mama-virtuveje',
+    '2d-drauge',
+  ],
+  'the guide to the alphabet':
+    '2w-sasiuvinis w-cekis s-sese w-kate 1p-i-mokykla w-suo n-kiek 2w-jura w-zuvis 4w-cepelinai 3w-jaunas w-raudona w-ezys w-kaina w-saule 1p-kur-eini 5w-sachmatai 3p-nesuprantu-sio-zodzio'.split(
+      ' ',
+    ),
+  'the guide to greetings':
+    'g-labas p-labadiena 2d-drauge g-kaip g-gerai g-vardas g-mano 5p-malonu-susipazinti p-geros p-pakartokite 2p-kur-parkas g-viso'.split(
+      ' ',
+    ),
+};
+const lineOf = new Map(items.map((item) => [item.id, item]));
+for (const [page, ids] of Object.entries(shownOn))
+  for (const id of ids)
+    if (!lineOf.has(id)) throw new Error(`There is no ${id} in the course any more, but ${page} shows it`);
+const shown = [...new Set(Object.values(shownOn).flat())].map((id) => lineOf.get(id));
+
+const caseNames = ['nominative', 'genitive', 'dative', 'accusative', 'instrumental', 'locative', 'vocative'];
+const named = (forms) => Object.fromEntries(CASES.map((of, i) => [caseNames[i], forms[of]]));
+const tables = ['1w-draugas', 'c-kava', 'w-namas'].map((id) => {
+  const { lt } = lineOf.get(id) ?? {};
+  if (!lt)
+    throw new Error(`There is no ${id} in the course any more, but the guide to the cases shows its forms`);
+  const { g, sg, pl } = noun(lt);
+  return { id, forms: { gender: g === 'f' ? 'feminine' : 'masculine', one: named(sg), many: named(pl) } };
 });
 write('site.json', {
   topics: levels.flatMap(({ topics }) => topics).length,
@@ -66,7 +97,8 @@ write('site.json', {
   phrases: ofKind('phrase'),
   voices: new Set(Object.values(recordings).map(({ voice }) => voice)).size,
   levels: levels.map(({ number, name }) => ({ number, name })),
-  lines: shown,
+  lines: [...new Set([...shown, ...tables.map(({ id }) => lineOf.get(id))])],
+  tables,
   // By what they say, as the API gives them.
   recordings: shown.flatMap(({ lt }) => {
     const text = lt.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '');

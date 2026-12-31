@@ -33,12 +33,15 @@ test.each([
 ])('a learner with %s gets the app', (_, progress) => {
   save(progress);
   expect(wantsApp('/')).toBe(true);
-  // The other finished pages are for everyone.
+  // The guides are for everyone, and so is the list of them.
   expect(wantsApp('/guides/cases')).toBe(false);
+  expect(wantsApp('/#guides')).toBe(false);
 });
 
-test('so does a learner of the first version', () => {
+test('so does a learner of the first version, whatever was saved since', () => {
   localStorage.setItem(FIRST_VERSION_KEY, '{}');
+  expect(wantsApp('/')).toBe(true);
+  localStorage.setItem(PROGRESS_KEY, 'broken');
   expect(wantsApp('/')).toBe(true);
 });
 

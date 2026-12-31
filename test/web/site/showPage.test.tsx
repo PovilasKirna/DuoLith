@@ -30,7 +30,7 @@ const nobody = {
 async function open(path = '/', beforeItWorks = () => {}) {
   history.replaceState(null, '', path);
   const root = document.createElement('div');
-  root.innerHTML = finished.find((page) => page.path === path)?.html ?? '';
+  root.innerHTML = finished.find((page) => page.path === location.pathname)?.html ?? '';
   document.body.replaceChildren(root);
   beforeItWorks();
   await act(async () => void showPage(root)); // It waits for React, and React waits for the end of this.
@@ -48,11 +48,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-test('the page that the build wrote is the one that the browser takes over', async () => {
+test.each(finished)('$path as the build wrote it is what the browser takes over', async ({ path }) => {
   const problems = vi.spyOn(console, 'error');
   vi.mocked(progressServer.read).mockResolvedValue(null);
-  await open();
-  expect(screen.getByRole('button', { name: 'aus' })).toBeInTheDocument();
+  await open(path);
+  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   expect(problems).not.toHaveBeenCalled();
   expect(showApp).not.toHaveBeenCalled();
 });
@@ -92,6 +92,13 @@ test.each([
   // Otherwise a recording goes on over the app, and each tap also reaches the page that is gone.
   expect(vi.mocked(createSound).mock.results.at(-1)?.value.close).toHaveBeenCalledOnce();
   expect(root).toBeEmptyDOMElement();
+});
+
+test('a learner who follows the link to the guides sees them', async () => {
+  vi.mocked(progressServer.read).mockResolvedValue({ ...nobody, lessonsDone: { 'raides-1': 1 } });
+  await open('/#guides');
+  expect(screen.getByRole('heading', { name: 'Free guides to look things up' })).toBeInTheDocument();
+  expect(showApp).not.toHaveBeenCalled();
 });
 
 test('the page stays when the server knows nothing yet, or doesn’t answer', async () => {

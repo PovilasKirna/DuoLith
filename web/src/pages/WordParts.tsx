@@ -45,19 +45,28 @@ export function Line({ item, forms, form }: LineProps) {
   const text = plain(item.lt);
   const cut = form ? endingIn(text, form, forms) : item.kind === 'drill' ? gapIn(item) : null;
   return (
+    <Spoken item={item}>
+      {cut ? (
+        <>
+          {cut.before}
+          <Form stem={cut.stem} ending={cut.ending} />
+          {cut.after}
+        </>
+      ) : (
+        text
+      )}
+    </Spoken>
+  );
+}
+
+/** A line with its sound and what it means, written in its own way. */
+export function Spoken({ item, children }: { item: Item; children: ReactNode }) {
+  return (
     <div className="flex items-center gap-3">
-      <Speaker itemId={item.id} text={text} />
+      <Speaker itemId={item.id} text={plain(item.lt)} />
       <div className="min-w-0 wrap-anywhere">
         <p lang="lt" className="text-lg leading-snug font-semibold">
-          {cut ? (
-            <>
-              {cut.before}
-              <Form stem={cut.stem} ending={cut.ending} />
-              {cut.after}
-            </>
-          ) : (
-            text
-          )}
+          {children}
         </p>
         <p className="leading-snug text-muted">{item.en}</p>
       </div>

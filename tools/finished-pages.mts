@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { type Alias, type Plugin, runnerImport } from 'vite';
 
 /* Writes some pages as finished HTML while the site is built, so that a search can read them and they show at once.
@@ -48,11 +50,12 @@ export function finishedPages(root: string, alias: Alias[] | Record<string, stri
       this.emitFile({ type: 'asset', fileName: 'app.html', source: shell });
     },
     // As vercel.json does it.
-    configurePreviewServer({ middlewares }) {
+    configurePreviewServer({ middlewares, config }) {
       middlewares.use((request, _, next) => {
         const { pathname, search } = new URL(request.url ?? '/', 'http://localhost');
         const isPage = pathname !== '/' && !/^\/(api|recordings)\/|\.\w+$/.test(pathname);
-        if (isPage) request.url = `/app.html${search}`;
+        const isFinished = existsSync(resolve(config.root, config.build.outDir, `.${pathname}.html`));
+        if (isPage) request.url = `${isFinished ? pathname : '/app'}.html${search}`;
         next();
       });
     },

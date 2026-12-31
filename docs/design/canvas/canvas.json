@@ -71,7 +71,7 @@
    "y": 1290,
    "w": 390,
    "h": 844,
-   "title": "Welcome"
+   "title": "Welcome (replaced by the front page)"
   },
   "Home.dc.html": {
    "x": 470,
@@ -740,15 +740,6 @@
    "page": "admin",
    "is_interactive": true
   },
-  "AdminSoundHowPhone.dc.html": {
-   "x": 4180,
-   "y": 4720,
-   "w": 390,
-   "h": 844,
-   "title": "How to make a new recording, on a phone",
-   "page": "admin",
-   "is_interactive": true
-  },
   "AdminSoundPhoneDark.dc.html": {
    "x": 3710,
    "y": 4720,
@@ -978,6 +969,51 @@
    "title": "The guide to numbers",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "AdminSoundHowPhone.dc.html": {
+   "x": 4180,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "How to make a new recording, on a phone",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "GuideAlphabet.dc.html": {
+   "x": 5490,
+   "y": 8710,
+   "w": 1280,
+   "h": 3290,
+   "title": "The guide to the alphabet on a computer",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "GuideAlphabetPhone.dc.html": {
+   "x": 6850,
+   "y": 8710,
+   "w": 390,
+   "h": 4830,
+   "title": "The guide to the alphabet",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "GuideGreetings.dc.html": {
+   "x": 7320,
+   "y": 8710,
+   "w": 1280,
+   "h": 2720,
+   "title": "The guide to greetings on a computer",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "GuideGreetingsPhone.dc.html": {
+   "x": 8680,
+   "y": 8710,
+   "w": 390,
+   "h": 3520,
+   "title": "The guide to greetings",
+   "is_interactive": true,
+   "expand": "fill"
   }
  },
  "order": [
@@ -1076,6 +1112,7 @@
   "AdminSound.dc.html",
   "AdminSoundPhone.dc.html",
   "AdminSoundPhoneDark.dc.html",
+  "AdminSoundHowPhone.dc.html",
   "Front.dc.html",
   "FrontPhone.dc.html",
   "GuideCases.dc.html",
@@ -1097,7 +1134,11 @@
   "Syllables.dc.html",
   "Cards.dc.html",
   "ReportLink.dc.html",
-  "Report.dc.html"
+  "Report.dc.html",
+  "GuideAlphabet.dc.html",
+  "GuideAlphabetPhone.dc.html",
+  "GuideGreetings.dc.html",
+  "GuideGreetingsPhone.dc.html"
  ],
  "notes": {
   "t1": {
@@ -1265,7 +1306,7 @@
    "y": 8410,
    "text": "Front page and free guides",
    "kind": "title1",
-   "maxW": 5410
+   "maxW": 9070
   },
   "t12": {
    "x": 0,
