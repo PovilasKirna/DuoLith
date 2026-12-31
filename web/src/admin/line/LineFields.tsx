@@ -2,9 +2,11 @@ import { useId, useRef } from 'react';
 import type { WrittenLine } from '@/api/admin';
 import { normalise, wordsOf } from '@/engine/text';
 import { Input } from '@/ui/Input';
+import { Select } from '@/ui/Select';
 import { Field } from '../Field';
 import { Chips } from './Chips';
 import { FrameFields, HandFields } from './DrillFields';
+import { TIMES } from './frame';
 import { Letters } from './Letters';
 import { MAX_LENGTH, MOST_TEXTS } from './written';
 
@@ -17,9 +19,12 @@ export function LineFields({ line, onChange, isFixed }: Props) {
   const chips = { isFixed, maxLength: MAX_LENGTH, most: MOST_TEXTS };
   return (
     <>
-      {(line.kind === 'word' || line.kind === 'phrase') && (
+      {(line.kind === 'word' || line.kind === 'phrase' || line.kind === 'table') && (
         <>
-          <Field id={`${id}-lt`} label="Lithuanian">
+          <Field
+            id={`${id}-lt`}
+            label={line.kind === 'table' ? 'The verb, as in a dictionary' : 'Lithuanian'}
+          >
             <Input
               ref={lithuanian}
               id={`${id}-lt`}
@@ -46,6 +51,22 @@ export function LineFields({ line, onChange, isFixed }: Props) {
           onChange={({ target }) => onChange({ ...line, en: target.value })}
         />
       </Field>
+      {line.kind === 'table' && (
+        <Field id={`${id}-form`} label="Time">
+          <Select
+            id={`${id}-form`}
+            disabled={isFixed}
+            value={line.form}
+            onChange={({ target }) => onChange({ ...line, form: target.value })}
+          >
+            {TIMES.map(({ code, name }) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       {line.kind === 'word' && (
         <Field id={`${id}-syllables`} label="Syllables, with the louder one in capitals">
           <Input

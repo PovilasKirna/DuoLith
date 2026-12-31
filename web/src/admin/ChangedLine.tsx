@@ -1,4 +1,5 @@
 import type { FieldChange } from '@/api/admin';
+import { timeName } from './line/frame';
 
 const NAMES: Record<FieldChange['field'], string> = {
   lithuanian: 'Lithuanian',
@@ -10,6 +11,7 @@ const NAMES: Record<FieldChange['field'], string> = {
   avoid: 'Endings to leave out',
   options: 'Choices',
   tip: 'Tip',
+  form: 'Time',
   ready: 'Ready for the next release',
 };
 
@@ -20,6 +22,9 @@ const IN_LITHUANIAN: FieldChange['field'][] = [
   'decoys',
   'options',
 ];
+
+/** The time of a table is saved as a code. */
+const readable = (field: FieldChange['field'], text: string) => (field === 'form' ? timeName(text) : text);
 
 /** A line, and what someone changed in it: the old text crossed out above the new one. */
 export function ChangedLine({ text, changes }: { text: string; changes: FieldChange[] }) {
@@ -46,10 +51,10 @@ export function Changes({ changes }: { changes: FieldChange[] }) {
           <span lang="en" className="sr-only">
             Before:{' '}
           </span>
-          {before}
+          {readable(field, before)}
         </s>
       )}
-      {after ?? <span lang="en">Nothing now</span>}
+      {after ? readable(field, after) : <span lang="en">Nothing now</span>}
     </span>
   ));
 }

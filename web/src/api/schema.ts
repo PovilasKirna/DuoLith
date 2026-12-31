@@ -1121,7 +1121,7 @@ export interface components {
       problems: string[];
     };
     /** @enum {unknown} */
-    AdminLineKind: 'word' | 'phrase' | 'drill';
+    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table';
     AdminLines: {
       topics: components['schemas']['AdminTopic'][];
       lines: components['schemas']['AdminLine'][];
@@ -1429,7 +1429,8 @@ export interface components {
     Item:
       | components['schemas']['ItemWord']
       | components['schemas']['ItemPhrase']
-      | components['schemas']['ItemDrill'];
+      | components['schemas']['ItemDrill']
+      | components['schemas']['ItemTable'];
     ItemDrill: {
       /** @enum {string} */
       kind: 'drill';
@@ -1457,6 +1458,16 @@ export interface components {
       dueAt: string;
       /** Format: date-time */
       knownAt?: null | string;
+    };
+    ItemTable: {
+      /** @enum {string} */
+      kind: 'table';
+      form: components['schemas']['DrillForm'];
+      forms: string[];
+      decoys: string[];
+      id: string;
+      lt: string;
+      en: string;
     };
     ItemWord: {
       /** @enum {string} */
@@ -1531,6 +1542,7 @@ export interface components {
       | 'avoid'
       | 'options'
       | 'tip'
+      | 'form'
       | 'ready';
     LinePreview: {
       finished: null | components['schemas']['Item'];
@@ -2055,7 +2067,8 @@ export interface components {
       | components['schemas']['WrittenLineWrittenWord']
       | components['schemas']['WrittenLineWrittenPhrase']
       | components['schemas']['WrittenLineHandDrill']
-      | components['schemas']['WrittenLineFrameDrill'];
+      | components['schemas']['WrittenLineFrameDrill']
+      | components['schemas']['WrittenLineWrittenTable'];
     WrittenLineFrameDrill: {
       /** @enum {string} */
       kind: 'frame';
@@ -2078,6 +2091,13 @@ export interface components {
       lt: string;
       alternatives: string[];
       decoys: string[];
+      en: string;
+    };
+    WrittenLineWrittenTable: {
+      /** @enum {string} */
+      kind: 'table';
+      lt: string;
+      form: string;
       en: string;
     };
     WrittenLineWrittenWord: {

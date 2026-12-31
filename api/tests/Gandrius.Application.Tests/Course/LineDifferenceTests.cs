@@ -23,4 +23,10 @@ public sealed class LineDifferenceTests
             LineDifference.Between(new Word("kava", "coffee"), new Word("kava", "coffee", "ka-VA")));
 
     private static WrittenDrill Drill(params DrillOption[] options) => new("Nam[o].", "Of the house.", options, "Genitive.");
+
+    [Fact]
+    public void NamesTheTimeOfATable() =>
+        Assert.Equal(
+            [new FieldChange(LineField.Form, "prs", "pst")],
+            LineDifference.Between(new Table("gerti", "to drink", "prs"), new Table("gerti", "to drink", "pst")));
 }

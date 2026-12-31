@@ -92,6 +92,7 @@ internal sealed record CaseForms(
 [JsonDerivedType(typeof(Word), "word")]
 [JsonDerivedType(typeof(Phrase), "phrase")]
 [JsonDerivedType(typeof(Drill), "drill")]
+[JsonDerivedType(typeof(Table), "table")]
 internal abstract record Item(string Id, string Lt, string En);
 
 /// <param name="Syllables">Null until somebody has said which one is louder.</param>
@@ -114,6 +115,13 @@ internal sealed record Drill(
 
 /// <param name="Name">The form it is, such as "genitive", or null for a letter.</param>
 internal sealed record DrillOption(string Text, string? Name);
+
+/// <param name="Lt">The verb as a dictionary has it: "gerti".</param>
+/// <param name="Form">The time that the table is about.</param>
+/// <param name="Forms">For aš, tu, jis and ji, mes and jūs, in this order.</param>
+/// <param name="Decoys">Other forms of the verb, for wrong tiles.</param>
+internal sealed record Table(
+    string Id, string Lt, string En, DrillForm Form, IReadOnlyList<string> Forms, IReadOnlyList<string> Decoys) : Item(Id, Lt, En);
 
 /// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
 /// <param name="Live">Null before the first release.</param>

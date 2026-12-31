@@ -13,7 +13,7 @@ namespace Gandrius.Infrastructure.Grammar;
 internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICourseGrammar
 {
     // All drills of a course come with the same one, and making it takes longer than a drill.
-    private readonly ConditionalWeakTable<CourseLexicon, DrillBuilder> _builders = [];
+    private readonly ConditionalWeakTable<CourseLexicon, Lexicon> _lexicons = [];
 
     public IReadOnlyList<DrillRule> Rules { get; } =
         [.. RuleBook.All.Select(rule => new DrillRule(rule.Name, rule.Reason, rule.Forms))];
@@ -31,8 +31,7 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
             avoid.Add(grammaticalCase);
         }
 
-        var result = _builders
-            .GetValue(lexicon, words => new DrillBuilder(new Lexicon(words.Verbs, words.Genders)))
+        var result = new DrillBuilder(LexiconOf(lexicon))
             .Build(new DrillTemplate(lineId, drill.Frame, drill.Rule, avoid));
         return result.TryGet(out var built, out var error)
             ? DrillExpansion.Done(new WrittenDrill(
@@ -42,6 +41,11 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
                 built.Tip), built.Aim)
             : DrillExpansion.Refused(error.Message);
     }
+
+    public TableExpansion Fill(Table table, CourseLexicon lexicon) =>
+        VerbTable.Fill(table.Text, table.Form, LexiconOf(lexicon)).TryGet(out var filled, out var error)
+            ? TableExpansion.Done(new FilledTable(table.Text, table.Translation, filled.Trains, filled.Forms, filled.Decoys))
+            : TableExpansion.Refused(error.Message);
 
     public DrillForm? FormNamed(string name) => DrillForms.Named(name);
 
@@ -60,7 +64,7 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
                 each, After(adjective.In(each, GrammaticalNumber.Singular)), After(adjective.In(each, GrammaticalNumber.Plural))))];
         }
 
-        return (new Lexicon(lexicon.Verbs, lexicon.Genders).FindNoun(word).Value ?? Noun.DeclinePlural(word).Value) is { } noun
+        return (LexiconOf(lexicon).FindNoun(word).Value ?? Noun.DeclinePlural(word).Value) is { } noun
             ? [new WordForms(noun.Gender, noun.Singular is { } one ? After(one) : null, IsName(word) ? null : After(noun.Plural))]
             : [];
 
@@ -75,4 +79,7 @@ internal sealed class GrammarRulesAdapter(LithuanianDictionary dictionary) : ICo
     public IEnumerable<string> SimilarTo(string word) => dictionary.SimilarTo(word);
 
     public IEnumerable<string> EntriesOf(string word) => dictionary.EntriesOf(word);
+
+    private Lexicon LexiconOf(CourseLexicon lexicon) =>
+        _lexicons.GetValue(lexicon, words => new Lexicon(words.Verbs, words.Genders));
 }

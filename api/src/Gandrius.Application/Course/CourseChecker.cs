@@ -41,6 +41,17 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 
             (content, aim) = (expansion.Drill, expansion.Aim);
         }
+        else if (content is Table table)
+        {
+            var expansion = grammar.Fill(table, lexicon);
+            problems.AddRange(expansion.Problems.Select(message => new CourseProblem(line.Id, message)));
+            if (expansion.Table is null)
+            {
+                return null;
+            }
+
+            (content, aim) = (expansion.Table, new DrillAim(expansion.Table.Form, Use: null));
+        }
         else if (content is WrittenDrill byHand && byHand.FindAnswer()?.Name is { } name && grammar.FormNamed(name) is { } form)
         {
             aim = new DrillAim(form, Use: null);
@@ -57,7 +68,10 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         return new ReleasedLine(line.Id, content, Aim: aim);
     }
 
-    /// <summary>In a drill that the rules can't finish, only the words around the gap can be looked up.</summary>
+    /// <summary>
+    /// In a drill that the rules can't finish, only the words around the gap can be looked up. A table that they can't fill
+    /// has said that already.
+    /// </summary>
     private IEnumerable<CourseProblem> FindUnknownWords(CourseDraft draft, IReadOnlyList<ReleasedLine> lines)
     {
         var known = draft.Lexicon.CheckedByHand.ToHashSet();
@@ -65,7 +79,9 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         var texts = lines.Select(line => (line.Id, Texts: line.Content.Lithuanian)).Concat(
             from line in draft.Lines
             where !finished.Contains(line.Id)
-            select (line.Id, Texts: (IEnumerable<string>)[FormToFill().Replace(((FramedDrill)line.Content).Frame.Normalize(), "")]));
+            let framed = line.Content as FramedDrill
+            where framed is not null
+            select (line.Id, Texts: (IEnumerable<string>)[FormToFill().Replace(framed.Frame.Normalize(), "")]));
         return
             from line in texts
             from word in line.Texts.SelectMany(WordsIn).Distinct()
@@ -73,10 +89,15 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
             select new CourseProblem(line.Id, $"not in the dictionary: {word}") { UnknownWord = word };
     }
 
-    /// <summary>A Practice sentence is made of words that its New step teaches, or one before it.</summary>
+    /// <summary>
+    /// A Practice sentence is made of words that its New step teaches, or one before it. A table teaches nothing new either:
+    /// its verb has come by then, and a drill of its time.
+    /// </summary>
     private IEnumerable<CourseProblem> FindUntaughtWords(CourseDraft draft, IEnumerable<ReleasedLine> lines)
     {
-        var textOf = lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.Content.Lithuanian.First());
+        var finished = lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id);
+        var textOf = finished.Values.Where(line => line.Content is not FilledTable)
+            .ToDictionary(line => line.Id, line => line.Content.Lithuanian.First());
         // A drill that the rules can't finish is a problem already. It still teaches its words.
         foreach (var line in draft.Lines)
         {
@@ -89,10 +110,23 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         IEnumerable<string> WordsOf(string lineId) => WordsIn(textOf.GetValueOrDefault(lineId, "").ToLowerInvariant());
 
         var taught = new TaughtWords(grammar, draft.Lexicon.Verbs);
+        HashSet<DrillForm> trained = [];
         var lessons = draft.Topics.SelectMany(topic => topic.Lessons.Select((ids, i) => (topic, i, ids)));
         foreach (var (topic, index, lesson) in lessons)
         {
             taught.Add(lesson.SelectMany(WordsOf));
+
+            var released = lesson.Select(id => finished.GetValueOrDefault(id)).OfType<ReleasedLine>().ToList();
+            trained.UnionWith(released.Where(line => line.Content is WrittenDrill).Select(line => line.Aim?.Form).OfType<DrillForm>());
+            foreach (var line in released)
+            {
+                if (line.Content is FilledTable table && !(trained.Contains(table.Form) && taught.Has(table.Text.ToLowerInvariant())))
+                {
+                    yield return new CourseProblem(
+                        line.Id, $"lesson {index + 1} of {topic.Id} comes before the word {table.Text}, or before a drill of its form");
+                }
+            }
+
             foreach (var id in topic.Practice.ElementAtOrDefault(index) ?? [])
             {
                 foreach (var word in WordsOf(id).Distinct().Where(word => !taught.Has(word)))

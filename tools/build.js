@@ -253,6 +253,16 @@ function drill(d) {
     tip: cap(t) === t || /^[a-ząčęėįšųūž]+ \(/.test(t) || /^[a-ząčęėįšųūž]/.test(t) ? t : cap(t),
   };
 }
+/** A verb in one time for each person, and two of its forms that don't belong there. The API does the same. */
+function table({ Word, Form }) {
+  const v = V[Word];
+  if (!v) throw Error(`verb not in lexicon: ${Word}`);
+  if (!R.TENSE[Form]) throw Error(`unknown form ${Form}`);
+  if (Form === 'imp') throw Error('a table needs a form for each person, and nobody commands themselves');
+  const forms = R.PERSONS.map((person) => v[Form][person]),
+    others = [v.imp['2sg'], v[Form === 'pst' ? 'prs' : 'pst']['3']];
+  return { form: Form, forms, x: others.filter((other) => !forms.includes(other)) };
+}
 const ITEMS = [],
   BOOKS = [],
   ids = new Set(),
@@ -300,6 +310,12 @@ for (const mod of course.Modules) {
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
+    for (const d of s.Tables || [])
+      try {
+        push({ id: d.Id, k: 't', lt: d.Word, en: d.Translation, ...table(d) });
+      } catch (e) {
+        errs.push(`${S.Id}/${d.Id}: ${e.message}`);
+      }
     if (s.Lessons) t.ls = s.Lessons;
     if (s.Practice) t.pr = s.Practice;
   }
@@ -323,7 +339,7 @@ for (const o of ITEMS) {
     if (!op.includes(e)) errs.push(`${o.id}: answer missing from options`);
     if (new Set(op).size < op.length) errs.push(`${o.id}: repeated option`);
   }
-  for (const w of [o.lt.replace(/[[\]]/g, ''), o.alt || '']
+  for (const w of [o.lt.replace(/[[\]]/g, ''), o.alt || '', ...(o.forms || [])]
     .join(' ')
     .split(/[^\p{L}]+/u)
     .filter(Boolean))

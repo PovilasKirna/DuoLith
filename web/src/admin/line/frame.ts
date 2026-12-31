@@ -92,6 +92,12 @@ export const FORMS: FormGroup[] = [
   { name: 'Comparing', forms: inBothNumbers(DEGREES) },
 ];
 
+/** Every time that a table can have. Nobody commands themselves, so commands have none. */
+export const TIMES = Object.entries(TENSES)
+  .filter(([code]) => code !== 'imp')
+  .map(([code, name]) => ({ code, name }));
+export const timeName = (code: string) => TIMES.find((time) => time.code === code)?.name ?? code;
+
 const startOf = (form: string) => form.split('.')[0] ?? '';
 
 export const fits = (rule: DrillRule, form: string) => rule.forms.includes(startOf(form));

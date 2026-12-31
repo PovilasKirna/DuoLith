@@ -2,6 +2,7 @@ import type { LineToEdit, WrittenLine } from '@/api/admin';
 import { Button, Buttons } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { whenWas } from '../words';
+import { timeName } from './frame';
 import { lithuanianOf } from './written';
 
 type Props = {
@@ -81,6 +82,7 @@ function restOf(line: WrittenLine): Record<string, string> {
       'Wrong tiles': line.decoys.join(', '),
     };
   if (line.kind === 'frame') return { ...english, Rule: line.rule, 'Left out': line.avoid.join(', ') };
+  if (line.kind === 'table') return { ...english, Time: timeName(line.form) };
   if (line.kind === 'drill')
     return {
       ...english,

@@ -156,6 +156,18 @@ Edit a topic in `course/level-N/skills/`, then run the build. **Never change an 
   Rule: prie
 ```
 
+A table is a verb and a time. The rules fill in its five forms, and find two more for the wrong tiles. The times are `prs`, `pst`, `fut`, `frq` (used to) and `cnd` (would):
+
+```yaml
+Tables:
+- Id: 1t-gerti-prs
+  Word: gerti
+  Translation: to drink
+  Form: prs
+```
+
+It can only come after its verb and a drill of its time, or in the same New step.
+
 `Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
 
 ```yaml

@@ -73,7 +73,7 @@ public static class DrillForms
         _ => throw new ArgumentOutOfRangeException(nameof(grammaticalCase)),
     };
 
-    private static DrillForm Of(Tense tense) => tense switch
+    internal static DrillForm Of(Tense tense) => tense switch
     {
         Tense.Present => DrillForm.Present,
         Tense.Past => DrillForm.Past,

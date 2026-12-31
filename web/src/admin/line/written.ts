@@ -35,6 +35,7 @@ export function replaceWord(line: WrittenLine, wrong: string, right: string): Wr
   switch (line.kind) {
     case 'word':
     case 'drill':
+    case 'table':
       return { ...line, lt: fix(line.lt) };
     case 'phrase':
       return {

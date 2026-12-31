@@ -45,8 +45,12 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
     const answer = (json: unknown) => Response.json(json, { status: json ? 200 : 404 });
     if (request.method === 'POST') {
       const body = await request.json();
-      if (pathname.endsWith('/preview'))
-        return answer({ finished: { id: 'new-line', ...body.line }, problems: server.problems });
+      if (pathname.endsWith('/preview')) {
+        const made = body.line.kind === 'table' && {
+          ...{ form: 'present', forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'], decoys: ['gerk'] },
+        };
+        return answer({ finished: { id: 'new-line', ...body.line, ...made }, problems: server.problems });
+      }
       server.added.push(body);
       if (server.status !== 200)
         return Response.json({ isEditingOff: server.status === 409, line: null }, { status: server.status });
@@ -121,6 +125,19 @@ test('another kind of line keeps the words', async () => {
     ...{ lesson: 1, isPractice: false, isHeld: true },
     line: { kind: 'word', lt: 'sūris', en: 'cheese', syllables: 'SŪ-ris' },
   });
+});
+
+test('a table needs a verb and a time, and shows the forms that the rules make', async () => {
+  await openForm();
+  await press('Table of a verb');
+  await userEvent.type(field('The verb, as in a dictionary'), 'gerti');
+  await userEvent.type(field('English'), 'to drink');
+  expect(await screen.findByRole('row', { name: 'mes geriame' })).toBeInTheDocument();
+  expect(screen.getByText('gerk')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Time' }), 'Past');
+  await press('Add it');
+  await waitFor(() => expect(server.added).toHaveLength(1));
+  expect(server.added[0]?.line).toEqual({ kind: 'table', lt: 'gerti', en: 'to drink', form: 'pst' });
 });
 
 test('nothing is lost on the way to a drill and back', async () => {

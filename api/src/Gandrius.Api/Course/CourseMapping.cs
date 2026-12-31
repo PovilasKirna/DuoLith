@@ -83,6 +83,7 @@ internal static class CourseMapping
             drill.Tip,
             line.Aim?.Form,
             line.Aim?.Use),
+        FilledTable table => new Table(line.Id, table.Text, table.Translation, table.Form, table.Forms, table.Decoys),
         _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
     };
 }

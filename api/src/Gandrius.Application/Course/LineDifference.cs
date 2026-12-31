@@ -49,6 +49,11 @@ public static class LineDifference
                 [LineField.Rule] = drill.Rule,
                 [LineField.Avoid] = string.Join(", ", drill.Avoid),
             },
+            Table table => new()
+            {
+                [LineField.Lithuanian] = table.Text,
+                [LineField.Form] = table.Form,
+            },
             _ => [],
         };
         if (content is not null)
@@ -81,6 +86,9 @@ public enum LineField
     Avoid,
     Options,
     Tip,
+
+    /// <summary>The time that a table is about, as a code.</summary>
+    Form,
 
     /// <summary>Whether the next release may have it.</summary>
     Ready,

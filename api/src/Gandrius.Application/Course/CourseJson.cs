@@ -44,6 +44,8 @@ public static class CourseJson
                     new JsonDerivedType(typeof(Phrase), "phrase"),
                     new JsonDerivedType(typeof(WrittenDrill), "drill"),
                     new JsonDerivedType(typeof(FramedDrill), "frame"),
+                    new JsonDerivedType(typeof(Table), "table"),
+                    new JsonDerivedType(typeof(FilledTable), "filledTable"),
                 },
             };
         }
@@ -75,7 +77,7 @@ public static class CourseJson
     }
 
     /// <summary>
-    /// Only words have a page or syllables, and only drills an aim. A release from before is written as it was.
+    /// Only words have a page or syllables, and only drills and tables an aim. A release from before is written as it was.
     /// </summary>
     private static void LeaveOutMissingDetails(JsonTypeInfo type)
     {

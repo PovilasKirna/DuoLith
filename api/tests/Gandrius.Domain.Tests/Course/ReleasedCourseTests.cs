@@ -1,4 +1,5 @@
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar.Drills;
 
 namespace Gandrius.Domain.Tests.Course;
 
@@ -58,4 +59,19 @@ public sealed class ReleasedCourseTests
     private static ReleasedTopic Topic(string id, params string[][] lessons) => new(id, id, id, "", lessons);
 
     private static ReleasedLine Word(string id) => new(id, new Word(id, id));
+
+    [Fact]
+    public void ATableIsPractisedAgainLikeADrill()
+    {
+        var topic = new ReleasedTopic("maistas", "Maistas", "Food", "", [["w-1", "t-1"]], [["p-1"]]);
+        var course = new ReleasedCourse(
+            [new ReleasedLevel(1, "One", [topic])],
+            [
+                new ReleasedLine("w-1", new Word("gerti", "to drink")),
+                new ReleasedLine("p-1", new Phrase("Geriu.", "I drink.", [], [])),
+                new ReleasedLine("t-1", new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu", "geri", "geria", "geriame", "geriate"], ["gerk"])),
+            ]);
+
+        Assert.Equal(["p-1", "t-1"], course.FindLesson("maistas-p1")!.LineIds);
+    }
 }

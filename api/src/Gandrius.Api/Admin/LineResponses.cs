@@ -44,6 +44,7 @@ internal enum AdminLineKind
     Word,
     Phrase,
     Drill,
+    Table,
 }
 
 /// <param name="Version">To send back with a change, so that nobody writes over someone else's.</param>
@@ -89,6 +90,7 @@ internal sealed record LinePreview(Item? Finished, IReadOnlyList<LineProblem> Pr
 [JsonDerivedType(typeof(WrittenPhrase), "phrase")]
 [JsonDerivedType(typeof(HandDrill), "drill")]
 [JsonDerivedType(typeof(FrameDrill), "frame")]
+[JsonDerivedType(typeof(WrittenTable), "table")]
 internal abstract record WrittenLine(string En)
 {
     public const string Limits = "A line has text on both sides, at most 200 letters in each, and at most 20 answers or tiles.";
@@ -156,4 +158,13 @@ internal sealed record FrameDrill(string Frame, string En, string Rule, IReadOnl
     protected override IEnumerable<IReadOnlyCollection<object?>> Lists => [Avoid];
 
     protected override LineContent ToContent() => new FramedDrill(Tidy(Frame), Tidy(En), Tidy(Rule), Avoid);
+}
+
+/// <param name="Lt">The verb as a dictionary has it: "gerti".</param>
+/// <param name="Form">The time of the table, as in a frame: "prs".</param>
+internal sealed record WrittenTable(string Lt, string En, string Form) : WrittenLine(En)
+{
+    protected override IEnumerable<string> Texts => [Lt, Form];
+
+    protected override LineContent ToContent() => new Domain.Course.Table(Tidy(Lt), Tidy(En), Tidy(Form));
 }
