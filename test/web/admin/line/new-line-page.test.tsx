@@ -49,7 +49,7 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
         return answer({ finished: { id: 'new-line', ...body.line }, problems: server.problems });
       server.added.push(body);
       if (server.status !== 200)
-        return Response.json({ isEditingOff: true, line: null }, { status: server.status });
+        return Response.json({ isEditingOff: server.status === 409, line: null }, { status: server.status });
       server.lines = [...server.lines, listed(ID, body.line.lt, body.line.en, 'maistas')];
       return answer(lineOf(body.line));
     }
@@ -119,6 +119,29 @@ test('another kind of line keeps the words', async () => {
     ...{ lesson: 1, isPractice: false, isHeld: true },
     line: { kind: 'word', lt: 'sūris', en: 'cheese' },
   });
+});
+
+test('nothing is lost on the way to a drill and back', async () => {
+  await openForm();
+  await write('Mėgstu sūrį.', 'I like cheese.');
+  await press('Ending drill');
+  await userEvent.type(field('The word'), 'sūris');
+  cleanup();
+  await openForm();
+  expect(field('The word')).toHaveValue('sūris');
+  await press('Phrase');
+  expect(field('Lithuanian')).toHaveValue('Mėgstu sūrį.');
+  await press('Ending drill');
+  expect(field('The word')).toHaveValue('sūris');
+});
+
+test('a word that can’t be allowed says nothing about the line', async () => {
+  server.problems = [{ message: 'not in the dictionary: Rima', unknownWord: 'Rima', suggestions: [] }];
+  server.status = 500;
+  await openForm();
+  await write('Rima', 'Rima');
+  await userEvent.click(await screen.findByRole('button', { name: /word is right/ }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/^That didn’t work\. Try again\.$/);
 });
 
 test('a drill needs its word and its rule first', async () => {

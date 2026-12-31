@@ -35,6 +35,9 @@ const KINDS: Record<Kind, string> = {
   frame: 'Ending drill',
   drill: 'Drill with your own choices',
 };
+/** What was written as another kind of line, for someone who goes back to it. */
+type Others = { lines: Partial<Record<Kind, WrittenLine>>; lt: string };
+const NO_OTHERS: Others = { lines: {}, lt: '' };
 const EMPTY: { [K in Kind]: Extract<WrittenLine, { kind: K }> } = {
   word: { kind: 'word', lt: '', en: '' },
   phrase: { kind: 'phrase', lt: '', en: '', alternatives: [], decoys: [] },
@@ -47,10 +50,12 @@ const EMPTY: { [K in Kind]: Extract<WrittenLine, { kind: K }> } = {
     ],
   },
 };
+type Draft = Unsaved & { others?: Others };
 /** The rules only need an id that no line has. */
 const NEW = 'new-line';
 // The answer can get lost after the line was added.
 const FAILED = 'That didn’t work. Look at the lesson before you try again: the line may be there.';
+const NOT_ALLOWED = 'That didn’t work. Try again.';
 const REFUSED = 'The server can’t save a line like this. Check that nothing is empty.';
 
 /** Writes a new line for a lesson, or for its Practice sentences. */
@@ -70,38 +75,45 @@ function NewLine({ topic }: { topic: AdminTopic }) {
   const { reload, ...course } = useCheck();
   const [editing, setEditing] = useState<LineToEdit['editing']>(course.editing);
   const key = `${NEW}-${topic.id}`;
-  const [{ written, place = 'lesson-1' }, setUnsaved] = useState<Unsaved>(
+  const [draft, setDraft] = useState<Draft>(
     () => findUnsaved(me.learner, key) ?? { version: 0, written: EMPTY.phrase },
   );
+  const { written, place = 'lesson-1', others = NO_OTHERS } = draft;
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [words, setWords] = useState(0);
   const empty = EMPTY[written.kind];
-  const isUnsaved = !isSame(written, empty);
+  const isUnsaved = [written, ...Object.values(others.lines)].some(
+    (line) => line && !isSame(line, EMPTY[line.kind]),
+  );
   const { finished, problems, isFailed, isOld } = usePreview(
     { id: NEW, written: empty, finished: null, problems: [] },
     written,
     words,
   );
   useEffect(
-    () => keepUnsaved(me.learner, key, isUnsaved ? { version: 0, written, place } : null),
-    [me.learner, key, isUnsaved, written, place],
+    () => keepUnsaved(me.learner, key, isUnsaved ? draft : null),
+    [me.learner, key, isUnsaved, draft],
   );
   useStayOnPage(isUnsaved);
 
   const write = (next: WrittenLine) => {
     setProblem(null);
-    setUnsaved({ version: 0, written: next, place });
+    setDraft({ ...draft, written: next });
+  };
+  const changeKind = (kind: Kind) => {
+    setProblem(null);
+    setDraft({ ...draft, ...asKind(written, kind, others) });
   };
 
-  async function run(ask: () => Promise<void>) {
+  async function run(ask: () => Promise<void>, failed: string) {
     setBusy(true);
     setProblem(null);
     try {
       await ask();
     } catch (error) {
       if (error instanceof PanelClosed) close(error.why);
-      else setProblem(error instanceof NotAccepted ? REFUSED : FAILED);
+      else setProblem(error instanceof NotAccepted ? REFUSED : failed);
     } finally {
       setBusy(false);
     }
@@ -122,12 +134,12 @@ function NewLine({ topic }: { topic: AdminTopic }) {
         ...{ to: '/admin/course/line/$lineId', params: { lineId: answer.line.id } },
         ...{ search: { topic: topic.id }, replace: true },
       });
-    });
+    }, FAILED);
   const allow = (word: string) =>
     run(async () => {
       if (await allowWord(word)) setWords((now) => now + 1);
       else setEditing('off');
-    });
+    }, NOT_ALLOWED);
 
   const isFixed = editing === 'off' || isBusy;
   const canSave = !isFixed && isFilledIn(written);
@@ -164,7 +176,7 @@ function NewLine({ topic }: { topic: AdminTopic }) {
                 key={kind}
                 pressed={kind === written.kind}
                 disabled={isFixed}
-                onClick={() => kind !== written.kind && write(asKind(written, kind))}
+                onClick={() => kind !== written.kind && changeKind(kind)}
               >
                 {KINDS[kind]}
               </Toggle>
@@ -175,7 +187,7 @@ function NewLine({ topic }: { topic: AdminTopic }) {
               id={`${id}-place`}
               disabled={isFixed}
               value={place}
-              onChange={({ target }) => setUnsaved({ version: 0, written, place: target.value })}
+              onChange={({ target }) => setDraft({ ...draft, place: target.value })}
             >
               {placesIn(topic).map(({ value, name }) => (
                 <option key={value} value={value}>
@@ -209,9 +221,12 @@ const placesIn = ({ lessons }: AdminTopic) =>
     { value: `practice-${at + 1}`, name: `In Practice ${at + 1}` },
   ]);
 
-/** The same texts as another kind of line. Only an ending drill has its Lithuanian in parts. */
-function asKind(written: WrittenLine, kind: Kind): WrittenLine {
-  const lt = written.kind === 'frame' ? '' : written.lt;
-  const { en } = written;
-  return kind === 'frame' ? { ...EMPTY.frame, en } : { ...EMPTY[kind], lt, en };
+/** The same texts as another kind of line. Only an ending drill has its Lithuanian in parts, so that waits meanwhile. */
+function asKind(written: WrittenLine, kind: Kind, others: Others): Pick<Draft, 'written' | 'others'> {
+  const lt = written.kind === 'frame' ? others.lt : written.lt;
+  const next = { ...EMPTY[kind], ...others.lines[kind], en: written.en } as WrittenLine;
+  return {
+    written: next.kind === 'frame' ? next : { ...next, lt },
+    others: { lines: { ...others.lines, [written.kind]: written, [kind]: undefined }, lt },
+  };
 }
