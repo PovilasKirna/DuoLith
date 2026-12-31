@@ -1,16 +1,18 @@
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useCourse, useProgress, useSound, type WordForms, type WordNotes } from '@/app/services';
 import { dayOf, strengthOf } from '@/engine/progress';
 import { plain } from '@/engine/text';
-import { type Ending, endingIn, formRows } from '@/engine/word-forms';
+import { type Ending, formRows } from '@/engine/word-forms';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
 import type { Item, Word } from '@/types';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { Mistakes } from './Mistakes';
 import { Strength } from './Strength';
+import { Form, Line, Section } from './WordParts';
 import { WordPicture } from './WordPicture';
 
 const caseNames = {
@@ -88,6 +90,8 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
           </Section>
         )}
 
+        <Mistakes wordId={word.id} forms={forms} uses={uses} />
+
         {uses.length > 0 && (
           <Section title="In sentences">
             <ul>
@@ -109,15 +113,6 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
         </div>
       )}
     </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3.5">
-      <h2 className="text-xl leading-tight font-bold">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -186,37 +181,10 @@ function FormCell({ form, className }: { form: Ending | null; className: string 
   );
 }
 
-/** The part that changes is blue. In a narrow table, a long word can break before it. */
-function Form({ stem, ending, canBreak = false }: Ending & { canBreak?: boolean }) {
-  return (
-    <>
-      {stem}
-      {canBreak && <wbr />}
-      <b className="text-pick-text">{ending}</b>
-    </>
-  );
-}
-
 function Sentence({ item, form, forms }: { item: Item; form: string; forms: WordForms[] }) {
-  const text = plain(item.lt);
-  const cut = endingIn(text, form, forms);
   return (
-    <li className="flex items-center gap-3 border-t-2 border-line py-3">
-      <Speaker itemId={item.id} text={text} />
-      <div className="min-w-0 wrap-anywhere">
-        <p lang="lt" className="text-lg leading-snug font-semibold">
-          {cut ? (
-            <>
-              {cut.before}
-              <Form stem={cut.stem} ending={cut.ending} />
-              {cut.after}
-            </>
-          ) : (
-            text
-          )}
-        </p>
-        <p className="leading-snug text-muted">{item.en}</p>
-      </div>
+    <li className="border-t-2 border-line py-3">
+      <Line item={item} form={form} forms={forms} />
     </li>
   );
 }

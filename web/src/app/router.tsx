@@ -201,7 +201,11 @@ const wordRoute = createRoute({
     const notes = wordRoute.useLoaderData();
     const { wordId } = wordRoute.useParams();
     const word = useCourse().items.find(({ id }) => id === wordId);
-    return notes && word?.kind === 'word' ? <WordPage word={word} {...notes} /> : <NotFoundPage as="div" />;
+    return notes && word?.kind === 'word' ? (
+      <WordPage key={wordId} word={word} {...notes} />
+    ) : (
+      <NotFoundPage as="div" />
+    );
   },
 });
 

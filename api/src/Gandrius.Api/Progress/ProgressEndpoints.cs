@@ -1,6 +1,8 @@
 using Gandrius.Api.Hosting;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
+using Gandrius.Domain.Course;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +17,8 @@ internal static class ProgressEndpoints
     public const int MaxImportBytes = 1024 * 1024;
 
     private const string SomeoneElse = "The cookie belongs to another learner. Read the progress again.";
+
+    private const int ShownMistakes = 3;
 
     /// <summary>A guest's own progress. See docs/design/guest-progress.md.</summary>
     public static void MapProgress(this IEndpointRouteBuilder routes)
@@ -42,6 +46,35 @@ internal static class ProgressEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict);
+        progress.MapGet("/mistakes/{wordId}", GetMistakesAsync)
+            .WithName("GetMistakes")
+            .WithSummary("Where this learner missed a word last: the word itself, or a line that says it.")
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+    }
+
+    private static async Task<Results<Ok<WordMistakes>, NotFound, ProblemHttpResult>> GetMistakesAsync(
+        string wordId,
+        HttpContext context,
+        ILearnerStore learners,
+        IReleaseStore releases,
+        CancellationToken cancellationToken)
+    {
+        if (await context.ReadLearnerAsync() is not { } learner)
+        {
+            return Problem(StatusCodes.Status401Unauthorized, "Nobody is known by this cookie.");
+        }
+
+        if (await releases.FindLiveAsync(cancellationToken) is not { } live
+            || await releases.FindAsync(live.Number, cancellationToken) is not { } release
+            || release.Course.FindLine(wordId) is not { Content: Word } word)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var mistakes = await learners.FindMistakesAsync(
+            learner.Id, [wordId, .. (word.Word?.Uses ?? []).Select(use => use.LineId)], ShownMistakes, cancellationToken);
+        return TypedResults.Ok(new WordMistakes(
+            [.. mistakes.Select(one => new SavedMistake(one.ItemId, one.Exercise, one.Given, one.At))]));
     }
 
     private static async Task<Results<Ok<ProgressSnapshot>, NoContent>> GetProgressAsync(

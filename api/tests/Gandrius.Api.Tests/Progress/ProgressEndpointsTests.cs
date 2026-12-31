@@ -114,6 +114,29 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     }
 
     [PostgresFact]
+    public async Task TheMistakesWithAWordAreOnlyForWhoMadeThem()
+    {
+        using var sent = await SendAsync(_browser, NewKey(), New(TypedAnswer));
+
+        using var mine = await _browser.GetAsync("/api/progress/mistakes/w-kate");
+        using var unknown = await _browser.GetAsync("/api/progress/mistakes/w-gone");
+        using var stranger = await NewBrowser(released.Api).GetAsync("/api/progress/mistakes/w-kate");
+
+        Assert.True(mine.Headers.CacheControl?.NoStore);
+        AssertJson(
+            """
+            {
+              "mistakes": [
+                { "itemId": "w-kate", "exercise": "typing", "given": "katė 🐈", "at": "2026-12-29T22:40:00+00:00" }
+              ]
+            }
+            """,
+            await mine.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, stranger.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task AFirstRequestThatIsRepeatedCountsOnce()
     {
         var (key, answer, guests) = (NewKey(), New(Answer), await CountGuestsAsync());

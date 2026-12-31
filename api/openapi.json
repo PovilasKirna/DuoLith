@@ -494,6 +494,60 @@
         }
       }
     },
+    "/api/progress/mistakes/{wordId}": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Where this learner missed a word last: the word itself, or a line that says it.",
+        "operationId": "GetMistakes",
+        "parameters": [
+          {
+            "name": "wordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordMistakes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/account": {
       "get": {
         "tags": [
@@ -5056,6 +5110,30 @@
           }
         }
       },
+      "SavedMistake": {
+        "required": [
+          "itemId",
+          "exercise",
+          "given",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "given": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SecondStepResponse": {
         "required": [
           "result"
@@ -5839,6 +5917,20 @@
                 "$ref": "#/components/schemas/CaseForms"
               }
             ]
+          }
+        }
+      },
+      "WordMistakes": {
+        "required": [
+          "mistakes"
+        ],
+        "type": "object",
+        "properties": {
+          "mistakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedMistake"
+            }
           }
         }
       },

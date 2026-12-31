@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createAccountService, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
 import { countEmailVisit, switchEmailOff } from './api/emails';
+import { findMistakes } from './api/mistakes';
 import { progressServer } from './api/progress';
 import { loadRecordings } from './api/recordings';
 import { reportsOn } from './api/reports';
@@ -81,7 +82,9 @@ function Pages({ course, sound, account, sendReport, store, router }: Loaded) {
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff, sendReport }}>
+    <ServicesProvider
+      services={{ course, sound, progress, judge, account, switchEmailOff, sendReport, findMistakes }}
+    >
       <RouterProvider router={router} />
     </ServicesProvider>
   );

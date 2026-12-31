@@ -72,6 +72,18 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             // Everything as it was at one moment, even when a batch is saved between two queries.
             IsolationLevel.RepeatableRead);
 
+    public async Task<IReadOnlyList<Mistake>> FindMistakesAsync(
+        Guid learnerId, IReadOnlyCollection<string> itemIds, int count, CancellationToken cancellationToken)
+    {
+        var missed = await database.Answers
+            .Where(row => row.LearnerId == learnerId && itemIds.Contains(row.ItemId) && !row.IsRight
+                && row.Exercise != null && row.Given != null)
+            .OrderByDescending(row => row.AnsweredAt).ThenByDescending(row => row.Position)
+            .Select(row => new Mistake(row.ItemId, row.Exercise!, row.Given!, row.AnsweredAt))
+            .ToListAsync(cancellationToken);
+        return [.. missed.DistinctBy(mistake => mistake.ItemId).Take(count)];
+    }
+
     public Task<SavedProgress?> SaveAsync(RememberedLearner remembered, EventBatch batch, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>

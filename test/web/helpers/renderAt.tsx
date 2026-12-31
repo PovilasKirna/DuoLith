@@ -29,6 +29,7 @@ type Options = {
   load?: Partial<CourseLoader>;
   account?: AccountService;
   switchEmailOff?: Services['switchEmailOff'];
+  findMistakes?: Services['findMistakes'];
   wide?: boolean;
 };
 
@@ -38,9 +39,10 @@ type AppProps = {
   sound: Sound;
   account: AccountService | null;
   switchEmailOff: Services['switchEmailOff'];
+  findMistakes: Services['findMistakes'];
 };
 
-function App({ router, store, sound, account, switchEmailOff }: AppProps) {
+function App({ router, store, sound, account, switchEmailOff, findMistakes }: AppProps) {
   return (
     <ServicesProvider
       services={{
@@ -50,6 +52,7 @@ function App({ router, store, sound, account, switchEmailOff }: AppProps) {
         account,
         switchEmailOff,
         sendReport: async () => true,
+        findMistakes,
         progress: useProgressStore(store),
       }}
     >
@@ -61,7 +64,16 @@ function App({ router, store, sound, account, switchEmailOff }: AppProps) {
 /** The real pages, course and progress at an address. Only the sound and the screen are faked. */
 export async function renderAt(
   path: string,
-  { done = [], progress, sound, load, account, switchEmailOff = async () => {}, wide = false }: Options = {},
+  {
+    done = [],
+    progress,
+    sound,
+    load,
+    account,
+    switchEmailOff = async () => {},
+    findMistakes = async () => [],
+    wide = false,
+  }: Options = {},
 ) {
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('scrollTo', vi.fn());
@@ -94,6 +106,7 @@ export async function renderAt(
       sound={voice}
       account={account ?? null}
       switchEmailOff={switchEmailOff}
+      findMistakes={findMistakes}
     />,
   );
   return {

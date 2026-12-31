@@ -34,6 +34,13 @@ public interface ILearnerStore
     Task<SavedProgress?> FindProgressAsync(Guid learnerId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The lines that they missed last, the newest first, each with their last wrong answer. Those from before answers were
+    /// saved as text, or without any text, are left out.
+    /// </summary>
+    Task<IReadOnlyList<Mistake>> FindMistakesAsync(
+        Guid learnerId, IReadOnlyCollection<string> itemIds, int count, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Saves all new events of the batch and what follows from them, or nothing. When one of them happened before an
     /// event that is already saved, everything is worked out again. Batches of one learner wait for each other. Returns
     /// null when the learner is gone, or has another stamp by now.

@@ -191,6 +191,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/progress/mistakes/{wordId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Where this learner missed a word last: the word itself, or a line that says it. */
+    get: operations['GetMistakes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/account': {
     parameters: {
       query?: never;
@@ -1434,6 +1451,13 @@ export interface components {
       role: components['schemas']['Role'];
       rights: components['schemas']['Right'][];
     };
+    SavedMistake: {
+      itemId: string;
+      exercise: string;
+      given: string;
+      /** Format: date-time */
+      at: string;
+    };
     SecondStepResponse: {
       result: components['schemas']['SecondStepResult'];
     };
@@ -1670,6 +1694,9 @@ export interface components {
       gender: components['schemas']['Gender'];
       one: null | components['schemas']['CaseForms'];
       many: null | components['schemas']['CaseForms'];
+    };
+    WordMistakes: {
+      mistakes: components['schemas']['SavedMistake'][];
     };
     WordNotes: {
       /** Format: int32 */
@@ -2148,6 +2175,53 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
+      };
+    };
+  };
+  GetMistakes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        wordId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WordMistakes'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

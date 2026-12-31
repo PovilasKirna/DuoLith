@@ -32,6 +32,13 @@ internal readonly record struct ItemStrength(
     DateTimeOffset DueAt,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? KnownAt = null);
 
+/// <param name="Mistakes">At most three, the newest first. Each line is there once.</param>
+internal sealed record WordMistakes(IReadOnlyList<SavedMistake> Mistakes);
+
+/// <param name="Exercise">The kind of exercise, as it was sent with the answer.</param>
+/// <param name="Given">What the learner typed or picked. For a picture or a meaning, that's the id of its word.</param>
+internal sealed record SavedMistake(string ItemId, string Exercise, string Given, DateTimeOffset At);
+
 internal static class ProgressMapping
 {
     public static ProgressSnapshot ToSnapshot(this SavedProgress saved, Guid learner) => new(
