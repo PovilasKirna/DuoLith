@@ -22,7 +22,7 @@ async function press(page: Page, name: string | RegExp) {
 
 async function firstVisit(page: Page, start: 'Start from zero' | 'I know some already') {
   await page.goto('/');
-  await press(page, start);
+  await page.getByRole('link', { name: start }).click();
   await press(page, 'Just curious');
   await press(page, 'Continue');
   await press(page, /^Regular/);
@@ -46,6 +46,68 @@ test('a new learner finishes the first lesson and keeps their progress', async (
   await expect(next).toBeVisible();
   await page.reload();
   await expect(next).toBeVisible();
+});
+
+test('someone tries an exercise on the front page before anything else', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await page.goto('/');
+  const exercise = page.getByRole('region', { name: 'Try one' });
+  await exercise.getByRole('button', { name: 'umi' }).click();
+  await expect(exercise.getByText('Not quite.')).toBeVisible();
+  await exercise.getByRole('button', { name: 'Listen' }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.heard);
+  // The page is there at once because it doesn't wait for the course.
+  expect(asked.filter((path) => path.startsWith('/api/course'))).toEqual([]);
+});
+
+test.describe('for someone who wants less movement', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('nothing on the front page shakes or grows', async ({ page }) => {
+    await page.goto('/');
+    // A jump to another place is one change. Something that moves is somewhere else in every frame.
+    const places = await page.evaluateHandle(() => {
+      const seen = new Map<Element, Set<string>>();
+      const look = () => {
+        for (const part of document.querySelectorAll('main div, main button span'))
+          seen.set(part, (seen.get(part) ?? new Set()).add(getComputedStyle(part).transform));
+        requestAnimationFrame(look);
+      };
+      look();
+      return seen;
+    });
+    const exercise = page.getByRole('region', { name: 'Try one' });
+    await exercise.getByRole('button', { name: 'umi' }).click();
+    await exercise.getByRole('button', { name: 'Listen' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.heard);
+    await page.waitForTimeout(400); // A shake would be over by then.
+    const most = await places.evaluate((seen) => Math.max(...[...seen.values()].map(({ size }) => size)));
+    expect(most).toBeLessThan(3);
+  });
+});
+
+test('the front page can be read without JavaScript, and its links work', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Learn Lithuanian');
+  await expect(page.locator('noscript p')).toBeVisible();
+  await page.getByRole('link', { name: 'Start from zero' }).click();
+  await expect(page).toHaveURL('/welcome');
+  await context.close();
+});
+
+test('a learner comes back to their path, also when the browser forgot them', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await expect(page).toHaveURL('/lesson/raides-1');
+  const waiting = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('gandrius-event-')).length);
+  await expect.poll(waiting).toBe(0);
+  await page.goto('/');
+  await expect(page).toHaveURL('/learn/1');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/');
+  await expect(page).toHaveURL('/learn/1');
 });
 
 test('a learner finishes a step, and turns it to gold', async ({ page }) => {

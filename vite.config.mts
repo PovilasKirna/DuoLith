@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { normalizePath, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { finishedPages } from './tools/finished-pages.mts';
 import hosting from './vercel.json' with { type: 'json' };
 
 const root = resolve(import.meta.dirname, 'web');
@@ -17,6 +18,7 @@ const proxy = {
   '/recordings/': { target: new URL(recordings.destination).origin, changeOrigin: true },
 };
 
+const alias = { '@': resolve(root, 'src'), '@test': tests };
 const everyPage = hosting.headers.filter(({ source }) => source === '/(.*)');
 
 /** They're outside `root`, where Vite doesn't look for new files by itself. */
@@ -29,8 +31,8 @@ const watchTests: Plugin = {
 
 export default defineConfig({
   root,
-  plugins: [react(), tailwindcss(), watchTests],
-  resolve: { alias: { '@': resolve(root, 'src'), '@test': tests } },
+  plugins: [react(), tailwindcss(), finishedPages(root, alias), watchTests],
+  resolve: { alias },
   server: { proxy },
   // The same headers as production, so the browser tests catch anything the content policy blocks.
   preview: {

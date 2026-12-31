@@ -69,9 +69,12 @@ async function inspect(page: Page, what: string, part = 'html') {
 
 test('the first visit and the placement test', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Start from zero' })).toBeVisible();
-  await inspect(page, 'welcome');
-  await press(page, 'I know some already');
+  await inspect(page, 'front page');
+  await press(page, 'umi');
+  await expect(page.getByText('Not quite.')).toBeVisible();
+  await inspect(page, 'front page, answered');
+  await page.getByRole('link', { name: 'I know some already' }).click();
+  await expect(page.getByRole('button', { name: 'Just curious' })).toBeVisible();
   await inspect(page, 'reason');
   await press(page, 'Just curious');
   await press(page, 'Continue');
@@ -169,7 +172,7 @@ test('without a connection', async ({ page }) => {
     await inspect(page, `${path} can’t load`);
   }
   hasCourse = false;
-  await page.goto('/');
+  await page.goto('/learn/1');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await inspect(page, 'nothing can load');
 });
@@ -228,9 +231,6 @@ async function openAccount(page: Page) {
 
 test('before signing in', async ({ page }) => {
   await answerAccount(page);
-  await page.goto('/welcome');
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
-  await inspect(page, 'welcome with an account');
   await page.goto('/settings?sign-in=failed');
   await expect(page.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeVisible();
   await inspect(page, 'sign-in problem');
@@ -1097,8 +1097,8 @@ test('in a very low window, everything can be reached', async ({ page }) => {
     const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
     expect(await pageWidth()).toBe(width);
 
-    await page.goto('/welcome');
-    for (const name of ['Sign in', 'What we save']) {
+    await page.goto('/');
+    for (const name of ['Sign in', 'Privacy']) {
       const link = page.getByRole('link', { name });
       await link.scrollIntoViewIfNeeded();
       await expect(link).toBeInViewport({ ratio: 0.99 });

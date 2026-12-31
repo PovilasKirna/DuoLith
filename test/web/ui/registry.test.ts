@@ -47,8 +47,8 @@ test('a full page is a Screen, which has its buttons where people expect them', 
   const others = [
     'admin/AdminFrame.tsx',
     'layout/Shell.tsx',
-    'onboarding/Welcome.tsx',
     'player/LessonPlayer.tsx',
+    'site/FrontPage.tsx',
     'ui/Screen.tsx',
   ];
   const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })

@@ -29,8 +29,8 @@ import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
 import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
+import { useAccount } from '@/account/useAccount';
 import { useTimeZone } from '@/account/useTimeZone';
-import { WelcomeLinks } from '@/account/WelcomeLinks';
 import {
   AdminGate,
   AnswersPage,
@@ -81,6 +81,8 @@ import { WordPage } from '@/pages/WordPage';
 import { WordsPage } from '@/pages/WordsPage';
 import { LessonFlow } from '@/player/LessonFlow';
 import { savedLesson } from '@/player/savedLesson';
+import { FrontPage } from '@/site/FrontPage';
+import { findPage } from '@/site/pages';
 import type { DrillForm, ItemId, Lesson } from '@/types';
 import { Button } from '@/ui/Button';
 import { type CourseLoader, useCourse, useProgress, useSound } from './services';
@@ -102,6 +104,13 @@ const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({
   },
 });
 
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** From the first question to the front page, so that the front page doesn't lead there again. */
+    wentBack?: true;
+  }
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
@@ -113,10 +122,35 @@ const homeRoute = createRoute({
   component: function Home() {
     const course = useCourse();
     const store = useProgress();
-    if (!hasStarted(store.progress)) return <Navigate to="/welcome" replace />;
-    return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
+    const isNew = !hasStarted(store.progress);
+    const account = useAccount(isNew);
+    const wentBack = useLocation({ select: ({ state }) => state.wentBack });
+    if (!isNew) return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
+    // Someone who has just made an account doesn't have to hear what this is.
+    if (!wentBack && account && account !== 'failed' && account.waysToSignIn.length)
+      return <Navigate to="/welcome" replace />;
+    return <Front />;
   },
 });
+
+/** The front page inside the app, for someone who comes back to it. */
+function Front() {
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    document.title = findPage('/')?.title ?? 'Gandrius';
+    // The button that they came with is gone. An open dialog has the focus already.
+    if (!document.querySelector('[role=dialog]'))
+      page.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <>
+      <div ref={page}>
+        <FrontPage />
+      </div>
+      <AccountDialogs />
+    </>
+  );
+}
 
 /* What a route loads belongs to one version of the course, which never changes. So it never gets stale. */
 
@@ -251,13 +285,15 @@ const settingsRoute = createRoute({
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
+  validateSearch: ({ knows }): { knows?: 'some' } => ({ knows: knows === 'some' ? knows : undefined }),
   component: function Welcome() {
+    const { knows } = welcomeRoute.useSearch();
     const { begin, progress } = useProgress();
     const course = useCourse();
     const navigate = useNavigate();
     const [isNew] = useState(!hasStarted(progress));
     const [isDone, setDone] = useState(false);
-    useTitle('Learn Lithuanian');
+    useTitle('Getting started');
 
     // The server knew this learner, although the browser had forgotten them.
     if (isNew && !isDone && hasStarted(progress)) return <Navigate to="/" replace />;
@@ -272,7 +308,11 @@ const welcomeRoute = createRoute({
     }
     return (
       <>
-        <Onboarding onDone={done} links={<WelcomeLinks />} />
+        <Onboarding
+          knowsSome={knows === 'some'}
+          onBack={() => void navigate({ to: '/', state: { wentBack: true } })}
+          onDone={done}
+        />
         <AccountDialogs />
       </>
     );
