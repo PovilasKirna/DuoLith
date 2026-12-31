@@ -7,8 +7,9 @@ import { Problem } from '@/ui/Problem';
 import { Select } from '@/ui/Select';
 import { Toggle } from '@/ui/Toggle';
 import { useAdmin } from '../useAdmin';
-import { EXERCISES } from '../words';
+import { EXERCISES, languageOf } from '../words';
 import { findHardLines, type InsightsSearch, PERIODS, type Period } from './insightsSearch';
+import { PercentRight } from './PercentRight';
 
 const FEW = 10;
 const WEEKS: Record<Period, number | undefined> = { recent: 8, week: 0, all: undefined };
@@ -137,7 +138,7 @@ function Lines({ lines, isOld }: { lines: HardLine[]; isOld: boolean }) {
                 to="/admin/course/line/$lineId"
                 params={{ lineId: line.id }}
                 lang="lt"
-                className="block font-semibold text-pick-text"
+                className="block font-semibold text-pick-text max-lg:-my-3 max-lg:py-3"
               >
                 {line.lt}
               </Link>
@@ -149,21 +150,16 @@ function Lines({ lines, isOld }: { lines: HardLine[]; isOld: boolean }) {
               )}
               {!wide && line.mistake && (
                 <span className="block text-sm">
-                  Often: <span lang={languageOf(line)}>{line.mistake}</span>
+                  Often: <span lang={languageOf(line.exercise)}>{line.mistake}</span>
                 </span>
               )}
             </th>
             {wide && <td className="py-3.5 pr-4">{EXERCISES[line.exercise] ?? line.exercise}</td>}
             <td className="py-3.5 pr-4 max-lg:w-24 max-lg:pr-0 max-lg:align-top">
-              <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5 tabular-nums">
-                <span className="w-10">{line.percentRight}%</span>
-                <span aria-hidden="true" className="block h-2 w-17 overflow-hidden rounded-full bg-line">
-                  <span className="block h-full bg-pick-line" style={{ width: `${line.percentRight}%` }} />
-                </span>
-              </span>
+              <PercentRight percent={line.percentRight} />
             </td>
             {wide && (
-              <td lang={languageOf(line)} className="py-3.5 pr-4 wrap-anywhere">
+              <td lang={languageOf(line.exercise)} className="py-3.5 pr-4 wrap-anywhere">
                 {line.mistake}
               </td>
             )}
@@ -174,6 +170,3 @@ function Lines({ lines, isOld }: { lines: HardLine[]; isOld: boolean }) {
     </table>
   );
 }
-
-/** Of the mistake. Only one kind of exercise is answered in English. */
-const languageOf = ({ exercise }: HardLine) => (exercise === 'meaning' ? undefined : 'lt');

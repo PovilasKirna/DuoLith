@@ -177,9 +177,20 @@ function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean 
         )}
       </td>
       <th scope="row" className="py-3 pr-4 font-normal wrap-anywhere">
-        <b lang="lt" className="block text-lg leading-snug">
-          {line.lt}
-        </b>
+        {me.rights.includes('edit-course') ? (
+          <Link
+            to="/admin/course/line/$lineId"
+            params={{ lineId: line.id }}
+            lang="lt"
+            className="block text-lg leading-snug font-bold text-pick-text max-lg:-my-3 max-lg:py-3"
+          >
+            {line.lt}
+          </Link>
+        ) : (
+          <b lang="lt" className="block text-lg leading-snug">
+            {line.lt}
+          </b>
+        )}
         {line.en}
         <span className="block text-sm text-muted">{KINDS[line.kind]}</span>
       </th>

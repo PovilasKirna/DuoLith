@@ -13,6 +13,9 @@ public interface IInsights
     /// <param name="fewestPeople">So many have to have made a mistake before it's shown.</param>
     Task<IReadOnlyList<LineTries>> ListLinesAsync(
         DateTimeOffset? from, int fewestTries, int fewestPeople, CancellationToken cancellationToken);
+
+    /// <summary>The same for all kinds of exercise together, in any order.</summary>
+    Task<IReadOnlyList<FirstTries>> CountFirstTriesAsync(int fewestTries, CancellationToken cancellationToken);
 }
 
 /// <param name="Monday">When it began. Weeks are those of UTC.</param>
@@ -25,6 +28,9 @@ public sealed record LearningWeek(
     int LessonsFinished,
     int FirstTries,
     int FirstTriesRight);
+
+/// <param name="Count">How many there were.</param>
+public sealed record FirstTries(string LineId, int Count, int Right);
 
 /// <param name="Mistake">
 /// The wrong answer that most people gave. It's the id of a line where learners pick a picture or a meaning.

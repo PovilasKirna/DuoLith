@@ -17,6 +17,7 @@ import {
 } from '@/api/admin';
 import { useCheck } from '../CheckData';
 import { useAdmin } from '../useAdmin';
+import { useNews } from '../useNews';
 
 type Loaded = { changes: CourseChanges; releases: ReleaseSummary[] };
 
@@ -28,6 +29,7 @@ const OFF = 'The course comes from the files of the project here, so nothing has
 export function useReleases() {
   const { close } = useAdmin();
   const { reload } = useCheck();
+  const { read: readNews } = useNews();
   const [loaded, setLoaded] = useState<Loaded | 'failed' | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function useReleases() {
       else if (outcome === 'changed-since') setProblem(CHANGED);
       else setNews(say(answer));
       // The other pages show the same lines. They can also wait until someone opens the panel again.
-      await Promise.all([load(), reload().catch(() => {})]);
+      await Promise.all([load(), reload().catch(() => {}), readNews()]);
       return outcome !== 'off' && outcome !== 'changed-since';
     } catch (error) {
       if (error instanceof PanelClosed) close(error.why);

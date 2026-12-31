@@ -62,6 +62,10 @@ public sealed class ReadInsights(IInsights insights, IReleaseStore releases, Tim
             : tries.Mistake;
     }
 
+    /// <summary>How each line does as learners have it now. One without enough answers isn't there.</summary>
+    public Task<IReadOnlyList<FirstTries>> CountFirstTriesAsync(CancellationToken cancellationToken) =>
+        insights.CountFirstTriesAsync(FewestTries, cancellationToken);
+
     private DateOnly ThisMonday()
     {
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);

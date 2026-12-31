@@ -26,6 +26,25 @@ async function press(page: Page, name: string | RegExp) {
 }
 
 async function inspect(page: Page, what: string, part = 'html') {
+  if (process.env.SHOTS)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.waitForTimeout(250);
+      await page.screenshot({
+        path: `${process.env.SHOTS}/${page.viewportSize()?.width}-${what.replaceAll(' ', '-')}-${colorScheme}.png`,
+        fullPage: true,
+      });
+      if ((page.viewportSize()?.width ?? 999) < 500 && colorScheme === 'light') {
+        const v = page.viewportSize();
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.waitForTimeout(150);
+        await page.screenshot({
+          path: `${process.env.SHOTS}/320-${what.replaceAll(' ', '-')}.png`,
+          fullPage: true,
+        });
+        if (v) await page.setViewportSize(v);
+      }
+    }
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.evaluate(() => {
@@ -192,6 +211,13 @@ async function openAccount(page: Page) {
   await page.route('**/api/account/passkeys', (route) =>
     route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
   );
+  // The menu of the admin panel asks for these. A test about them answers itself, which then counts.
+  await page.route('**/api/admin/changes', (route) =>
+    route.fulfill({ json: { live: null, seen: null, isSame: true, lines: [], newWords: [], problems: [] } }),
+  );
+  await page.route('**/api/admin/answers', (route) =>
+    route.fulfill({ json: { toDecide: [], decided: [], editing: 'on' } }),
+  );
   await page.goto('/privacy');
   await page.evaluate((id) => {
     const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
@@ -270,7 +296,12 @@ test('what stays for someone with a role in the admin panel', async ({ page }) =
 test('the admin panel', async ({ page, isMobile }) => {
   const state = await openAccount(page);
   Object.assign(state.account, { hasRole: true });
-  const me = { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'make-recordings'] };
+  const me = {
+    learner: LEARNER,
+    name: 'Ona',
+    role: 'admin',
+    rights: ['check-lines', 'edit-course', 'make-recordings'],
+  };
   let isOpen = false;
   await page.route('**/api/admin/me', (route) =>
     route.fulfill(isOpen ? { json: me } : { status: 403, json: {} }),
@@ -315,7 +346,7 @@ test('the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'opening the panel');
 
   isOpen = true;
-  await page.goto('/admin');
+  await page.goto('/admin/check');
   await expect(page.getByRole('heading', { name: /^Aš norėčiau/ })).toBeFocused();
   await inspect(page, 'checking a line');
   if (isMobile) {
@@ -447,7 +478,12 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   Object.assign(account, { hasRole: true });
   await page.route('**/api/admin/me', (route) =>
     route.fulfill({
-      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'see-insights'],
+      },
     }),
   );
   const topic = (id: string, name: string, translation: string, level: number, lessons: string[][]) => ({
@@ -488,6 +524,9 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
         { ...check, id: '2', subject: 'sound', hash: 'l5'.padEnd(64, '1') },
       ],
     }),
+  );
+  await page.route('**/api/admin/insights/first-tries', (route) =>
+    route.fulfill({ json: [{ id: 'l2', percentRight: 62 }] }),
   );
   await page.goto('/admin/course');
   await expect(page.getByRole('heading', { name: 'Lesson 2' })).toBeVisible();
@@ -593,6 +632,63 @@ test('releases in the admin panel', async ({ page }) => {
   await inspect(page, 'going back to a version');
 });
 
+test('the start of the admin panel', async ({ page }) => {
+  const rights = ['check-lines', 'edit-course', 'decide-answers', 'see-insights', 'see-history'];
+  const recording = {
+    text: 'a',
+    hash: 'a'.repeat(64),
+    voice: 'alice',
+    way: 'alone',
+    says: null,
+    meaning: null,
+  };
+  const line = (id: string) => ({
+    ...{
+      id,
+      topicId: 'gimtadienis',
+      kind: 'phrase',
+      lt: 'Kada tavo gimtadienis?',
+      en: 'When is your birthday?',
+    },
+    ...{ textHash: id.padEnd(64, '0'), recording: id === 'd1' ? null : recording, newRecordings: 0 },
+    ...{ change: 'changed', problems: [], isHeld: false, isOut: false },
+  });
+  const lines = Array.from({ length: 1046 }, (_, number) => line(`d${number}`));
+  const did = (kind: string, more: object) => ({
+    ...{ kind, at: '2025-12-30T10:00:00Z', by: 'Ona', isByServer: false, about: null, lineId: null },
+    ...more,
+  });
+  const answers: Record<string, unknown> = {
+    me: { learner: LEARNER, name: 'Ona', role: 'admin', rights },
+    lines: { topics: [], lines, editing: 'on' },
+    checks: [],
+    changes: {
+      live: { number: 14, since: '2025-12-28T10:00:00Z' },
+      ...{ seen: 'a', isSame: false, newWords: [], editing: 'on' },
+      problems: [{ id: 'd1', message: 'The dictionary doesn’t know a word.' }],
+      lines: lines
+        .slice(0, 7)
+        .map((one) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false })),
+    },
+    answers: { toDecide: Array.from({ length: 9 }, () => ({})), decided: [], editing: 'on' },
+    history: {
+      entries: [
+        did('line-changed', { about: 'Aš mėgstu ledus.', lineId: 'd1' }),
+        did('lines-checked', { lines: 120, by: 'Jonas' }),
+        did('release-made-live', { release: 14 }),
+      ],
+      before: null,
+    },
+  };
+  await page.route('**/api/admin/*', (route) => {
+    const [name = ''] = new URL(route.request().url()).pathname.split('/').slice(-1);
+    return route.fulfill({ json: answers[name] });
+  });
+  await page.goto('/admin');
+  await expect(page.getByText('One problem stops the next release')).toBeVisible();
+  await inspect(page, 'the start of the panel');
+});
+
 test('answers in the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });
@@ -684,7 +780,12 @@ test('correcting a line in the admin panel', async ({ page }) => {
   Object.assign(account, { hasRole: true });
   await page.route('**/api/admin/me', (route) =>
     route.fulfill({
-      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'see-insights'],
+      },
     }),
   );
   const text = {
@@ -735,6 +836,14 @@ test('correcting a line in the admin panel', async ({ page }) => {
   );
   await page.route('**/api/admin/lines/preview', (route) =>
     route.fulfill({ json: { finished: { id: 'p-ledus', ...text, lt: 'Aš mėgstu ledus.' }, problems: [] } }),
+  );
+  await page.route('**/api/admin/insights/lines', (route) =>
+    route.fulfill({
+      json: [
+        { id: 'p-ledus', exercise: 'typing', firstTries: 62, percentRight: 57, mistake: 'Aš mėgstu ledai.' },
+        { id: 'p-ledus', exercise: 'meaning', firstTries: 40, percentRight: 93, mistake: null },
+      ],
+    }),
   );
   await page.goto('/admin/course/line/p-ledus');
   await expect(page.getByRole('heading', { name: 'As learners get it' })).toBeVisible();

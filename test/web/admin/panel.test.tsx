@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { AdminLine, NewCheck, SavedCheck } from '@/api/admin';
 import type { Sound } from '@/app/services';
-import { line, ONA, saved, silent, topics } from './lines';
+import { line, noChanges, ONA, saved, silent, topics } from './lines';
 
 const LETTER = line('a', 'Ačiū', 'Thank you', 'raides');
 const PRESENT = line('b', 'Tai yra dovana.', 'This is a present.');
@@ -21,11 +21,13 @@ type Options = {
   saving?: number;
   sound?: Partial<Sound>;
   wide?: boolean;
+  rights?: string[];
 };
 
 /** The panel at an address, with a server that answers from here. */
 async function open(path: string, options: Options = {}) {
   const { me = 200, lines = [LETTER, PRESENT, QUESTION, RAIN], checks = [], sound, wide } = options;
+  const { rights = ['check-lines'] } = options;
   const sent: Sent[] = [];
   const server = { me, saving: options.saving ?? 204 };
   vi.stubGlobal('fetch', async (request: Request) => {
@@ -37,9 +39,10 @@ async function open(path: string, options: Options = {}) {
     }
     if (pathname === '/api/admin/lines') return Response.json({ topics, lines });
     if (pathname === '/api/admin/checks') return Response.json(checks);
+    if (pathname === '/api/admin/changes') return Response.json(noChanges);
     if (pathname !== '/api/admin/me') return new Response(null, { status: 404 });
     if (!server.me) throw new TypeError('Failed to fetch');
-    const body = { learner: ONA, name: 'Ona', role: 'editor', rights: ['check-lines'] };
+    const body = { learner: ONA, name: 'Ona', role: 'editor', rights };
     return Response.json(body, { status: server.me });
   });
   const { service } = fakeAccount(null);
@@ -74,7 +77,7 @@ test('without a connection, it can be tried again', async () => {
 });
 
 test('a line plays by itself, and “Both are right” saves two checks and goes on', async () => {
-  const { sound, sent } = await open('/admin');
+  const { sound, sent } = await open('/admin/check');
   expect(await heading('Ačiū')).toHaveFocus();
   expect(sound.playFile).toHaveBeenCalledWith('sound-a');
   expect(screen.getByText('0 of 4')).toBeInTheDocument();
@@ -133,7 +136,7 @@ test('signing in again leads back to the same lines', async () => {
 
   await go('/');
   await go('/admin');
-  expect(await heading('Ačiū')).toBeInTheDocument();
+  expect(await heading('Admin')).toBeInTheDocument();
 });
 
 test('a wrong one gets a note, and can be undone', async () => {
@@ -243,4 +246,23 @@ test('a long list comes in parts', async () => {
   expect(screen.getAllByRole('row')).toHaveLength(101);
   await press('Show more');
   expect(screen.getAllByRole('row')).toHaveLength(121);
+});
+
+test('a wrong text leads to where it can be corrected, for those who may', async () => {
+  const rights = ['check-lines', 'edit-course'];
+  const { go } = await open('/admin/check', { wide: true, rights });
+  await heading('Ačiū');
+  await press(/^Sound is wrong/);
+  expect(screen.queryByRole('link', { name: 'Correct it' })).toBeNull();
+  await press(/^Text is wrong/);
+  const link = await screen.findByRole('link', { name: 'Correct it' });
+  expect(link).toHaveAttribute('href', '/admin/course/line/b');
+  await go('/admin/check/list?show=all');
+  expect(await screen.findByRole('link', { name: 'Lyja.' })).toHaveAttribute('href', '/admin/course/line/d');
+});
+
+test('who only checks sees the text without a link', async () => {
+  await open('/admin/check/list?show=all', { wide: true });
+  expect(await screen.findByRole('table')).toHaveTextContent('Lyja.');
+  expect(screen.queryByRole('link', { name: 'Lyja.' })).toBeNull();
 });

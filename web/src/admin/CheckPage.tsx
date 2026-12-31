@@ -15,6 +15,7 @@ import { TopicSelect, useChoice } from './ChoiceFields';
 import type { Subject } from './checkbook';
 import { type Choice, chosen, goOnAfter, linesIn } from './choice';
 import { NoteDialog } from './NoteDialog';
+import { useAdmin } from './useAdmin';
 import { capital, inWords, KINDS, saidBy, voiceName, wrongWords } from './words';
 
 const LOAD_AHEAD = 3;
@@ -143,6 +144,8 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
 
 function FoundWrong({ found, onNote, onUndo }: { found: Found; onNote: () => void; onUndo: () => void }) {
   const { line, subject, note } = found;
+  const { me } = useAdmin();
+  const wide = useIsWide();
   return (
     <div className="mx-auto flex w-full max-w-155 items-center gap-3 rounded-2xl bg-soft px-4 py-1.5 tiny:gap-1 tiny:px-3 text-sm">
       <p role="status" className="min-w-0 flex-1">
@@ -154,6 +157,14 @@ function FoundWrong({ found, onNote, onUndo }: { found: Found; onNote: () => voi
           {note && `: ${note}`}
         </span>
       </p>
+      {/* A phone has no room for it. There, the list leads to the line. */}
+      {wide && subject === 'text' && me.rights.includes('edit-course') && (
+        <Button asChild variant="link" size="sm" className="shrink-0">
+          <Link to="/admin/course/line/$lineId" params={{ lineId: line.id }}>
+            Correct it
+          </Link>
+        </Button>
+      )}
       <Button variant="link" size="sm" className="shrink-0" onClick={onNote}>
         {note ? 'Change the note' : 'Add a note'}
       </Button>

@@ -9,6 +9,7 @@ import {
   type WrongAnswer,
 } from '@/api/admin';
 import { useAdmin } from '../useAdmin';
+import { useNews } from '../useNews';
 
 const FAILED = 'That didn’t work. Try again.';
 const CHANGED = 'Someone has changed that sentence in the meantime, so nothing was saved.';
@@ -19,6 +20,7 @@ const OFF = 'The course comes from the files of the project here, so nothing has
 /** Wrong answers that several people gave, and what an editor says about them. */
 export function useAnswers() {
   const { close } = useAdmin();
+  const { read: readNews } = useNews();
   const [loaded, setLoaded] = useState<Answers | 'failed' | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export function useAnswers() {
         setNews(
           isAccepted ? `“${wrong.given}” is right with the next release.` : `“${wrong.given}” stays wrong.`,
         );
-      await load();
+      await Promise.all([load(), readNews()]);
     } catch (error) {
       if (error instanceof PanelClosed) close(error.why);
       else setProblem(error instanceof NotAccepted ? TOO_MUCH : FAILED);

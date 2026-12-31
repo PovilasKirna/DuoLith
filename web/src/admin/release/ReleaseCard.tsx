@@ -7,6 +7,7 @@ import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { useCheck } from '../CheckData';
 import { Field } from '../Field';
+import { placeOf } from '../problems';
 import { useAdmin } from '../useAdmin';
 
 const MAX_NOTE = 200;
@@ -75,24 +76,14 @@ function Problems({ problems }: { problems: CourseChanges['problems'] }) {
   const { topics } = useCheck();
   const [first] = problems;
   if (!first) return null;
-  // Not looked up in the lines, because someone can have added one since they were loaded.
-  const isTopic = topics.some(({ id }) => id === first.id);
-  const link = 'font-normal underline';
-  const words = problems.length === 1 ? 'See it' : 'See the first one';
   return (
     <p className="flex items-start gap-3 rounded-2xl bg-wrong px-4 py-3 leading-snug font-semibold text-wrong-ink">
       <Icon name="warning" size={22} />
       <span>
         {problems.length === 1 ? 'One problem' : `${problems.length} problems`} first.{' '}
-        {isTopic ? (
-          <Link to="/admin/course" search={{ topic: first.id }} className={link}>
-            {words}
-          </Link>
-        ) : (
-          <Link to="/admin/course/line/$lineId" params={{ lineId: first.id }} className={link}>
-            {words}
-          </Link>
-        )}
+        <Link {...placeOf(first, topics)} className="font-normal underline">
+          {problems.length === 1 ? 'See it' : 'See the first one'}
+        </Link>
       </span>
     </p>
   );

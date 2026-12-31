@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { CourseChange } from '@/api/admin';
 import { useTitle } from '@/layout/useTitle';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
@@ -7,6 +6,7 @@ import { Card, CardHeader, CardTitle } from '@/ui/Card';
 import { AdminHeader } from '../AdminFrame';
 import { Messages, Notice } from '../line/LineLayout';
 import { useAdmin } from '../useAdmin';
+import { goingIn } from '../useNews';
 import { dayOf } from '../words';
 import { ChangeList } from './ChangeList';
 import { EarlierVersions } from './EarlierVersions';
@@ -25,10 +25,8 @@ export function ReleasesPage() {
   const { changes, releases } = loaded;
   const { live, editing, newWords } = changes;
   const next = (releases[0]?.number ?? 0) + 1;
-  // Taking a line out doesn't wait, whether its text is ready or not.
-  const waits = ({ line }: CourseChange) => line.isHeld && line.change !== 'taken-out';
-  const going = changes.lines.filter((change) => !waits(change));
-  const waiting = changes.lines.filter(waits);
+  const going = goingIn(changes);
+  const waiting = changes.lines.filter((change) => !going.includes(change));
   const isOff = editing === 'off';
   return (
     <div className="flex flex-1 flex-col gap-6 px-5 pt-4 pb-10 lg:px-8 lg:pt-7.5">

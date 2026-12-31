@@ -27,6 +27,8 @@ type Props = {
   /** What learners get. */
   tried: ReactNode;
   sound?: ReactNode;
+  /** How learners do with it. */
+  tries?: ReactNode;
   links?: ReactNode;
   /** The dialogs. */
   children?: ReactNode;
@@ -35,7 +37,7 @@ type Props = {
 /** A page for one line: two columns on a computer, and everything under each other on a phone. */
 export function LineLayout({ title, heading, detail, topic, badges, children, ...parts }: Props) {
   const wide = useIsWide();
-  const { messages, about, buttons, fields, found, tried, sound, links } = parts;
+  const { messages, about, buttons, fields, found, tried, sound, tries, links } = parts;
   if (wide)
     return (
       <div className="flex flex-1 flex-col gap-6 px-8 pt-7.5 pb-10">
@@ -63,6 +65,7 @@ export function LineLayout({ title, heading, detail, topic, badges, children, ..
           <div className="flex min-w-72 flex-1 flex-col gap-6">
             {tried}
             {found}
+            {tries}
           </div>
         </div>
         {children}
@@ -81,6 +84,7 @@ export function LineLayout({ title, heading, detail, topic, badges, children, ..
       {found}
       {sound}
       {tried}
+      {tries}
       {links}
       <div className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-3 bg-ground px-5 pt-3 pb-6 low:static">
         {messages}

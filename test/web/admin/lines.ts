@@ -1,4 +1,4 @@
-import type { AdminLine, AdminTopic, SavedCheck } from '@/api/admin';
+import type { AdminLine, AdminTopic, Answers, CourseChanges, SavedCheck } from '@/api/admin';
 
 /* A few lines as the server gives them, for the tests of the admin panel. */
 
@@ -49,3 +49,10 @@ export const saved = (
   at: '2026-12-30T10:00:00Z',
   ...change,
 });
+
+/** The menu of the panel asks for these on each page. */
+export const noAnswers: Answers = { toDecide: [], decided: [], editing: 'on' };
+export const noChanges: CourseChanges = {
+  live: { number: 14, since: '2025-12-28T10:00:00Z' },
+  ...{ seen: 'seen-1', isSame: true, lines: [], newWords: [], problems: [], editing: 'on' },
+};

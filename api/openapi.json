@@ -2749,6 +2749,50 @@
         }
       }
     },
+    "/api/admin/insights/first-tries": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How often the first try is right for each line, in all kinds of exercise together. A line with fewer than 10 first tries isn't there.",
+        "operationId": "GetFirstTries",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FirstTriesResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/changes": {
       "get": {
         "tags": [
@@ -4626,6 +4670,22 @@
           "address": {
             "maxLength": 320,
             "type": "string"
+          }
+        }
+      },
+      "FirstTriesResponse": {
+        "required": [
+          "id",
+          "percentRight"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "percentRight": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
