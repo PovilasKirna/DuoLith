@@ -18,6 +18,13 @@ export const guides = [
     level: 1,
   },
   {
+    path: '/guides/numbers',
+    name: 'Numbers',
+    about: 'One to a hundred, and what comes after them',
+    tile: '21',
+    level: 5,
+  },
+  {
     path: '/guides/alphabet',
     name: 'The alphabet',
     about: '32 letters, nine of them new to you',

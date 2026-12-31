@@ -10,7 +10,7 @@
       "outputDirectory": "dist",
       "rewrites": [
         { "source": "/", "destination": "/index.html" },
-        { "source": "/guides/:name(cases|alphabet|greetings)", "destination": "/guides/:name.html" },
+        { "source": "/guides/:name(cases|numbers|alphabet|greetings)", "destination": "/guides/:name.html" },
         { "source": "/((?!assets/|voice/|email/).*)", "destination": "/app.html" }
       ]
     },

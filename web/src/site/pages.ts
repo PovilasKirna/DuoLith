@@ -3,6 +3,7 @@ import { FrontPage } from './FrontPage';
 import { AlphabetGuide } from './guides/AlphabetGuide';
 import { CasesGuide } from './guides/CasesGuide';
 import { GreetingsGuide } from './guides/GreetingsGuide';
+import { NumbersGuide } from './guides/NumbersGuide';
 
 type SitePage = {
   path: string;
@@ -27,6 +28,13 @@ export const pages: SitePage[] = [
     description:
       'What each of the seven Lithuanian cases does, with a table of endings and a sentence to listen to for each one.',
     Page: CasesGuide,
+  },
+  {
+    path: '/guides/numbers',
+    title: 'Lithuanian numbers | Gandrius',
+    description:
+      'Lithuanian numbers from one to a hundred in tables, and which ending comes after each of them, with euros to count.',
+    Page: NumbersGuide,
   },
   {
     path: '/guides/alphabet',
