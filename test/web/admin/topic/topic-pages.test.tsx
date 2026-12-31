@@ -118,6 +118,17 @@ test('a topic says what it waits for, until it’s complete', async () => {
   expect(screen.getByRole('link', { name: /^Skaičiai.*Not ready yet$/ })).toBeInTheDocument();
 });
 
+test('a topic without lessons isn’t promised to anyone', async () => {
+  server.topics = [FOOD, { ...NUMBERS, state: 'ready', lessons: [] }];
+  await open('/admin/course?topic=skaiciai');
+  expect(
+    await screen.findByText('Learners don’t have this topic yet: it has no lessons.'),
+  ).toBeInTheDocument();
+  expect(
+    within(screen.getByRole('link', { name: /Skaičiai/ })).getByText('Not ready yet'),
+  ).toBeInTheDocument();
+});
+
 test('a complete new topic says when learners get it', async () => {
   server.topics = [{ ...NUMBERS, state: 'ready' }];
   await open('/admin/course?topic=skaiciai');

@@ -37,8 +37,12 @@ export const isSame = (one: TopicPlan, other: TopicPlan) =>
 const inWords = (all: string[]) =>
   [all.slice(0, -1).join(', '), ...all.slice(-1)].filter(Boolean).join(' and ');
 
+/** Not in the next release. One that's only planned has nothing that isn't ready, but no release takes it either. */
+export const isWaiting = ({ state, lessons }: AdminTopic) => state === 'waiting' || !lessons.length;
+
 /** What a new topic waits for, such as "3 lines aren’t ready yet, and lesson 2 is empty". Null when it's complete. */
 export function whatWaits({ id, lessons }: AdminTopic, lines: AdminLine[]): string | null {
+  if (!lessons.length) return 'it has no lessons';
   const inCourse = lines.filter(({ isOut }) => !isOut);
   const held = inCourse.filter(({ topicId, isHeld }) => topicId === id && isHeld).length;
   const known = new Set(inCourse.map((line) => line.id));
