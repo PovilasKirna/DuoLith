@@ -1786,5 +1786,2110 @@
  "knyga yra ant kėdės": {
   "n": 425,
   "text": "Knyga yra ant kėdės."
+ },
+ "vyras": {
+  "n": 426,
+  "text": "Vyras.",
+  "list": true
+ },
+ "moteris": {
+  "n": 427,
+  "text": "Moteris.",
+  "list": true
+ },
+ "žmona": {
+  "n": 428,
+  "text": "Žmona.",
+  "list": true
+ },
+ "vaikas": {
+  "n": 429,
+  "text": "Vaikas.",
+  "list": true
+ },
+ "tėvai": {
+  "n": 430,
+  "text": "Tėvai.",
+  "list": true
+ },
+ "seneliai": {
+  "n": 431,
+  "text": "Seneliai.",
+  "list": true
+ },
+ "kūdikis": {
+  "n": 432,
+  "text": "Kūdikis.",
+  "list": true
+ },
+ "žmogus": {
+  "n": 433,
+  "text": "Žmogus.",
+  "list": true
+ },
+ "juoda": {
+  "n": 434,
+  "text": "Juoda.",
+  "list": true
+ },
+ "balta": {
+  "n": 435,
+  "text": "Balta.",
+  "list": true
+ },
+ "ruda": {
+  "n": 436,
+  "text": "Ruda.",
+  "list": true
+ },
+ "pilka": {
+  "n": 437,
+  "text": "Pilka.",
+  "list": true
+ },
+ "oranžinė": {
+  "n": 438,
+  "text": "Oranžinė.",
+  "list": true
+ },
+ "rožinė": {
+  "n": 439,
+  "text": "Rožinė.",
+  "list": true
+ },
+ "durys": {
+  "n": 440,
+  "text": "Durys.",
+  "list": true
+ },
+ "siena": {
+  "n": 441,
+  "text": "Siena.",
+  "list": true
+ },
+ "grindys": {
+  "n": 442,
+  "text": "Grindys.",
+  "list": true
+ },
+ "sofa": {
+  "n": 443,
+  "text": "Sofa.",
+  "list": true
+ },
+ "veidrodis": {
+  "n": 444,
+  "text": "Veidrodis.",
+  "list": true
+ },
+ "vonia": {
+  "n": 445,
+  "text": "Vonia.",
+  "list": true
+ },
+ "tualetas": {
+  "n": 446,
+  "text": "Tualetas.",
+  "list": true
+ },
+ "šaldytuvas": {
+  "n": 447,
+  "text": "Šaldytuvas.",
+  "list": true
+ },
+ "viryklė": {
+  "n": 448,
+  "text": "Viryklė.",
+  "list": true
+ },
+ "stotis": {
+  "n": 449,
+  "text": "Stotis.",
+  "list": true
+ },
+ "viešbutis": {
+  "n": 450,
+  "text": "Viešbutis.",
+  "list": true
+ },
+ "aikštė": {
+  "n": 451,
+  "text": "Aikštė.",
+  "list": true
+ },
+ "žemėlapis": {
+  "n": 452,
+  "text": "Žemėlapis.",
+  "list": true
+ },
+ "kairė": {
+  "n": 453,
+  "text": "Kairė.",
+  "list": true
+ },
+ "dešinė": {
+  "n": 454,
+  "text": "Dešinė.",
+  "list": true
+ },
+ "kampas": {
+  "n": 455,
+  "text": "Kampas.",
+  "list": true
+ },
+ "kavinė": {
+  "n": 456,
+  "text": "Kavinė.",
+  "list": true
+ },
+ "skausmas": {
+  "n": 457,
+  "text": "Skausmas.",
+  "list": true
+ },
+ "širdis": {
+  "n": 458,
+  "text": "Širdis.",
+  "list": true
+ },
+ "petys": {
+  "n": 459,
+  "text": "Petys.",
+  "list": true
+ },
+ "alergija": {
+  "n": 460,
+  "text": "Alergija.",
+  "list": true
+ },
+ "tyrimas": {
+  "n": 461,
+  "text": "Tyrimas.",
+  "list": true
+ },
+ "kraujas": {
+  "n": 462,
+  "text": "Kraujas.",
+  "list": true
+ },
+ "pacientas": {
+  "n": 463,
+  "text": "Pacientas.",
+  "list": true
+ },
+ "marškiniai": {
+  "n": 464,
+  "text": "Marškiniai.",
+  "list": true
+ },
+ "sijonas": {
+  "n": 465,
+  "text": "Sijonas.",
+  "list": true
+ },
+ "kostiumas": {
+  "n": 466,
+  "text": "Kostiumas.",
+  "list": true
+ },
+ "kišenė": {
+  "n": 467,
+  "text": "Kišenė.",
+  "list": true
+ },
+ "kasa": {
+  "n": 468,
+  "text": "Kasa.",
+  "list": true
+ },
+ "pardavėja": {
+  "n": 469,
+  "text": "Pardavėja.",
+  "list": true
+ },
+ "krepšelis": {
+  "n": 470,
+  "text": "Krepšelis.",
+  "list": true
+ },
+ "akcija": {
+  "n": 471,
+  "text": "Akcija.",
+  "list": true
+ },
+ "biuras": {
+  "n": 472,
+  "text": "Biuras.",
+  "list": true
+ },
+ "kolega": {
+  "n": 473,
+  "text": "Kolega.",
+  "list": true
+ },
+ "vadovas": {
+  "n": 474,
+  "text": "Vadovas.",
+  "list": true
+ },
+ "susitikimas": {
+  "n": 475,
+  "text": "Susitikimas.",
+  "list": true
+ },
+ "alga": {
+  "n": 476,
+  "text": "Alga.",
+  "list": true
+ },
+ "sutartis": {
+  "n": 477,
+  "text": "Sutartis.",
+  "list": true
+ },
+ "įmonė": {
+  "n": 478,
+  "text": "Įmonė.",
+  "list": true
+ },
+ "užduotis": {
+  "n": 479,
+  "text": "Užduotis.",
+  "list": true
+ },
+ "rezervacija": {
+  "n": 480,
+  "text": "Rezervacija.",
+  "list": true
+ },
+ "registratūra": {
+  "n": 481,
+  "text": "Registratūra.",
+  "list": true
+ },
+ "pasas": {
+  "n": 482,
+  "text": "Pasas.",
+  "list": true
+ },
+ "liftas": {
+  "n": 483,
+  "text": "Liftas.",
+  "list": true
+ },
+ "antklodė": {
+  "n": 484,
+  "text": "Antklodė.",
+  "list": true
+ },
+ "dušas": {
+  "n": 485,
+  "text": "Dušas.",
+  "list": true
+ },
+ "šildymas": {
+  "n": 486,
+  "text": "Šildymas.",
+  "list": true
+ },
+ "piktas": {
+  "n": 487,
+  "text": "Piktas.",
+  "list": true
+ },
+ "pavargęs": {
+  "n": 488,
+  "text": "Pavargęs.",
+  "list": true
+ },
+ "ramus": {
+  "n": 489,
+  "text": "Ramus.",
+  "list": true
+ },
+ "išsigandęs": {
+  "n": 490,
+  "text": "Išsigandęs.",
+  "list": true
+ },
+ "meilė": {
+  "n": 491,
+  "text": "Meilė.",
+  "list": true
+ },
+ "baimė": {
+  "n": 492,
+  "text": "Baimė.",
+  "list": true
+ },
+ "juokas": {
+  "n": 493,
+  "text": "Juokas.",
+  "list": true
+ },
+ "ašara": {
+  "n": 494,
+  "text": "Ašara.",
+  "list": true
+ },
+ "nuoma": {
+  "n": 495,
+  "text": "Nuoma.",
+  "list": true
+ },
+ "savininkas": {
+  "n": 496,
+  "text": "Savininkas.",
+  "list": true
+ },
+ "baldas": {
+  "n": 497,
+  "text": "Baldas.",
+  "list": true
+ },
+ "spyna": {
+  "n": 498,
+  "text": "Spyna.",
+  "list": true
+ },
+ "skelbimas": {
+  "n": 499,
+  "text": "Skelbimas.",
+  "list": true
+ },
+ "mokestis": {
+  "n": 500,
+  "text": "Mokestis.",
+  "list": true
+ },
+ "šiukšlė": {
+  "n": 501,
+  "text": "Šiukšlė.",
+  "list": true
+ },
+ "pagalba": {
+  "n": 502,
+  "text": "Pagalba.",
+  "list": true
+ },
+ "policija": {
+  "n": 503,
+  "text": "Policija.",
+  "list": true
+ },
+ "gaisras": {
+  "n": 504,
+  "text": "Gaisras.",
+  "list": true
+ },
+ "avarija": {
+  "n": 505,
+  "text": "Avarija.",
+  "list": true
+ },
+ "gelbėkit": {
+  "n": 506,
+  "text": "Gelbėkit!",
+  "list": true
+ },
+ "gaisrininkas": {
+  "n": 507,
+  "text": "Gaisrininkas.",
+  "list": true
+ },
+ "vagis": {
+  "n": 508,
+  "text": "Vagis.",
+  "list": true
+ },
+ "žaizda": {
+  "n": 509,
+  "text": "Žaizda.",
+  "list": true
+ },
+ "žinios": {
+  "n": 510,
+  "text": "Žinios.",
+  "list": true
+ },
+ "laikraštis": {
+  "n": 511,
+  "text": "Laikraštis.",
+  "list": true
+ },
+ "valstybė": {
+  "n": 512,
+  "text": "Valstybė.",
+  "list": true
+ },
+ "prezidentas": {
+  "n": 513,
+  "text": "Prezidentas.",
+  "list": true
+ },
+ "įstatymas": {
+  "n": 514,
+  "text": "Įstatymas.",
+  "list": true
+ },
+ "rinkimai": {
+  "n": 515,
+  "text": "Rinkimai.",
+  "list": true
+ },
+ "laisvė": {
+  "n": 516,
+  "text": "Laisvė.",
+  "list": true
+ },
+ "karas": {
+  "n": 517,
+  "text": "Karas.",
+  "list": true
+ },
+ "taika": {
+  "n": 518,
+  "text": "Taika.",
+  "list": true
+ },
+ "universitetas": {
+  "n": 519,
+  "text": "Universitetas.",
+  "list": true
+ },
+ "studentas": {
+  "n": 520,
+  "text": "Studentas.",
+  "list": true
+ },
+ "paskaita": {
+  "n": 521,
+  "text": "Paskaita.",
+  "list": true
+ },
+ "egzaminas": {
+  "n": 522,
+  "text": "Egzaminas.",
+  "list": true
+ },
+ "dėstytojas": {
+  "n": 523,
+  "text": "Dėstytojas.",
+  "list": true
+ },
+ "bendrabutis": {
+  "n": 524,
+  "text": "Bendrabutis.",
+  "list": true
+ },
+ "stipendija": {
+  "n": 525,
+  "text": "Stipendija.",
+  "list": true
+ },
+ "patirtis": {
+  "n": 526,
+  "text": "Patirtis.",
+  "list": true
+ },
+ "aplinka": {
+  "n": 527,
+  "text": "Aplinka.",
+  "list": true
+ },
+ "tarša": {
+  "n": 528,
+  "text": "Tarša.",
+  "list": true
+ },
+ "žemė": {
+  "n": 529,
+  "text": "Žemė.",
+  "list": true
+ },
+ "energija": {
+  "n": 530,
+  "text": "Energija.",
+  "list": true
+ },
+ "atliekos": {
+  "n": 531,
+  "text": "Atliekos.",
+  "list": true
+ },
+ "plastikas": {
+  "n": 532,
+  "text": "Plastikas.",
+  "list": true
+ },
+ "stiklas": {
+  "n": 533,
+  "text": "Stiklas.",
+  "list": true
+ },
+ "popierius": {
+  "n": 534,
+  "text": "Popierius.",
+  "list": true
+ },
+ "pirkti": {
+  "n": 535,
+  "text": "Pirkti.",
+  "list": true
+ },
+ "eiti": {
+  "n": 536,
+  "text": "Eiti.",
+  "list": true
+ },
+ "turėti": {
+  "n": 537,
+  "text": "Turėti.",
+  "list": true
+ },
+ "mėgti": {
+  "n": 538,
+  "text": "Mėgti.",
+  "list": true
+ },
+ "žaisti": {
+  "n": 539,
+  "text": "Žaisti.",
+  "list": true
+ },
+ "dirbti": {
+  "n": 540,
+  "text": "Dirbti.",
+  "list": true
+ },
+ "gyventi": {
+  "n": 541,
+  "text": "Gyventi.",
+  "list": true
+ },
+ "rašyti": {
+  "n": 542,
+  "text": "Rašyti.",
+  "list": true
+ },
+ "valgyti": {
+  "n": 543,
+  "text": "Valgyti.",
+  "list": true
+ },
+ "gerti": {
+  "n": 544,
+  "text": "Gerti.",
+  "list": true
+ },
+ "norėti": {
+  "n": 545,
+  "text": "Norėti.",
+  "list": true
+ },
+ "skaityti": {
+  "n": 546,
+  "text": "Skaityti.",
+  "list": true
+ },
+ "matyti": {
+  "n": 547,
+  "text": "Matyti.",
+  "list": true
+ },
+ "mokytis": {
+  "n": 548,
+  "text": "Mokytis.",
+  "list": true
+ },
+ "rengtis": {
+  "n": 549,
+  "text": "Rengtis.",
+  "list": true
+ },
+ "būti": {
+  "n": 550,
+  "text": "Būti.",
+  "list": true
+ },
+ "keliauti": {
+  "n": 551,
+  "text": "Keliauti.",
+  "list": true
+ },
+ "virti": {
+  "n": 552,
+  "text": "Virti.",
+  "list": true
+ },
+ "kepti": {
+  "n": 553,
+  "text": "Kepti.",
+  "list": true
+ },
+ "praustis": {
+  "n": 554,
+  "text": "Praustis.",
+  "list": true
+ },
+ "keltis": {
+  "n": 555,
+  "text": "Keltis.",
+  "list": true
+ },
+ "važiuoti": {
+  "n": 556,
+  "text": "Važiuoti.",
+  "list": true
+ },
+ "domėtis": {
+  "n": 557,
+  "text": "Domėtis.",
+  "list": true
+ },
+ "ilsėtis": {
+  "n": 558,
+  "text": "Ilsėtis.",
+  "list": true
+ },
+ "kalbėti": {
+  "n": 559,
+  "text": "Kalbėti.",
+  "list": true
+ },
+ "padėti": {
+  "n": 560,
+  "text": "Padėti.",
+  "list": true
+ },
+ "miegoti": {
+  "n": 561,
+  "text": "Miegoti.",
+  "list": true
+ },
+ "pasakoti": {
+  "n": 562,
+  "text": "Pasakoti.",
+  "list": true
+ },
+ "kas čia": {
+  "n": 563,
+  "text": "Kas čia?"
+ },
+ "čia mano žmona": {
+  "n": 564,
+  "text": "Čia mano žmona."
+ },
+ "geras vaikas": {
+  "n": 565,
+  "text": "Geras vaikas."
+ },
+ "gera moteris": {
+  "n": 566,
+  "text": "Gera moteris."
+ },
+ "mano tėvai namie": {
+  "n": 567,
+  "text": "Mano tėvai namie."
+ },
+ "geras žmogus": {
+  "n": 568,
+  "text": "Geras žmogus."
+ },
+ "geras kūdikis": {
+  "n": 569,
+  "text": "Geras kūdikis."
+ },
+ "ar čia tavo žmona": {
+  "n": 570,
+  "text": "Ar čia tavo žmona?"
+ },
+ "kur mano vaikas": {
+  "n": 571,
+  "text": "Kur mano vaikas?"
+ },
+ "mano vyras namie": {
+  "n": 572,
+  "text": "Mano vyras namie."
+ },
+ "kur tavo vyras": {
+  "n": 573,
+  "text": "Kur tavo vyras?"
+ },
+ "čia geras vyras": {
+  "n": 574,
+  "text": "Čia geras vyras."
+ },
+ "kur tavo tėvai": {
+  "n": 575,
+  "text": "Kur tavo tėvai?"
+ },
+ "mano seneliai namie": {
+  "n": 576,
+  "text": "Mano seneliai namie."
+ },
+ "ar čia tavo seneliai": {
+  "n": 577,
+  "text": "Ar čia tavo seneliai?"
+ },
+ "kur kūdikis": {
+  "n": 578,
+  "text": "Kur kūdikis?"
+ },
+ "čia geras žmogus": {
+  "n": 579,
+  "text": "Čia geras žmogus."
+ },
+ "kokios spalvos tavo šuo": {
+  "n": 580,
+  "text": "Kokios spalvos tavo šuo?"
+ },
+ "mano katė juoda": {
+  "n": 581,
+  "text": "Mano katė juoda."
+ },
+ "juodas šuo": {
+  "n": 582,
+  "text": "Juodas šuo."
+ },
+ "juodi plaukai": {
+  "n": 583,
+  "text": "Juodi plaukai."
+ },
+ "mano mėgstamiausia spalva balta": {
+  "n": 584,
+  "text": "Mano mėgstamiausia spalva balta."
+ },
+ "pilkos akys": {
+  "n": 585,
+  "text": "Pilkos akys."
+ },
+ "baltas stalas": {
+  "n": 586,
+  "text": "Baltas stalas."
+ },
+ "mano šuo juodas": {
+  "n": 587,
+  "text": "Mano šuo juodas."
+ },
+ "ar tavo katė balta": {
+  "n": 588,
+  "text": "Ar tavo katė balta?"
+ },
+ "stalas rudas": {
+  "n": 589,
+  "text": "Stalas rudas."
+ },
+ "kokios spalvos tavo katė": {
+  "n": 590,
+  "text": "Kokios spalvos tavo katė?"
+ },
+ "mano akys pilkos": {
+  "n": 591,
+  "text": "Mano akys pilkos."
+ },
+ "mano lova balta": {
+  "n": 592,
+  "text": "Mano lova balta."
+ },
+ "kėdė oranžinė": {
+  "n": 593,
+  "text": "Kėdė oranžinė."
+ },
+ "ar tavo mėgstamiausia spalva rožinė": {
+  "n": 594,
+  "text": "Ar tavo mėgstamiausia spalva rožinė?"
+ },
+ "ežys pilkas": {
+  "n": 595,
+  "text": "Ežys pilkas."
+ },
+ "kur yra durys": {
+  "n": 596,
+  "text": "Kur yra durys?"
+ },
+ "kambaryje nėra sofos": {
+  "n": 597,
+  "text": "Kambaryje nėra sofos."
+ },
+ "kambaryje yra veidrodis": {
+  "n": 598,
+  "text": "Kambaryje yra veidrodis."
+ },
+ "lova yra prie sienos": {
+  "n": 599,
+  "text": "Lova yra prie sienos."
+ },
+ "atsiprašau kur yra tualetas": {
+  "n": 600,
+  "text": "Atsiprašau, kur yra tualetas?"
+ },
+ "sūris yra šaldytuve": {
+  "n": 601,
+  "text": "Sūris yra šaldytuve."
+ },
+ "mama yra vonioje": {
+  "n": 602,
+  "text": "Mama yra vonioje."
+ },
+ "virtuvėje nėra viryklės": {
+  "n": 603,
+  "text": "Virtuvėje nėra viryklės."
+ },
+ "sofa yra prie sienos": {
+  "n": 604,
+  "text": "Sofa yra prie sienos."
+ },
+ "ar kambaryje yra veidrodis": {
+  "n": 605,
+  "text": "Ar kambaryje yra veidrodis?"
+ },
+ "katė yra ant sofos": {
+  "n": 606,
+  "text": "Katė yra ant sofos."
+ },
+ "kambaryje nėra veidrodžio": {
+  "n": 607,
+  "text": "Kambaryje nėra veidrodžio."
+ },
+ "durys baltos": {
+  "n": 608,
+  "text": "Durys baltos."
+ },
+ "obuoliai yra šaldytuve": {
+  "n": 609,
+  "text": "Obuoliai yra šaldytuve."
+ },
+ "šaldytuve nėra pieno": {
+  "n": 610,
+  "text": "Šaldytuve nėra pieno."
+ },
+ "kur yra vonia": {
+  "n": 611,
+  "text": "Kur yra vonia?"
+ },
+ "virtuvėje yra viryklė ir šaldytuvas": {
+  "n": 612,
+  "text": "Virtuvėje yra viryklė ir šaldytuvas."
+ },
+ "kas yra šaldytuve": {
+  "n": 613,
+  "text": "Kas yra šaldytuve?"
+ },
+ "kaip nueiti į stotį": {
+  "n": 614,
+  "text": "Kaip nueiti į stotį?"
+ },
+ "aš pasiklydau": {
+  "n": 615,
+  "text": "Aš pasiklydau."
+ },
+ "einu į viešbutį": {
+  "n": 616,
+  "text": "Einu į viešbutį."
+ },
+ "viešbutis yra prie aikštės": {
+  "n": 617,
+  "text": "Viešbutis yra prie aikštės."
+ },
+ "ieškau viešbučio": {
+  "n": 618,
+  "text": "Ieškau viešbučio."
+ },
+ "eikite į kairę": {
+  "n": 619,
+  "text": "Eikite į kairę."
+ },
+ "eikite į dešinę": {
+  "n": 620,
+  "text": "Eikite į dešinę."
+ },
+ "einu į kavinę": {
+  "n": 621,
+  "text": "Einu į kavinę."
+ },
+ "stotis yra už kampo": {
+  "n": 622,
+  "text": "Stotis yra už kampo."
+ },
+ "bankas yra tarp kavinės ir parko": {
+  "n": 623,
+  "text": "Bankas yra tarp kavinės ir parko."
+ },
+ "atsiprašau kur yra stotis": {
+  "n": 624,
+  "text": "Atsiprašau, kur yra stotis?"
+ },
+ "einu į stotį": {
+  "n": 625,
+  "text": "Einu į stotį."
+ },
+ "ieškau stoties": {
+  "n": 626,
+  "text": "Ieškau stoties."
+ },
+ "ar turite žemėlapį": {
+  "n": 627,
+  "text": "Ar turite žemėlapį?"
+ },
+ "bankas yra prie aikštės": {
+  "n": 628,
+  "text": "Bankas yra prie aikštės."
+ },
+ "eikite tiesiai į kairę ir į dešinę": {
+  "n": 629,
+  "text": "Eikite tiesiai, į kairę ir į dešinę."
+ },
+ "kavinė yra už kampo": {
+  "n": 630,
+  "text": "Kavinė yra už kampo."
+ },
+ "kur yra kavinė": {
+  "n": 631,
+  "text": "Kur yra kavinė?"
+ },
+ "viešbutis yra už parko": {
+  "n": 632,
+  "text": "Viešbutis yra už parko."
+ },
+ "ieškau kavinės": {
+  "n": 633,
+  "text": "Ieškau kavinės."
+ },
+ "nuo kada skauda": {
+  "n": 634,
+  "text": "Nuo kada skauda?"
+ },
+ "man skauda širdį": {
+  "n": 635,
+  "text": "Man skauda širdį."
+ },
+ "vakar man skaudėjo petį": {
+  "n": 636,
+  "text": "Vakar man skaudėjo petį."
+ },
+ "šiandien nėra skausmo": {
+  "n": 637,
+  "text": "Šiandien nėra skausmo."
+ },
+ "reikia atlikti kraujo tyrimą": {
+  "n": 638,
+  "text": "Reikia atlikti kraujo tyrimą."
+ },
+ "turiu alergiją": {
+  "n": 639,
+  "text": "Turiu alergiją."
+ },
+ "man reikia tyrimo": {
+  "n": 640,
+  "text": "Man reikia tyrimo."
+ },
+ "neturiu alergijos": {
+  "n": 641,
+  "text": "Neturiu alergijos."
+ },
+ "vakar man skaudėjo pilvą": {
+  "n": 642,
+  "text": "Vakar man skaudėjo pilvą."
+ },
+ "ar tau skauda petį": {
+  "n": 643,
+  "text": "Ar tau skauda petį?"
+ },
+ "vakar buvau pas gydytoją": {
+  "n": 644,
+  "text": "Vakar buvau pas gydytoją."
+ },
+ "ar skausmas jau mažesnis": {
+  "n": 645,
+  "text": "Ar skausmas jau mažesnis?"
+ },
+ "man skauda petį ir nugarą": {
+  "n": 646,
+  "text": "Man skauda petį ir nugarą."
+ },
+ "ar turite alergiją": {
+  "n": 647,
+  "text": "Ar turite alergiją?"
+ },
+ "pacientas jau namie": {
+  "n": 648,
+  "text": "Pacientas jau namie."
+ },
+ "kada mano tyrimas": {
+  "n": 649,
+  "text": "Kada mano tyrimas?"
+ },
+ "ar pacientas turi vaistų": {
+  "n": 650,
+  "text": "Ar pacientas turi vaistų?"
+ },
+ "gydytojas laukia paciento": {
+  "n": 651,
+  "text": "Gydytojas laukia paciento."
+ },
+ "tik žiūriu ačiū": {
+  "n": 652,
+  "text": "Tik žiūriu, ačiū."
+ },
+ "ar turite kitą dydį": {
+  "n": 653,
+  "text": "Ar turite kitą dydį?"
+ },
+ "ieškau sijono": {
+  "n": 654,
+  "text": "Ieškau sijono."
+ },
+ "perku kostiumą": {
+  "n": 655,
+  "text": "Perku kostiumą."
+ },
+ "kur yra kasa": {
+  "n": 656,
+  "text": "Kur yra kasa?"
+ },
+ "gerai paimsiu": {
+  "n": 657,
+  "text": "Gerai, paimsiu."
+ },
+ "einu į kasą": {
+  "n": 658,
+  "text": "Einu į kasą."
+ },
+ "batai yra krepšelyje": {
+  "n": 659,
+  "text": "Batai yra krepšelyje."
+ },
+ "laukiu pardavėjos": {
+  "n": 660,
+  "text": "Laukiu pardavėjos."
+ },
+ "sijonas man tinka": {
+  "n": 661,
+  "text": "Sijonas man tinka."
+ },
+ "kostiumas per didelis": {
+  "n": 662,
+  "text": "Kostiumas per didelis."
+ },
+ "kiek kainuoja sijonas": {
+  "n": 663,
+  "text": "Kiek kainuoja sijonas?"
+ },
+ "suknelėje nėra kišenės": {
+  "n": 664,
+  "text": "Suknelėje nėra kišenės."
+ },
+ "ieškau kostiumo": {
+  "n": 665,
+  "text": "Ieškau kostiumo."
+ },
+ "ar šiandien yra akcija": {
+  "n": 666,
+  "text": "Ar šiandien yra akcija?"
+ },
+ "krepšelis yra prie kasos": {
+  "n": 667,
+  "text": "Krepšelis yra prie kasos."
+ },
+ "kur yra pardavėja": {
+  "n": 668,
+  "text": "Kur yra pardavėja?"
+ },
+ "kepurė yra krepšelyje": {
+  "n": 669,
+  "text": "Kepurė yra krepšelyje."
+ },
+ "einu į kasą su krepšeliu": {
+  "n": 670,
+  "text": "Einu į kasą su krepšeliu."
+ },
+ "kuo tu dirbi": {
+  "n": 671,
+  "text": "Kuo tu dirbi?"
+ },
+ "šiandien dirbu namuose": {
+  "n": 672,
+  "text": "Šiandien dirbu namuose."
+ },
+ "dirbu biure": {
+  "n": 673,
+  "text": "Dirbu biure."
+ },
+ "laukiu kolegos": {
+  "n": 674,
+  "text": "Laukiu kolegos."
+ },
+ "skambinu vadovui": {
+  "n": 675,
+  "text": "Skambinu vadovui."
+ },
+ "aš ieškau darbo": {
+  "n": 676,
+  "text": "Aš ieškau darbo."
+ },
+ "turiu klausimą": {
+  "n": 677,
+  "text": "Turiu klausimą."
+ },
+ "reikia pasirašyti sutartį": {
+  "n": 678,
+  "text": "Reikia pasirašyti sutartį."
+ },
+ "mano brolis dirba įmonėje": {
+  "n": 679,
+  "text": "Mano brolis dirba įmonėje."
+ },
+ "šiandien turiu daug užduočių": {
+  "n": 680,
+  "text": "Šiandien turiu daug užduočių."
+ },
+ "mano vadovas yra biure": {
+  "n": 681,
+  "text": "Mano vadovas yra biure."
+ },
+ "susitikimas bus rytoj": {
+  "n": 682,
+  "text": "Susitikimas bus rytoj."
+ },
+ "kur dirba tavo kolega": {
+  "n": 683,
+  "text": "Kur dirba tavo kolega?"
+ },
+ "mano mama dirba biure": {
+  "n": 684,
+  "text": "Mano mama dirba biure."
+ },
+ "vakar buvo ilgas susitikimas": {
+  "n": 685,
+  "text": "Vakar buvo ilgas susitikimas."
+ },
+ "mano sesė dirba didelėje įmonėje": {
+  "n": 686,
+  "text": "Mano sesė dirba didelėje įmonėje."
+ },
+ "kada bus alga": {
+  "n": 687,
+  "text": "Kada bus alga?"
+ },
+ "aš neturiu sutarties": {
+  "n": 688,
+  "text": "Aš neturiu sutarties."
+ },
+ "mano alga maža": {
+  "n": 689,
+  "text": "Mano alga maža."
+ },
+ "kur yra mano sutartis": {
+  "n": 690,
+  "text": "Kur yra mano sutartis?"
+ },
+ "aš užsisakiau kambarį": {
+  "n": 691,
+  "text": "Aš užsisakiau kambarį."
+ },
+ "kiek naktų": {
+  "n": 692,
+  "text": "Kiek naktų?"
+ },
+ "turiu pasą": {
+  "n": 693,
+  "text": "Turiu pasą."
+ },
+ "viešbutyje nėra lifto": {
+  "n": 694,
+  "text": "Viešbutyje nėra lifto."
+ },
+ "laukiu prie registratūros": {
+  "n": 695,
+  "text": "Laukiu prie registratūros."
+ },
+ "belaidis internetas": {
+  "n": 696,
+  "text": "Belaidis internetas."
+ },
+ "neveikia dušas": {
+  "n": 697,
+  "text": "Neveikia dušas."
+ },
+ "kada pusryčiai": {
+  "n": 698,
+  "text": "Kada pusryčiai?"
+ },
+ "man reikia antklodės": {
+  "n": 699,
+  "text": "Man reikia antklodės."
+ },
+ "kambaryje nėra šildymo": {
+  "n": 700,
+  "text": "Kambaryje nėra šildymo."
+ },
+ "muilas yra duše": {
+  "n": 701,
+  "text": "Muilas yra duše."
+ },
+ "atsiprašau kur yra registratūra": {
+  "n": 702,
+  "text": "Atsiprašau, kur yra registratūra?"
+ },
+ "ar reikia paso": {
+  "n": 703,
+  "text": "Ar reikia paso?"
+ },
+ "liftas yra prie registratūros": {
+  "n": 704,
+  "text": "Liftas yra prie registratūros."
+ },
+ "ar viešbutyje yra liftas": {
+  "n": 705,
+  "text": "Ar viešbutyje yra liftas?"
+ },
+ "aš turiu rezervaciją": {
+  "n": 706,
+  "text": "Aš turiu rezervaciją."
+ },
+ "mano pasas yra lagamine": {
+  "n": 707,
+  "text": "Mano pasas yra lagamine."
+ },
+ "atsiprašau liftas neveikia": {
+  "n": 708,
+  "text": "Atsiprašau, liftas neveikia."
+ },
+ "kambaryje nėra rankšluosčio": {
+  "n": 709,
+  "text": "Kambaryje nėra rankšluosčio."
+ },
+ "ar šildymas veikia": {
+  "n": 710,
+  "text": "Ar šildymas veikia?"
+ },
+ "ar turite dar vieną antklodę": {
+  "n": 711,
+  "text": "Ar turite dar vieną antklodę?"
+ },
+ "kur yra mano antklodė": {
+  "n": 712,
+  "text": "Kur yra mano antklodė?"
+ },
+ "kas atsitiko": {
+  "n": 713,
+  "text": "Kas atsitiko?"
+ },
+ "viskas bus gerai": {
+  "n": 714,
+  "text": "Viskas bus gerai."
+ },
+ "pikta mergaitė": {
+  "n": 715,
+  "text": "Pikta mergaitė."
+ },
+ "rami naktis": {
+  "n": 716,
+  "text": "Rami naktis."
+ },
+ "ramūs berniukai": {
+  "n": 717,
+  "text": "Ramūs berniukai."
+ },
+ "aš tave myliu": {
+  "n": 718,
+  "text": "Aš tave myliu."
+ },
+ "man labai gaila": {
+  "n": 719,
+  "text": "Man labai gaila."
+ },
+ "žmogus be baimės": {
+  "n": 720,
+  "text": "Žmogus be baimės."
+ },
+ "filmas apie meilę": {
+  "n": 721,
+  "text": "Filmas apie meilę."
+ },
+ "diena be juoko": {
+  "n": 722,
+  "text": "Diena be juoko."
+ },
+ "kodėl tavo brolis piktas": {
+  "n": 723,
+  "text": "Kodėl tavo brolis piktas?"
+ },
+ "šiandien aš labai pavargęs": {
+  "n": 724,
+  "text": "Šiandien aš labai pavargęs."
+ },
+ "naktis buvo rami": {
+  "n": 725,
+  "text": "Naktis buvo rami."
+ },
+ "mūsų šuo išsigandęs": {
+  "n": 726,
+  "text": "Mūsų šuo išsigandęs."
+ },
+ "tomas visada ramus": {
+  "n": 727,
+  "text": "Tomas visada ramus."
+ },
+ "ar tai filmas apie meilę": {
+  "n": 728,
+  "text": "Ar tai filmas apie meilę?"
+ },
+ "šiandien buvo daug juoko": {
+  "n": 729,
+  "text": "Šiandien buvo daug juoko."
+ },
+ "čia nėra baimės": {
+  "n": 730,
+  "text": "Čia nėra baimės."
+ },
+ "juokas ir ašaros": {
+  "n": 731,
+  "text": "Juokas ir ašaros."
+ },
+ "be meilės nėra laimės": {
+  "n": 732,
+  "text": "Be meilės nėra laimės."
+ },
+ "kiek kainuoja nuoma": {
+  "n": 733,
+  "text": "Kiek kainuoja nuoma?"
+ },
+ "ieškau buto": {
+  "n": 734,
+  "text": "Ieškau buto."
+ },
+ "skambinu savininkui": {
+  "n": 735,
+  "text": "Skambinu savininkui."
+ },
+ "bute nėra baldų": {
+  "n": 736,
+  "text": "Bute nėra baldų."
+ },
+ "moku nuomą": {
+  "n": 737,
+  "text": "Moku nuomą."
+ },
+ "skalbimo mašina": {
+  "n": 738,
+  "text": "Skalbimo mašina."
+ },
+ "ar yra skalbimo mašina": {
+  "n": 739,
+  "text": "Ar yra skalbimo mašina?"
+ },
+ "kada galiu atvykti": {
+  "n": 740,
+  "text": "Kada galiu atvykti?"
+ },
+ "skaitau skelbimą": {
+  "n": 741,
+  "text": "Skaitau skelbimą."
+ },
+ "nuoma be mokesčių": {
+  "n": 742,
+  "text": "Nuoma be mokesčių."
+ },
+ "išnešu šiukšles": {
+  "n": 743,
+  "text": "Išnešu šiukšles."
+ },
+ "ar savininkas yra namie": {
+  "n": 744,
+  "text": "Ar savininkas yra namie?"
+ },
+ "mano kambaryje nauji baldai": {
+  "n": 745,
+  "text": "Mano kambaryje nauji baldai."
+ },
+ "laukiu savininko prie namo": {
+  "n": 746,
+  "text": "Laukiu savininko prie namo."
+ },
+ "nuoma per didelė": {
+  "n": 747,
+  "text": "Nuoma per didelė."
+ },
+ "čia nauja spyna": {
+  "n": 748,
+  "text": "Čia nauja spyna."
+ },
+ "kur skelbimas apie butą": {
+  "n": 749,
+  "text": "Kur skelbimas apie butą?"
+ },
+ "kieme daug šiukšlių": {
+  "n": 750,
+  "text": "Kieme daug šiukšlių."
+ },
+ "skalbimo mašina yra virtuvėje": {
+  "n": 751,
+  "text": "Skalbimo mašina yra virtuvėje."
+ },
+ "koks mokestis": {
+  "n": 752,
+  "text": "Koks mokestis?"
+ },
+ "čia naujas skelbimas": {
+  "n": 753,
+  "text": "Čia naujas skelbimas."
+ },
+ "kvieskite policiją": {
+  "n": 754,
+  "text": "Kvieskite policiją!"
+ },
+ "man reikia pagalbos": {
+  "n": 755,
+  "text": "Man reikia pagalbos."
+ },
+ "skambinu policijai": {
+  "n": 756,
+  "text": "Skambinu policijai."
+ },
+ "žinutė apie gaisrą": {
+  "n": 757,
+  "text": "Žinutė apie gaisrą."
+ },
+ "greitoji pagalba": {
+  "n": 758,
+  "text": "Greitoji pagalba."
+ },
+ "pavogė mano piniginę": {
+  "n": 759,
+  "text": "Pavogė mano piniginę!"
+ },
+ "skambinkite vienas vienas du": {
+  "n": 760,
+  "text": "Skambinkite vienas vienas du."
+ },
+ "matau vagį": {
+  "n": 761,
+  "text": "Matau vagį."
+ },
+ "slaugytoja plauna žaizdą": {
+  "n": 762,
+  "text": "Slaugytoja plauna žaizdą."
+ },
+ "skambinu gaisrininkams": {
+  "n": 763,
+  "text": "Skambinu gaisrininkams."
+ },
+ "vakar mieste buvo avarija": {
+  "n": 764,
+  "text": "Vakar mieste buvo avarija."
+ },
+ "miške buvo gaisras": {
+  "n": 765,
+  "text": "Miške buvo gaisras."
+ },
+ "atsiprašau kur yra policija": {
+  "n": 766,
+  "text": "Atsiprašau, kur yra policija?"
+ },
+ "ar tau reikia pagalbos": {
+  "n": 767,
+  "text": "Ar tau reikia pagalbos?"
+ },
+ "policija stovi prie banko": {
+  "n": 768,
+  "text": "Policija stovi prie banko."
+ },
+ "laukiu greitosios pagalbos": {
+  "n": 769,
+  "text": "Laukiu greitosios pagalbos."
+ },
+ "mano tėtis yra gaisrininkas": {
+  "n": 770,
+  "text": "Mano tėtis yra gaisrininkas."
+ },
+ "kur yra vagis": {
+  "n": 771,
+  "text": "Kur yra vagis?"
+ },
+ "žaizda maža": {
+  "n": 772,
+  "text": "Žaizda maža."
+ },
+ "namuose buvo vagis": {
+  "n": 773,
+  "text": "Namuose buvo vagis!"
+ },
+ "kas naujo": {
+  "n": 774,
+  "text": "Kas naujo?"
+ },
+ "girdėjau per žinias": {
+  "n": 775,
+  "text": "Girdėjau per žinias."
+ },
+ "skaitau laikraštį": {
+  "n": 776,
+  "text": "Skaitau laikraštį."
+ },
+ "filmas apie prezidentą": {
+  "n": 777,
+  "text": "Filmas apie prezidentą."
+ },
+ "nuotrauka yra laikraštyje": {
+  "n": 778,
+  "text": "Nuotrauka yra laikraštyje."
+ },
+ "mes norime taikos": {
+  "n": 779,
+  "text": "Mes norime taikos."
+ },
+ "metai be karo": {
+  "n": 780,
+  "text": "Metai be karo."
+ },
+ "knyga apie laisvę": {
+  "n": 781,
+  "text": "Knyga apie laisvę."
+ },
+ "valstybė be įstatymų": {
+  "n": 782,
+  "text": "Valstybė be įstatymų."
+ },
+ "kiekvieną dieną žiūriu žinias": {
+  "n": 783,
+  "text": "Kiekvieną dieną žiūriu žinias."
+ },
+ "turiu gerų žinių": {
+  "n": 784,
+  "text": "Turiu gerų žinių."
+ },
+ "lietuva yra maža valstybė": {
+  "n": 785,
+  "text": "Lietuva yra maža valstybė."
+ },
+ "laikraštis yra ant stalo": {
+  "n": 786,
+  "text": "Laikraštis yra ant stalo."
+ },
+ "prezidentas dirba vilniuje": {
+  "n": 787,
+  "text": "Prezidentas dirba Vilniuje."
+ },
+ "kada bus rinkimai": {
+  "n": 788,
+  "text": "Kada bus rinkimai?"
+ },
+ "čia naujas įstatymas": {
+  "n": 789,
+  "text": "Čia naujas įstatymas."
+ },
+ "skaitau knygą apie karą ir taiką": {
+  "n": 790,
+  "text": "Skaitau knygą apie karą ir taiką."
+ },
+ "laisvė yra didelė laimė": {
+  "n": 791,
+  "text": "Laisvė yra didelė laimė."
+ },
+ "be laisvės nėra taikos": {
+  "n": 792,
+  "text": "Be laisvės nėra taikos."
+ },
+ "ką tu studijuoji": {
+  "n": 793,
+  "text": "Ką tu studijuoji?"
+ },
+ "išlaikiau egzaminą": {
+  "n": 794,
+  "text": "Išlaikiau egzaminą!"
+ },
+ "mokausi prieš egzaminą": {
+  "n": 795,
+  "text": "Mokausi prieš egzaminą."
+ },
+ "susitiksime po paskaitos": {
+  "n": 796,
+  "text": "Susitiksime po paskaitos."
+ },
+ "mano sesuo mokosi universitete": {
+  "n": 797,
+  "text": "Mano sesuo mokosi universitete."
+ },
+ "aš gyvenu bendrabutyje": {
+  "n": 798,
+  "text": "Aš gyvenu bendrabutyje."
+ },
+ "vakar gavau stipendiją": {
+  "n": 799,
+  "text": "Vakar gavau stipendiją."
+ },
+ "man reikia patirties": {
+  "n": 800,
+  "text": "Man reikia patirties."
+ },
+ "skambinu dėstytojui": {
+  "n": 801,
+  "text": "Skambinu dėstytojui."
+ },
+ "studentas yra paskaitoje": {
+  "n": 802,
+  "text": "Studentas yra paskaitoje."
+ },
+ "kada bus egzaminas": {
+  "n": 803,
+  "text": "Kada bus egzaminas?"
+ },
+ "rytoj turiu egzaminą": {
+  "n": 804,
+  "text": "Rytoj turiu egzaminą."
+ },
+ "universitete yra daug studentų": {
+  "n": 805,
+  "text": "Universitete yra daug studentų."
+ },
+ "paskaita buvo labai ilga": {
+  "n": 806,
+  "text": "Paskaita buvo labai ilga."
+ },
+ "mūsų dėstytojas labai geras": {
+  "n": 807,
+  "text": "Mūsų dėstytojas labai geras."
+ },
+ "aš dar neturiu patirties": {
+  "n": 808,
+  "text": "Aš dar neturiu patirties."
+ },
+ "bendrabutis yra prie universiteto": {
+  "n": 809,
+  "text": "Bendrabutis yra prie universiteto."
+ },
+ "mano stipendija maža": {
+  "n": 810,
+  "text": "Mano stipendija maža."
+ },
+ "kur yra mūsų dėstytojas": {
+  "n": 811,
+  "text": "Kur yra mūsų dėstytojas?"
+ },
+ "aš rūšiuoju šiukšles": {
+  "n": 812,
+  "text": "Aš rūšiuoju šiukšles."
+ },
+ "reikia saugoti gamtą": {
+  "n": 813,
+  "text": "Reikia saugoti gamtą."
+ },
+ "vaikai sėdi ant žemės": {
+  "n": 814,
+  "text": "Vaikai sėdi ant žemės."
+ },
+ "miestas be taršos": {
+  "n": 815,
+  "text": "Miestas be taršos."
+ },
+ "kalbame apie energiją": {
+  "n": 816,
+  "text": "Kalbame apie energiją."
+ },
+ "kur išmesti šiukšles": {
+  "n": 817,
+  "text": "Kur išmesti šiukšles?"
+ },
+ "lėkštė iš stiklo": {
+  "n": 818,
+  "text": "Lėkštė iš stiklo."
+ },
+ "perku vaisius be plastiko": {
+  "n": 819,
+  "text": "Perku vaisius be plastiko."
+ },
+ "man reikia popieriaus": {
+  "n": 820,
+  "text": "Man reikia popieriaus."
+ },
+ "mieste yra didelė tarša": {
+  "n": 821,
+  "text": "Mieste yra didelė tarša."
+ },
+ "čia labai graži aplinka": {
+  "n": 822,
+  "text": "Čia labai graži aplinka."
+ },
+ "šiukšlės guli ant žemės": {
+  "n": 823,
+  "text": "Šiukšlės guli ant žemės."
+ },
+ "saulės energija": {
+  "n": 824,
+  "text": "Saulės energija."
+ },
+ "namas be energijos": {
+  "n": 825,
+  "text": "Namas be energijos."
+ },
+ "jūroje yra daug plastiko": {
+  "n": 826,
+  "text": "Jūroje yra daug plastiko."
+ },
+ "čia popierius ten stiklas": {
+  "n": 827,
+  "text": "Čia popierius, ten stiklas."
+ },
+ "kur yra popierius": {
+  "n": 828,
+  "text": "Kur yra popierius?"
+ },
+ "ant žemės yra stiklas": {
+  "n": 829,
+  "text": "Ant žemės yra stiklas!"
+ },
+ "atliekos yra kieme": {
+  "n": 830,
+  "text": "Atliekos yra kieme."
+ },
+ "du eurai": {
+  "n": 831,
+  "text": "Du eurai."
+ },
+ "aštuoni eurai": {
+  "n": 832,
+  "text": "Aštuoni eurai."
+ },
+ "trylika eurų": {
+  "n": 833,
+  "text": "Trylika eurų."
+ },
+ "keturiolika eurų": {
+  "n": 834,
+  "text": "Keturiolika eurų."
+ },
+ "septyniolika eurų": {
+  "n": 835,
+  "text": "Septyniolika eurų."
+ },
+ "devyniolika eurų": {
+  "n": 836,
+  "text": "Devyniolika eurų."
+ },
+ "trisdešimt eurų": {
+  "n": 837,
+  "text": "Trisdešimt eurų."
+ },
+ "penkiasdešimt eurų": {
+  "n": 838,
+  "text": "Penkiasdešimt eurų."
+ },
+ "šešiasdešimt eurų": {
+  "n": 839,
+  "text": "Šešiasdešimt eurų."
+ },
+ "septyniasdešimt eurų": {
+  "n": 840,
+  "text": "Septyniasdešimt eurų."
+ },
+ "devyniasdešimt eurų": {
+  "n": 841,
+  "text": "Devyniasdešimt eurų."
+ },
+ "keturiasdešimt vienas euras": {
+  "n": 842,
+  "text": "Keturiasdešimt vienas euras."
+ },
+ "aštuoniasdešimt aštuoni eurai": {
+  "n": 843,
+  "text": "Aštuoniasdešimt aštuoni eurai."
+ },
+ "devinta valanda": {
+  "n": 844,
+  "text": "Devinta valanda."
+ },
+ "vienuolikta valanda": {
+  "n": 845,
+  "text": "Vienuolikta valanda."
+ },
+ "dvylikta valanda": {
+  "n": 846,
+  "text": "Dvylikta valanda."
+ },
+ "pusė vienuolikos": {
+  "n": 847,
+  "text": "Pusė vienuolikos."
+ },
+ "pusė pirmos": {
+  "n": 848,
+  "text": "Pusė pirmos."
+ },
+ "pusė trijų": {
+  "n": 849,
+  "text": "Pusė trijų."
+ },
+ "pusė dešimtos": {
+  "n": 850,
+  "text": "Pusė dešimtos."
+ },
+ "trisdešimt penki eurai": {
+  "n": 851,
+  "text": "Trisdešimt penki eurai."
+ },
+ "aštuoniolika eurų": {
+  "n": 852,
+  "text": "Aštuoniolika eurų."
+ },
+ "dvidešimt devyni eurai": {
+  "n": 853,
+  "text": "Dvidešimt devyni eurai."
+ },
+ "penkiasdešimt penki eurai": {
+  "n": 854,
+  "text": "Penkiasdešimt penki eurai."
+ },
+ "pirma valanda": {
+  "n": 855,
+  "text": "Pirma valanda."
+ },
+ "trečia valanda": {
+  "n": 856,
+  "text": "Trečia valanda."
+ },
+ "penkta valanda": {
+  "n": 857,
+  "text": "Penkta valanda."
+ },
+ "septinta valanda": {
+  "n": 858,
+  "text": "Septinta valanda."
+ },
+ "antra valanda": {
+  "n": 859,
+  "text": "Antra valanda."
+ },
+ "ketvirta valanda": {
+  "n": 860,
+  "text": "Ketvirta valanda."
+ },
+ "šešta valanda": {
+  "n": 861,
+  "text": "Šešta valanda."
+ },
+ "aštunta valanda": {
+  "n": 862,
+  "text": "Aštunta valanda."
+ },
+ "dešimta valanda": {
+  "n": 863,
+  "text": "Dešimta valanda."
+ },
+ "šunį mato katė": {
+  "n": 864,
+  "text": "Šunį mato katė."
+ },
+ "katę mato šuo": {
+  "n": 865,
+  "text": "Katę mato šuo."
+ },
+ "karvę mato kiaulė": {
+  "n": 866,
+  "text": "Karvę mato kiaulė."
+ },
+ "kiaulę mato karvė": {
+  "n": 867,
+  "text": "Kiaulę mato karvė."
+ },
+ "pusė septynių": {
+  "n": 868,
+  "text": "Pusė septynių."
+ },
+ "pusė aštuonių": {
+  "n": 869,
+  "text": "Pusė aštuonių."
+ },
+ "pusė devynių": {
+  "n": 870,
+  "text": "Pusė devynių."
+ },
+ "pusė dviejų": {
+  "n": 871,
+  "text": "Pusė dviejų."
+ },
+ "virėją mato mama": {
+  "n": 872,
+  "text": "Virėją mato mama."
+ },
+ "tėtį mato virėjas": {
+  "n": 873,
+  "text": "Tėtį mato virėjas."
+ },
+ "gydytoją mato senelis": {
+  "n": 874,
+  "text": "Gydytoją mato senelis."
+ },
+ "virėją mato gydytoja": {
+  "n": 875,
+  "text": "Virėją mato gydytoja."
+ },
+ "vištą mato arklys": {
+  "n": 876,
+  "text": "Vištą mato arklys."
+ },
+ "arklį mato šuo": {
+  "n": 877,
+  "text": "Arklį mato šuo."
+ },
+ "voverę mato katė": {
+  "n": 878,
+  "text": "Voverę mato katė."
+ },
+ "šunį mato voverė": {
+  "n": 879,
+  "text": "Šunį mato voverė."
+ },
+ "ežį mato voverė": {
+  "n": 880,
+  "text": "Ežį mato voverė."
+ },
+ "mamą myli brolis": {
+  "n": 881,
+  "text": "Mamą myli brolis."
+ },
+ "senelį myli sesė": {
+  "n": 882,
+  "text": "Senelį myli sesė."
+ },
+ "šešiasdešimt keturi eurai": {
+  "n": 883,
+  "text": "Šešiasdešimt keturi eurai."
+ },
+ "dešimt penkiolika": {
+  "n": 884,
+  "text": "Dešimt penkiolika."
+ },
+ "septynios trisdešimt": {
+  "n": 885,
+  "text": "Septynios trisdešimt."
+ },
+ "senelę aplanko brolis": {
+  "n": 886,
+  "text": "Senelę aplanko brolis."
+ },
+ "brolį aplanko senelė": {
+  "n": 887,
+  "text": "Brolį aplanko senelė."
+ },
+ "senelį lanko brolis": {
+  "n": 888,
+  "text": "Senelį lanko brolis."
+ },
+ "sesę lanko senelė": {
+  "n": 889,
+  "text": "Sesę lanko senelė."
+ },
+ "aštuonios penkiolika": {
+  "n": 890,
+  "text": "Aštuonios penkiolika."
+ },
+ "penkios trisdešimt": {
+  "n": 891,
+  "text": "Penkios trisdešimt."
+ },
+ "gandrą mato arklys": {
+  "n": 892,
+  "text": "Gandrą mato arklys."
+ },
+ "arklį mato gandras": {
+  "n": 893,
+  "text": "Arklį mato gandras."
+ },
+ "ežį mato gandras": {
+  "n": 894,
+  "text": "Ežį mato gandras."
+ },
+ "brolį piešia sesė": {
+  "n": 895,
+  "text": "Brolį piešia sesė."
+ },
+ "sesę piešia brolis": {
+  "n": 896,
+  "text": "Sesę piešia brolis."
+ },
+ "triušį mato papūga": {
+  "n": 897,
+  "text": "Triušį mato papūga."
+ },
+ "papūgą mato katė": {
+  "n": 898,
+  "text": "Papūgą mato katė."
+ },
+ "žiurkėną mato triušis": {
+  "n": 899,
+  "text": "Žiurkėną mato triušis."
+ },
+ "katę mato žiurkėnas": {
+  "n": 900,
+  "text": "Katę mato žiurkėnas."
+ },
+ "pusė keturių": {
+  "n": 901,
+  "text": "Pusė keturių."
+ },
+ "pusė penkių": {
+  "n": 902,
+  "text": "Pusė penkių."
+ },
+ "pusė šešių": {
+  "n": 903,
+  "text": "Pusė šešių."
+ },
+ "pusė dvyliktos": {
+  "n": 904,
+  "text": "Pusė dvyliktos."
+ },
+ "trys penkiolika": {
+  "n": 905,
+  "text": "Trys penkiolika."
+ },
+ "šešios penkiolika": {
+  "n": 906,
+  "text": "Šešios penkiolika."
+ },
+ "devynios trisdešimt": {
+  "n": 907,
+  "text": "Devynios trisdešimt."
+ },
+ "senelę fotografuoja senelis": {
+  "n": 908,
+  "text": "Senelę fotografuoja senelis."
+ },
+ "senelį fotografuoja senelė": {
+  "n": 909,
+  "text": "Senelį fotografuoja senelė."
+ },
+ "mamą girdi tėtis": {
+  "n": 910,
+  "text": "Mamą girdi tėtis."
+ },
+ "tėtį girdi mama": {
+  "n": 911,
+  "text": "Tėtį girdi mama."
+ },
+ "tėtį fotografuoja brolis": {
+  "n": 912,
+  "text": "Tėtį fotografuoja brolis."
+ },
+ "brolį fotografuoja tėtis": {
+  "n": 913,
+  "text": "Brolį fotografuoja tėtis."
+ },
+ "vėžlį mato triušis": {
+  "n": 914,
+  "text": "Vėžlį mato triušis."
+ },
+ "triušį mato vėžlys": {
+  "n": 915,
+  "text": "Triušį mato vėžlys."
+ },
+ "papūgą girdi vėžlys": {
+  "n": 916,
+  "text": "Papūgą girdi vėžlys."
+ },
+ "vėžlį girdi šuo": {
+  "n": 917,
+  "text": "Vėžlį girdi šuo."
  }
 }
