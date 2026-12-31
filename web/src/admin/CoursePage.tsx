@@ -33,7 +33,13 @@ export function CoursePage() {
   const wide = useIsWide();
   useTitle('Course');
   const topic = topics.find(({ id }) => id === search.topic) ?? topics[0];
-  if (!topic) return null;
+  if (!topic)
+    return (
+      <div className="flex flex-1 flex-col gap-4.5 px-5 pt-4 pb-10 lg:px-8 lg:pt-7.5">
+        <AdminHeader title="Course" detail="0 lines in 0 topics." />
+        <p>The course has no topics yet.</p>
+      </div>
+    );
 
   const change = (changed: CourseSearch) =>
     void navigate({
