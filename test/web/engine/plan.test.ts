@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { contextWith, gerti, phraseItem, seeded, wordItem } from '@test/helpers/engine';
+import { contextWith, gerti, phraseItem, seeded, suniMatoKate, wordItem } from '@test/helpers/engine';
 import { describe, expect, test } from 'vitest';
 import { createCourse } from '@/engine/course';
 import { nextPlay, planLesson } from '@/engine/plan';
@@ -33,6 +33,7 @@ const kinds: [string, number, (id: ItemId) => Item][] = [
   ['two-p', 1, phrase],
   ['two-d', 1, drill],
   ['two-dt', 1, (id) => ({ ...gerti, id })],
+  ['two-dr', 1, (id) => ({ ...suniMatoKate, id })],
   ['two-s', 10, phrase],
   ['old-w', 5, word],
   ['later-w', 4, word],
@@ -193,7 +194,7 @@ describe('the hard lesson', () => {
     expect(chosen).toEqual(
       expect.arrayContaining(lines('one-w', 'one-p', 'one-d', 'two-w', 'two-p', 'two-d')),
     );
-    expect(from(chosen, 'one-s', 'two-s')).toHaveLength(7);
+    expect(from(chosen, 'one-s', 'two-s')).toHaveLength(6);
 
     const asked = buildSteps(lesson, play(1, 1, true), contextWith({ course, random: seeded(4) }));
     expect(asked).toHaveLength(15);

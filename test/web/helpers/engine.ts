@@ -4,7 +4,7 @@ import { createCourse } from '@/engine/course';
 import type { Random } from '@/engine/random';
 import type { StepContext } from '@/engine/steps';
 import { findTopic } from '@/layout/coursePath';
-import type { CourseData, Drill, ItemId, Lesson, Phrase, Play, Table, Word } from '@/types';
+import type { CourseData, Drill, ItemId, Lesson, Pair, Phrase, Play, Table, Word } from '@/types';
 
 /** What a drill trains comes from the rules in C#, and the file doesn't have it. These are the ones that tests ask about. */
 const trains: Record<ItemId, Pick<Drill, 'form' | 'use'>> = {
@@ -109,7 +109,7 @@ export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): 
   use: null,
 });
 
-/** Nobody has written a table yet, so the tests bring their own. */
+/** Nobody has written a table or a pair yet, so the tests bring their own. */
 export const gerti: Table = {
   kind: 'table',
   id: '4t-gerti-prs',
@@ -118,6 +118,19 @@ export const gerti: Table = {
   form: 'present',
   forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'],
   decoys: ['gerk', 'gėrė'],
+};
+
+export const suniMatoKate: Pair = {
+  kind: 'pair',
+  id: '4r-suni-mato-kate',
+  lt: 'Šunį mato katė.',
+  en: 'The cat sees the dog.',
+  swapped: 'The dog sees the cat.',
+  question: 'Who sees whom?',
+  who: 'w-kate',
+  whom: 'w-suo',
+  tip: 'The accusative, šunį, says whom. The order of the words doesn’t change that.',
+  form: 'accusative',
 };
 
 export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({

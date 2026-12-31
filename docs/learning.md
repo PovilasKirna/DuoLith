@@ -76,6 +76,8 @@ Most sections look like this, with 15 or 16 lessons:
 
 **A table of a verb is filled in** where the course has one: two of its five forms are there, and the other three are tiles, with one more that has no place. Like an ending, it's asked in the same way in every lesson, also in the hard one.
 
+**Who sees whom?** has a sentence such as *Šunį mato katė*, and two pictures: the cat sees the dog, or the dog sees the cat. In English the first one does it. In Lithuanian the ending says so.
+
 Reminder and Practice go from tiles to hearing and writing in the same way.
 
 **The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.

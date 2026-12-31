@@ -1,4 +1,4 @@
-import type { Drill, DrillForm, Item, Table, Verdict } from '@/types';
+import type { DrillForm, Table, Verdict } from '@/types';
 import { type Random, shuffle } from './random';
 
 /** Who each of the forms in a table is for. */
@@ -15,10 +15,6 @@ const WHEN: Partial<Record<DrillForm, string>> = {
 export const whenOf = ({ form }: Table) => WHEN[form];
 
 const GAPS = 3;
-
-/** Lines that are asked like a drill: they train a form, and don't say anything new. */
-export const isTraining = (item: Item): item is Drill | Table =>
-  item.kind === 'drill' || item.kind === 'table';
 
 /** Which forms are missing, from the top, and the tiles for them with one that has no place. */
 export function tableGaps({ forms, decoys }: Table, random: Random): { gaps: number[]; tiles: string[] } {
