@@ -69,6 +69,12 @@ const paths = {
       <path d="M12 7v5l3 2" />
     </>
   ),
+  mute: (
+    <>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+      <path d="M16 9.5l5 5M21 9.5l-5 5" />
+    </>
+  ),
   warning: (
     <>
       <path d="M12 4L2.5 20h19zM12 10.5v4M12 17.3v.1" />
@@ -85,6 +91,11 @@ const paths = {
       <path d="M3.5 7.5H12M18 7.5h2.5M3.5 16.5H6M12 16.5h8.5" />
       <circle cx="15" cy="7.5" r="2.7" />
       <circle cx="9" cy="16.5" r="2.7" />
+    </>
+  ),
+  plus: (
+    <>
+      <path d="M12 5v14M5 12h14" />
     </>
   ),
   slow: (

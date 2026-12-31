@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useCourse, useJudge } from '@/app/services';
+import { LITHUANIAN_LETTERS } from '@/engine/text';
 import type { ExerciseProps } from '@/types';
 import { Input } from '@/ui/Input';
 import { Tile } from '@/ui/Tile';
@@ -7,8 +8,6 @@ import { Frame, LessonStork, Prompt } from './Frame';
 import { Reaction } from './Reaction';
 import { Speakers } from './Speaker';
 import { useSayOnce, useSpeech } from './speech';
-
-const letters = [...'ąčęėįšųūž'];
 
 export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
   const item = useCourse().item(step.itemId);
@@ -76,7 +75,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
           aria-label="Lithuanian letters"
           className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 tiny:gap-y-2.5 sm:grid-cols-9"
         >
-          {letters.map((letter) => (
+          {LITHUANIAN_LETTERS.map((letter) => (
             <Tile
               key={letter}
               lang="lt"

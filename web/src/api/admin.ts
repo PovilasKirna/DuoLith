@@ -4,6 +4,12 @@ export type Me = Schema<'MemberResponse'>;
 export type Right = Schema<'Right'>;
 export type AdminLine = Schema<'AdminLine'>;
 export type AdminTopic = Schema<'AdminTopic'>;
+/** One line with everything about it, for whoever corrects it. */
+export type LineToEdit = Schema<'LineResponse'>;
+export type WrittenLine = Schema<'WrittenLine'>;
+export type LinePreview = Schema<'LinePreview'>;
+export type LineProblem = Schema<'LineProblem'>;
+export type LineEvent = Schema<'LineEventResponse'>;
 export type SavedCheck = Schema<'CheckResponse'>;
 export type NewCheck = Schema<'CheckRequest'>;
 export type Recording = Schema<'Recording'>;
@@ -112,4 +118,54 @@ async function askAboutRole(
 ): Promise<RoleAnswer> {
   const answer = await request;
   return answer.response.status === 403 ? 'sign-in-again' : (await ask(Promise.resolve(answer))).result;
+}
+
+/** @returns Null when the draft has no such line. */
+export async function readLine(id: string): Promise<LineToEdit | null> {
+  const answer = await api.GET('/api/admin/lines/{id}', { params: { path: { id } }, signal: timeout() });
+  return answer.response.status === 404 ? null : ask(Promise.resolve(answer));
+}
+
+export const previewLine = (id: string, line: WrittenLine) =>
+  ask(api.POST('/api/admin/lines/preview', { body: { id, line }, signal: timeout() }));
+
+/** The line as it is now. It isn't saved when someone else was first, or when nobody can change the course here. */
+export type LineAnswer = { outcome: 'saved' | 'changed-since'; line: LineToEdit } | { outcome: 'off' };
+
+/** @param version The one that was on the screen. */
+export const changeLine = (id: string, version: number, line: WrittenLine, isHeld: boolean) =>
+  askAboutLine(
+    api.PUT('/api/admin/lines/{id}', {
+      params: { path: { id } },
+      body: { version, line, isHeld },
+      signal: timeout(),
+    }),
+  );
+
+/** Out of the course, or back into it. */
+export function takeOutLine(id: string, version: number, isOut: boolean) {
+  const options = { params: { path: { id }, query: { version } }, signal: timeout() };
+  return askAboutLine(
+    isOut ? api.DELETE('/api/admin/lines/{id}', options) : api.POST('/api/admin/lines/{id}/restore', options),
+  );
+}
+
+type Refusal = Partial<Schema<'LineConflict'>>;
+
+async function askAboutLine(
+  request: Promise<{ data?: LineToEdit; error?: unknown; response: Response }>,
+): Promise<LineAnswer> {
+  const answer = await request;
+  const refusal = answer.response.status === 409 ? (answer.error as Refusal | undefined) : undefined;
+  if (refusal?.isEditingOff) return { outcome: 'off' };
+  if (refusal?.line) return { outcome: 'changed-since', line: refusal.line };
+  return { outcome: 'saved', line: await ask(Promise.resolve(answer)) };
+}
+
+/** The dictionary doesn't have a word, but it's right. @returns False when nobody can change the course here. */
+export async function allowWord(word: string): Promise<boolean> {
+  const answer = await api.POST('/api/admin/words', { body: { word }, signal: timeout() });
+  if ((answer.error as Refusal | undefined)?.isEditingOff) return false;
+  await ask(Promise.resolve(answer));
+  return true;
 }
