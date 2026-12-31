@@ -67,18 +67,24 @@ internal sealed class TwoStepStore(
             },
             cancellationToken);
 
-    public Task<SwitchedOff?> SwitchOffAsync(RememberedLearner learner, CancellationToken cancellationToken) =>
-        database.InTransactionAsync<SwitchedOff?>(
+    public Task<RemovedKey> SwitchOffAsync(RememberedLearner learner, CancellationToken cancellationToken) =>
+        database.InTransactionAsync(
             async cancellation =>
             {
                 if (await LockAsync(learner, cancellation) is not ({ } row, { } account))
                 {
-                    return null;
+                    return new RemovedKey(RemoveKeyOutcome.SignedOut);
                 }
 
                 if (!account.TwoFactorEnabled)
                 {
-                    return new SwitchedOff(learner, []);
+                    return new RemovedKey(RemoveKeyOutcome.Removed, learner);
+                }
+
+                if ((await accounts.GetPasskeysAsync(account)).Count == 0
+                    && await database.HasRoleAsync(learner.Id, cancellation))
+                {
+                    return new RemovedKey(RemoveKeyOutcome.IsLastOfMember);
                 }
 
                 AccountStore.Check(await accounts.SetTwoFactorEnabledAsync(account, false));
@@ -86,7 +92,10 @@ internal sealed class TwoStepStore(
                 AccountStore.Check(await accounts.SetLockoutEndDateAsync(account, null));
                 await database.UserTokens.Where(token => token.UserId == account.Id).ExecuteDeleteAsync(cancellation);
                 var ways = await store.FindWaysToSignInAsync(learner.Id, cancellation);
-                return new SwitchedOff(await SignOutOthersAsync(row, cancellation), AccountStore.AddressesOf(ways));
+                return new RemovedKey(
+                    RemoveKeyOutcome.Removed,
+                    await SignOutOthersAsync(row, cancellation),
+                    AccountStore.AddressesOf(ways));
             },
             cancellationToken);
 

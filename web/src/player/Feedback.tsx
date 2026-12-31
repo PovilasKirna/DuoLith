@@ -14,13 +14,15 @@ type Props = {
   verdict: Verdict;
   /** The step will be asked again at the end. */
   comesBack: boolean;
+  /** It was the first mistake of a lesson for gold. */
+  goldIsGone?: boolean;
   /** Any number that changes from step to step, to vary the praise. */
   praise: number;
   speech: Speech;
 };
 
 /** What the learner reads after checking: right or wrong, the answer, and one sentence of help. */
-export function AnswerFeedback({ step, verdict, comesBack, praise, speech }: Props) {
+export function AnswerFeedback({ step, verdict, comesBack, goldIsGone, praise, speech }: Props) {
   const course = useCourse();
   const sound = useSound();
   const item = step.type === 'match' ? null : course.item(step.itemId);
@@ -47,6 +49,7 @@ export function AnswerFeedback({ step, verdict, comesBack, praise, speech }: Pro
         </>
       )}
       {comesBack && <> You’ll see it again at the end.</>}
+      {goldIsGone && <p>Gold is gone this time. The lesson goes on.</p>}
       {refused && <p>Tap the speaker to listen.</p>}
     </Bar>
   );
@@ -105,6 +108,8 @@ const closed = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verdict }) {
+  // Its note says what belongs in the gaps.
+  if (step.type === 'table') return null;
   const lt = plain(item.lt);
   if (step.type === 'ending')
     return (
@@ -136,6 +141,7 @@ function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verd
     case 'picture':
     case 'letter':
     case 'word':
+    case 'syllables':
       return (
         <>
           <span lang="lt">{lt}</span> means {closed(item.en)}

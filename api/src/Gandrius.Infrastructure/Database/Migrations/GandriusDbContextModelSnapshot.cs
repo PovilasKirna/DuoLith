@@ -51,14 +51,30 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("content");
 
+                    b.Property<bool>("IsHeld")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_held");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
+
+                    b.Property<DateTimeOffset?>("TakenOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_out_at");
 
                     b.Property<string>("TopicId")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("topic_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_lines");
@@ -113,6 +129,11 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
+
+                    b.Property<string>("Practice")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("practice");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "Gandrius.Domain.Course.Topic.Description#TopicDescription", b1 =>
                         {
@@ -328,6 +349,195 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("used_passkey_questions", "accounts");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("After")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("after");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("before");
+
+                    b.Property<Guid?>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("subject");
+
+                    b.HasKey("Id")
+                        .HasName("pk_changes");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_changes_at");
+
+                    b.HasIndex("Subject")
+                        .HasDatabaseName("ix_changes_subject");
+
+                    b.ToTable("changes", "admin");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredMember", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<Guid?>("GivenBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("given_by");
+
+                    b.Property<DateTimeOffset?>("LastHereAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_here_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<DateTimeOffset>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.HasKey("LearnerId")
+                        .HasName("pk_members");
+
+                    b.ToTable("members", "admin");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Answers.StoredAnswerDecision", b =>
+                {
+                    b.Property<string>("LineId")
+                        .HasColumnType("text")
+                        .HasColumnName("line_id");
+
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<string>("Given")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("given");
+
+                    b.Property<bool>("IsAccepted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_accepted");
+
+                    b.HasKey("LineId", "Key")
+                        .HasName("pk_answer_decisions");
+
+                    b.ToTable("answer_decisions", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Checks.StoredCheck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hash");
+
+                    b.Property<bool>("IsRight")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_right");
+
+                    b.Property<string>("LineId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("line_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<long>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("number");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Number"));
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("subject");
+
+                    b.HasKey("Id")
+                        .HasName("pk_checks");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_checks_number");
+
+                    b.ToTable("checks", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Checks.TakenBackCheck", b =>
+                {
+                    b.Property<Guid>("CheckId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("check_id");
+
+                    b.Property<Guid>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.HasKey("CheckId", "By")
+                        .HasName("pk_checks_taken_back");
+
+                    b.ToTable("checks_taken_back", "course");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Course.DraftLexicon", b =>
                 {
                     b.Property<int>("Id")
@@ -361,6 +571,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("activated_at");
 
+                    b.Property<Guid?>("ActivatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activated_by");
+
                     b.Property<int>("ReleaseNumber")
                         .HasColumnType("integer")
                         .HasColumnName("release_number");
@@ -372,6 +586,79 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_release_activations_release_number");
 
                     b.ToTable("release_activations", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredLineChange", b =>
+                {
+                    b.Property<string>("LineId")
+                        .HasColumnType("text")
+                        .HasColumnName("line_id");
+
+                    b.Property<int>("ReleaseNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("release_number");
+
+                    b.HasKey("LineId", "ReleaseNumber")
+                        .HasName("pk_line_changes");
+
+                    b.HasIndex("ReleaseNumber")
+                        .HasDatabaseName("ix_line_changes_release_number");
+
+                    b.ToTable("line_changes", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredReleaseSource", b =>
+                {
+                    b.Property<int>("ReleaseNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("release_number");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("json")
+                        .HasColumnName("content");
+
+                    b.HasKey("ReleaseNumber")
+                        .HasName("pk_release_sources");
+
+                    b.ToTable("release_sources", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredSource", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("Since")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("since");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_source");
+
+                    b.ToTable("source", "course", t =>
+                        {
+                            t.HasCheckConstraint("ck_source_one_row", "id = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Since = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Source = "Git"
+                        });
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Email.EmailCount", b =>
@@ -515,6 +802,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("lesson_id");
 
+                    b.Property<DateTimeOffset?>("GoldAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gold_at");
+
                     b.Property<int>("Times")
                         .HasColumnType("integer")
                         .HasColumnName("times");
@@ -523,6 +814,26 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasName("pk_lessons_done");
 
                     b.ToTable("lessons_done", "progress");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StepParts", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<string>("LessonId")
+                        .HasColumnType("text")
+                        .HasColumnName("lesson_id");
+
+                    b.Property<int>("Finished")
+                        .HasColumnType("integer")
+                        .HasColumnName("finished");
+
+                    b.HasKey("LearnerId", "LessonId")
+                        .HasName("pk_step_parts");
+
+                    b.ToTable("step_parts", "progress");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredAnswer", b =>
@@ -538,6 +849,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<DateTimeOffset>("AnsweredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("answered_at");
+
+                    b.Property<int?>("CourseVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("course_version");
 
                     b.Property<string>("Exercise")
                         .HasColumnType("text")
@@ -567,6 +882,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("item_id");
+
+                    b.Property<string>("LessonId")
+                        .HasColumnType("text")
+                        .HasColumnName("lesson_id");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
@@ -607,6 +926,43 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("imports", "progress");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredKnownChange", b =>
+                {
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid?>("GuestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guest_id");
+
+                    b.Property<bool>("IsKnown")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_known");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("item_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("LearnerId", "EventId")
+                        .HasName("pk_known_changes");
+
+                    b.ToTable("known_changes", "progress");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredLesson", b =>
                 {
                     b.Property<Guid>("LearnerId")
@@ -633,6 +989,12 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("guest_id");
 
+                    b.Property<bool>("IsHard")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_hard");
+
                     b.Property<bool>("IsPractice")
                         .HasColumnType("boolean")
                         .HasColumnName("is_practice");
@@ -645,6 +1007,14 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<int>("Mistakes")
                         .HasColumnType("integer")
                         .HasColumnName("mistakes");
+
+                    b.Property<int?>("Part")
+                        .HasColumnType("integer")
+                        .HasColumnName("part");
+
+                    b.Property<int?>("Parts")
+                        .HasColumnType("integer")
+                        .HasColumnName("parts");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
@@ -674,6 +1044,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("due_at");
 
+                    b.Property<DateTimeOffset?>("KnownAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("known_at");
+
                     b.Property<int>("Strength")
                         .HasColumnType("integer")
                         .HasColumnName("strength");
@@ -697,6 +1071,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<DateTimeOffset>("AnsweredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("answered_at");
+
+                    b.Property<int?>("CourseVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("course_version");
 
                     b.Property<string>("Exercise")
                         .IsRequired()
@@ -774,6 +1152,135 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("settings_changes", "progress");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.SpokenRow", b =>
+                {
+                    b.Property<string>("Text")
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hash");
+
+                    b.HasKey("Text")
+                        .HasName("pk_spoken");
+
+                    b.HasIndex("Text", "Hash")
+                        .HasDatabaseName("ix_spoken_text_hash");
+
+                    b.ToTable("spoken", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.StoredOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("By")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by");
+
+                    b.Property<int>("Credits")
+                        .HasColumnType("integer")
+                        .HasColumnName("credits");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<string>("Hash")
+                        .HasColumnType("text")
+                        .HasColumnName("hash");
+
+                    b.Property<string>("Problem")
+                        .HasColumnType("text")
+                        .HasColumnName("problem");
+
+                    b.Property<string>("Reads")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reads");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Voice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("voice");
+
+                    b.Property<string>("Way")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("way");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recording_orders");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_recording_orders_at");
+
+                    b.HasIndex("Hash")
+                        .HasDatabaseName("ix_recording_orders_hash");
+
+                    b.ToTable("recording_orders", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.StoredRecording", b =>
+                {
+                    b.Property<string>("Hash")
+                        .HasColumnType("text")
+                        .HasColumnName("hash");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<string>("Meaning")
+                        .HasColumnType("text")
+                        .HasColumnName("meaning");
+
+                    b.Property<int?>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Says")
+                        .HasColumnType("text")
+                        .HasColumnName("says");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Voice")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("voice");
+
+                    b.Property<string>("Way")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("way");
+
+                    b.HasKey("Hash")
+                        .HasName("pk_recordings");
+
+                    b.HasAlternateKey("Text", "Hash")
+                        .HasName("ak_recordings_text_hash");
+
+                    b.ToTable("recordings", "course");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Reminders.SentEmail", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -833,6 +1340,45 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_email_choices_off_key");
 
                     b.ToTable("email_choices", "accounts");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Reports.StoredReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AnswerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("answer_id");
+
+                    b.Property<int>("CourseVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("course_version");
+
+                    b.Property<string>("Exercise")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("exercise");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("item_id");
+
+                    b.Property<string>("Problem")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("problem");
+
+                    b.Property<DateTimeOffset>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reports");
+
+                    b.ToTable("reports", "progress");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -1002,6 +1548,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasConstraintName("fk_ended_guest_keys_learners_learner_id");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredMember", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithOne()
+                        .HasForeignKey("Gandrius.Infrastructure.Admin.StoredMember", "LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_members_learners_learner_id");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Course.ReleaseActivation", b =>
                 {
                     b.HasOne("Gandrius.Domain.Course.Release", null)
@@ -1010,6 +1566,26 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_release_activations_releases_release_number");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredLineChange", b =>
+                {
+                    b.HasOne("Gandrius.Domain.Course.Release", null)
+                        .WithMany()
+                        .HasForeignKey("ReleaseNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_line_changes_releases_release_number");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredReleaseSource", b =>
+                {
+                    b.HasOne("Gandrius.Domain.Course.Release", null)
+                        .WithOne()
+                        .HasForeignKey("Gandrius.Infrastructure.Course.StoredReleaseSource", "ReleaseNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_sources_releases_release_number");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.DailyXp", b =>
@@ -1041,6 +1617,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasConstraintName("fk_lessons_done_learners_learner_id");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StepParts", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_step_parts_learners_learner_id");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredAnswer", b =>
                 {
                     b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
@@ -1059,6 +1645,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_imports_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredKnownChange", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Progress.Learner", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_known_changes_learners_learner_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.StoredLesson", b =>
@@ -1099,6 +1695,26 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_settings_changes_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.SpokenRow", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Recordings.StoredRecording", null)
+                        .WithMany()
+                        .HasForeignKey("Text", "Hash")
+                        .HasPrincipalKey("Text", "Hash")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_spoken_recordings_text_hash");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.StoredOrder", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Recordings.StoredRecording", null)
+                        .WithMany()
+                        .HasForeignKey("Hash")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_recording_orders_recordings_hash");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Reminders.SentEmail", b =>

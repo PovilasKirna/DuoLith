@@ -12,8 +12,7 @@ internal static class VerbConjugation
 
     public static Verb? Conjugate(PrincipalParts parts) => parts switch
     {
-        { Infinitive: [.. var plain, 's'], Present: [.. var present, 's', 'i'], Past: [.. var past, 's', 'i'] } =>
-            Conjugate(new PrincipalParts(plain, present, past)) is { } verb ? ReflexiveVerb.From(verb) : null,
+        { WithoutReflexive: { } plain } => Conjugate(plain) is { } verb ? ReflexiveVerb.From(verb) : null,
         { Infinitive: [.. var stem, 't', 'i'] } when Present(parts.Present) is { } present && Past(parts.Past) is { } past =>
             new Verb(
                 parts.Infinitive,

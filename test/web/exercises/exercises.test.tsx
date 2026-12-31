@@ -1,11 +1,15 @@
+import { course, gerti } from '@test/helpers/engine';
 import { fakeSound, renderWith } from '@test/helpers/fakes';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { Services } from '@/app/services';
+import { createCourse } from '@/engine/course';
 import { judge } from '@/engine/judge';
-import { Exercise } from '@/exercises/Exercise';
-import type { Reply, Step } from '@/types';
+import { Exercise, type ExerciseType } from '@/exercises/Exercise';
+import type { Reply, StepOf } from '@/types';
+
+type Step = StepOf<ExerciseType>;
 
 /** Shows an exercise by itself. `mark` and `given` are about the current answer, or null while there is none. */
 function show(step: Step, services: Partial<Services> = {}) {
@@ -51,6 +55,75 @@ test('letter: says the word once, and puts the picked letter in the gap', async 
   await click(button('s'));
   expect(mark()).toMatchObject({ ok: false, note: expect.stringContaining('ship') });
   expect(say).toHaveBeenCalledTimes(1);
+});
+
+test('syllables: they build the word, and nothing counts before the last place is filled', async () => {
+  const build: Step = {
+    type: 'syllables',
+    itemId: '2w-sasiuvinis',
+    tiles: ['vi', 'sa', 'są', 'nis', 'siu', 'nys'],
+  };
+  const { say, mark, given, button } = show(build, { course });
+  await waitFor(() => expect(say).toHaveBeenCalledWith('2w-sasiuvinis'));
+  expect(screen.getByRole('img', { name: 'notebook' })).toBeInTheDocument();
+  for (const part of ['są', 'siu', 'vi']) await click(button(part));
+  expect(mark()).toBeNull();
+  expect(screen.getByRole('group', { name: 'Your answer' })).toHaveAccessibleDescription('3 of 4 parts');
+  await click(button('nys'));
+  // Every place is taken, so another one doesn't fit.
+  await click(button('nis'));
+  expect(given()).toBe('sąsiuvinys');
+  expect(mark()?.ok).toBe(false);
+  await click(line().getByRole('button', { name: 'nys' }));
+  expect(mark()).toBeNull();
+  await click(button('nis'));
+  expect(mark()?.ok).toBe(true);
+});
+
+describe('table', () => {
+  const step: Step = {
+    type: 'table',
+    itemId: gerti.id,
+    gaps: [1, 3, 4],
+    tiles: ['geriate', 'gerk', 'geri', 'geriame'],
+  };
+  const start = () => show(step, { course: createCourse({ levels: [], items: [gerti] }) });
+  const cells = () => screen.getAllByRole('cell').map((cell) => cell.textContent);
+
+  test('a tile goes into the first empty place, and a tap takes it out again', async () => {
+    const { mark, given, button } = start();
+    expect(screen.getByRole('columnheader', { name: 'Now' })).toBeInTheDocument();
+    expect(cells()).toEqual(['geriu', 'Empty', 'geria', 'Empty', 'Empty']);
+    for (const form of ['geri', 'gerk', 'geriate']) await click(button(form));
+    expect(cells()).toEqual(['geriu', 'geri', 'geria', 'gerk', 'geriate']);
+    // Every place is taken, so another one doesn't fit.
+    await click(button('geriame'));
+    expect(given()).toBe('geri, gerk, geriate');
+    expect(mark()).toMatchObject({ ok: false, note: 'tu ends in -i, mes in -iame and jūs in -iate.' });
+    await click(button('mes gerk'));
+    expect(mark()).toBeNull();
+    await click(button('geriame'));
+    expect(mark()?.ok).toBe(true);
+  });
+
+  test('the number keys put a tile in and take it out', async () => {
+    const { given } = start();
+    await userEvent.keyboard('314');
+    expect(cells()).toEqual(['geriu', 'geri', 'geria', 'geriate', 'geriame']);
+    await userEvent.keyboard('1');
+    expect(given()).toBeNull();
+    expect(cells()).toEqual(['geriu', 'geri', 'geria', 'Empty', 'geriame']);
+  });
+
+  test('from the keyboard, the focus goes on to the next tile, and back with the one that is taken out', async () => {
+    const { button } = start();
+    button('geriate').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(button('gerk')).toHaveFocus();
+    button('tu geriate').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(button('geriate')).toHaveFocus();
+  });
 });
 
 test('letter: the slow speaker plays it slowly', async () => {

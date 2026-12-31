@@ -15,17 +15,11 @@ import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
 import { NO_CONNECTION, useAttempt } from './FormPage';
 import { SignInAgain } from './SignInAgain';
+import { Stays } from './Stays';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
 
-type Props = {
-  account: Account;
-  learner: string;
-  /** How they can show again who they are. */
-  own: string[];
-};
-
-/** In the settings: whether Google or an emailed code is enough. */
-export function TwoSteps({ account, learner, own }: Props) {
+/** Whether someone has two steps, and what to call after switching them off. */
+export function useTwoSteps(account: Account | 'failed' | null) {
   const [last, setLast] = useState(account);
   // Until the account is read again. Another tab can switch it on by then.
   const [isSwitchedOff, setSwitchedOff] = useState(false);
@@ -33,11 +27,21 @@ export function TwoSteps({ account, learner, own }: Props) {
     setLast(account);
     setSwitchedOff(false);
   }
-  return account.hasTwoSteps && !isSwitchedOff ? (
-    <SwitchOff {...{ learner, own }} onDone={() => setSwitchedOff(true)} />
-  ) : (
-    <SwitchOn own={own} />
-  );
+  const isOn = !!account && account !== 'failed' && account.hasTwoSteps && !isSwitchedOff;
+  return { isOn, onSwitchOff: () => setSwitchedOff(true) };
+}
+
+type Props = {
+  isOn: boolean;
+  learner: string;
+  /** How they can show again who they are. */
+  own: string[];
+  onSwitchOff: () => void;
+};
+
+/** In the settings: whether Google or an emailed code is enough. */
+export function TwoSteps({ isOn, learner, own, onSwitchOff }: Props) {
+  return isOn ? <SwitchOff {...{ learner, own, onSwitchOff }} /> : <SwitchOn own={own} />;
 }
 
 function SwitchOn({ own }: Pick<Props, 'own'>) {
@@ -60,19 +64,19 @@ function SwitchOn({ own }: Pick<Props, 'own'>) {
   );
 }
 
-function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: () => void }) {
+function SwitchOff({ learner, own, onSwitchOff }: Omit<Props, 'isOn'>) {
   const service = useAccountService();
   const button = useRef<HTMLButtonElement>(null);
   const { problem, isBusy, run, forget } = useAttempt();
-  const [mustSignIn, setMustSignIn] = useState(false);
+  const [why, setWhy] = useState<'too-long-ago' | 'last-key' | null>(null);
   const switchOff = () =>
     run(async () => {
       if (!service) return NO_CONNECTION;
       try {
         const result = await service.switchOffTwoSteps(learner);
-        if (result === 'too-long-ago') setMustSignIn(true);
+        if (result === 'off') onSwitchOff();
         else if (result === 'signed-out') service.open('/settings');
-        else onDone();
+        else setWhy(result);
         return null;
       } catch {
         return NO_CONNECTION;
@@ -81,7 +85,7 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
   function close(open: boolean) {
     if (open) return;
     forget();
-    setMustSignIn(false);
+    setWhy(null);
   }
   return (
     <Row>
@@ -97,8 +101,13 @@ function SwitchOff({ learner, own, onDone }: Omit<Props, 'account'> & { onDone: 
         </DialogTrigger>
         {/* Once it's off, the button is gone too, and the focus goes to the page. */}
         <DialogContent uninvited returnTo={button}>
-          {mustSignIn ? (
+          {why === 'too-long-ago' ? (
             <SignInAgain ways={own} to="switch it off" />
+          ) : why === 'last-key' ? (
+            <Stays title="This is your only key">
+              You can use the admin panel, and that needs a passkey or an authenticator app. Add a passkey
+              first. Then you can switch this off.
+            </Stays>
           ) : (
             <>
               <DialogTitle>Switch off two-step sign-in?</DialogTitle>

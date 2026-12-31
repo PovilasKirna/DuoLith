@@ -60,6 +60,13 @@ export const checkButtons = (page: Page) =>
       }
     }
 
+    // On the path, amber only ever means gold.
+    for (const { button, name } of buttons) {
+      const isForGold = button.getAttribute('href')?.endsWith('?hard=true');
+      if (button.closest('[data-slot=popover]') && rank(button) === MAIN && !isForGold)
+        found.push(`${name} looks golden, but there is no gold to win`);
+    }
+
     const full = buttons.filter((one) => one.isFull || one.isRow);
     for (const { button, name, top, bottom } of buttons)
       if (/^(default|fit)$/.test(button.dataset.size ?? '') && isOff(bottom - top, HEIGHT))

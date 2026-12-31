@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { checkButtons } from './buttons';
-import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
+import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment } from './learner';
 
 /*
  * Runs axe on every page and exercise, in light and dark, and measures the buttons, also on the smallest phone. Axe
@@ -19,9 +19,32 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect([...new Set(problems)]).toEqual([]));
 
-const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click();
+/** Presses a button, and leaves out the moment that can come after it. */
+async function press(page: Page, name: string | RegExp) {
+  await page.getByRole('button', { name }).click();
+  await skipMoment(page);
+}
 
 async function inspect(page: Page, what: string, part = 'html') {
+  if (process.env.SHOTS)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.waitForTimeout(250);
+      await page.screenshot({
+        path: `${process.env.SHOTS}/${page.viewportSize()?.width}-${what.replaceAll(' ', '-')}-${colorScheme}.png`,
+        fullPage: true,
+      });
+      if ((page.viewportSize()?.width ?? 999) < 500 && colorScheme === 'light') {
+        const v = page.viewportSize();
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.waitForTimeout(150);
+        await page.screenshot({
+          path: `${process.env.SHOTS}/320-${what.replaceAll(' ', '-')}.png`,
+          fullPage: true,
+        });
+        if (v) await page.setViewportSize(v);
+      }
+    }
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.evaluate(() => {
@@ -44,11 +67,25 @@ async function inspect(page: Page, what: string, part = 'html') {
   if (isPhone) await page.setViewportSize(usual);
 }
 
+test('the guides', async ({ page }) => {
+  await page.goto('/#guides');
+  const cards = page.getByRole('region', { name: /^Free guides/ }).getByRole('link');
+  const guides = await cards.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+  expect(guides.length).toBeGreaterThan(0);
+  for (const guide of guides) {
+    await page.goto(guide);
+    await inspect(page, guide);
+  }
+});
+
 test('the first visit and the placement test', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Start from zero' })).toBeVisible();
-  await inspect(page, 'welcome');
-  await press(page, 'I know some already');
+  await inspect(page, 'front page');
+  await press(page, 'umi');
+  await expect(page.getByText('Not quite.')).toBeVisible();
+  await inspect(page, 'front page, answered');
+  await page.getByRole('link', { name: 'I know some already' }).click();
+  await expect(page.getByRole('button', { name: 'Just curious' })).toBeVisible();
   await inspect(page, 'reason');
   await press(page, 'Just curious');
   await press(page, 'Continue');
@@ -65,6 +102,12 @@ test('the first visit and the placement test', async ({ page }) => {
   await inspect(page, 'level found');
 });
 
+/** Starts as someone who has learnt something. Call it before the first page. */
+const saveProgress = (page: Page, progress: object) =>
+  page.addInitScript((saved) => {
+    localStorage['gandrius-progress'] ??= JSON.stringify({ version: 1, updatedAt: 1, ...saved });
+  }, progress);
+
 test('the pages around lessons', async ({ page }) => {
   await page.goto('/lesson/raides-1');
   await playLesson(page);
@@ -73,11 +116,21 @@ test('the pages around lessons', async ({ page }) => {
   await press(page, 'Continue');
   await inspect(page, 'streak');
 
+  // Words here have something under "Where you missed it".
+  const at = new Date().toISOString();
+  const mistakes = [
+    { itemId: 'd-cukraus', exercise: 'ending', given: 'ų', at },
+    { itemId: 'w-kate', exercise: 'picture', given: 'w-suo', at },
+  ];
+  await page.route('**/api/progress/mistakes/**', (route) => route.fulfill({ json: { mistakes } }));
+
   for (const [path, heading] of [
     ['/topic/raides', 'Raidės'],
     ['/topic/kambarys', 'Kambarys'],
     ['/practise', 'Practise'],
     ['/words', 'My words'],
+    ['/words/w-kate', 'katė'],
+    ['/words/3w-senas', 'senas'],
     ['/settings', 'Settings'],
     ['/privacy', 'What we save'],
     ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
@@ -85,12 +138,52 @@ test('the pages around lessons', async ({ page }) => {
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
+    if (path.startsWith('/words/'))
+      await expect(page.getByRole('heading', { name: 'Where you missed it' })).toBeVisible();
     await inspect(page, path);
   }
   await page.goto('/emails/off/AAAA/away');
   await press(page, 'Switch them off');
   await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();
   await inspect(page, 'an email switched off');
+});
+
+test('your endings', async ({ page }) => {
+  await saveProgress(page, {
+    items: Object.fromEntries(
+      ['d-cukraus', '2d-neturiu-brolio', 'd-pienu', 'b-tu'].map((id, strength) => [
+        id,
+        { strength: strength + 2, dueAt: Date.now() + 1e9 },
+      ]),
+    ),
+  });
+  const mistake = { itemId: 'd-cukraus', exercise: 'ending', given: 'ų', at: new Date().toISOString() };
+  await page.route('**/api/progress/mistakes/**', (route) =>
+    route.fulfill({ json: { mistakes: [mistake] } }),
+  );
+  await page.goto('/endings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Your endings' })).toBeVisible();
+  await inspect(page, 'cases');
+  await press(page, 'Verbs');
+  await inspect(page, 'verbs');
+  await page.goto('/endings/genitive');
+  await expect(page.getByRole('heading', { name: 'Missed lately' })).toBeVisible();
+  await inspect(page, 'the genitive');
+});
+
+test('cards', async ({ page }) => {
+  const items = Object.fromEntries(
+    ['4w-ranksluostis', 'w-kate'].map((id) => [id, { strength: 2, dueAt: 1 }]),
+  );
+  await saveProgress(page, { items });
+  await page.goto('/practice/cards');
+  for (const judged of ['Not yet', 'I knew it']) {
+    const word = await page.getByRole('heading', { level: 1 }).innerText();
+    await inspect(page, `the front of ${word}`);
+    await press(page, 'Turn it over');
+    await inspect(page, `the back of ${word}`);
+    await press(page, judged);
+  }
 });
 
 test('without a connection', async ({ page }) => {
@@ -105,7 +198,7 @@ test('without a connection', async ({ page }) => {
     await inspect(page, `${path} can’t load`);
   }
   hasCourse = false;
-  await page.goto('/');
+  await page.goto('/learn/1');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await inspect(page, 'nothing can load');
 });
@@ -122,6 +215,7 @@ async function answerAccount(page: Page) {
       hasJustSignedIn: false,
       isOfferDue: false,
       hasTwoSteps: false,
+      hasRole: false,
       needsSecondStep: false,
       offered: ['google', 'email', 'passkey'],
     },
@@ -143,6 +237,13 @@ async function openAccount(page: Page) {
   await page.route('**/api/account/passkeys', (route) =>
     route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
   );
+  // The menu of the admin panel asks for these. A test about them answers itself, which then counts.
+  await page.route('**/api/admin/changes', (route) =>
+    route.fulfill({ json: { live: null, seen: null, isSame: true, lines: [], newWords: [], problems: [] } }),
+  );
+  await page.route('**/api/admin/answers', (route) =>
+    route.fulfill({ json: { toDecide: [], decided: [], editing: 'on' } }),
+  );
   await page.goto('/privacy');
   await page.evaluate((id) => {
     const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
@@ -156,9 +257,6 @@ async function openAccount(page: Page) {
 
 test('before signing in', async ({ page }) => {
   await answerAccount(page);
-  await page.goto('/welcome');
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
-  await inspect(page, 'welcome with an account');
   await page.goto('/settings?sign-in=failed');
   await expect(page.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeVisible();
   await inspect(page, 'sign-in problem');
@@ -203,6 +301,719 @@ test('the settings of an account', async ({ page }) => {
   await press(page, 'Close');
   await press(page, /^Remove the passkey/);
   await inspect(page, 'removing a passkey');
+});
+
+test('what stays for someone with a role in the admin panel', async ({ page }) => {
+  const state = await openAccount(page);
+  Object.assign(state.account, { hasRole: true, hasJustSignedIn: true });
+  await page.route(/api\/account(\/passkeys\/AQ)?\?learner=/, (route) => route.fulfill({ status: 422 }));
+  await page.goto('/settings');
+  await press(page, /^Remove the passkey/);
+  await press(page, 'Remove it');
+  await expect(page.getByRole('dialog', { name: 'This is your only key' })).toBeVisible();
+  await inspect(page, 'the only key');
+  await press(page, 'OK');
+  await press(page, 'Delete account');
+  await press(page, 'Delete account');
+  await expect(page.getByRole('dialog', { name: 'You’re the only admin' })).toBeVisible();
+  await inspect(page, 'the only admin');
+});
+
+test('the admin panel', async ({ page, isMobile }) => {
+  const state = await openAccount(page);
+  Object.assign(state.account, { hasRole: true });
+  const me = {
+    learner: LEARNER,
+    name: 'Ona',
+    role: 'admin',
+    rights: ['check-lines', 'edit-course', 'make-recordings'],
+  };
+  let isOpen = false;
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill(isOpen ? { json: me } : { status: 403, json: {} }),
+  );
+  const recording = { text: 'dovana', hash: 'a'.repeat(64), voice: 'alice', way: 'sentence', number: 1 };
+  const line = (id: string, lt: string, en: string) => ({
+    id,
+    topicId: 'gimtadienis',
+    kind: 'phrase',
+    lt,
+    en,
+    textHash: id.padEnd(64, '0'),
+    recording: { ...recording, says: 'Čia yra dovana.', meaning: 'This is a present.' },
+    newRecordings: 1,
+  });
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [{ id: 'gimtadienis', name: 'Mano gimtadienis', translation: 'My birthday', level: 1 }],
+        lines: [
+          line(
+            'd1',
+            'Aš norėčiau susitarti dėl vizito pas gydytoją.',
+            'I would like to make an appointment.',
+          ),
+          line('d2', 'dovana', 'present'),
+          {
+            ...line('d3', 'Kada tavo gimtadienis?', 'When is your birthday?'),
+            recording: null,
+            newRecordings: 0,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.abort(),
+  );
+  await page.goto('/settings');
+  await page.getByRole('link', { name: /^Admin/ }).click();
+  await expect(page.getByRole('heading', { name: 'Is it you?' })).toBeVisible();
+  await inspect(page, 'opening the panel');
+
+  isOpen = true;
+  await page.goto('/admin/check');
+  await expect(page.getByRole('heading', { name: /^Aš norėčiau/ })).toBeFocused();
+  await inspect(page, 'checking a line');
+  if (isMobile) {
+    await press(page, 'Menu');
+    await inspect(page, 'the menu of the panel', '[role=menu]');
+    await page.keyboard.press('Escape');
+  }
+  await press(page, 'Text is wrong');
+  await expect(page.getByText('One answer is waiting')).toBeVisible();
+  await inspect(page, 'after a wrong one, without a connection');
+  await press(page, 'Add a note');
+  await expect(page.getByLabel('Note')).toBeFocused();
+  await inspect(page, 'a note');
+  await press(page, 'Close');
+  await press(page, 'Skip');
+  await inspect(page, 'a line without sound');
+  await press(page, 'Skip');
+  await inspect(page, 'the end of the lines');
+  await page.getByRole('link', { name: 'See the list' }).click();
+  await expect(page.getByRole('row')).toHaveCount(4);
+  await inspect(page, 'the list of lines');
+
+  await page.route('**/api/admin/recordings?*', (route) =>
+    route.fulfill({
+      json: [
+        {
+          recording: { ...recording, voice: 'rima', way: 'words-before', number: null, hash: 'b'.repeat(64) },
+        },
+        {
+          recording: { ...recording, says: 'Čia yra dovana.', meaning: 'This is a present.' },
+          isSpoken: true,
+        },
+      ].map((one) => ({ addedAt: '2026-12-12T10:00:00Z', isSpoken: false, ...one })),
+    }),
+  );
+  await page.route('**/api/admin/recordings/credits', (route) =>
+    route.fulfill({ json: { canMake: true, used: [{ name: 'Ona', credits: 1240 }] } }),
+  );
+  await page.getByRole('link', { name: 'the recordings of dovana' }).click();
+  await expect(
+    page
+      .getByRole(isMobile ? 'radio' : 'listitem')
+      .filter(isMobile ? {} : { hasText: 'Rima' })
+      .first(),
+  ).toBeVisible();
+  await inspect(page, 'the recordings of a line');
+  if (isMobile) await press(page, 'Change how it’s made');
+  await page.getByRole('radio', { name: /^In a sentence/ }).check();
+  await press(page, /^Make a new one/);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await inspect(page, 'how to make a recording, with a mistake');
+
+  // Not answered until the pictures are taken, so one is being made.
+  await page.route('**/api/admin/recordings', () => {});
+  await page.goto('/admin/check/list?show=silent');
+  await press(page, isMobile ? 'Make all, 22 credits' : 'Make one for each, 22 credits');
+  await expect(page.getByText('Being made')).toBeVisible();
+  await inspect(page, 'making one for each line');
+});
+
+test('people in the admin panel', async ({ page, isMobile }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true, hasJustSignedIn: true });
+  const lina = '01a2c310-fc40-7a0b-a501-315501960799';
+  const rights = ['check-lines', 'make-recordings', 'manage-people'];
+  const person = (learner: string, name: string, role: string) => ({
+    ...{
+      learner,
+      name,
+      role,
+      addresses: [`${name.toLowerCase()}@example.com`],
+      since: '2026-12-28T10:00:00Z',
+    },
+    ...{ givenBy: role === 'editor' ? 'Ona' : null, lastHereAt: null },
+  });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({ json: { learner: LEARNER, name: 'Ona', role: 'admin', rights } }),
+  );
+  await page.route('**/api/admin/people', (route) =>
+    route.fulfill({
+      json: {
+        people: [person(LEARNER, 'Ona', 'admin'), person(lina, 'Lina', 'editor')],
+        roles: [
+          { role: 'editor', rights: ['check-lines'] },
+          { role: 'admin', rights },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/admin/people/find', (route) =>
+    route.fulfill({
+      json: [
+        {
+          ...{
+            learner: lina,
+            addresses: ['someone.with.a.very.long.address@example.com'],
+            name: null,
+            role: null,
+          },
+          ...{ learningSince: '2026-11-03T10:00:00Z', lastSeenAt: '2026-12-30T10:00:00Z' },
+          ...{ hasPasskey: true, hasTwoSteps: true },
+        },
+      ],
+    }),
+  );
+  await page.goto('/admin/people');
+  await page.getByLabel('Their whole email address').fill('someone@example.com');
+  await press(page, 'Find them');
+  await page.getByLabel('Name that the others see').fill('Rūta');
+  await inspect(page, 'giving someone a role');
+  if (!isMobile)
+    await expect(page.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
+
+  await press(page, 'Change Lina');
+  await expect(page.getByRole('dialog', { name: 'Lina' })).toBeVisible();
+  await inspect(page, 'changing a role');
+  await press(page, 'Take the role away');
+  await inspect(page, 'taking a role away');
+  await press(page, 'Close');
+
+  Object.assign(account, { hasJustSignedIn: false });
+  await press(page, 'Change Lina');
+  await expect(page.getByRole('dialog', { name: 'Is it you?' })).toBeVisible();
+  await inspect(page, 'signing in again before changing a role');
+});
+
+test('the course in the admin panel', async ({ page, isMobile }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'see-insights'],
+      },
+    }),
+  );
+  const topic = (id: string, name: string, translation: string, level: number, lessons: string[][]) => ({
+    ...{ id, name, translation, level, lessons, practice: [] },
+    ...{ grammar: 'mėgstu + accusative, nemėgstu + genitive', problems: [] },
+  });
+  const line = (id: string, lt: string, en: string, more: object = {}) => ({
+    ...{ id, lt, en, topicId: 'maistas', kind: 'phrase', textHash: id.padEnd(64, '0'), newRecordings: 0 },
+    recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
+    ...{ change: 'none', problems: [], isHeld: false, isOut: false, ...more },
+  });
+  const topics = [
+    topic('maistas', 'Ką aš mėgstu valgyti?', 'What do I like to eat?', 1, [
+      ['l1', 'l2', 'l3'],
+      ['l4', 'l5'],
+    ]),
+    topic('gimtadienis', 'Mano gimimo diena', 'My birthday', 1, [['l1']]),
+    ...[2, 3, 4, 5, 6, 7].map((level) => topic(`t${level}`, 'Orai', 'The weather', level, [['l1']])),
+  ];
+  const lines = [
+    line('l1', 'duona', 'bread'),
+    line('l2', 'Aš mėgstu ledus.', 'I like ice cream.', { change: 'changed', isHeld: true }),
+    line('l3', 'Aš norėčiau susitarti dėl vizito pas gydytoją.', 'I would like to make an appointment.', {
+      ...{ change: 'new', problems: ['bad'], recording: null },
+    }),
+    line('l4', 'obuolys', 'apple', { isOut: true, change: 'taken-out' }),
+    line('l5', 'Ar mėgsti pieną?', 'Do you like milk?'),
+  ];
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({ json: { topics, lines, editing: 'on' } }),
+  );
+  const at = '2026-12-30T10:00:00Z';
+  const check = { lineId: 'l5', isRight: true, note: null, by: 'Jonas', isMine: false, at };
+  await page.route('**/api/admin/checks', (route) =>
+    route.fulfill({
+      json: [
+        { ...check, id: '1', subject: 'text', hash: 'l5'.padEnd(64, '0') },
+        { ...check, id: '2', subject: 'sound', hash: 'l5'.padEnd(64, '1') },
+      ],
+    }),
+  );
+  await page.route('**/api/admin/insights/first-tries', (route) =>
+    route.fulfill({ json: [{ id: 'l2', percentRight: 62 }] }),
+  );
+  await page.goto('/admin/course');
+  await expect(page.getByRole('heading', { name: 'Lesson 2' })).toBeVisible();
+  await inspect(page, 'a topic of the course');
+  if (!isMobile) await expect(page.getByRole('link', { name: 'Level 7' })).toBeVisible();
+  await press(page, 'Problems');
+  await expect(page.getByText('1 line', { exact: true })).toBeVisible();
+  await inspect(page, 'lines with a problem');
+
+  const written = {
+    kind: 'phrase',
+    lt: 'Man patinka sūris.',
+    en: 'I like cheese.',
+    alternatives: [],
+    decoys: [],
+  };
+  const forms = ['geriu', 'geri', 'geria', 'geriame', 'geriate'];
+  const table = { kind: 'table', lt: 'gerti', en: 'to drink', form: 'present', forms, decoys: ['gerk'] };
+  await page.route('**/api/admin/lines/preview', (route) => {
+    const line = route.request().postDataJSON().line.kind === 'table' ? table : written;
+    return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
+  });
+  await press(page, 'All');
+  await page.getByRole('link', { name: 'Add a line' }).click();
+  await page.getByRole('textbox', { name: 'Lithuanian' }).fill(written.lt);
+  await page.getByRole('textbox', { name: 'English' }).fill(written.en);
+  await expect(page.getByRole('button', { name: 'Meaning' })).toBeVisible();
+  await inspect(page, 'a new line');
+
+  await press(page, 'Word');
+  await page.getByRole('textbox', { name: /^Syllables/ }).fill('SŪ-ris');
+  await inspect(page, 'a new word');
+
+  await press(page, 'Table of a verb');
+  await page.getByRole('textbox', { name: 'The verb' }).fill(table.lt);
+  await expect(page.getByRole('row', { name: 'mes geriame' })).toBeVisible();
+  await inspect(page, 'a new table');
+});
+
+test('releases in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'release'],
+      },
+    }),
+  );
+  const food = { id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' };
+  const changed = (id: string, lt: string, more: object = {}, changes: object[] = []) => ({
+    line: {
+      ...{ id, lt, en: 'purchase', topicId: 'maistas', kind: 'phrase', textHash: id, newRecordings: 0 },
+      recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
+      ...{ change: 'changed', problems: [], isHeld: false, isOut: false, ...more },
+    },
+    ...{ live: lt, changes, by: 'Jonas', isGone: false },
+  });
+  const lines = [
+    changed('l1', 'Aš mėgstu ledus.', {}, [
+      { field: 'english', before: 'I love ice cream.', after: 'I like ice cream.' },
+      { field: 'alternatives', before: null, after: 'Man patinka ledai.' },
+    ]),
+    changed('l2', 'Kiek tai kainuoja?', { recording: null }, [
+      { field: 'lithuanian', before: 'Kiek kainuoja?', after: 'Kiek tai kainuoja?' },
+    ]),
+    changed('l3', 'Nemegstu kavos.', { change: 'new', kind: 'drill', problems: ['bad'], recording: null }),
+    changed('l4', 'Ar turite lojalumo kortelę?', { change: 'taken-out', isOut: true }),
+    changed('l5', 'Mokėsite kortele ar grynaisiais?', { change: 'new', isHeld: true }),
+  ];
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [{ ...food, level: 1, lessons: [], practice: [], grammar: '', problems: [] }],
+        ...{ lines: lines.map(({ line }) => line), editing: 'on' },
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/admin/changes', (route) =>
+    route.fulfill({
+      json: {
+        live: { number: 14, since: '2026-12-28T10:00:00Z' },
+        ...{
+          seen: null,
+          isSame: false,
+          lines,
+          newWords: ['Rima'],
+          editing: 'on',
+          problems: [{ id: 'l3', message: 'bad' }],
+        },
+      },
+    }),
+  );
+  const version = (number: number, day: string, more: object = {}) => ({
+    ...{ number, releasedAt: `2026-12-${day}T10:00:00Z`, by: 'Ona', isByServer: false },
+    ...{ note: null, changedLines: 3, ...more },
+  });
+  await page.route('**/api/admin/releases', (route) =>
+    route.fulfill({
+      json: [
+        version(14, '28', { note: 'More right answers' }),
+        version(13, '21'),
+        version(12, '08', { by: null, isByServer: true }),
+      ],
+    }),
+  );
+  await page.goto('/admin/releases');
+  await expect(page.getByRole('heading', { name: 'Release version 15' })).toBeVisible();
+  await inspect(page, 'the next release');
+  await press(page, 'Go back to it: version 13');
+  await inspect(page, 'going back to a version');
+});
+
+test('the start of the admin panel', async ({ page }) => {
+  const rights = ['check-lines', 'edit-course', 'decide-answers', 'see-insights', 'see-history'];
+  const recording = {
+    text: 'a',
+    hash: 'a'.repeat(64),
+    voice: 'alice',
+    way: 'alone',
+    says: null,
+    meaning: null,
+  };
+  const line = (id: string) => ({
+    ...{
+      id,
+      topicId: 'gimtadienis',
+      kind: 'phrase',
+      lt: 'Kada tavo gimtadienis?',
+      en: 'When is your birthday?',
+    },
+    ...{ textHash: id.padEnd(64, '0'), recording: id === 'd1' ? null : recording, newRecordings: 0 },
+    ...{ change: 'changed', problems: [], isHeld: false, isOut: false },
+  });
+  const lines = Array.from({ length: 1046 }, (_, number) => line(`d${number}`));
+  const did = (kind: string, more: object) => ({
+    ...{ kind, at: '2025-12-30T10:00:00Z', by: 'Ona', isByServer: false, about: null, lineId: null },
+    ...more,
+  });
+  const answers: Record<string, unknown> = {
+    me: { learner: LEARNER, name: 'Ona', role: 'admin', rights },
+    lines: { topics: [], lines, editing: 'on' },
+    checks: [],
+    changes: {
+      live: { number: 14, since: '2025-12-28T10:00:00Z' },
+      ...{ seen: 'a', isSame: false, newWords: [], editing: 'on' },
+      problems: [{ id: 'd1', message: 'The dictionary doesn’t know a word.' }],
+      lines: lines
+        .slice(0, 7)
+        .map((one) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false })),
+    },
+    answers: { toDecide: Array.from({ length: 9 }, () => ({})), decided: [], editing: 'on' },
+    history: {
+      entries: [
+        did('line-changed', { about: 'Aš mėgstu ledus.', lineId: 'd1' }),
+        did('lines-checked', { lines: 120, by: 'Jonas' }),
+        did('release-made-live', { release: 14 }),
+      ],
+      before: null,
+    },
+  };
+  await page.route('**/api/admin/*', (route) => {
+    const [name = ''] = new URL(route.request().url()).pathname.split('/').slice(-1);
+    return route.fulfill({ json: answers[name] });
+  });
+  await page.goto('/admin');
+  await expect(page.getByText('One problem stops the next release')).toBeVisible();
+  await inspect(page, 'the start of the panel');
+});
+
+test('answers in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        ...{ learner: LEARNER, name: 'Ona', role: 'admin' },
+        rights: ['check-lines', 'edit-course', 'decide-answers', 'see-insights'],
+      },
+    }),
+  );
+  const topic = { topic: 'Ką aš mėgstu valgyti?', level: 1 };
+  const ice = { id: 'p-ledus', lt: 'Aš mėgstu ledus.', en: 'I like ice cream.', ...topic };
+  const milk = { id: 'p-pienas', lt: 'Ar mėgsti pieną?', en: 'Do you like milk?', ...topic };
+  const at = '2026-12-30T10:00:00Z';
+  await page.route('**/api/admin/answers', (route) =>
+    route.fulfill({
+      json: {
+        toDecide: [
+          { line: ice, given: 'Man patinka ledai.', exercises: ['typing'], people: 14 },
+          { line: milk, given: 'Ar mėgsti pieno?', exercises: ['sentence', 'typing'], people: 5 },
+        ],
+        decided: [
+          { line: milk, given: 'Ar tau patinka pienas?', isAccepted: true, by: 'Jonas', at },
+          { line: ice, given: 'Aš mėgstu ledas.', isAccepted: false, by: null, at },
+        ],
+        editing: 'on',
+      },
+    }),
+  );
+  await page.goto('/admin/answers');
+  await expect(page.getByRole('heading', { name: 'I like ice cream.' })).toBeVisible();
+  await inspect(page, 'wrong answers');
+  await press(page, 'Accepted');
+  await expect(page.getByRole('link', { name: 'Open the line' })).toBeVisible();
+  await inspect(page, 'accepted answers');
+});
+
+test('insights in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        ...{ learner: LEARNER, name: 'Ona', role: 'admin' },
+        rights: ['check-lines', 'edit-course', 'decide-answers', 'see-insights'],
+      },
+    }),
+  );
+  const learners = [18, 22, 21, 29, 34, 31, 42, 47, 12];
+  await page.route('**/api/admin/insights/weeks', (route) =>
+    route.fulfill({
+      json: learners.map((count, at) => ({
+        monday: new Date(Date.UTC(2026, 10, 2 + 7 * at)).toISOString().slice(0, 10),
+        ...{ learners: count, newLearners: 12, backFromLastWeek: 24, lessonsFinished: 186 },
+        percentRight: at === 2 ? null : 60 + at,
+      })),
+    }),
+  );
+  const line = (
+    id: string,
+    lt: string,
+    en: string,
+    exercise: string,
+    percentRight: number,
+    mistake?: string,
+  ) => ({
+    ...{ id, lt, en, exercise, percentRight, mistake: mistake ?? null },
+    ...{ topic: 'Ką aš mėgstu valgyti?', level: 1, firstTries: 62 },
+  });
+  await page.route('**/api/admin/insights/lines*', (route) =>
+    route.fulfill({
+      json: [
+        line('g-pieno', 'Nemėgstu pieno.', 'I don’t like milk.', 'ending', 8, 'ą'),
+        line('p-pienas', 'Ar mėgsti pieną?', 'Do you like milk?', 'typing', 57, 'Ar tau patinka pienas?'),
+        line('p-ledus', 'Aš mėgstu ledus.', 'I like ice cream.', 'meaning', 100),
+      ],
+    }),
+  );
+  await page.goto('/admin/insights');
+  await expect(page.getByRole('link', { name: 'Nemėgstu pieno.' })).toBeVisible();
+  await inspect(page, 'insights');
+  await page.getByRole('button', { name: 'Numbers: Learners each week' }).click();
+  await inspect(page, 'the numbers of a chart');
+});
+
+test('correcting a line in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'see-insights'],
+      },
+    }),
+  );
+  const text = {
+    ...{ kind: 'phrase', lt: 'Aš megstu ledus.', en: 'I like ice cream.' },
+    ...{ alternatives: ['Mėgstu ledus.', 'Man patinka ledai.'], decoys: ['ledai', 'nori'] },
+  };
+  const at = '2026-12-30T10:00:00Z';
+  const change = { field: 'english', before: 'I like icecream.', after: 'I like ice cream.' };
+  const line = {
+    ...{ id: 'p-ledus', topicId: 'maistas', version: 7, written: text, isHeld: false, isOut: false },
+    ...{ finished: { id: 'p-ledus', ...text }, live: null, change: 'new', editing: 'until-deployment' },
+    problems: [{ message: 'not in the dictionary: megstu', unknownWord: 'megstu', suggestions: ['mėgstu'] }],
+    usedIn: [{ topicId: 'maistas', lesson: 1, isPractice: false }],
+    history: [{ kind: 'changed', at, by: 'Jonas', changes: [change], before: text }],
+  };
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [
+          {
+            ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
+            ...{ level: 1, lessons: [['p-ledus']], practice: [], grammar: '', problems: [] },
+          },
+        ],
+        lines: [
+          {
+            ...{ id: 'p-ledus', topicId: 'maistas', kind: 'phrase', lt: text.lt, en: text.en },
+            ...{ textHash: '0'.repeat(64), newRecordings: 0, change: 'new', isHeld: false, isOut: false },
+            recording: { text: text.lt, hash: '1'.repeat(64), voice: 'zilvinas', way: 'alone' },
+            problems: ['not in the dictionary: megstu'],
+          },
+        ],
+        editing: 'until-deployment',
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/admin/lines/p-ledus', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: line })
+      : route.fulfill({
+          status: 409,
+          json: {
+            isEditingOff: false,
+            line: { ...line, written: { ...text, lt: 'Aš labai mėgstu ledus.' } },
+          },
+        }),
+  );
+  await page.route('**/api/admin/lines/preview', (route) =>
+    route.fulfill({ json: { finished: { id: 'p-ledus', ...text, lt: 'Aš mėgstu ledus.' }, problems: [] } }),
+  );
+  await page.route('**/api/admin/insights/lines', (route) =>
+    route.fulfill({
+      json: [
+        { id: 'p-ledus', exercise: 'typing', firstTries: 62, percentRight: 57, mistake: 'Aš mėgstu ledai.' },
+        { id: 'p-ledus', exercise: 'meaning', firstTries: 40, percentRight: 93, mistake: null },
+      ],
+    }),
+  );
+  await page.goto('/admin/course/line/p-ledus');
+  await expect(page.getByRole('heading', { name: 'As learners get it' })).toBeVisible();
+  await inspect(page, 'correcting a line');
+
+  await press(page, 'History of this line');
+  await expect(page.getByText(/Jonas changed it/).last()).toBeVisible();
+  await inspect(page, 'the history of a line');
+  await press(page, 'Close');
+
+  await press(page, 'Use mėgstu');
+  await press(page, 'Add to wrong tiles');
+  await press(page, 'Typing');
+  await inspect(page, 'a line that isn’t saved yet');
+  await press(page, /^Save$/);
+  await expect(page.getByRole('dialog', { name: 'Jonas changed this line too' })).toBeVisible();
+  await inspect(page, 'two changes of the same line');
+});
+
+test('an ending drill in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+    }),
+  );
+  const written = {
+    ...{ kind: 'frame', frame: 'Nemėgstu {kava:gen}.', rule: 'nemėgti', en: 'I don’t like coffee.' },
+    avoid: ['ins'],
+  };
+  const hand = {
+    ...{ kind: 'drill', lt: '[š]uo', en: 'dog', tip: 'š sounds like sh in shoe.' },
+    options: [
+      { text: 'š', name: null },
+      { text: 's', name: 'without the mark' },
+    ],
+  };
+  const finished = {
+    ...{ kind: 'drill', id: 'd-kava', lt: 'Nemėgstu kav[os].', en: 'I don’t like coffee.' },
+    options: [
+      { text: 'a', name: 'nominative' },
+      { text: 'os', name: 'genitive' },
+      { text: 'ą', name: 'accusative' },
+    ],
+    tip: 'Say no, and the accusative turns into the genitive: kava becomes kavos.',
+  };
+  const lineOf = (id: string, text: object, item: object) => ({
+    ...{ id, topicId: 'maistas', version: 7, written: text, isHeld: false, isOut: false, live: null },
+    ...{ finished: { ...item, id }, change: 'none', editing: 'on', problems: [], usedIn: [], history: [] },
+  });
+  const listed = (id: string, lt: string) => ({
+    ...{ id, topicId: 'maistas', kind: 'drill', lt, en: 'x', textHash: '0'.repeat(64), newRecordings: 0 },
+    ...{ change: 'none', isHeld: false, isOut: false, recording: null, problems: [] },
+  });
+  const answers: Record<string, unknown> = {
+    lines: {
+      topics: [
+        {
+          ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
+          ...{ level: 1, lessons: [['d-kava', 'd-suo']], practice: [], grammar: '', problems: [] },
+        },
+      ],
+      lines: [listed('d-kava', 'Nemėgstu kavos.'), listed('d-suo', 'šuo')],
+      editing: 'on',
+    },
+    checks: [],
+    rules: [
+      {
+        ...{ name: 'nemėgti', reason: 'Say no, and the accusative turns into the genitive' },
+        forms: ['gen'],
+      },
+    ],
+    'lines/d-kava': lineOf('d-kava', written, finished),
+    'lines/d-suo': lineOf('d-suo', hand, hand),
+  };
+  for (const [path, json] of Object.entries(answers))
+    await page.route(`**/api/admin/${path}`, (route) => route.fulfill({ json }));
+
+  await page.goto('/admin/course/line/d-kava');
+  await expect(page.getByRole('heading', { name: 'Made by the grammar rules' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Rule' })).toContainText('Say no');
+  await inspect(page, 'an ending drill');
+  await page.goto('/admin/course/line/d-suo');
+  await expect(page.getByRole('button', { name: 'Add a choice' })).toBeVisible();
+  await inspect(page, 'a drill written by hand');
+});
+
+test('the history of the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'see-history'] },
+    }),
+  );
+  const recording = { text: 'dovana', hash: 'a'.repeat(64), voice: 'alice', way: 'list' };
+  const did = (kind: string, by: string | null, more: object) => ({
+    ...{ kind, by, isByServer: !by, at: '2026-12-28T18:42:00Z', ...more },
+  });
+  await page.route('**/api/admin/history*', (route) =>
+    route.fulfill({
+      json: route.request().url().includes('words=')
+        ? { entries: [], before: null }
+        : {
+            entries: [
+              did('recording-chosen', 'Ona', {
+                about: 'Aš norėčiau susitarti dėl vizito pas gydytoją.',
+                recordingBefore: recording,
+                recordingAfter: { ...recording, voice: 'zilvinas', way: 'words-before' },
+              }),
+              did('line-changed', 'Ona', {
+                ...{ about: 'Aš nemėgstu pieno.', lineId: '1p-as-nemegstu-pieno' },
+                changes: [
+                  { field: 'lithuanian', before: 'Aš nemėgstu pienas.', after: 'Aš nemėgstu pieno.' },
+                  { field: 'alternatives', before: null, after: 'Nemėgstu pieno.' },
+                ],
+              }),
+              did('lines-checked', 'Jonas', { about: 'Mano šeima', lines: 24 }),
+              did('role-given', 'Ona', { about: 'Rūta', roleAfter: 'editor' }),
+              did('release-made-live', null, { at: '2026-12-27T20:04:00Z', release: 14 }),
+            ],
+            before: '2026-12-14T00:00:00Z',
+          },
+    }),
+  );
+  await page.goto('/admin/history');
+  await expect(page.getByRole('row')).toHaveCount(7);
+  await inspect(page, 'the history');
+  await page.getByRole('searchbox').fill('nobody');
+  await expect(page.getByText('Nothing here fits that.')).toBeVisible();
+  await inspect(page, 'a history without rows');
 });
 
 test('what a signed-in person is asked', async ({ page }) => {
@@ -296,6 +1107,7 @@ test('in a very low window, everything can be reached', async ({ page }) => {
         hasJustSignedIn: false,
         isOfferDue: false,
         hasTwoSteps: false,
+        hasRole: false,
         needsSecondStep: false,
         offered: ['google', 'email', 'passkey'],
       },
@@ -323,8 +1135,8 @@ test('in a very low window, everything can be reached', async ({ page }) => {
     const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
     expect(await pageWidth()).toBe(width);
 
-    await page.goto('/welcome');
-    for (const name of ['Sign in', 'What we save']) {
+    await page.goto('/');
+    for (const name of ['Sign in', 'Privacy']) {
       const link = page.getByRole('link', { name });
       await link.scrollIntoViewIfNeeded();
       await expect(link).toBeInViewport({ ratio: 0.99 });
@@ -361,6 +1173,7 @@ test('the offer to sign in', async ({ page }) => {
     hasJustSignedIn: false,
     isOfferDue: false,
     hasTwoSteps: false,
+    hasRole: false,
     needsSecondStep: false,
     offered: ['google', 'email', 'passkey'],
   };
@@ -369,7 +1182,8 @@ test('the offer to sign in', async ({ page }) => {
   await page.route('**/api/progress/**', (route) => route.abort());
   // The results don't wait for the account. Someone who is quicker than it goes on without the offer.
   const loaded = page.waitForResponse('**/api/account');
-  await page.goto('/lesson/raides-r'); // It also counts the lessons before it.
+  await saveProgress(page, { partsDone: { 'raides-1': 2 } });
+  await page.goto('/lesson/raides-1');
   await playLesson(page);
   await loaded;
   await press(page, 'Continue');
@@ -391,6 +1205,110 @@ test('the path of every level, each in its own colour', async ({ page, isMobile 
     // While it's open, the page behind it is hidden from screen readers on purpose, and axe would call that empty.
     await inspect(page, 'level menu', '[role=menu]');
   }
+});
+
+test('the card of every kind of step', async ({ page }) => {
+  await page.route('**/api/progress/**', (route) => route.abort());
+  await saveProgress(page, {
+    lessonsDone: {
+      'raides-1': 1,
+      'raides-p1': 1,
+      'raides-2': 1,
+      'raides-p2': 1,
+      'labas-1': 1,
+      'labas-p1': 1,
+    },
+    partsDone: { 'labas-b': 1 },
+    goldAt: { 'raides-1': 1 },
+  });
+  await page.goto('/learn/1');
+  for (const [step, buttons] of [
+    ['Letters, new, gold', ['Practise again +5 XP']],
+    ['Letters, practice, done', ['Practise again +5 XP', 'Go for gold +20 XP']],
+    ['Letters, test', ['Take the test +20 XP']],
+    [/^Start: .+, reminder, lesson 2 of 2$/, ['Start +10 XP', 'Hard, for gold +20 XP']],
+    [/my name is…, test, locked$/, []],
+    [/^Jump here\? /, ['Start +10 XP']],
+  ] as const) {
+    await page.getByRole('button', { name: step }).first().click();
+    const card = page.getByRole('dialog');
+    await expect(card).toBeVisible();
+    expect(await card.getByRole('link').allInnerTexts()).toEqual(buttons);
+    await inspect(page, `card of ${step}`);
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+  }
+});
+
+test('a step that turns to gold', async ({ page }) => {
+  await page.route('**/api/progress/**', (route) => route.abort());
+  await saveProgress(page, { partsDone: { 'raides-1': 2 } });
+  await page.goto('/lesson/raides-1?hard=true');
+  await playLesson(page);
+  await expect(page.getByText('You turned this step to gold.')).toBeVisible();
+  await inspect(page, 'golden results');
+});
+
+/** Words of a moment that don't fit on the screen. */
+const cutOff = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-moment] p, [data-moment] [lang=lt]')]
+      .filter((words) => {
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        const isGone = right < 0; // The sign that makes room for the next one.
+        return !isGone && (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight);
+      })
+      .map((words) => words.textContent),
+  );
+
+test('the moments that fill the screen', async ({ page }) => {
+  // They wait to be looked at, because the timer that ends them never does. Nothing else waits that long.
+  await page.addInitScript(() => {
+    const real = window.setTimeout;
+    const isMoment = (ms?: number) => !!ms && ms > 1200 && document.querySelector('[data-moment]');
+    window.setTimeout = ((run: () => void, ms?: number) =>
+      isMoment(ms) ? 0 : real(run, ms)) as typeof setTimeout;
+  });
+  const look = async (kind: string) => {
+    const moment = page.locator(`[data-moment=${kind}]`);
+    await expect(moment).toBeVisible();
+    expect(await cutOff(page), kind).toEqual([]);
+    await inspect(page, `moment: ${kind}`, '[data-moment]');
+    await skipMoment(page);
+  };
+  await page.route('**/api/progress/**', (route) => route.abort());
+  await saveProgress(page, { lessonsDone: { 'raides-1': 1, 'raides-p1': 1, 'raides-2': 1, 'raides-p2': 1 } });
+  const continueTo = async (kind: string) => {
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await look(kind);
+  };
+  const takeTest = async () => {
+    await page.getByRole('button', { name: /^Start: Letters, test/ }).click();
+    await page.getByRole('link', { name: /^Take the test/ }).click();
+  };
+  await page.goto('/learn/1');
+  await takeTest();
+  await look('hard');
+  await answerWrongly(page);
+  await continueTo('lost');
+  await press(page, 'Quit lesson');
+  await press(page, 'Leave');
+  await takeTest();
+  await skipMoment(page);
+  const seen: string[] = [];
+  await playLesson(page, async () => {
+    const kind = await momentOn(page);
+    if (!kind) return;
+    seen.push(kind);
+    await look(kind);
+  });
+  expect(seen).toEqual(['five', 'gold']);
+  await expect(page.getByText('You turned this step to gold.')).toBeVisible();
+  await press(page, 'Continue'); // Then the streak.
+  await continueTo('section');
+  await expect(page).toHaveURL('/learn/1');
 });
 
 test('what opens from the numbers at the top', async ({ page }) => {
@@ -425,21 +1343,16 @@ async function kindOf(page: Page) {
 
 /** What each lesson asks. If this changes, another lesson may be needed to see every kind. */
 const exercises = {
-  'raides-1': ['Match the pairs', 'What does it mean?', 'Which letter do you hear?', 'Which one is …?'],
+  'raides-r': ['Match the pairs', 'What does it mean?', 'Which letter do you hear?', 'Which one is …?'],
   'labas-1': [
-    'Choose the word',
     'Say it in Lithuanian (tiles)',
+    'Tap what you hear (tiles)',
     'Type it in Lithuanian',
     'Type what you hear',
     'What does it mean? (tiles)',
   ],
-  'valgykla-2': [
-    'Choose the ending',
-    'Say it in Lithuanian (tiles)',
-    'Tap what you hear (tiles)',
-    'What does it mean? (tiles)',
-    'Which one is …?',
-  ],
+  'labas-p2': ['Choose the word', 'Tap what you hear (tiles)', 'Type it in Lithuanian', 'Type what you hear'],
+  'valgykla-2': ['Choose the ending', 'What does it mean?', 'Which one is …?'],
 };
 for (const [lesson, kinds] of Object.entries(exercises))
   test(`the exercises of ${lesson}`, async ({ page, isMobile }) => {
@@ -460,10 +1373,77 @@ for (const [lesson, kinds] of Object.entries(exercises))
     expect([...met].sort()).toEqual(kinds);
   });
 
-test('a wrong answer, leaving a lesson, and going over what was missed', async ({ page }) => {
+// No word has its syllables yet, so one gets them here.
+test('building a word, and its louder part', async ({ page, isMobile }) => {
+  const word = '2w-sasiuvinis';
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const withSyllables = JSON.parse(await answer.text(), (_, each) => {
+      if (each?.id === 'klase-1') return { ...each, itemIds: [word] };
+      const syllables = { parts: ['są', 'siu', 'vi', 'nis'], louder: 0 };
+      return each?.id === word && each.kind ? { ...each, syllables } : each;
+    });
+    await route.fulfill({ response: answer, json: withSyllables });
+  });
+  await saveProgress(page, { items: { [word]: { strength: 1, dueAt: 1 } } });
+  await page.goto('/lesson/klase-1');
+  await expect(page.getByRole('heading', { name: 'Build the word' })).toBeVisible();
+  await inspect(page, 'build the word');
+  const parts = page.getByRole('group', { name: 'Parts to use' }).getByRole('button');
+  for (let n = 0; n < 4; n++) await parts.first().click();
+  await inspect(page, 'build the word, full');
+  await press(page, 'Check');
+  if (isMobile) await inspect(page, 'build the word, answered');
+  await page.goto(`/words/${word}`);
+  await expect(page.getByText('The filled part is louder.')).toBeVisible();
+  await inspect(page, 'a word with its syllables');
+});
+
+const gerti = {
+  kind: 'table',
+  id: 't-gerti',
+  lt: 'gerti',
+  en: 'to drink',
+  form: 'present',
+  forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'],
+  decoys: ['gerk', 'gėrė'],
+};
+
+// Nobody has written a table yet, so the course gets one here, in place of a drill.
+test('a table to fill in, and in the notes', async ({ page, isMobile }) => {
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const text = (await answer.text()).replaceAll('"d-cukraus"', '"t-gerti"');
+    const swapped = JSON.parse(text, (_, each) => {
+      if (each?.id === 'parduotuve-1') return { ...each, itemIds: [gerti.id] };
+      return each?.id === gerti.id ? gerti : each;
+    });
+    await route.fulfill({ response: answer, json: swapped });
+  });
+  await page.goto('/lesson/parduotuve-1');
+  await expect(page.getByRole('heading', { name: 'Fill in the table' })).toBeVisible();
+  await inspect(page, 'fill in the table');
+  const tiles = page.getByRole('group', { name: 'Words to use' }).getByRole('button');
+  for (let n = 0; n < 3; n++) await tiles.first().click();
+  await inspect(page, 'fill in the table, full');
+  await press(page, 'Check');
+  if (isMobile) await inspect(page, 'fill in the table, answered');
+  await page.goto('/topic/parduotuve');
+  await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
+  await inspect(page, 'notes with a table');
+});
+
+test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {
   await page.goto('/lesson/raides-1');
   await answerWrongly(page);
   await inspect(page, 'wrong answer');
+  await press(page, 'Report a mistake');
+  await press(page, 'The English has a mistake');
+  await inspect(page, 'what is wrong?');
+  await press(page, 'Send');
+  await expect(page.getByRole('dialog', { name: 'Thank you' })).toBeVisible();
+  await inspect(page, 'thank you');
+  await press(page, 'Go on');
   await press(page, 'Quit lesson');
   await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toBeVisible();
   await inspect(page, 'quit?');

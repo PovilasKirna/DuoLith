@@ -24,7 +24,29 @@ internal static class CourseMapping
     public static TopicNotes ToTopicNotes(this Release release, ReleasedTopic topic) => new(
         release.Number,
         ToTopic(topic, release.Course),
-        [.. release.Course.LinesOf(release.Course.LessonsOf(topic).Last()).Select(ToItem)]);
+        [.. release.Course.LinesTaughtIn(topic).Select(ToItem)]);
+
+    public static WordNotes ToWordNotes(this Release release, ReleasedLine line) => new(
+        release.Number,
+        [.. (line.Word?.Forms ?? []).Select(ToForms)],
+        [
+            .. (line.Word?.Uses ?? []).Where(use => release.Course.FindLine(use.LineId) is not null)
+                .Select(use => new WordUse(use.LineId, use.Form)),
+        ]);
+
+    private static WordForms ToForms(Domain.Course.WordForms forms) => new(
+        forms.Gender is Domain.Grammar.Gender.Feminine ? Gender.Feminine : Gender.Masculine,
+        forms.One is { } one ? ToForms(one) : null,
+        forms.Many is { } many ? ToForms(many) : null);
+
+    private static CaseForms ToForms(Domain.Grammar.CaseForms forms) => new(
+        forms.Nominative,
+        forms.Genitive,
+        forms.Dative,
+        forms.Accusative,
+        forms.Instrumental,
+        forms.Locative,
+        forms.Vocative);
 
     private static Topic ToTopic(ReleasedTopic topic, ReleasedCourse course) => new(
         topic.Id, topic.Name, topic.Translation, topic.Grammar, [.. course.LessonsOf(topic).Select(ToLesson)]);
@@ -35,16 +57,22 @@ internal static class CourseMapping
         lesson.Kind switch
         {
             Domain.Course.LessonKind.New => LessonKind.New,
+            Domain.Course.LessonKind.Variations => LessonKind.Variations,
+            Domain.Course.LessonKind.Reminder => LessonKind.Reminder,
             Domain.Course.LessonKind.Review => LessonKind.Review,
             _ => throw new UnreachableException(),
         },
+        lesson.Parts,
         lesson.LineIds,
         lesson.TopicId,
         lesson.LevelNumber);
 
-    private static Item ToItem(ReleasedLine line) => line.Content switch
+    private static Syllables? SyllablesOf(Domain.Course.Word word) =>
+        word.Syllables is { } text && Domain.Course.Syllables.Read(text) is var (parts, louder) ? new Syllables(parts, louder) : null;
+
+    public static Item ToItem(this ReleasedLine line) => line.Content switch
     {
-        Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation),
+        Domain.Course.Word word => new Word(line.Id, word.Text, word.Translation, SyllablesOf(word)),
         Domain.Course.Phrase phrase =>
             new Phrase(line.Id, phrase.Text, phrase.Translation, phrase.Alternatives, phrase.Decoys),
         WrittenDrill drill => new Drill(
@@ -52,7 +80,10 @@ internal static class CourseMapping
             drill.Text,
             drill.Translation,
             [.. drill.Options.Select(option => new DrillOption(option.Text, option.Name))],
-            drill.Tip),
+            drill.Tip,
+            line.Aim?.Form,
+            line.Aim?.Use),
+        FilledTable table => new Table(line.Id, table.Text, table.Translation, table.Form, table.Forms, table.Decoys),
         _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
     };
 }

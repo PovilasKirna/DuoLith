@@ -9,7 +9,7 @@ const table=(sg,pl)=>({sg:Object.fromEntries(CASES.map((c,i)=>[c,sg[i]])),pl:pl&
 const add=(s,e)=>e.split(' ').map(x=>s+(x==='-'?'':x));
 
 /* nouns */
-const FEM_IS=new Set('pušis žuvis akis ausis naktis pilis šalis širdis dalis ugnis nosis durys grindys krosnis pirtis avis antis žąsis obelis mintis viltis kryptis sritis rūšis vinis pusiaunaktis stotis valstis mirtis būtis atmintis išmintis kartis iltis moteris šaknis smiltis išeitis ateitis praeitis pažintis patirtis'.split(' '));
+const FEM_IS=new Set('pušis žuvis akis ausis naktis pilis šalis širdis dalis ugnis nosis durys grindys krosnis pirtis avis antis žąsis obelis mintis viltis kryptis sritis rūšis vinis pusiaunaktis stotis valstis mirtis būtis atmintis išmintis kartis iltis moteris šaknis smiltis išeitis ateitis praeitis pažintis patirtis paslaptis'.split(' '));
 const MASC_I=new Set('dantis debesis žvėris vagis'.split(' '));
 const HARD_GEN=new Set('grindys pušis žuvis naktis dantis durys žąsis debesis žvėris obelis krūtis moteris šaknis dantys žvėrys'.split(' '));
 const PLURAL_ONLY={miltai:'ma',Trakai:'ma',ledai:'ma',salotos:'fa',lubos:'fa',marios:'fa',kopėčios:'fa',nuodai:'ma',durys:'fi',grindys:'fi',pietūs:'mu',klijai:'ma',pusryčiai:'ma',metai:'ma',namai:'ma',marškiniai:'ma',plaukai:'ma',žirklės:'fe',kelnės:'fe',atostogos:'fa',Kalėdos:'fa',Velykos:'fa',Kūčios:'fa',Vėlinės:'fe',Užgavėnės:'fe'};

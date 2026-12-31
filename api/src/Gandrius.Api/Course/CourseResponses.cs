@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using DrillForm = Gandrius.Domain.Grammar.Drills.DrillForm;
 
 namespace Gandrius.Api.Course;
 
@@ -16,15 +17,28 @@ internal sealed record Level(int Number, string Name, IReadOnlyList<Topic> Topic
 internal sealed record Topic(
     string Id, string Name, string Translation, string Grammar, IReadOnlyList<Lesson> Lessons);
 
+/// <summary>A step on the path. It's called a lesson from when each step was one.</summary>
 /// <param name="Id">"raides-1", or "raides-r" for the review. It stays the same in every version.</param>
+/// <param name="Parts">
+/// How many lessons it takes to finish the step. Only the live course is sure to have it: a browser can still have a copy of
+/// one lesson or topic from before there were parts.
+/// </param>
+/// <param name="ItemIds">From the second Practice of a topic on, the lines of the ones before come last.</param>
 internal sealed record Lesson(
-    string Id, string Name, LessonKind Kind, IReadOnlyList<string> ItemIds, string TopicId, int Level);
+    string Id, string Name, LessonKind Kind, int Parts, IReadOnlyList<string> ItemIds, string TopicId, int Level);
 
+/// <summary>New lines, Practice of them ("variations"), a reminder of the topic before, or the test ("review").</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<LessonKind>))]
 internal enum LessonKind
 {
     [JsonStringEnumMemberName("new")]
     New,
+
+    [JsonStringEnumMemberName("variations")]
+    Variations,
+
+    [JsonStringEnumMemberName("reminder")]
+    Reminder,
 
     [JsonStringEnumMemberName("review")]
     Review,
@@ -37,23 +51,79 @@ internal sealed record LessonContent(
     int Version, Lesson Lesson, IReadOnlyList<Item> Items, IReadOnlyList<Item> WrongOptions);
 
 /// <summary>What the notes page of a topic shows.</summary>
-/// <param name="Items">Every line of the topic's lessons, in order.</param>
+/// <param name="Items">Every line that the topic teaches, in order. Practice sentences aren't in it.</param>
 internal sealed record TopicNotes(int Version, Topic Topic, IReadOnlyList<Item> Items);
+
+/// <summary>What the page of a word shows, besides the word itself.</summary>
+/// <param name="Forms">
+/// One for a noun, and one for each gender of an adjective, its own first. Empty for other words, and in a version from
+/// before words had pages.
+/// </param>
+/// <param name="Uses">The sentences and drills that say it, in any form, in the order of the course.</param>
+internal sealed record WordNotes(int Version, IReadOnlyList<WordForms> Forms, IReadOnlyList<WordUse> Uses);
+
+/// <param name="Form">As the line says it, in small letters: "senos" for senas.</param>
+internal sealed record WordUse(string ItemId, string Form);
+
+/// <param name="One">Null for a word that's taught in the plural, such as Kalėdos.</param>
+/// <param name="Many">Null for a name, such as Lietuva.</param>
+internal sealed record WordForms(Gender Gender, CaseForms? One, CaseForms? Many);
+
+[JsonConverter(typeof(JsonStringEnumConverter<Gender>))]
+internal enum Gender
+{
+    [JsonStringEnumMemberName("masculine")]
+    Masculine,
+
+    [JsonStringEnumMemberName("feminine")]
+    Feminine,
+}
+
+internal sealed record CaseForms(
+    string Nominative,
+    string Genitive,
+    string Dative,
+    string Accusative,
+    string Instrumental,
+    string Locative,
+    string Vocative);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(Word), "word")]
 [JsonDerivedType(typeof(Phrase), "phrase")]
 [JsonDerivedType(typeof(Drill), "drill")]
+[JsonDerivedType(typeof(Table), "table")]
 internal abstract record Item(string Id, string Lt, string En);
 
-internal sealed record Word(string Id, string Lt, string En) : Item(Id, Lt, En);
+/// <param name="Syllables">Null until somebody has said which one is louder.</param>
+internal sealed record Word(string Id, string Lt, string En, Syllables? Syllables) : Item(Id, Lt, En);
+
+/// <param name="Parts">In small letters: "šy", "krep", "šis".</param>
+/// <param name="Louder">Which of them is said louder, from 0.</param>
+internal sealed record Syllables(IReadOnlyList<string> Parts, int Louder);
 
 internal sealed record Phrase(
     string Id, string Lt, string En, IReadOnlyList<string> Alternatives, IReadOnlyList<string> Decoys) : Item(Id, Lt, En);
 
 /// <param name="Lt">Holds the answer in square brackets: "Kava be cukr[aus]."</param>
+/// <param name="Form">The case or time it trains. Null for a letter, and in a version from before drills had one.</param>
+/// <param name="Use">
+/// Why the form is needed: a word such as "be", a meaning such as "tool", or the person of a verb, such as "1sg".
+/// </param>
 internal sealed record Drill(
-    string Id, string Lt, string En, IReadOnlyList<DrillOption> Options, string Tip) : Item(Id, Lt, En);
+    string Id, string Lt, string En, IReadOnlyList<DrillOption> Options, string Tip, DrillForm? Form, string? Use) : Item(Id, Lt, En);
 
 /// <param name="Name">The form it is, such as "genitive", or null for a letter.</param>
 internal sealed record DrillOption(string Text, string? Name);
+
+/// <param name="Lt">The verb as a dictionary has it: "gerti".</param>
+/// <param name="Form">The time that the table is about.</param>
+/// <param name="Forms">For aš, tu, jis and ji, mes and jūs, in this order.</param>
+/// <param name="Decoys">Other forms of the verb, for wrong tiles.</param>
+internal sealed record Table(
+    string Id, string Lt, string En, DrillForm Form, IReadOnlyList<string> Forms, IReadOnlyList<string> Decoys) : Item(Id, Lt, En);
+
+/// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
+/// <param name="Live">Null before the first release.</param>
+/// <param name="LastFromGit">Later ones were made in the admin panel. Null while the course still comes from git.</param>
+internal sealed record CourseReleases(IReadOnlyList<int> Versions, int? Live, int? LastFromGit);

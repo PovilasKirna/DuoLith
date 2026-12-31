@@ -1,10 +1,11 @@
-import { course } from '@test/helpers/engine';
+import { course, gerti } from '@test/helpers/engine';
 import { renderAt } from '@test/helpers/renderAt';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { findTopic } from '@/layout/coursePath';
 import { groupTips, splitTip } from '@/pages/tipGroups';
-import type { Drill } from '@/types';
+import type { Drill, Topic } from '@/types';
 
 const drills = course.items.filter((item): item is Drill => item.kind === 'drill');
 
@@ -22,6 +23,21 @@ test('shows the phrases first, then the tips by grammar form', async () => {
   ]);
 });
 
+test('a table is there with all its forms', async () => {
+  const topic = async () => ({ topic: findTopic(course, 'parduotuve')?.topic as Topic, items: [gerti] });
+  await renderAt('/topic/parduotuve', { load: { topic } });
+  const heading = await screen.findByRole('heading', { name: 'gerti, to drink' });
+  const table = within(heading.parentElement as HTMLElement);
+  expect(table.getAllByRole('row').map((row) => row.textContent)).toEqual([
+    'WhoNow',
+    'ašgeriu',
+    'tugeri',
+    'jis, jigeria',
+    'mesgeriame',
+    'jūsgeriate',
+  ]);
+});
+
 test('plays a phrase', async () => {
   const { sound } = await renderAt('/topic/parduotuve');
   await userEvent.click(await screen.findByRole('button', { name: 'Listen to Kiek kainuoja?' }));
@@ -32,10 +48,16 @@ test('starts the next lesson of the topic, and goes back to its level', async ()
   const { path } = await renderAt('/topic/parduotuve', { done: ['parduotuve-1'] });
   expect(await screen.findByRole('link', { name: 'Start lesson' })).toHaveAttribute(
     'href',
-    '/lesson/parduotuve-2',
+    '/lesson/parduotuve-p1',
   );
   await userEvent.click(screen.getByRole('link', { name: 'Back to the lessons' }));
   await waitFor(() => expect(path()).toBe('/learn/2'));
+});
+
+test('a section further on than the next one can be read, but not started', async () => {
+  await renderAt('/topic/seima');
+  await screen.findByRole('heading', { level: 1, name: 'Mano šeima' });
+  expect(screen.queryByRole('link', { name: 'Start lesson' })).not.toBeInTheDocument();
 });
 
 test('every drill in the course lands in one group', () => {

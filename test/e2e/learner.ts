@@ -1,20 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
-import type { CourseData, Item, VoiceClip } from '../../web/src/types';
+import { load } from 'js-yaml';
+import type { CourseData, Item } from '../../web/src/types';
 
 /* A learner who knows every answer. It reads the screen and listens, and never looks inside the app. */
 
 const read = (name: string) => JSON.parse(readFileSync(`web/src/content/${name}.json`, 'utf8'));
 const { items } = read('course') as CourseData;
 
-/** A number that tells clips apart. Runs in the page too, so it can't use anything outside itself. */
-const fingerprint = (bytes: Uint8Array) => bytes.reduce((sum, byte) => (Math.imul(sum, 31) + byte) | 0, 7);
-const textByClip = new Map(
-  Object.entries(read('voice') as Record<string, VoiceClip>).map(([text, { file, start, length }]) => {
-    const clip = readFileSync(`web/public/voice/${file}.mp3`).subarray(start, start + length);
-    return [fingerprint(clip), text];
-  }),
-);
+/** Every recording is the same beep here, with its hash behind it. So the tests need no store, and no real voices. */
+const beep = readFileSync('test/e2e/beep.mp3');
+const HASH_LENGTH = 64;
+const recordings = load(readFileSync('course/recordings.yaml', 'utf8')) as Record<string, { hash: string }>;
+const textByHash = new Map(Object.entries(recordings).map(([text, { hash }]) => [hash, text]));
 
 const plain = (text: string) => text.replace(/[[\]]/g, '');
 const wordsOf = (text: string) => plain(text).match(/[\p{L}\p{N}’'-]+/gu) ?? [];
@@ -26,35 +24,38 @@ function find(what: string, test: (item: Item) => boolean): Item {
   return item;
 }
 
-/** Notes which clip the page plays, by its fingerprint. Call it before the first page is opened. */
+/** Answers for the store, and notes which recording a page plays. Call it before the first page is opened. */
 export async function listen(page: Page) {
-  await page.addInitScript(`window.fingerprint = ${fingerprint}`);
-  await page.addInitScript(() => {
-    const mark = (window as unknown as { fingerprint: typeof fingerprint }).fingerprint;
-    const marks = new WeakMap<AudioBuffer, number>();
+  const context = page.context();
+  await context.route('**/recordings/*.mp3', (route) => {
+    const hash = /(\w+)\.mp3$/.exec(route.request().url())?.[1] ?? '';
+    return route.fulfill({ contentType: 'audio/mpeg', body: Buffer.concat([beep, Buffer.from(hash)]) });
+  });
+  await context.addInitScript((hashLength) => {
+    const hashes = new WeakMap<AudioBuffer, string>();
     const { decodeAudioData } = BaseAudioContext.prototype;
     BaseAudioContext.prototype.decodeAudioData = async function (bytes: ArrayBuffer) {
-      const clip = mark(new Uint8Array(bytes)); // Before decoding, which empties the bytes.
+      const hash = new TextDecoder().decode(bytes.slice(-hashLength)); // Before decoding, which empties the bytes.
       const buffer: AudioBuffer = await decodeAudioData.call(this, bytes);
-      marks.set(buffer, clip);
+      hashes.set(buffer, hash);
       return buffer;
     };
     const { start } = AudioBufferSourceNode.prototype;
     AudioBufferSourceNode.prototype.start = function (...when) {
-      const clip = this.buffer && marks.get(this.buffer);
-      if (clip) document.documentElement.dataset.heard = String(clip);
+      const hash = this.buffer && hashes.get(this.buffer);
+      if (hash) document.documentElement.dataset.heard = hash;
       start.apply(this, when);
     };
-  });
+  }, HASH_LENGTH);
 }
 
 async function hear(page: Page): Promise<string> {
   // The line may have been said a moment ago, in the exercise before, so ask for it again.
   await page.evaluate(() => delete document.documentElement.dataset.heard);
   await page.getByRole('button', { name: 'Listen', exact: true }).click();
-  const clip = await page.waitForFunction(() => Number(document.documentElement.dataset.heard));
-  const text = textByClip.get(await clip.jsonValue());
-  if (!text) throw new Error('A clip that is not in the voice index');
+  const heard = await page.waitForFunction(() => document.documentElement.dataset.heard);
+  const text = textByHash.get((await heard.jsonValue()) ?? '');
+  if (!text) throw new Error('A recording that is not on the list');
   return text;
 }
 
@@ -157,20 +158,32 @@ export async function answerWrongly(page: Page): Promise<string> {
   return title;
 }
 
+/** Which moment fills the screen. */
+export const momentOn = (page: Page) =>
+  page.evaluate(() => document.querySelector<HTMLElement>('[data-moment]')?.dataset.moment);
+
+/** Ends a moment that fills the screen, if there is one. */
+export const skipMoment = (page: Page) =>
+  page.evaluate(() => document.querySelector<HTMLElement>('[data-moment]')?.click());
+
 export const inLesson = async (page: Page) =>
   (await page.getByRole('button', { name: 'Quit lesson' }).count()) > 0;
 
-/** Plays the open lesson to its results with only right answers, and returns the exercises it met. */
-export async function playLesson(page: Page): Promise<string[]> {
+/**
+ * Plays the open lesson to its results with only right answers, and returns the exercises it met. `next` comes after
+ * every Continue, where a moment can be.
+ */
+export async function playLesson(page: Page, next: (page: Page) => Promise<void> = skipMoment) {
   const met: string[] = [];
-  const next = page.getByRole('button', { name: 'Continue' });
+  const goOn = page.getByRole('button', { name: 'Continue' });
   await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
   while (await inLesson(page)) {
     if (met.length > 40) throw new Error('The lesson does not end');
     met.push(await answer(page));
-    await expect(next).toBeVisible();
+    await expect(goOn).toBeVisible();
     await expect(page.getByText('Not quite')).toHaveCount(0);
-    await next.click();
+    await goOn.click();
+    await next(page);
   }
   return met;
 }

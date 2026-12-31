@@ -5,11 +5,17 @@ import type { ItemId } from '@/types';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 
-type Props = { itemId: ItemId; text: string; onPlayed?: () => void; className?: string };
+type PlayProps = {
+  text: string;
+  slow?: boolean;
+  /** Resolves false when there was no sound. */
+  play: () => Promise<boolean>;
+  onPlayed?: () => void;
+  className?: string;
+};
 
-/** A button that says one line, or nothing when the line has no sound. */
-export function Speaker({ itemId, text, onPlayed, className }: Props) {
-  const sound = useSound();
+/** A button that says something, and tells when it couldn't. */
+export function PlayButton({ text, slow = false, play, onPlayed, className }: PlayProps) {
   const [refused, setRefused] = useState(0);
 
   useEffect(() => {
@@ -18,20 +24,18 @@ export function Speaker({ itemId, text, onPlayed, className }: Props) {
     return () => clearTimeout(timer);
   }, [refused]);
 
-  if (!sound.canHear(itemId)) return null;
-
-  async function play() {
+  async function press() {
     setRefused(0);
-    if (await sound.say(itemId)) onPlayed?.();
+    if (await play()) onPlayed?.();
     else setRefused(Date.now());
   }
   return (
     <>
-      <Button variant="info" size="icon" onClick={play} className={className}>
+      <Button variant="info" size="icon" onClick={press} className={className}>
         <span className="sr-only">
-          Listen to <span lang="lt">{text}</span>
+          {slow ? 'Listen slowly to' : 'Listen to'} <span lang="lt">{text}</span>
         </span>
-        <Icon name="vol" size={24} />
+        <Icon name={slow ? 'slow' : 'vol'} size={24} />
       </Button>
       {refused > 0 &&
         createPortal(
@@ -45,4 +49,13 @@ export function Speaker({ itemId, text, onPlayed, className }: Props) {
         )}
     </>
   );
+}
+
+type Props = Omit<PlayProps, 'play'> & { itemId: ItemId };
+
+/** Says one line. There's no button when the line has no sound. */
+export function Speaker({ itemId, ...rest }: Props) {
+  const sound = useSound();
+  const play = () => (rest.slow ? sound.say(itemId, { slow: true }) : sound.say(itemId));
+  return sound.canHear(itemId) ? <PlayButton play={play} {...rest} /> : null;
 }

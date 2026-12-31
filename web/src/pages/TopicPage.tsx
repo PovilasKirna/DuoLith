@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router';
-import { type TopicNotes, useProgress } from '@/app/services';
+import { type TopicNotes, useCourse, useProgress } from '@/app/services';
 import { splitDrill } from '@/engine/judge';
+import { PERSONS, stemOf, whenOf } from '@/engine/tables';
 import { plain } from '@/engine/text';
-import { currentLesson } from '@/layout/coursePath';
+import { currentLesson, findTopic, placeOf } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
-import type { Drill, Phrase } from '@/types';
+import type { Drill, Phrase, Table } from '@/types';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
@@ -15,21 +16,28 @@ import { groupTips, splitTip, type TipGroup } from './tipGroups';
 
 /** Notes for one topic, made from its phrases and drills. */
 export function TopicPage({ topic, items }: TopicNotes) {
-  const { isDone } = useProgress();
+  const { stepProgress } = useProgress();
+  const course = useCourse();
   const phrases = items.filter((item): item is Phrase => item.kind === 'phrase');
   const tips = groupTips(items.filter((item): item is Drill => item.kind === 'drill'));
-  const next = currentLesson(topic.lessons, isDone);
-  const review = topic.lessons.at(-1);
-  const lesson = next ?? review;
-  const level = lesson?.level ?? 1;
+  const tables = items.filter((item) => item.kind === 'table');
+  const next = currentLesson(topic.lessons, stepProgress);
+  const lesson = next ?? topic.lessons.at(-1);
+  const level = findTopic(course, topic.id)?.level;
+  const place = level && placeOf(topic, level, stepProgress);
   useTitle(topic.translation);
 
   return (
-    <div className={cn(levelColour(level), 'flex flex-1 flex-col')}>
+    <div className={cn(levelColour(level?.number ?? 1), 'flex flex-1 flex-col')}>
       <header className="bg-(--level) text-white lg:mt-7 lg:rounded-4xl">
         <div className="mx-auto flex max-w-[620px] flex-col gap-2 px-[20px] pt-5 pb-[22px]">
           <Button asChild variant="ghost" size="icon" className="-ml-2.5 text-white outline-white">
-            <Link to="/learn/$level" params={{ level }} hash={topic.id} aria-label="Back to the lessons">
+            <Link
+              to="/learn/$level"
+              params={{ level: level?.number ?? 1 }}
+              hash={topic.id}
+              aria-label="Back to the lessons"
+            >
               <Icon name="x" weight={3} />
             </Link>
           </Button>
@@ -49,7 +57,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
             ))}
           </section>
         )}
-        {tips.length > 0 && (
+        {tips.length + tables.length > 0 && (
           <section className="flex flex-col gap-4">
             <div>
               <h2 className="text-xl font-bold">Grammar</h2>
@@ -58,11 +66,14 @@ export function TopicPage({ topic, items }: TopicNotes) {
             {tips.map((group) => (
               <TipCard key={group.heading} group={group} />
             ))}
+            {tables.map((table) => (
+              <TableCard key={table.id} table={table} />
+            ))}
           </section>
         )}
       </div>
 
-      {lesson && (
+      {lesson && place !== 'later' && (
         <div className="sticky bottom-0 mx-auto mt-6 w-full max-w-[620px] bg-ground px-[20px] pt-3 pb-[max(24px,env(safe-area-inset-bottom))] [@media(max-height:419px)]:static lg:px-0">
           <Button asChild>
             <Link to="/lesson/$lessonId" params={{ lessonId: lesson.id }}>
@@ -123,6 +134,44 @@ function TipCard({ group }: { group: TipGroup }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function TableCard({ table }: { table: Table }) {
+  const stem = stemOf(table.forms);
+  return (
+    <section className="flex flex-col gap-4 wrap-anywhere rounded-3xl bg-(--level-tint) px-[18px] py-[22px]">
+      <h3 className="text-xl leading-tight font-bold">
+        <span lang="lt">{table.lt}</span>, {table.en}
+      </h3>
+      <div className="overflow-hidden rounded-2xl border-2 border-(--level-line)">
+        <table className="w-full border-collapse text-left text-lg">
+          <thead>
+            <tr className="text-sm text-muted">
+              <th scope="col" className="w-[30%] px-3 py-2">
+                Who
+              </th>
+              <th scope="col" className="px-3 py-2">
+                {whenOf(table)}
+              </th>
+            </tr>
+          </thead>
+          <tbody lang="lt" className="bg-panel">
+            {table.forms.map((form, at) => (
+              <tr key={PERSONS[at]} className="border-t-2 border-(--level-line)">
+                <th scope="row" className="px-3 py-2.5 font-medium whitespace-nowrap">
+                  {PERSONS[at]}
+                </th>
+                <td className="px-3 py-2.5 font-semibold">
+                  {stem}
+                  <span className="text-(--level-ink)">{form.slice(stem.length)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

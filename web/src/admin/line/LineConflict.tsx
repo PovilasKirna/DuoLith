@@ -1,0 +1,93 @@
+import type { LineToEdit, WrittenLine } from '@/api/admin';
+import { Button, Buttons } from '@/ui/Button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
+import { whenWas } from '../words';
+import { timeName } from './frame';
+import { lithuanianOf } from './written';
+
+type Props = {
+  mine: WrittenLine;
+  theirs: LineToEdit;
+  /** What the button says that does it all the same. */
+  again: string;
+  isBusy: boolean;
+  onTheirs: () => void;
+  onAgain: () => void;
+  onClose: () => void;
+};
+
+/** Someone else saved the same line first. Nothing is lost until one of the two is chosen. */
+export function LineConflict({ mine, theirs, again, isBusy, onTheirs, onAgain, onClose }: Props) {
+  const [last] = theirs.history;
+  const who = last?.by ?? 'Someone else';
+  return (
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent uninvited className="sm:max-w-[600px]">
+        <DialogTitle>{who} changed this line too</DialogTitle>
+        <DialogDescription>It was saved while you were writing. Which one stays?</DialogDescription>
+        <div className="grid w-full gap-3 text-left sm:grid-cols-2">
+          <Text title="Yours" line={mine} other={theirs.written} />
+          <Text
+            title={last ? `From ${last.by ?? 'someone else'}, ${whenWas(last.at)}` : 'As it is now'}
+            line={theirs.written}
+            other={mine}
+          />
+        </div>
+        <Buttons>
+          <Button variant="secondary" disabled={isBusy} onClick={onAgain}>
+            {again}
+          </Button>
+          <Button disabled={isBusy} onClick={onTheirs}>
+            {last?.by ? `Go on with ${last.by}’s` : 'Go on with the other one'}
+          </Button>
+        </Buttons>
+        <p className="text-sm text-muted">
+          {last?.by ? `${last.by}’s` : 'The other one'} stays in the history of the line. Yours is only kept
+          when you save it.
+        </p>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The Lithuanian, and the rest where the two differ. */
+function Text({ title, line, other }: { title: string; line: WrittenLine; other: WrittenLine }) {
+  const rest = restOf(line);
+  const theirs = restOf(other);
+  return (
+    <section className="flex min-w-0 flex-col gap-1.5 rounded-2xl border-2 border-line p-4 leading-snug wrap-anywhere">
+      <h3 className="font-bold">{title}</h3>
+      <p lang="lt" className="text-lg">
+        {lithuanianOf(line)}
+      </p>
+      {Object.entries(rest).map(
+        ([name, text]) =>
+          text !== theirs[name] && (
+            <p key={name} className="text-sm text-muted">
+              {name}: {text || 'none'}
+            </p>
+          ),
+      )}
+    </section>
+  );
+}
+
+function restOf(line: WrittenLine): Record<string, string> {
+  const english = { English: line.en };
+  if (line.kind === 'word') return { ...english, Syllables: line.syllables ?? '' };
+  if (line.kind === 'phrase')
+    return {
+      ...english,
+      'Also right': line.alternatives.join(' / '),
+      'Wrong tiles': line.decoys.join(', '),
+    };
+  if (line.kind === 'frame') return { ...english, Rule: line.rule, 'Left out': line.avoid.join(', ') };
+  if (line.kind === 'table') return { ...english, Time: timeName(line.form) };
+  if (line.kind === 'drill')
+    return {
+      ...english,
+      Choices: line.options.map(({ text, name }) => (name ? `${text} (${name})` : text)).join(', '),
+      Tip: line.tip,
+    };
+  return english;
+}

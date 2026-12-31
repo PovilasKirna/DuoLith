@@ -80,16 +80,18 @@ The app asks for its progress each time it opens. That's how a browser whose sto
 | Table | Holds |
 | --- | --- |
 | `learners` | Id, hash of the guest key, revision, created and last seen, daily goal, sound and vibration settings, first-visit answers, when they were marked as deleted, hearts, when the next heart comes, how many events the history has, and when the last one happened |
-| `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too. Also the kind of exercise and [what the learner answered](#what-people-answer) |
-| `placement_answers` | Event id, position in the history, learner, item, right or wrong, when, the kind of exercise and what the learner answered. The placement test costs no hearts and isn't practice, so these change no progress |
-| `finished_lessons` | Event id, position in the history, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day |
+| `answers` | Event id, position in the history, learner, item, practice or not, right or wrong, first try in that lesson or not, when. Practice matters because a mistake in it costs no heart, and answers from unfinished lessons count too. Also the lesson, the course version on their screen, the kind of exercise and [what the learner answered](#what-people-answer) |
+| `placement_answers` | Event id, position in the history, learner, item, right or wrong, when, the course version, the kind of exercise and what the learner answered. The placement test costs no hearts and isn't practice, so these change no progress |
+| `finished_lessons` | Event id, position in the history, learner, lesson or kind of practice, course version, mistakes, XP, when, and the learner's calendar day. Also which lesson of its step it was, of how many, and whether it was the hard one |
 | `settings_changes` | Event id, learner, all settings, when. Its ids keep a late copy of an old change from undoing a newer one |
-| `item_memory` | Learner, item, strength 0 to 5, when it's due |
-| `lessons_done` | Learner, lesson, how many times |
+| `known_changes` | Event id, learner, word, known or taken back, when |
+| `item_memory` | Learner, item, strength 0 to 5, when it's due, and when they said that they know it |
+| `lessons_done` | Learner, step, how many times, and when it turned to gold |
+| `step_parts` | Learner, a step that is started and not done, how many lessons of it are finished |
 | `daily_xp` | Learner, calendar day, XP |
 | `imports` | Import id, learner, the progress from before this existed exactly as the browser had it, when |
 
-`answers`, `finished_lessons` and `settings_changes` are the history. It goes by time. Two events can have the same time, so the position says which was saved first. `item_memory`, `lessons_done`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
+`answers`, `finished_lessons`, `known_changes` and `settings_changes` are the history. It goes by time. Two events can have the same time, so the position says which was saved first. `item_memory`, `lessons_done`, `step_parts`, `daily_xp` and the hearts are the state: each event updates them, so opening the app is a quick read.
 
 Progress from before this existed has totals but no events. The import fills the state with those totals, and `imports` keeps them as the starting point. Working the state out again means starting from the import, if there is one, and applying the history in order. The import is corrected in the same way as when it arrived, and each lesson uses the course version it was saved with.
 
@@ -102,7 +104,7 @@ To see which lines are too hard, or marked too strictly, it isn't enough to know
 - The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
 - Answers from before this have no exercise and no text.
 
-Six views make it readable. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
+The admin panel shows [the wrong answers that several people gave](course-editor.md#see-what-goes-wrong), but only those to a line as it is now, from `insights.current_answers`. Seven more views are for looking at everything. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
 
 | Query | Shows |
 | --- | --- |
@@ -111,6 +113,7 @@ Six views make it readable. Open the SQL editor of the database in Neon, and pic
 | `SELECT * FROM insights.weeks` | Each week's learners, how many are new or came back from the week before, lessons finished, and how often a first try was right |
 | `SELECT * FROM insights.line_weeks WHERE line = 'p-skanu'` | One line week by week, to see if changing it helped |
 | `SELECT * FROM insights.answers ORDER BY answered_at DESC` | Every answer, the newest first |
+| `SELECT * FROM insights.reports` | The mistakes that learners report: the line, what they say is wrong, and what they had answered, the newest first |
 | `SELECT * FROM insights.emails` | [How each email does](reminders.md#how-each-email-does), week by week: sent, opened the app, codes used, and lessons after a reminder |
 
 ## Endpoints

@@ -71,15 +71,100 @@ public sealed class SaveEventsTests : ProgressTest
     public async Task WhatWasAnsweredIsSavedAndStaysWhenEverythingIsWorkedOutAgain()
     {
         var learner = await FindLearnerAsync();
-        var typed = Answered("w-kava", isRight: false) with { Attempt = new Attempt("typing", "kawa") };
+        var typed = Answered("w-kava", isRight: false) with
+        {
+            Attempt = new Attempt("typing", "kawa"),
+            LessonId = "maistas-p1",
+            CourseVersion = 1,
+        };
         await SaveAsync(learner, typed, Answered("w-suo"));
 
         await SaveAsync(learner, Answered("w-kava", at: Now.AddDays(-1)) with { Attempt = new Attempt("match", null) });
 
         Assert.Equal(
-            "match:-, typing:kawa, -:-",
+            "match:- - -, typing:kawa maistas-p1 1, -:- - -",
             await Database.QueryAsync<string>(
-                "SELECT string_agg(coalesce(exercise, '-') || ':' || coalesce(given, '-'), ', ' ORDER BY answered_at, position) FROM progress.answers"));
+                "SELECT string_agg(coalesce(exercise, '-') || ':' || coalesce(given, '-') || ' ' || coalesce(lesson_id, '-') || ' ' || coalesce(course_version::text, '-'), ', ' ORDER BY answered_at, position) FROM progress.answers"));
+    }
+
+    [PostgresFact]
+    public async Task AStepIsStartedUntilItsLastLessonAndCanThenTurnToGold()
+    {
+        var learner = await FindLearnerAsync();
+
+        var started = (await SaveAsync(learner, Finished("maistas-1", 1, 3), Finished("maistas-1", 2, 3))).Progress;
+        Assert.Equal((2, 0), (started.PartsDone["maistas-1"], started.LessonsDone.Count));
+        AssertSame(started, (await ReadAsync(learner))!.Progress);
+
+        var done = (await SaveAsync(learner, Finished("maistas-1", 3, 3))).Progress;
+        Assert.Equal((0, 1, 0), (done.PartsDone.Count, done.LessonsDone["maistas-1"], done.GoldAt.Count));
+        AssertSame(done, (await ReadAsync(learner))!.Progress);
+
+        var golden = (await SaveAsync(learner, Finished("maistas-1", 3, 3, isHard: true, mistakes: 0))).Progress;
+        Assert.Equal(Now, golden.GoldAt["maistas-1"]);
+        AssertSame(golden, (await ReadAsync(learner))!.Progress);
+        Assert.Equal(
+            "1/3 false 10, 2/3 false 10, 3/3 false 10, 3/3 true 25",
+            await Database.QueryAsync<string>(
+                "SELECT string_agg(concat(part, '/', parts, ' ', is_hard::text, ' ', xp), ', ' ORDER BY position) FROM progress.finished_lessons"));
+    }
+
+    [PostgresFact]
+    public async Task AKnownWordKeepsItsStrengthUntilItIsMissedOrTakenBack()
+    {
+        var learner = await FindLearnerAsync();
+        await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-5)), Known("w-kava", at: Now.AddHours(-4)));
+
+        var known = new ItemMemory(1, Now.AddHours(18), Now.AddHours(-4));
+        Assert.Equal(known, (await ReadAsync(learner))!.Progress.Items["w-kava"]);
+
+        var right = await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-3)));
+        Assert.Equal((2, known.KnownAt), (right.Progress.Items["w-kava"].Strength, right.Progress.Items["w-kava"].KnownAt));
+
+        var missed = await SaveAsync(learner, Answered("w-kava", isRight: false, at: Now.AddHours(-2)));
+        Assert.Null(missed.Progress.Items["w-kava"].KnownAt);
+
+        await SaveAsync(learner, Known("w-kava", at: Now.AddHours(-1)));
+        await SaveAsync(learner, Known("w-kava", isKnown: false));
+        Assert.Null((await ReadAsync(learner))!.Progress.Items["w-kava"].KnownAt);
+    }
+
+    [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhatABrowserSendsAfterItsOwnImportIsNewerWhateverItsClockSays(bool isMiss)
+    {
+        var learner = await FindLearnerAsync();
+        var memory = new ItemMemory(2, Now.AddDays(3), KnownAt: Now);
+        await ImportAsync(learner, LearnerProgress.Blank with { Items = LearnerProgress.Blank.Items.Add("w-kava", memory) });
+
+        var miss = Answered("w-kava", isRight: false, at: Now.AddHours(-1));
+        await SaveAsync(learner, isMiss
+            ? miss with { Answer = miss.Answer with { IsRepeat = true } }
+            : Known("w-kava", isKnown: false, at: Now.AddHours(-1)));
+
+        Assert.Equal(memory with { KnownAt = null }, (await ReadAsync(learner))!.Progress.Items["w-kava"]);
+    }
+
+    [PostgresFact]
+    public async Task AKnownWordThatIsMissedLaterInALessonIsNotKnownAnyMore()
+    {
+        var learner = await FindLearnerAsync();
+        await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-3)), Known("w-kava", at: Now.AddHours(-2)));
+        var right = await SaveAsync(learner, Answered("w-kava", at: Now.AddHours(-1)));
+
+        var again = Answered("w-kava", isRight: false);
+        var missed = await SaveAsync(learner, again with { Answer = again.Answer with { IsRepeat = true } });
+
+        Assert.Equal(right.Progress.Items["w-kava"] with { KnownAt = null }, missed.Progress.Items["w-kava"]);
+    }
+
+    [PostgresFact]
+    public async Task AWordTheyHaveNeverMetCannotBeKnown()
+    {
+        var saved = await SaveAsync(await FindLearnerAsync(), Known("w-kava"));
+
+        Assert.Empty(saved.Progress.Items);
     }
 
     [PostgresFact]
@@ -186,13 +271,13 @@ public sealed class SaveEventsTests : ProgressTest
     public async Task KeepsWhatTheCourseDoesNotKnowAndTheVersionOfTheCourse()
     {
         var learner = await FindLearnerAsync();
-        await RunAsync<EditCourse>(edit => edit.RewriteLineAsync("w-kava", new Word("kava", "a coffee"), default));
+        await RewriteAsync("w-kava", new Word("kava", "a coffee"));
         await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
 
         var saved = await SaveAsync(learner, Answered("w-gone"), Finished("gone-1"), Finished("maistas-r"));
 
         Assert.Equal(["w-gone"], saved.Progress.Items.Keys);
-        Assert.Equal(["gone-1", "maistas-1", "maistas-2", "maistas-r"], saved.Progress.LessonsDone.Keys.Order());
+        Assert.Equal(["gone-1", "maistas-r"], saved.Progress.LessonsDone.Keys.Order());
         Assert.Equal("gone-1 2, maistas-r 2", await Database.QueryAsync<string>(
             "SELECT string_agg(lesson_id || ' ' || course_version, ', ' ORDER BY position) FROM progress.finished_lessons"));
     }
@@ -208,9 +293,12 @@ public sealed class SaveEventsTests : ProgressTest
         foreach (var batch in batches)
         {
             await SaveAsync(learner, batch);
-            expected = batch.Aggregate(expected, (progress, next) => next is ItemAnswered answered
-                ? progress.After(answered.Answer)
-                : progress.After(((LessonFinished)next).Lesson, release!.Course).Progress);
+            expected = batch.Aggregate(expected, (progress, next) => next switch
+            {
+                ItemAnswered answered => progress.After(answered.Answer),
+                KnownChanged known => progress.After(known.Change),
+                _ => progress.After(((LessonFinished)next).Lesson, release!.Course).Progress,
+            });
         }
 
         var saved = await ReadAsync(learner);

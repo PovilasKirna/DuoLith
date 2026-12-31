@@ -31,7 +31,7 @@ public sealed class MigrationTests : DatabaseTest
 
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
         await RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default));
-        Assert.Equal(27, await CountTablesAsync());
+        Assert.Equal(41, await CountTablesAsync());
     }
 
     [PostgresFact]
@@ -56,15 +56,15 @@ public sealed class MigrationTests : DatabaseTest
     [PostgresFact]
     public async Task CanRunSeveralTimesAtOnceOnANewDatabase()
     {
-        await Database.ExecuteAsync("DROP SCHEMA course, progress, hosting, accounts, insights CASCADE; DROP TABLE \"__EFMigrationsHistory\"");
+        await Database.ExecuteAsync("DROP SCHEMA course, progress, hosting, accounts, admin, insights CASCADE; DROP TABLE \"__EFMigrationsHistory\"");
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
             RunAsync<DatabaseMigrator>(migrator => migrator.MigrateAsync(default))));
 
-        Assert.Equal(27, await CountTablesAsync());
+        Assert.Equal(41, await CountTablesAsync());
     }
 
     private Task<long> CountTablesAsync() =>
         Database.QueryAsync<long>(
-            "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('course', 'progress', 'hosting', 'accounts')");
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('course', 'progress', 'hosting', 'accounts', 'admin')");
 }

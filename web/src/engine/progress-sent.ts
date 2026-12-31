@@ -47,6 +47,8 @@ export const progressToImport = (progress: Progress): SentProgress => ({
   hearts: progress.hearts,
   nextHeartAt: progress.nextHeartAt === null ? null : isoTime(progress.nextHeartAt),
   lessonsDone: pick(progress.lessonsDone, isId, (times) => whole(times, 1_000_000)),
+  partsDone: pick(progress.partsDone, isId, (parts) => whole(parts, 100)),
+  goldAt: pick(progress.goldAt, isId, isoTime),
   xpByDay: pick(progress.xpByDay, isDay, (xp) => whole(xp, 1_000_000)),
   items: pick(progress.items, isId, ({ strength, dueAt }) => ({ strength, dueAt: isoTime(dueAt) })),
   settings: settingsOf(progress),
@@ -60,6 +62,8 @@ export const progressFrom = (snapshot: Snapshot, current: Progress): Progress =>
   hearts: snapshot.hearts,
   nextHeartAt: snapshot.nextHeartAt === null ? null : Date.parse(snapshot.nextHeartAt),
   lessonsDone: snapshot.lessonsDone,
+  partsDone: snapshot.partsDone,
+  goldAt: pick(snapshot.goldAt, () => true, Date.parse),
   xpByDay: snapshot.xpByDay,
   items: pick(
     snapshot.items,

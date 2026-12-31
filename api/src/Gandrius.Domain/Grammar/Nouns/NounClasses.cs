@@ -9,7 +9,7 @@ internal static class NounClasses
     public static readonly FrozenSet<string> FeminineIs = Words(
         """
         akis antis ateitis atmintis ausis avis būtis dalis išeitis išmintis iltis kartis krosnis kryptis mintis mirtis
-        moteris naktis nosis obelis patirtis pažintis pilis pirtis praeitis pusiaunaktis pušis rūšis smiltis sritis
+        moteris naktis nosis obelis paslaptis patirtis pažintis pilis pirtis praeitis pusiaunaktis pušis rūšis smiltis sritis
         stotis šaknis šalis širdis ugnis valstis viltis vinis žąsis žuvis
         """);
 

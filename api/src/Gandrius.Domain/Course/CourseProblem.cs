@@ -4,5 +4,8 @@ namespace Gandrius.Domain.Course;
 /// <param name="Id">The line or topic to look at.</param>
 public sealed record CourseProblem(string Id, string Message)
 {
+    /// <summary>Set when the dictionary doesn't have it.</summary>
+    public string? UnknownWord { get; init; }
+
     public override string ToString() => $"{Id}: {Message}";
 }

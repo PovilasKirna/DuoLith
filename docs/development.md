@@ -6,7 +6,7 @@ The app sits on top of the content, and the content sits on top of the grammar r
 | --- | --- |
 | `rules/` | Lithuanian grammar: noun, adjective and verb forms (`lt.js`), and the verbs and exceptions it needs (`lexicon.yaml`) |
 | `course/` | The levels. One YAML file per topic, plus where each topic comes from (`sources.yaml`) |
-| `voice/` | The spoken lines, one folder per speaker, with an index of which clip says what |
+| `voice/` | The first recordings, one folder per speaker. The app plays them from a store, and `course/recordings.yaml` says which text has which |
 | `api/` | The C# API |
 | `web/` | The website |
 | `emails/` | The emails that the API sends, made with React Email |
@@ -25,19 +25,19 @@ npm run dev          # builds the content, then starts the app with live reload
 npm run content      # checks every line against the rules and dictionary, and packs the voices
 npm run api          # the API with this folder's course; needs the .NET 10 SDK and DATABASE_URL
 npm run build        # content, then the website in dist/
-npm test             # compares the grammar rules with UniMorph, then builds the content
+npm test             # compares the grammar rules with UniMorph, tests the tools, then builds the content
 npm run typecheck
 npm run lint         # Biome: formatting and lint rules
 npm run format       # fixes what Biome can
 npm run test:unit
-npm run test:e2e     # plays the built site in a browser, every lesson too; run `npm run build` first
+npm run test:e2e     # plays the built site in a browser, a lesson of every step too; run `npm run build` first
 ```
 
 The website finds the API at `/api/`, which `npm run dev` passes on to `npm run api`, or to the address in `API_URL`: `API_URL=https://gandrius.povilaskirna.com npm run dev` needs no .NET or Postgres. `test:e2e` starts the API by itself, so it needs `DATABASE_URL`. The course comes from the API. Tests know it from `web/src/content/course.json`, which `npm run content` writes and the site leaves out; one of them checks that both are the same.
 
 `npm ci` also sets up two git hooks. A commit formats and lints the files in it: Biome for TypeScript, CSS and JSON, `dotnet format` for C#. A push runs the type check and the unit tests. Lint rules are in `biome.json`, editor settings in `.editorconfig`, C# style in `api/.editorconfig`. `--no-verify` skips a hook; a pull request checks the same things.
 
-After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course --project account` to `test:e2e` to leave out the run through every lesson, which takes about five minutes. `--project account` reads an emailed code from the log of the API, so stop your own `npm run api` first. `--project accessibility-phone --project accessibility-desktop` checks every page with axe. GitHub Actions runs all of this on every pull request.
+After changing `course/` or `voice/`, run `npm run content`, and restart `npm run api` to see changed lines. Add `-- --project phone --project course --project account` to `test:e2e` to leave out the run through every step, which takes about five minutes. `--project account` reads an emailed code from the log of the API, so stop your own `npm run api` first. `--project accessibility-phone --project accessibility-desktop` checks every page with axe. GitHub Actions runs all of this on every pull request.
 
 ## How the website is put together
 
@@ -48,8 +48,10 @@ After changing `course/` or `voice/`, run `npm run content`, and restart `npm ru
 | `app/` | The routes, and the services that pages share |
 | `api/` | The typed client for the API, and loading the course with it. `schema.ts` is generated |
 | `account/` | Signing in, and the account |
+| `admin/` | The admin panel. It's only loaded for people who may use it |
 | `engine/` | Which exercises a lesson has, what counts as right, hearts, streaks and reviews. No React |
 | `exercises/`, `player/`, `results/` | Playing a lesson |
+| `moments/` | What fills the screen for a second or two, such as a step that turns to gold |
 | `onboarding/`, `pages/`, `layout/` | Everything around lessons |
 | `ui/`, `theme.css` | Our own component set: buttons, fields, dialogs, icons, the stork, colours and sizes |
 
@@ -60,6 +62,7 @@ The tests are apart from the code, in `test/`:
 | `web/` | Unit tests, in the same folders as in `web/src/`: `test/web/account/TwoSteps.test.tsx` is for `web/src/account/`. Import the code from `@/`, and what tests share from `@test/helpers/` |
 | `e2e/` | Tests in a browser |
 | `app/` | The first version of the app |
+| `tools/` | Tests of the scripts in `tools/` |
 
 A lesson is loaded whole before it starts, so a dropped connection doesn't end it. Progress is saved in the browser first, and sent to the API from there. `vercel.json` holds the hosting settings and security headers.
 
@@ -97,11 +100,15 @@ export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
 dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
 dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
 dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to course/ and rules/
+dotnet run --project src/Gandrius.Api -- import-recordings ..   # gives each text without a recording the one in course/recordings.yaml
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
-dotnet run --project src/Gandrius.Api -- deploy ..   # those three together, while other deployments wait
+dotnet run --project src/Gandrius.Api -- deploy ..   # those four together, while other deployments wait
+dotnet run --project src/Gandrius.Api -- compare .. source.json # whether course/ and rules/ are the same as a version
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
+dotnet run --project src/Gandrius.Api -- edit-in-panel ..   # from now on the course is edited in the admin panel, for good
 dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
 dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
+dotnet run --project src/Gandrius.Api -- make-admin <learner id> <name>  # lets them into the admin panel
 dotnet test
 dotnet format --verify-no-changes                    # code style, also checked on every pull request
 docker build -t gandrius-api .                       # the image Vercel runs
@@ -113,7 +120,7 @@ Tests that need Postgres each make a database of their own on the server in `TES
 
 `GET /api/health` shows the version and commit that are running, `/api/course` the live course, and `/api/openapi/v1.json` describes every endpoint.
 
-Signing in with Google needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`, and `https://<address>/api/account/google/callback` in the list of allowed addresses at Google. Online it also needs `Authentication__KeyCertificate`, which encrypts the keys that protect the cookies: `sh tools/make-key-certificate.sh` prints one. Emails go out with Resend and need `RESEND_API_KEY`, a key that can only send. Without it, an API in development writes them to its log. Online, Vercel calls `POST /api/emails/send` every hour and proves that it's Vercel with `CRON_SECRET`, a random text of at least 16 characters. Without these settings everything else works. The tests use a stand-in for Google.
+Signing in with Google needs `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`, and `https://<address>/api/account/google/callback` in the list of allowed addresses at Google. Online it also needs `Authentication__KeyCertificate`, which encrypts the keys that protect the cookies: `sh tools/make-key-certificate.sh` prints one. Emails go out with Resend and need `RESEND_API_KEY`, a key that can only send. Without it, an API in development writes them to its log. Online, Vercel calls `POST /api/emails/send` every hour and proves that it's Vercel with `CRON_SECRET`, a random text of at least 16 characters. Recordings are kept in Vercel Blob, with the key that Vercel puts into `BLOB_READ_WRITE_TOKEN`. Browsers get them at `/recordings/`, which `vercel.json` passes on to the store. A developer's website gets them there too, and without a connection the lessons are silent. The browser tests play a beep instead. Making new ones needs `ELEVENLABS_API_KEY`, a key that can only make speech and has a limit of credits. Without these settings everything else works. The tests use a stand-in for Google.
 
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
 
@@ -123,7 +130,18 @@ Mail apps load the pictures and the font from `web/public/email/`. The storks ar
 
 Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge commit is a release. Vercel deploys only these two branches, each with a database of its own: `main` is the live site and `dev` the test site.
 
-Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course. Once the course is [edited in the panel](#from-git-to-the-panel), it isn't imported any more: the live version is released again, so that new grammar rules reach it. The script also uploads the recordings that the store doesn't have, and gives each new text its recording. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+
+Every night a job at GitHub, `back-to-git.yml`, asks the live site for its course and for the recording of each text. What git doesn't have goes into `course/` and `rules/`, in a pull request. Until lines are corrected in the panel, only recordings can differ, and the job tries out whether the course can be written and read again. It can be started by hand on the Actions page. GitHub has to allow it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".
+
+### From git to the panel
+
+At first, the course comes from git, and nothing can be corrected on the live site. This changes it, once and for good:
+
+1. Run the job `back-to-git.yml` by hand on the Actions page. It has to end with "That was only to try it out" and without an error, so the course can be copied back.
+2. Check out the commit that is live, and run `edit-in-panel ..` with the `DATABASE_URL` of the live site. It refuses when the live version isn't the same as the files, so no correction in git gets lost.
+
+After that, don't edit `course/` in git for the live site: the next copy writes over it.
 
 To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
@@ -138,7 +156,42 @@ Edit a topic in `course/level-N/skills/`, then run the build. **Never change an 
   Rule: prie
 ```
 
+A table is a verb and a time. The rules fill in its five forms, and find two more for the wrong tiles. The times are `prs`, `pst`, `fut`, `frq` (used to) and `cnd` (would):
+
+```yaml
+Tables:
+- Id: 1t-gerti-prs
+  Word: gerti
+  Translation: to drink
+  Form: prs
+```
+
+It can only come after its verb and a drill of its time, or in the same New step.
+
+`Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
+
+```yaml
+Lessons:
+- [1w-suo, 1w-lova]
+- [1d-suo-prie-lovos]
+Practice:
+- []
+- [1p-suo-ant-lovos]
+```
+
+They can only use words that a New step has taught by then, in any form. A deployment stops at one that hasn't been taught, and so does `dotnet test`.
+
 Recording the lines is in [voices.md](voices.md).
+
+A word can also say how it's cut into syllables, with the louder one in capitals. Only write that once a Lithuanian speaker has said it:
+
+```yaml
+New words:
+- Id: w-kava
+  Word: kava
+  Syllables: ka-VA
+  Translation: coffee
+```
 
 ## The film and images
 

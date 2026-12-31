@@ -7,11 +7,12 @@ import {
   blankProgress,
   catchUp,
   dayOf,
+  doneSteps,
   dueItems,
   finishLesson,
-  isDone,
   isOpen,
   LISTENING_PAUSE,
+  stepProgress,
   streakAt,
   weakItems,
   xpOn,
@@ -44,6 +45,8 @@ export type ProgressSource = {
 
 type Options = {
   course: Course;
+  /** Its number, so that the server knows which text was answered. */
+  courseVersion?: number;
   storage?: Storage | null;
   /** Gets everything that the server has to know. Without one, progress stays in the browser. */
   outbox?: Outbox | undefined;
@@ -78,20 +81,28 @@ function read(storage: Storage | null, key: string): string | null {
 
 export function createProgressStore({
   course,
+  courseVersion,
   storage = browserStorage(),
   outbox,
   onStageEnd,
   clock = Date.now,
 }: Options): ProgressSource {
   const listeners = new Set<() => void>();
+  const version = courseVersion && { courseVersion };
   const rewards = new WeakMap<LessonResult, LessonReward>();
 
   const actions = {
     recordAnswer(
-      { itemId, ok, repeat = false, attempt }: GivenAnswer & { repeat?: boolean },
+      {
+        itemId,
+        ok,
+        repeat = false,
+        attempt,
+        lessonId,
+      }: GivenAnswer & { repeat?: boolean; lessonId?: string },
       kind: LessonKind,
     ) {
-      change(
+      return change(
         (current, now) => answer(current, { itemId, ok, kind, repeat }, now),
         () => ({
           kind: 'answer',
@@ -99,19 +110,21 @@ export function createProgressStore({
           isRight: ok,
           isPractice: kind === 'practice',
           isRepeat: repeat,
+          ...(lessonId && { lessonId }),
           ...attempt,
+          ...version,
         }),
       );
     },
     recordPlacementAnswer: ({ itemId, ok, attempt }: GivenAnswer) =>
       change(
         (current) => current,
-        () => ({ kind: 'placement', itemId, isRight: ok, ...attempt }),
+        () => ({ kind: 'placement', itemId, isRight: ok, ...attempt, ...version }),
       ),
     /** The same result gives the same reward, so a page that renders twice can't count a lesson twice. */
     finishLesson(result: LessonResult): LessonReward {
       if (!rewards.has(result)) {
-        const { lessonId, mistakes } = result;
+        const { lessonId, mistakes, play } = result;
         const isPractice = result.kind === 'practice';
         change(
           (current, now) => {
@@ -119,7 +132,14 @@ export function createProgressStore({
             rewards.set(result, finished.reward);
             return finished.progress;
           },
-          (_, now) => ({ kind: 'lesson', lessonId, isPractice, mistakes, day: dayOf(now) }),
+          (_, now) => ({
+            kind: 'lesson',
+            lessonId,
+            isPractice,
+            mistakes,
+            day: dayOf(now),
+            ...(play ?? { isHard: false }),
+          }),
         );
         onStageEnd?.();
       }
@@ -169,6 +189,7 @@ export function createProgressStore({
   function view(): ProgressStore {
     const now = clock();
     const current = progress;
+    const done = doneSteps(current, course);
     return {
       ...actions,
       progress,
@@ -176,8 +197,9 @@ export function createProgressStore({
       xpToday: xpOn(progress, dayOf(now)),
       dueItems: dueItems(progress, course, now),
       weakItems: weakItems(progress, course),
-      isDone: (lessonId) => isDone(current, lessonId),
-      isOpen: (lesson, topic) => isOpen(current, lesson, topic),
+      isDone: (lessonId) => done.has(lessonId),
+      stepProgress: (lesson) => stepProgress(current, done, lesson),
+      isOpen: (lesson, topic) => isOpen(current, done, lesson, topic),
     };
   }
 
@@ -192,10 +214,12 @@ export function createProgressStore({
       (next) => ({ kind: 'settings', settings: settingsOf(next) }),
     );
 
+  /** Returns the id of the event that goes to the server, if one does. */
   function change(
     update: (current: Progress, now: number) => Progress | null,
     describe?: (next: Progress, now: number) => EventDetails,
-  ) {
+  ): string | null {
+    let id: string | null = null;
     const now = clock();
     const shown = snapshot.progress;
     readOtherTabs();
@@ -203,11 +227,8 @@ export function createProgressStore({
     const updatedAt = Math.max(now, progress.updatedAt + 1);
     const note = (next: Progress) => {
       if (!describe || !outbox) return;
-      outbox.add(
-        { ...describe(next, now), id: crypto.randomUUID(), at: isoTime(now) },
-        updatedAt,
-        next.learner,
-      );
+      id = crypto.randomUUID();
+      outbox.add({ ...describe(next, now), id, at: isoTime(now) }, updatedAt, next.learner);
     };
     if (describe && progress.learner !== null && progress.learner !== shown.learner) {
       // Someone has just signed in in another tab. This was still done with the progress on the screen, so it isn't
@@ -215,14 +236,15 @@ export function createProgressStore({
       const done = update(catchUp(shown, now), now);
       if (done) note(done);
       publish();
-      return;
+      return id;
     }
     const changed = update(catchUp(progress, now), now);
-    if (!changed) return;
+    if (!changed) return id;
     progress = { ...changed, updatedAt };
     note(progress);
     save();
     publish();
+    return id;
   }
 
   /** Time passes too: hearts grow back, items become due and a new day starts. */

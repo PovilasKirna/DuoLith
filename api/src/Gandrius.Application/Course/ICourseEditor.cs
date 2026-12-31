@@ -1,0 +1,69 @@
+using Gandrius.Domain.Course;
+
+namespace Gandrius.Application.Course;
+
+/// <summary>
+/// Changes to the draft by one person. Each is in the history. They reach learners with the next release, and only then
+/// does something wrong stop them.
+/// </summary>
+public interface ICourseEditor
+{
+    Task<CourseSource> FindSourceAsync(CancellationToken cancellationToken);
+
+    Task<EditResult> RewriteAsync(LineEdit edit, LineContent content, bool isHeld, CancellationToken cancellationToken);
+
+    /// <summary>Takes a line out of the course, or brings it back to where it was.</summary>
+    Task<EditResult> TakeOutAsync(LineEdit edit, bool isOut, CancellationToken cancellationToken);
+
+    /// <summary>Puts a new line at the end of a lesson, or of its Practice.</summary>
+    /// <returns>Its id, or null when there's no such lesson.</returns>
+    Task<string?> AddAsync(NewLine line, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>Notes that a word is right, although the dictionary doesn't have it.</summary>
+    Task AllowWordAsync(string word, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>What was done to a line, with the newest first.</summary>
+    Task<IReadOnlyList<LineEvent>> ListEventsAsync(string lineId, CancellationToken cancellationToken);
+
+    /// <summary>For each line that someone has changed, the name of whoever did it last.</summary>
+    Task<IReadOnlyDictionary<string, string>> FindLastEditorsAsync(CancellationToken cancellationToken);
+}
+
+/// <param name="Version">The one that was on the screen.</param>
+public sealed record LineEdit(string LineId, uint Version, Guid By, DateTimeOffset At);
+
+/// <param name="Lesson">From 1.</param>
+public sealed record NewLine(string TopicId, int Lesson, bool IsPractice, LineContent Content, bool IsHeld);
+
+public enum EditResult
+{
+    Done,
+    NotFound,
+
+    /// <summary>Someone else has saved it since.</summary>
+    ChangedSince,
+}
+
+/// <param name="By">Their name in the panel. Null when their account was erased.</param>
+/// <param name="Changes">Empty when it was only added, held, taken out or brought back.</param>
+/// <param name="Before">The whole line before it. Null when it was new.</param>
+public sealed record LineEvent(
+    LineEventKind Kind, DateTimeOffset At, string? By, IReadOnlyList<FieldChange> Changes, LineContent? Before);
+
+public enum LineEventKind
+{
+    Added,
+    Changed,
+    TakenOut,
+    BroughtBack,
+}
+
+/// <summary>Where the course is written.</summary>
+public enum CourseSource
+{
+    /// <summary>Each deployment puts the course from the repository in the place of the draft.</summary>
+    Git,
+
+    /// <summary>The draft is the only one. The repository gets a copy.</summary>
+    Panel,
+}

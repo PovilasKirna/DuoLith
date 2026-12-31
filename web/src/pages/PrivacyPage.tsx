@@ -30,18 +30,28 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           What Gandrius saves about you, why, and how to have it erased. We show no ads and sell nothing. No
           other company follows what you do here.
         </p>
-        <p className="text-muted">Last changed on 30 December 2026</p>
+        <p className="text-muted">Last changed on 31 December 2026</p>
       </header>
 
       <Part title="While you learn">
         <List>
-          <li>Your answers: the line, what you picked or typed, whether it was right, and when</li>
-          <li>The lessons you finished, your XP, your hearts, and when each word comes back</li>
+          <li>
+            Your answers: the line, the step and the version of the course it was in, what you picked or
+            typed, whether it was right, and when
+          </li>
+          <li>
+            The lessons you finished, what turned to gold, your XP, your hearts, and when each word comes back
+          </li>
           <li>Your settings, and what you said on your first visit</li>
+          <li>
+            The mistakes you report: the line, what’s wrong, when, and which answer it was about, but not who
+            you are
+          </li>
         </List>
         <p>
           All of it belongs to a random number, not to your name. What you type is saved as you typed it, up
-          to 200 letters, so leave out anything private.
+          to 200 letters, so leave out anything private. The page of a word and the one of an ending show you
+          your last mistakes.
         </p>
       </Part>
 
@@ -69,6 +79,15 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           If you switch a reminder on, we keep which one and since when, on which days we sent one, and your
           time zone, so that it comes at the right time and only once. Without any reminders, we don’t keep
           your time zone.
+        </p>
+        <p>
+          The few people who run Gandrius can find your account by its address. They see the address, how you
+          sign in, since when you’ve been learning and when you were last here, but not what you answered.
+        </p>
+        <p>
+          If you’re one of them, the others see your name next to what you changed, heard or released, and the
+          notes that you wrote. When you’re erased, your name goes and the changes and notes stay, so leave
+          out anything private.
         </p>
         <p>
           We count how often each of our emails is sent and how often its links are used, but not by whom.
@@ -113,7 +132,9 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
         </p>
         <p>
           To have everything erased for good, write to us. We do it within a month. Only a scrambled form of
-          your browser’s key stays, so that an old browser can’t bring anything back.
+          your browser’s key stays, so that an old browser can’t bring anything back. Mistakes you reported
+          stay too, without what you answered. So does a wrong answer that at least three people gave, once
+          we’ve decided whether it’s right, but not who gave it.
         </p>
         {learner && isGuest && (
           <p>

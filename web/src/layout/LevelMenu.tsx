@@ -30,7 +30,7 @@ export function LevelMenu({ level: shown, trigger }: { level: number; trigger: R
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="block font-semibold">{level.name}</span>
                   <span className="block text-sm text-muted">
-                    {done} of {lessons.length} lessons
+                    {done} of {lessons.length} steps
                   </span>
                 </span>
               </Link>

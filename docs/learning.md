@@ -72,6 +72,10 @@ Most sections look like this, with 15 or 16 lessons:
 | Third | All of it: build it from tiles, choose the ending |
 | Fourth, if there is one | All of it: hear it and write it |
 
+**A word of three syllables or more is also built from its syllables,** once they've met it: *krep*, *ši* and *nis*, between others that are spelled a little wrong. That's how people learn where the *š* or the *y* goes. It only happens in a New step, and not when everything is typed anyway.
+
+**A table of a verb is filled in** where the course has one: two of its five forms are there, and the other three are tiles, with one more that has no place. Like an ending, it's asked in the same way in every lesson, also in the hard one.
+
 Reminder and Practice go from tiles to hearing and writing in the same way.
 
 **The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.
@@ -114,6 +118,7 @@ The test, and the hard lesson at the end of any other step, give 20 XP until the
 - **In the lesson:** what someone got wrong comes again at the end of the same lesson.
 - **In the next section:** the Reminder.
 - **Later:** each line has a strength for each person. A right answer makes it stronger, and it's due again after 1, 2, 4, 8 or 16 days. A wrong one makes it weaker, and it's due now. What's due comes up in Practise and in Reminders.
+- **On cards,** in Practise, people turn over words they've met and judge themselves. "I knew it" counts as a right answer, and "Not yet" as a wrong one.
 
 ## How we know it works
 

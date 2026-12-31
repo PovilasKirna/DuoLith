@@ -31,7 +31,7 @@ internal sealed class ReminderStore(GandriusDbContext database) : IReminderStore
     public async Task<IReadOnlyDictionary<string, ItemMemory>> FindMemoriesAsync(
         Guid learnerId, CancellationToken cancellationToken) =>
         await database.Memories.AsNoTracking().Where(row => row.LearnerId == learnerId)
-            .ToDictionaryAsync(row => row.ItemId, row => new ItemMemory(row.Strength, row.DueAt), cancellationToken);
+            .ToDictionaryAsync(row => row.ItemId, row => row.ToMemory(), cancellationToken);
 
     public Task<int> CountNewLinesAsync(
         Guid learnerId, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken) =>

@@ -7,10 +7,59 @@ public sealed record CourseDraft(
     IReadOnlyList<Line> Lines,
     CourseLexicon Lexicon)
 {
+    /// <summary>The course without the lines that were taken out, also in the lessons.</summary>
+    public CourseDraft WithoutTakenOut() => Without(line => line.TakenOutAt is not null);
+
+    /// <summary>
+    /// What a release is made of: a line that isn't ready yet stays as it is live, or away when it's new. Taking a line
+    /// out is a decision of its own, so it counts whether its text is ready or not.
+    /// </summary>
+    /// <param name="live">What the live version was made of, by the ids of its lines.</param>
+    public CourseDraft ForRelease(IReadOnlyDictionary<string, LineContent> live)
+    {
+        var draft = Without(line => line.TakenOutAt is not null || (line.IsHeld && !live.ContainsKey(line.Id)));
+        return draft with
+        {
+            Lines =
+            [
+                .. InFileOrder(draft.Lines.Select(line =>
+                    line.IsHeld ? new Line(line.Id, line.TopicId, line.Position, live[line.Id]) : line)),
+            ],
+        };
+    }
+
+    /// <summary>
+    /// Each topic has its words first, then its phrases, then its drills, then its tables, as the files in course/ do. A line that was added
+    /// in the panel comes last in its topic otherwise, and then the copy in git would be a different course.
+    /// </summary>
+    private static IEnumerable<Line> InFileOrder(IEnumerable<Line> lines) =>
+        lines.GroupBy(line => line.TopicId).SelectMany(topic => topic.OrderBy(line => line.Content switch
+        {
+            Word => 0,
+            Phrase => 1,
+            Table => 3,
+            _ => 2,
+        }));
+
+    private CourseDraft Without(Func<Line, bool> isOut)
+    {
+        var gone = Lines.Where(isOut).Select(line => line.Id).ToHashSet();
+        return gone.Count == 0 ? this : this with
+        {
+            Topics = [.. Topics.Select(topic => new Topic(
+                topic.Id, topic.LevelNumber, topic.Position, topic.Description, Left(topic.Lessons), Left(topic.Practice)))],
+            Lines = [.. Lines.Where(line => !gone.Contains(line.Id))],
+        };
+
+        IReadOnlyList<IReadOnlyList<string>> Left(IReadOnlyList<IReadOnlyList<string>> lists) =>
+            [.. lists.Select(ids => (IReadOnlyList<string>)[.. ids.Where(id => !gone.Contains(id))])];
+    }
+
     /// <summary>Finds repeated and overlong ids, and lessons that can't be played.</summary>
     public IEnumerable<CourseProblem> FindProblems()
     {
         var lineIds = Lines.Select(line => line.Id).ToHashSet();
+        var sentenceIds = Lines.Where(line => line.Content is Phrase).Select(line => line.Id).ToHashSet();
         return
         [
             .. Repeated(Lines.Select(line => line.Id)).Select(id => new CourseProblem(id, "repeated line id")),
@@ -19,6 +68,7 @@ public sealed record CourseDraft(
                 .Where(id => id.Length > CourseId.MaxLengthInCourse)
                 .Select(id => new CourseProblem(id, $"id longer than {CourseId.MaxLengthInCourse} characters")),
             .. Topics.SelectMany(topic => FindLessonProblems(topic, lineIds)),
+            .. Topics.Where(topic => topic.Practice.Count > 0).SelectMany(topic => FindPracticeProblems(topic, sentenceIds)),
         ];
     }
 
@@ -41,6 +91,26 @@ public sealed record CourseDraft(
             {
                 yield return new CourseProblem(topic.Id, $"{name} repeats line {id}");
             }
+        }
+    }
+
+    private static IEnumerable<CourseProblem> FindPracticeProblems(Topic topic, HashSet<string> sentenceIds)
+    {
+        if (topic.Practice.Count != topic.Lessons.Count)
+        {
+            yield return new CourseProblem(
+                topic.Id, $"{topic.Practice.Count} lists of Practice for {topic.Lessons.Count} lessons");
+        }
+
+        var practised = topic.Practice.SelectMany(ids => ids).ToList();
+        foreach (var id in practised.Where(id => !sentenceIds.Contains(id)))
+        {
+            yield return new CourseProblem(topic.Id, $"Practice uses {id}, which isn't a phrase");
+        }
+
+        foreach (var id in Repeated(practised.Concat(topic.Lessons.SelectMany(ids => ids).Distinct())).Intersect(practised))
+        {
+            yield return new CourseProblem(topic.Id, $"Practice repeats line {id}");
         }
     }
 

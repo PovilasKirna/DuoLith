@@ -253,6 +253,16 @@ function drill(d) {
     tip: cap(t) === t || /^[a-ząčęėįšųūž]+ \(/.test(t) || /^[a-ząčęėįšųūž]/.test(t) ? t : cap(t),
   };
 }
+/** A verb in one time for each person, and two of its forms that don't belong there. The API does the same. */
+function table({ Word, Form }) {
+  const v = V[Word];
+  if (!v) throw Error(`verb not in lexicon: ${Word}`);
+  if (!R.TENSE[Form]) throw Error(`unknown form ${Form}`);
+  if (Form === 'imp') throw Error('a table needs a form for each person, and nobody commands themselves');
+  const forms = R.PERSONS.map((person) => v[Form][person]),
+    others = [v.imp['2sg'], v[Form === 'pst' ? 'prs' : 'pst']['3']];
+  return { form: Form, forms, x: others.filter((other) => !forms.includes(other)) };
+}
 const ITEMS = [],
   BOOKS = [],
   ids = new Set(),
@@ -279,7 +289,8 @@ for (const mod of course.Modules) {
       ids.add(o.id);
       ITEMS.push(o);
     };
-    for (const w of s['New words'] || []) push({ id: w.Id, k: 'w', lt: w.Word, en: w.Translation });
+    for (const w of s['New words'] || [])
+      push({ id: w.Id, k: 'w', lt: w.Word, en: w.Translation, ...(w.Syllables && { sy: w.Syllables }) });
     for (const p of s.Phrases || [])
       push({
         id: p.Id,
@@ -299,12 +310,25 @@ for (const mod of course.Modules) {
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }
+    for (const d of s.Tables || [])
+      try {
+        push({ id: d.Id, k: 't', lt: d.Word, en: d.Translation, ...table(d) });
+      } catch (e) {
+        errs.push(`${S.Id}/${d.Id}: ${e.message}`);
+      }
     if (s.Lessons) t.ls = s.Lessons;
+    if (s.Practice) t.pr = s.Practice;
   }
 }
 for (const b of BOOKS)
-  for (const t of b.t)
+  for (const t of b.t) {
     for (const i of (t.ls || []).flat()) if (!ids.has(i)) errs.push(`${t.id}: lesson uses unknown line ${i}`);
+    for (const i of (t.pr || []).flat())
+      if (!ids.has(i)) errs.push(`${t.id}: Practice uses unknown line ${i}`);
+    // The API checks the rest: CourseDraft.cs that the lists are right, CourseChecker.cs that every word was taught.
+    if (t.pr?.length && t.pr.length !== t.ls?.length)
+      errs.push(`${t.id}: needs a list of Practice for each lesson`);
+  }
 // every drill has its answer among its options, and every Lithuanian word is in the dictionary
 const isWord = require('./words.js')(root),
   unknown = {};
@@ -315,7 +339,7 @@ for (const o of ITEMS) {
     if (!op.includes(e)) errs.push(`${o.id}: answer missing from options`);
     if (new Set(op).size < op.length) errs.push(`${o.id}: repeated option`);
   }
-  for (const w of [o.lt.replace(/[[\]]/g, ''), o.alt || '']
+  for (const w of [o.lt.replace(/[[\]]/g, ''), o.alt || '', ...(o.forms || [])]
     .join(' ')
     .split(/[^\p{L}]+/u)
     .filter(Boolean))
@@ -340,5 +364,5 @@ fs.writeFileSync(
     ';\n',
 );
 console.log(
-  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length + 1 : 0), 0)} lessons`,
+  `${ITEMS.length} lines (${generated} drills worked out by the rules), ${BOOKS.flatMap((b) => b.t).length} topics, ${BOOKS.flatMap((b) => b.t).filter((t) => t.ls).length} written, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.ls ? t.ls.length : 0), 0)} New steps, ${BOOKS.flatMap((b) => b.t).reduce((n, t) => n + (t.pr || []).flat().length, 0)} Practice sentences`,
 );

@@ -37,7 +37,7 @@ export function Tabs({ level, wide }: { level: number; wide: boolean }) {
         <Icon name="home" size={27} weight={2.4} />
         Learn
       </Link>
-      <Link to="/practise" {...tab(path === '/practise')}>
+      <Link to="/practise" {...tab(/^\/(practise|endings)/.test(path))}>
         <Icon name="gym" size={27} weight={2.4} />
         Practise
       </Link>

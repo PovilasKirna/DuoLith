@@ -1,0 +1,16 @@
+Gandrius
+
+
+You’re {{role}} now
+
+You can open the admin panel of Gandrius, and help with the course.
+
+By
+{{by}}
+
+When
+{{when}}
+
+Open Gandrius, go to your settings and then to Admin. It asks for your passkey or your authenticator app.
+
+You got this email because your Gandrius account was given a role.

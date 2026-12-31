@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Admin;
 using Gandrius.Application.Emails;
 using Gandrius.Application.Reminders;
 using Gandrius.Infrastructure.Email;
@@ -170,6 +171,29 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.Equal("Two-step sign-in was switched off", email.GetProperty("subject").GetString());
         Assert.Contains("Safari on an iPhone", email.GetProperty("text").GetString(), StringComparison.Ordinal);
         Assert.DoesNotContain("{{", email.GetProperty("html").GetString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, Role.Editor, "You’re an editor of Gandrius now", "Lina is an editor now")]
+    [InlineData(Role.Editor, Role.Admin, "You’re an admin of Gandrius now", "Lina is an admin now")]
+    [InlineData(Role.Admin, null, "You’re no longer an admin of Gandrius", "Lina is no longer an admin")]
+    public async Task ThePersonAndEveryAdminHearAboutARole(Role? before, Role? after, string toPerson, string toAdmins)
+    {
+        Assert.True(MemberName.TryRead("Lina", out var name));
+        var news = new RoleNews(
+            name, By: "Ona", before, after, [Read("lina@example.com")], [Read("ona@example.com"), Read("jonas@example.com")]);
+
+        await Services("re_test", orToLog: false).GetRequiredService<IRoleEmails>().SendAsync(news, DateTimeOffset.UnixEpoch);
+
+        var emails = _resend.Requests.Select(request => JsonDocument.Parse(request.Body).RootElement).ToList();
+        Assert.Equal(
+            [$"jonas@example.com {toAdmins}", $"lina@example.com {toPerson}", $"ona@example.com {toAdmins}"],
+            emails.Select(email => $"{email.GetProperty("to")[0].GetString()} {email.GetProperty("subject").GetString()}").Order());
+        Assert.All(emails, email =>
+        {
+            Assert.Contains("Ona", email.GetProperty("text").GetString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("{{", email.GetProperty("html").GetString(), StringComparison.Ordinal);
+        });
     }
 
     [Theory]

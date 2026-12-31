@@ -36,9 +36,26 @@ const paths = {
       <path d="M4 11l8-7 8 7v8.5H4z" fill="currentColor" />
     </>
   ),
+  speech: (
+    <>
+      <path d="M4 5h16v11h-8l-5 4v-4H4zM8 10.5h8" />
+    </>
+  ),
+  flag: (
+    <>
+      <path d="M6 21V4" />
+      <path d="M6 5h12l-3 4 3 4H6z" fill="currentColor" />
+    </>
+  ),
   gym: (
     <>
       <path d="M7 7v10M17 7v10M3.5 9.5v5M20.5 9.5v5M7 12h10" />
+    </>
+  ),
+  cards: (
+    <>
+      <path d="M8 4h11v13" />
+      <path d="M4 8h11v12H4z" fill="currentColor" />
     </>
   ),
   book: (
@@ -50,6 +67,23 @@ const paths = {
     <>
       <circle cx="8" cy="12" r="4" />
       <path d="M12 12h9v3.5M17 12v3" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  mute: (
+    <>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+      <path d="M16 9.5l5 5M21 9.5l-5 5" />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M12 4L2.5 20h19zM12 10.5v4M12 17.3v.1" />
     </>
   ),
   person: (
@@ -65,6 +99,11 @@ const paths = {
       <circle cx="9" cy="16.5" r="2.7" />
     </>
   ),
+  plus: (
+    <>
+      <path d="M12 5v14M5 12h14" />
+    </>
+  ),
   slow: (
     <>
       <path d="M3.5 15.5a6.8 6.8 0 0 1 13.6 0z" fill="currentColor" />
@@ -73,7 +112,7 @@ const paths = {
   ),
   forward: (
     <>
-      <path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor" />
+      <path d="M5 5l7 7-7 7M13 5l7 7-7 7" />
     </>
   ),
   mail: (
@@ -85,6 +124,31 @@ const paths = {
   back: (
     <>
       <path d="M15 6l-6 6 6 6" />
+    </>
+  ),
+  next: (
+    <>
+      <path d="M9 6l6 6-6 6" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </>
+  ),
+  list: (
+    <>
+      <path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" />
+    </>
+  ),
+  bars: (
+    <>
+      <path d="M5 20v-7M12 20V5M19 20v-10" />
+    </>
+  ),
+  up: (
+    <>
+      <path d="M12 19V6M6 11l6-6 6 6" />
     </>
   ),
   down: (

@@ -76,6 +76,11 @@ public abstract record GrammarError
         public override string Message => $"{Rule} needs {Required.Code()}";
     }
 
+    public sealed record TableOfCommands : GrammarError
+    {
+        public override string Message => "a table needs a form for each person, and nobody commands themselves";
+    }
+
     public sealed record CommandToNobody : GrammarError
     {
         public override string Message => "command needs 2sg or 2pl";

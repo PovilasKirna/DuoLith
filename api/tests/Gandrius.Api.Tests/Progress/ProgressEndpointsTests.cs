@@ -18,13 +18,22 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z" }""";
 
     private const string TypedAnswer =
-        """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z", "exercise": "typing", "given": "katė 🐈" }""";
+        """{ "kind": "answer", "id": "ID", "itemId": "w-kate", "isRight": false, "isPractice": false, "isRepeat": false, "at": "2026-12-29T22:40:00Z", "exercise": "typing", "given": "katė 🐈", "lessonId": "raides-1" }""";
 
     private const string PlacementAnswer =
         """{ "kind": "placement", "id": "ID", "itemId": "p-aciu", "isRight": true, "at": "2026-12-29T22:20:00Z", "exercise": "sentence", "given": "ačiū mama" }""";
 
     private const string Lesson =
         """{ "kind": "lesson", "id": "ID", "lessonId": "raides-1", "isPractice": false, "mistakes": 0, "at": "2026-12-29T22:30:00Z", "day": "2026-12-30" }""";
+
+    private const string HardLesson =
+        """{ "kind": "lesson", "id": "ID", "lessonId": "labas-r", "isPractice": false, "mistakes": 0, "at": "2026-12-29T22:45:00Z", "day": "2026-12-30", "part": 1, "parts": 1, "isHard": true }""";
+
+    private const string FirstLesson =
+        """{ "kind": "lesson", "id": "ID", "lessonId": "seima-1", "isPractice": false, "mistakes": 1, "at": "2026-12-29T22:46:00Z", "day": "2026-12-30", "part": 1, "parts": 3 }""";
+
+    private const string Known =
+        """{ "kind": "known", "id": "ID", "itemId": "w-kate", "isKnown": true, "at": "2026-12-29T22:48:00Z" }""";
 
     private const string Settings =
         """{ "kind": "settings", "id": "ID", "at": "2026-12-29T22:50:00Z", "settings": { "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 } } }""";
@@ -59,7 +68,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     [PostgresFact]
     public async Task TheFirstEventsMakeAGuestWhoIsKnownFromThenOn()
     {
-        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(Settings));
+        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(HardLesson), New(FirstLesson), New(Known), New(Settings));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
@@ -71,8 +80,13 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
             """
             {
               "learner": "ID", "revision": 1, "hearts": 4, "nextHeartAt": "2026-12-29T23:10:00+00:00",
-              "lessonsDone": { "raides-1": 1 }, "xpByDay": { "2026-12-30": 15 },
-              "items": { "w-kate": { "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00" } },
+              "lessonsDone": { "raides-1": 1, "labas-r": 1 }, "partsDone": { "seima-1": 1 },
+              "goldAt": { "labas-r": "2026-12-29T22:45:00+00:00" }, "xpByDay": { "2026-12-30": 50 },
+              "items": {
+                "w-kate": {
+                  "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00", "knownAt": "2026-12-29T22:48:00+00:00"
+                }
+              },
               "settings": {
                 "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 }
               }
@@ -97,6 +111,63 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
 
         Task<string> ReadGivenAsync(string table) => released.Database.QueryAsync<string>(
             $"SELECT exercise || ': ' || given FROM progress.{table} WHERE learner_id = '{learner}'");
+    }
+
+    [PostgresFact]
+    public async Task TheMistakesWithAWordAreOnlyForWhoMadeThem()
+    {
+        var other = NewBrowser(released.Api);
+        using var sent = await SendAsync(_browser, NewKey(), New(TypedAnswer));
+        using var sentByOther = await SendAsync(other, NewKey(), New(Lesson));
+
+        using var mine = await _browser.GetAsync("/api/progress/mistakes/w-kate?courseVersion=1");
+        using var theirs = await other.GetAsync("/api/progress/mistakes/w-kate?courseVersion=1");
+        using var stranger = await NewBrowser(released.Api).GetAsync("/api/progress/mistakes/w-kate?courseVersion=1");
+        using var unknown = await _browser.GetAsync("/api/progress/mistakes/w-gone?courseVersion=1");
+        using var noVersion = await _browser.GetAsync("/api/progress/mistakes/w-kate?courseVersion=99");
+
+        Assert.True(mine.Headers.CacheControl?.NoStore);
+        AssertJson(
+            """
+            {
+              "mistakes": [
+                { "itemId": "w-kate", "exercise": "typing", "given": "katė 🐈", "at": "2026-12-29T22:40:00+00:00" }
+              ]
+            }
+            """,
+            await mine.Content.ReadAsStringAsync());
+        AssertJson("""{ "mistakes": [] }""", await theirs.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, stranger.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, noVersion.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task TheMistakesWithACaseAreThoseOfItsDrills()
+    {
+        const string Genitive = """
+            {
+              "kind": "answer", "id": "ID", "at": "2026-12-29T22:40:00Z", "itemId": "d-cukraus", "isRight": false,
+              "isPractice": false, "isRepeat": false, "exercise": "ending", "given": "ų"
+            }
+            """;
+        using var sent = await SendAsync(_browser, NewKey(), New(TypedAnswer), New(Genitive));
+
+        using var genitive = await _browser.GetAsync("/api/progress/mistakes/forms/genitive?courseVersion=1");
+        using var dative = await _browser.GetAsync("/api/progress/mistakes/forms/dative?courseVersion=1");
+        using var unknown = await _browser.GetAsync("/api/progress/mistakes/forms/ergative?courseVersion=1");
+
+        AssertJson(
+            """
+            {
+              "mistakes": [
+                { "itemId": "d-cukraus", "exercise": "ending", "given": "ų", "at": "2026-12-29T22:40:00+00:00" }
+              ]
+            }
+            """,
+            await genitive.Content.ReadAsStringAsync());
+        AssertJson("""{ "mistakes": [] }""", await dative.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
     [PostgresFact]
@@ -337,7 +408,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         { "\"2026-12-28\": 15", "\"yesterday\": 15" },
         { """{ "strength": 2, "dueAt": "2026-12-30T10:00:00Z" }""", "null" },
         { "\"strength\": 2,", "" },
-        { "\"strength\": 2", "\"strength\": 9" },
+        { "\"strength\": 2", "\"strength\": 10" },
         { "\"progress\"", "\"other\"" },
     };
 

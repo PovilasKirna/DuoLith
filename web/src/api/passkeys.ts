@@ -1,6 +1,6 @@
 import type { AddPasskeyAnswer, PasskeySignIn } from '@/app/services';
 import { inTurn } from '@/engine/progress-sync';
-import { api, refusal, timeout } from './client';
+import { api, refusal, refusalToRemove, timeout } from './client';
 
 /** Browsers without these functions are from before 2025, and have the other ways to sign in. */
 export const canUsePasskeys = () =>
@@ -107,7 +107,7 @@ export async function removePasskey(learner: string, id: string) {
       signal: timeout(),
     }),
   );
-  const why = refusal(response);
+  const why = refusalToRemove(response);
   if (why) return why;
   if (!response.ok) throw new Error(`Removing the passkey: ${response.status}`);
   return 'removed';

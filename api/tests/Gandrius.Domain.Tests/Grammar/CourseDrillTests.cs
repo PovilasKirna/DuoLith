@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gandrius.Domain.Grammar.Drills;
+using Gandrius.Domain.Grammar.Rules;
 
 namespace Gandrius.Domain.Tests.Grammar;
 
@@ -41,6 +42,19 @@ public class CourseDrillTests
             TestData.ReadGoldenDrills().Select(drill => Describe(drill.Template)));
 
         static string Describe(DrillTemplate drill) => $"{drill.Id} | {drill.Frame} | {drill.Rule} | {string.Join(' ', drill.Avoid)}";
+    }
+
+    /// <summary>The panel offers a rule by the forms that go with it.</summary>
+    [Fact]
+    public void EveryRuleSaysTheFormsThatItsDrillsUse()
+    {
+        var wrong = TestData.ReadCourseDrills()
+            .Where(drill => !RuleBook.Find(drill.Rule)!.Forms.Contains(FormOf(drill.Frame), StringComparer.Ordinal))
+            .Select(drill => $"{drill.Id} | {drill.Frame} | {drill.Rule}");
+
+        Assert.Empty(wrong);
+
+        static string FormOf(string frame) => frame[(frame.IndexOf(':', StringComparison.Ordinal) + 1)..frame.IndexOf('}', StringComparison.Ordinal)].Split('.')[0];
     }
 
     private string Format(DrillTemplate template) => _builder.Build(template).TryGet(out Drill? drill, out var error)

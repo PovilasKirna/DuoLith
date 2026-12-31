@@ -72,6 +72,23 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             // Everything as it was at one moment, even when a batch is saved between two queries.
             IsolationLevel.RepeatableRead);
 
+    public async Task<IReadOnlyList<Mistake>> FindMistakesAsync(
+        Guid learnerId, IReadOnlyCollection<string> itemIds, int count, CancellationToken cancellationToken)
+    {
+        var latest = await database.Answers
+            .Where(row => row.LearnerId == learnerId && itemIds.Contains(row.ItemId) && !row.IsRight
+                && row.Exercise != null && row.Given != null)
+            .GroupBy(row => row.ItemId)
+            .Select(missed => missed
+                .OrderByDescending(row => row.AnsweredAt).ThenByDescending(row => row.Position).First())
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. latest.OrderByDescending(row => row.AnsweredAt).ThenByDescending(row => row.Position).Take(count)
+                .Select(row => new Mistake(row.ItemId, row.Exercise!, row.Given!, row.AnsweredAt)),
+        ];
+    }
+
     public Task<SavedProgress?> SaveAsync(RememberedLearner remembered, EventBatch batch, CancellationToken cancellationToken) =>
         database.InTransactionAsync(
             async cancellation =>
@@ -172,7 +189,7 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
             var position = learner.EventCount++;
             database.Add<object>(next switch
             {
-                ItemAnswered { Answer: var answer, Attempt: var attempt } => new StoredAnswer(
+                ItemAnswered { Answer: var answer, Attempt: var attempt } answered => new StoredAnswer(
                     learner.Id,
                     next.Id,
                     position,
@@ -182,7 +199,9 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     answer.IsRepeat,
                     answer.At,
                     attempt?.Exercise,
-                    attempt?.Given),
+                    attempt?.Given,
+                    answered.LessonId,
+                    answered.CourseVersion),
                 PlacementAnswered placement => new StoredPlacementAnswer(
                     learner.Id,
                     next.Id,
@@ -191,7 +210,8 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     placement.IsRight,
                     placement.At,
                     placement.Attempt.Exercise,
-                    placement.Attempt.Given),
+                    placement.Attempt.Given,
+                    placement.CourseVersion),
                 LessonFinished { Lesson: var lesson } => new StoredLesson(
                     learner.Id,
                     next.Id,
@@ -202,7 +222,12 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     lesson.Mistakes,
                     xp[next.Id],
                     lesson.At,
-                    lesson.Day),
+                    lesson.Day,
+                    lesson.Part,
+                    lesson.Parts,
+                    lesson.IsHard),
+                KnownChanged { Change: var known } => new StoredKnownChange(
+                    learner.Id, next.Id, position, known.ItemId, known.IsKnown, known.At),
                 SettingsChanged { Settings: var settings } change => new StoredSettings(
                     learner.Id,
                     next.Id,

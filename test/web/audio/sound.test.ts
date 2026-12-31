@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, type MockInstance, test, vi } from 'vitest';
-import { type Clips, createSound, loadClips } from '@/audio/sound';
+import { createSound, type Recording, type Recordings } from '@/audio/sound';
 import type { Item } from '@/types';
 
 /* Stand-ins for the parts of the browser that make sound, which jsdom doesn't have. */
@@ -43,11 +43,14 @@ class FakeAudioContext {
   state = FakeAudioContext.state;
   currentTime = 0;
   destination = {};
+  close = async () => void log.push('web closed');
   resume = () => (this.state === 'running' ? Promise.resolve() : new Promise<void>(() => {}));
   createBuffer = () => 'silence';
   createGain = node;
   createOscillator = () => ({ ...node(), start: () => log.push('tone'), stop() {} });
-  decodeAudioData = async (bytes: ArrayBuffer) => new TextDecoder().decode(bytes);
+  // Like a real one, it leaves nothing behind in what it was given.
+  decodeAudioData = async (bytes: ArrayBuffer) =>
+    new TextDecoder().decode(structuredClone(bytes, { transfer: [bytes] }));
   createBufferSource() {
     const source = {
       ...node(),
@@ -59,13 +62,17 @@ class FakeAudioContext {
   }
 }
 
-const files: Record<string, string> = { '/voice/letters.mp3': 'KATESUO', '/voice/other.mp3': 'NAMAS' };
-const clip = (file: string, start: number, length: number) => ({ file, start, length, speaker: 'alice' });
-const clips: Clips = {
-  katė: clip('letters', 0, 4),
-  šuo: clip('letters', 4, 3),
-  namas: { ...clip('other', 0, 5), says: 'Čia yra namas.', meaning: 'This is a house.' },
+const files: Record<string, string> = {
+  '/recordings/a1.mp3': 'KATE',
+  '/recordings/b2.mp3': 'SUO',
+  '/recordings/c3.mp3': 'NAMAS',
 };
+const recording = (hash: string): Recording => ({ hash });
+const recordings: Recordings = new Map([
+  ['katė', recording('a1')],
+  ['šuo', recording('b2')],
+  ['namas', { hash: 'c3', says: 'Čia yra namas.', meaning: 'This is a house.' }],
+]);
 const lines: Record<string, string> = {
   cat: 'katė',
   catDrill: 'kat[ė]',
@@ -76,7 +83,7 @@ const lines: Record<string, string> = {
 const course = { item: (id: string) => ({ id, lt: lines[id] }) as Item };
 
 const fetched = vi.fn(async (url: string) => new Response(files[url], { status: files[url] ? 200 : 404 }));
-const make = (effectsOn = () => true) => createSound({ course, clips, effectsOn });
+const make = (effectsOn = () => true) => createSound({ course, recordings, effectsOn });
 const setBrowser = (platform: string, maxTouchPoints: number) => {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
   Object.defineProperty(navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true });
@@ -103,13 +110,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('plays the right part of the topic file, and loads the file once', async () => {
+test('a line and its drill share a recording, which is loaded once', async () => {
   const sound = make();
   expect(await sound.say('cat')).toBe(true);
   expect(await sound.say('dog')).toBe(true);
   expect(await sound.say('catDrill')).toBe(true);
   expect(log.filter((entry) => /^web [A-Z]/.test(entry))).toEqual(['web KATE', 'web SUO', 'web KATE']);
-  expect(fetched).toHaveBeenCalledTimes(1);
+  expect(fetched).toHaveBeenCalledTimes(2);
 });
 
 test('iPhones and iPads use the audio element first', async () => {
@@ -152,6 +159,15 @@ test('slow keeps the pitch, and the next clip is back at normal speed', async ()
   expect(FakeAudio.last).toMatchObject({ playbackRate: 0.7, defaultPlaybackRate: 0.7, preservesPitch: true });
   await sound.say('cat');
   expect(FakeAudio.last.playbackRate).toBe(1);
+});
+
+test('a recording can be heard slowly after it was heard at normal speed', async () => {
+  const played: Blob[] = [];
+  URL.createObjectURL = (blob: Blob) => `blob:${played.push(blob)}`;
+  const sound = make();
+  await sound.say('cat');
+  await sound.say('cat', { slow: true });
+  expect(played.at(-1)?.size).toBe('KATE'.length);
 });
 
 describe('a newer sound', () => {
@@ -199,6 +215,20 @@ test('taps unlock the element until it has worked once', async () => {
   expect(log).toEqual(['element blob:0 x1']);
 });
 
+test('once it is closed, it plays no more and taps are not its business', async () => {
+  const sound = make();
+  document.body.click();
+  const loading = sound.say('cat');
+  sound.close();
+  await loading;
+  // Every tap starts a moment of silence while the sound is in use.
+  const starts = vi.spyOn(FakeAudioContext.prototype, 'createBufferSource');
+  document.body.click();
+  expect(starts).not.toHaveBeenCalled();
+  expect(log).toContain('web closed');
+  expect(log).not.toContain('web KATE');
+});
+
 test('effects follow the setting', () => {
   let on = false;
   const sound = make(() => on);
@@ -214,16 +244,16 @@ test('preload fetches each file once and ignores failures', async () => {
   const sound = make();
   sound.preload(['cat', 'dog', 'silent']);
   await later();
-  expect(fetched.mock.calls).toEqual([['/voice/letters.mp3']]);
+  expect(fetched.mock.calls).toEqual([['/recordings/a1.mp3'], ['/recordings/b2.mp3']]);
 });
 
-test('a clip can say more than its line', () => {
+test('a recording can say more than its line', () => {
   const sound = make();
   expect(sound.saysMore('house')).toEqual({ says: 'Čia yra namas.', meaning: 'This is a house.' });
   expect(sound.saysMore('cat')).toBeNull();
 });
 
-describe('lines without a clip', () => {
+describe('lines without a recording', () => {
   type Line = { rate: number; text: string; onstart(): void; onerror(event: { error: string }): void };
   const speak = vi.fn<(line: Line) => void>();
   const withVoice = (lang: string) => {
@@ -261,11 +291,28 @@ describe('lines without a clip', () => {
   });
 });
 
-test('works without Web Audio, and the real clips can be loaded', async () => {
+test('works without Web Audio', async () => {
   vi.stubGlobal('AudioContext', undefined);
   const sound = make();
   document.body.click();
   sound.effect('tap');
   expect(await sound.say('cat')).toBe(true);
-  expect((await loadClips()).katė).toMatchObject({ start: 0, speaker: 'alice' });
+});
+
+test('a file plays by its name, and only what was heard last stays decoded', async () => {
+  const sound = make();
+  expect(await sound.playFile('a1')).toBe(true);
+  expect(log.at(-1)).toBe('web KATE');
+  expect(await sound.playFile('not-there')).toBe(false);
+
+  for (let i = 0; i < 100; i++) {
+    files[`/recordings/many-${i}.mp3`] = `${i}`;
+    await sound.playFile(`many-${i}`);
+  }
+  // The stand-in for decoding makes a clone each time.
+  const decoded = vi.spyOn(globalThis, 'structuredClone');
+  await sound.playFile('many-99');
+  expect(decoded).not.toHaveBeenCalled();
+  await sound.playFile('a1');
+  expect(decoded).toHaveBeenCalledOnce();
 });

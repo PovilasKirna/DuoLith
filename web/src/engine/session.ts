@@ -1,5 +1,5 @@
 import type { LessonResult } from '@/app/services';
-import type { ItemId, Lesson, Step, Verdict } from '@/types';
+import type { ItemId, Lesson, Play, Step, Verdict } from '@/types';
 import { withoutListening } from './steps';
 
 export type SessionStep = { step: Step; repeat: boolean };
@@ -18,6 +18,8 @@ export type SessionPhase =
 
 export type Session = {
   lesson: Lesson;
+  /** Which lesson of the step it is. Null for practice. */
+  play: Play | null;
   phase: SessionPhase;
   /** The planned steps, then a repeat for every miss. */
   queue: SessionStep[];
@@ -32,6 +34,8 @@ export type Session = {
   answers: LessonResult['answers'];
   startedAt: number;
   interludeSeen: boolean;
+  /** Whether they have had five in a row. */
+  fiveSeen: boolean;
   result: LessonResult | null;
 };
 
@@ -43,10 +47,17 @@ export type SessionAction =
   /** Turns the current and coming listening steps into reading and writing. */
   | { type: 'stopListening' };
 
-export function startSession(lesson: Lesson, steps: Step[], hearts: number, now: number): Session {
+export function startSession(
+  lesson: Lesson,
+  play: Play | null,
+  steps: Step[],
+  hearts: number,
+  now: number,
+): Session {
   if (!steps.length) throw new Error(`Lesson ${lesson.id} has no steps`);
   return enterStep({
     lesson,
+    play,
     phase: 'answering',
     queue: steps.map((step) => ({ step, repeat: false })),
     index: 0,
@@ -59,6 +70,7 @@ export function startSession(lesson: Lesson, steps: Step[], hearts: number, now:
     answers: [],
     startedAt: now,
     interludeSeen: false,
+    fiveSeen: false,
     result: null,
   });
 }
@@ -95,13 +107,13 @@ function check(session: Session, verdict: Verdict): Session {
 }
 
 function finish(session: Session, now: number): Session {
-  const { lesson, answers, mistakes, startedAt } = session;
+  const { lesson, play, answers, mistakes, startedAt } = session;
   const seconds = Math.max(0, Math.round((now - startedAt) / 1000));
   return {
     ...session,
     phase: 'finished',
     verdict: null,
-    result: { lessonId: lesson.id, kind: lesson.kind, answers, mistakes, seconds },
+    result: { lessonId: lesson.id, kind: lesson.kind, answers, mistakes, seconds, play },
   };
 }
 
@@ -113,7 +125,11 @@ export function sessionReducer(session: Session, action: SessionAction): Session
       if (session.phase === 'interlude') return { ...session, phase: 'answering' };
       if (session.phase !== 'checked') return session;
       return session.index + 1 < session.queue.length
-        ? enterStep({ ...session, index: session.index + 1 })
+        ? enterStep({
+            ...session,
+            index: session.index + 1,
+            fiveSeen: session.fiveSeen || session.run === FIVE,
+          })
         : finish(session, action.now);
     case 'hearts': {
       const updated = { ...session, hearts: action.hearts };
@@ -134,9 +150,15 @@ export const currentStep = (session: Session): SessionStep | undefined => sessio
 /** From 0 to 1. Every step counts once it is right, so a miss holds the bar back until its repeat. */
 export const progressShare = (session: Session) => session.right / session.planned;
 
-/** 5, 10, 15… straight after the answer that completed such a run, for "5 in a row". */
-export const runReached = ({ phase, verdict, run }: Session) =>
-  phase === 'checked' && verdict?.ok && run % 5 === 0 ? run : null;
+const FIVE = 5;
+
+/** Whether the answer that was just checked is the fifth right one in a row, for the first time in this lesson. */
+export const firstFive = ({ phase, run, fiveSeen }: Session) =>
+  phase === 'checked' && run === FIVE && !fiveSeen;
+
+/** Whether the answer that was just checked is the first mistake of a hard lesson. */
+export const spoiltGold = ({ play, phase, verdict, mistakes }: Session) =>
+  !!play?.isHard && phase === 'checked' && !verdict?.ok && mistakes === 1;
 
 /** How many different steps are still to be put right, for the interlude. */
 export const stepsToRepeat = (session: Session) =>

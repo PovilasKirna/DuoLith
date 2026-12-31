@@ -2,10 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { App } from '@/App';
 
-vi.mock('@/audio/sound', () => ({
-  createSound: vi.fn(),
-  loadClips: () => Promise.reject(new Error('no connection')),
-}));
+vi.mock('@/api/course', () => ({ loadCourse: () => Promise.reject(new Error('no connection')) }));
+vi.mock('@/api/recordings', () => ({ loadRecordings: async () => new Map() }));
 
 test('an app that could not start says so, and can be tried again', async () => {
   render(<App />);

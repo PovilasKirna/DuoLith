@@ -1,0 +1,201 @@
+{
+  "levels": [
+    [
+      { "id": "raides", "lessons": [["w-suo", "d-suo"]] },
+      {
+        "id": "seima",
+        "lessons": [
+          ["w-mama", "p-mama", "d-mama"],
+          ["w-1", "w-2", "w-3", "w-4", "w-5", "w-mama", "d-brolis"],
+          ["w-teta"]
+        ],
+        "practice": [["p-1", "p-2", "p-3", "p-4", "p-5"], ["p-6", "p-7", "p-8", "p-9"], []]
+      }
+    ],
+    [
+      {
+        "id": "darbai",
+        "lessons": [["w-darbas"]],
+        "practice": [
+          [
+            "p-11",
+            "p-12",
+            "p-13",
+            "p-14",
+            "p-15",
+            "p-16",
+            "p-17",
+            "p-18",
+            "p-19",
+            "p-20",
+            "p-21",
+            "p-22",
+            "p-23",
+            "p-24",
+            "p-25",
+            "p-26",
+            "p-27",
+            "p-28",
+            "p-29",
+            "p-30"
+          ]
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    { "id": "raides-1", "name": "Lesson 1", "kind": "new", "parts": 3, "itemIds": ["w-suo", "d-suo"] },
+    {
+      "id": "raides-p1",
+      "name": "Practice 1",
+      "kind": "variations",
+      "parts": 2,
+      "itemIds": ["w-suo", "d-suo"]
+    },
+    { "id": "raides-r", "name": "Review", "kind": "review", "parts": 1, "itemIds": ["w-suo", "d-suo"] },
+
+    {
+      "id": "seima-1",
+      "name": "Lesson 1",
+      "kind": "new",
+      "parts": 3,
+      "itemIds": ["w-mama", "p-mama", "d-mama"]
+    },
+    {
+      "id": "seima-p1",
+      "name": "Practice 1",
+      "kind": "variations",
+      "parts": 3,
+      "itemIds": ["p-1", "p-2", "p-3", "p-4", "p-5", "d-mama"]
+    },
+    { "id": "seima-b", "name": "Reminder", "kind": "reminder", "parts": 2, "itemIds": ["w-suo", "d-suo"] },
+    {
+      "id": "seima-2",
+      "name": "Lesson 2",
+      "kind": "new",
+      "parts": 4,
+      "itemIds": ["w-1", "w-2", "w-3", "w-4", "w-5", "w-mama", "d-brolis"]
+    },
+    {
+      "id": "seima-p2",
+      "name": "Practice 2",
+      "kind": "variations",
+      "parts": 2,
+      "itemIds": ["p-6", "p-7", "p-8", "p-9", "d-brolis", "p-1", "p-2", "p-3", "p-4", "p-5", "d-mama"]
+    },
+    { "id": "seima-3", "name": "Lesson 3", "kind": "new", "parts": 3, "itemIds": ["w-teta"] },
+    {
+      "id": "seima-p3",
+      "name": "Practice 3",
+      "kind": "variations",
+      "parts": 2,
+      "itemIds": [
+        "w-teta",
+        "p-1",
+        "p-2",
+        "p-3",
+        "p-4",
+        "p-5",
+        "d-mama",
+        "p-6",
+        "p-7",
+        "p-8",
+        "p-9",
+        "d-brolis"
+      ]
+    },
+    {
+      "id": "seima-r",
+      "name": "Review",
+      "kind": "review",
+      "parts": 1,
+      "itemIds": [
+        "w-mama",
+        "p-mama",
+        "d-mama",
+        "w-1",
+        "w-2",
+        "w-3",
+        "w-4",
+        "w-5",
+        "d-brolis",
+        "w-teta",
+        "p-1",
+        "p-2",
+        "p-3",
+        "p-4",
+        "p-5",
+        "p-6",
+        "p-7",
+        "p-8",
+        "p-9"
+      ]
+    },
+
+    { "id": "darbai-1", "name": "Lesson 1", "kind": "new", "parts": 3, "itemIds": ["w-darbas"] },
+    {
+      "id": "darbai-p1",
+      "name": "Practice 1",
+      "kind": "variations",
+      "parts": 5,
+      "itemIds": [
+        "p-11",
+        "p-12",
+        "p-13",
+        "p-14",
+        "p-15",
+        "p-16",
+        "p-17",
+        "p-18",
+        "p-19",
+        "p-20",
+        "p-21",
+        "p-22",
+        "p-23",
+        "p-24",
+        "p-25",
+        "p-26",
+        "p-27",
+        "p-28",
+        "p-29",
+        "p-30"
+      ]
+    },
+    {
+      "id": "darbai-b",
+      "name": "Reminder",
+      "kind": "reminder",
+      "parts": 2,
+      "itemIds": ["w-mama", "p-mama", "d-mama", "w-1", "w-2", "w-3", "w-4", "w-5", "d-brolis", "w-teta"]
+    },
+    {
+      "id": "darbai-r",
+      "name": "Review",
+      "kind": "review",
+      "parts": 1,
+      "itemIds": [
+        "w-darbas",
+        "p-11",
+        "p-12",
+        "p-13",
+        "p-14",
+        "p-15",
+        "p-16",
+        "p-17",
+        "p-18",
+        "p-19",
+        "p-20",
+        "p-21",
+        "p-22",
+        "p-23",
+        "p-24",
+        "p-25",
+        "p-26",
+        "p-27",
+        "p-28",
+        "p-29",
+        "p-30"
+      ]
+    }
+  ]
+}

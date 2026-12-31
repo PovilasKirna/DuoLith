@@ -38,7 +38,7 @@ for (const b of B)
     const parts = [],
       mine = [];
     let at = 0;
-    for (const id of t.ls.flat()) {
+    for (const id of [...t.ls, ...(t.pr || [])].flat()) {
       const k = norm(m.get(id).lt);
       if (S[k] || !clip[k]) continue;
       const d = fs.readFileSync(clip[k].f);

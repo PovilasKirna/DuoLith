@@ -10,6 +10,17 @@ public sealed record CaseForms(
     string Locative,
     string Vocative)
 {
+    public IEnumerable<string> All => Enum.GetValues<GrammaticalCase>().Select(grammaticalCase => this[grammaticalCase]);
+
+    public CaseForms Select(Func<string, string> change) => new(
+        change(Nominative),
+        change(Genitive),
+        change(Dative),
+        change(Accusative),
+        change(Instrumental),
+        change(Locative),
+        change(Vocative));
+
     public string this[GrammaticalCase grammaticalCase] => grammaticalCase switch
     {
         GrammaticalCase.Nominative => Nominative,

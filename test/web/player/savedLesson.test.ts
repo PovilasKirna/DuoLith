@@ -1,10 +1,10 @@
-import { wordItem } from '@test/helpers/engine';
+import { gerti, wordItem } from '@test/helpers/engine';
 import { fakeCourse } from '@test/helpers/fakes';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { createCourse } from '@/engine/course';
 import { type Session, sessionReducer, startSession } from '@/engine/session';
 import { forgetLesson, HEART_KEY, LESSON_KEY, savedLesson, saveLesson } from '@/player/savedLesson';
-import type { Lesson, Step, Word } from '@/types';
+import type { Lesson, Step, Table, Word } from '@/types';
 
 const course = fakeCourse();
 const lesson: Lesson = {
@@ -19,7 +19,7 @@ const steps: Step[] = lesson.itemIds.map((itemId) => ({ type: 'typing', itemId, 
 const answered = (session: Session, ok: boolean) =>
   sessionReducer(session, { type: 'check', verdict: { ok } });
 const goOn = (session: Session) => sessionReducer(session, { type: 'continue', now: 5 });
-const started = startSession(lesson, steps, 5, 0);
+const started = startSession(lesson, null, steps, 5, 0);
 
 beforeEach(() => sessionStorage.clear());
 
@@ -66,7 +66,7 @@ test('starts again when what was saved can’t be used', () => {
     saveLesson('a', course, { session: { ...started, phase } as Session, reward: null });
     expect(savedLesson('a', course), `phase ${phase}`).toBeNull();
   }
-  sessionStorage.setItem(LESSON_KEY, '{"version":2,"visit":"a"}');
+  sessionStorage.setItem(LESSON_KEY, '{"version":3,"visit":"a"}');
   expect(savedLesson('a', course)).toBeNull();
   sessionStorage.setItem(LESSON_KEY, 'broken');
   expect(savedLesson('a', course)).toBeNull();
@@ -81,10 +81,26 @@ test('starts again when a line has changed, unless only the results are left', (
   expect(savedLesson('a', changed({}))?.session).toEqual(started);
   expect(savedLesson('a', changed({ lt: 'šunelis' }))).toBeNull();
   expect(savedLesson('a', changed({ en: 'doggy' }))).toBeNull();
+  expect(savedLesson('a', changed({ syllables: { parts: ['šu', 'o'], louder: 1 } }))).toBeNull();
 
   const finished = goOn(answered(goOn(answered(started, true)), true));
   saveLesson('a', course, { session: finished, reward: null });
   expect(savedLesson('a', changed({ en: 'doggy' }))?.session).toEqual(finished);
+});
+
+test('starts again when a table is about another time now', () => {
+  const step: Step = {
+    type: 'table',
+    itemId: gerti.id,
+    gaps: [1, 3, 4],
+    tiles: ['geri', 'geriame', 'geriate', 'gerk'],
+  };
+  const withTable = (table: Table) => createCourse({ levels: [], items: [table] });
+  const session = { ...started, queue: [{ step, repeat: false }] };
+  saveLesson('a', withTable(gerti), { session, reward: null });
+  expect(savedLesson('a', withTable({ ...gerti }))?.session).toEqual(session);
+  const past: Table = { ...gerti, form: 'past', forms: ['gėriau', 'gėrei', 'gėrė', 'gėrėme', 'gėrėte'] };
+  expect(savedLesson('a', withTable(past))).toBeNull();
 });
 
 test('a practice for a heart is kept next to the lesson it interrupts', () => {

@@ -26,12 +26,16 @@ export const fakeSound = (): Sound => ({
   saysMore: () => null,
   effect: vi.fn(),
   preload: vi.fn(),
+  playFile: vi.fn(async () => true),
+  preloadFiles: vi.fn(),
   stop: vi.fn(),
 });
 
 export const blankProgress: Progress = {
   version: 1,
   lessonsDone: {},
+  partsDone: {},
+  goldAt: {},
   xpByDay: {},
   dailyGoal: 20,
   hearts: 5,
@@ -51,12 +55,25 @@ export const fakeProgress = (progress: Partial<Progress> = {}): ProgressStore =>
   streak: 0,
   xpToday: 0,
   isDone: (id) => !!progress.lessonsDone?.[id],
+  stepProgress: ({ id, parts = 1 }) => ({
+    partsDone: progress.partsDone?.[id] ?? 0,
+    parts,
+    isDone: !!progress.lessonsDone?.[id],
+    isGold: !!progress.goldAt?.[id],
+  }),
   isOpen: () => true,
   dueItems: [],
   weakItems: [],
-  recordAnswer: vi.fn(),
+  recordAnswer: vi.fn(() => null),
   recordPlacementAnswer: vi.fn(),
-  finishLesson: vi.fn(() => ({ xp: 10, firstToday: true, perfect: true, streak: 1 })),
+  finishLesson: vi.fn(() => ({
+    xp: 10,
+    firstToday: true,
+    perfect: true,
+    streak: 1,
+    turnedGold: false,
+    finishedStep: false,
+  })),
   leaveEarly: vi.fn(),
   begin: vi.fn(),
   setDailyGoal: vi.fn(),
@@ -140,6 +157,8 @@ export function renderWith(ui: ReactElement, services: Partial<Services> = {}, o
     judge: fakeJudge,
     account: null,
     switchEmailOff: vi.fn(async () => {}),
+    sendReport: vi.fn(async () => true),
+    findMistakes: vi.fn(async () => []),
     ...services,
   };
   return { services: all, ...render(<ServicesProvider services={all}>{ui}</ServicesProvider>, options) };

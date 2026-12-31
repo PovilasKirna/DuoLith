@@ -1,14 +1,17 @@
+import { Link } from '@tanstack/react-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
-import { fold, plain } from '@/engine/text';
+import { strengthOf } from '@/engine/progress';
+import { isTraining } from '@/engine/tables';
+import { fold } from '@/engine/text';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
-import { cn } from '@/lib/cn';
-import type { Item, Phrase, Word } from '@/types';
+import type { Phrase, Word } from '@/types';
 import { Input } from '@/ui/Input';
-import { hasPicture, Picture } from '@/ui/Picture';
 import { Stork } from '@/ui/Stork';
 import { Toggle } from '@/ui/Toggle';
+import { Strength } from './Strength';
+import { WordPicture } from './WordPicture';
 
 type Kind = 'word' | 'phrase';
 
@@ -24,10 +27,10 @@ export function WordsPage() {
   const learnt = useMemo(
     () =>
       course.items
-        .filter((item): item is Word | Phrase => item.kind !== 'drill' && !!progress.items[item.id])
+        .filter((item): item is Word | Phrase => !isTraining(item) && !!progress.items[item.id])
         .map((item) => ({
           item,
-          strength: progress.items[item.id]?.strength ?? 0,
+          strength: strengthOf(progress.items, item.id) ?? 0,
           key: `${fold(item.lt)} ${fold(item.en)}`,
         }))
         .sort((a, b) => a.strength - b.strength),
@@ -90,44 +93,41 @@ function Empty() {
   );
 }
 
-function Row({ item, strength }: { item: Item; strength: number }) {
+function Row({ item, strength }: { item: Word | Phrase; strength: number }) {
   const [played, setPlayed] = useState(false);
   const more = useSound().saysMore(item.id);
-  const text = plain(item.lt);
-  return (
-    <li className="flex items-center gap-3.5 border-b-2 border-line py-[11px] [contain-intrinsic-size:auto_84px] [content-visibility:auto]">
-      {item.kind === 'word' && (
-        <span
-          aria-hidden="true"
-          className="grid size-[58px] flex-none place-items-center rounded-2xl bg-soft text-2xl font-bold text-muted"
-        >
-          {hasPicture(item.id) ? <Picture itemId={item.id} className="size-11" /> : text[0]?.toUpperCase()}
-        </span>
-      )}
-      <div className="min-w-0 flex-1 wrap-break-word">
-        <b lang="lt" className="text-lg leading-tight">
-          {text}
-        </b>
-        <p className="leading-snug text-muted">{item.en}</p>
-        <Strength value={strength} />
-        {/* Some clips say the word inside a short sentence. */}
-        {played && more && (
-          <p role="status" className="mt-1.5 text-sm">
-            You heard: <span lang="lt">{more.says}</span> ({more.meaning})
-          </p>
-        )}
-      </div>
-      <Speaker itemId={item.id} text={text} onPlayed={() => setPlayed(true)} />
-    </li>
+  const about = (
+    <span className="min-w-0 flex-1 wrap-break-word">
+      <b lang="lt" className="block text-lg leading-tight">
+        {item.lt}
+      </b>
+      <span className="mb-1.5 block leading-snug text-muted">{item.en}</span>
+      <Strength value={strength} />
+    </span>
   );
-}
-
-function Strength({ value }: { value: number }) {
   return (
-    <div role="img" aria-label={`Strength ${value} of 5`} className="mt-1.5 flex gap-1">
-      {[1, 2, 3, 4, 5].map((step) => (
-        <span key={step} className={cn('h-[7px] w-5 rounded', step <= value ? 'bg-amber' : 'bg-used')} />
-      ))}
-    </div>
+    <li className="border-b-2 border-line py-[11px] [contain-intrinsic-size:auto_84px] [content-visibility:auto]">
+      <div className="flex items-center gap-3.5">
+        {item.kind === 'word' ? (
+          <Link
+            to="/words/$wordId"
+            params={{ wordId: item.id }}
+            className="flex min-w-0 flex-1 items-center gap-3.5 rounded-2xl"
+          >
+            <WordPicture word={item} />
+            {about}
+          </Link>
+        ) : (
+          about
+        )}
+        <Speaker itemId={item.id} text={item.lt} onPlayed={() => setPlayed(true)} />
+      </div>
+      {/* Some clips say the word inside a short sentence. */}
+      {played && more && (
+        <p role="status" className="mt-1.5 text-sm">
+          You heard: <span lang="lt">{more.says}</span> ({more.meaning})
+        </p>
+      )}
+    </li>
   );
 }

@@ -1,10 +1,10 @@
 import { answered, course } from '@test/helpers/engine';
+import { snapshotOf } from '@test/helpers/snapshot';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { LessonResult } from '@/app/services';
 import { createOutbox } from '@/engine/outbox';
 import { blankProgress, dayOf, HEART_EVERY } from '@/engine/progress';
-import type { Snapshot } from '@/engine/progress-sent';
 import {
   createProgressStore,
   FIRST_VERSION_KEY,
@@ -21,17 +21,7 @@ const result = (lessonId = 'raides-1'): LessonResult => ({
   answers: [],
   mistakes: 0,
   seconds: 1,
-});
-
-const from = (learner: string): Snapshot => ({
-  learner,
-  revision: 1,
-  hearts: 5,
-  nextHeartAt: null,
-  lessonsDone: {},
-  xpByDay: {},
-  items: {},
-  settings: { dailyGoal: 20, soundEffects: true, haptics: true, start: null },
+  play: null,
 });
 
 const FIRST_VERSION = {
@@ -80,6 +70,41 @@ test('a component sees every change', () => {
 test('progress is there after a reload', () => {
   open().getSnapshot().finishLesson(result());
   expect(open().getSnapshot()).toMatchObject({ xpToday: 15, streak: 1 });
+});
+
+test('a started step and gold are there after a reload, and progress from before has neither', () => {
+  const play = { part: 1, parts: 3, isHard: false };
+  open()
+    .getSnapshot()
+    .finishLesson({ ...result(), play });
+  open()
+    .getSnapshot()
+    .finishLesson({ ...result('labas-r'), play: { part: 1, parts: 1, isHard: true } });
+  expect(open().getSnapshot().progress).toMatchObject({
+    partsDone: { 'raides-1': 1 },
+    goldAt: { 'labas-r': NOW },
+  });
+
+  const { partsDone, goldAt, ...before } = { ...blankProgress(), lessonsDone: { 'raides-1': 1 } };
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(before));
+  expect(open().getSnapshot().progress).toEqual({ ...before, partsDone: {}, goldAt: {} });
+});
+
+test('the server hears which lesson of the step it was, and where each answer was given', () => {
+  const outbox = createOutbox(localStorage);
+  const store = createProgressStore({ course, courseVersion: 7, outbox }).getSnapshot();
+  const id = store.recordAnswer({ ...answered('w-kate', true), lessonId: 'raides-1' }, 'new');
+  store.finishLesson({ ...result(), play: { part: 3, parts: 3, isHard: true } });
+  store.finishLesson({ ...result('practice'), kind: 'practice' });
+
+  store.recordPlacementAnswer(answered('w-kate', true));
+
+  const [answer, lesson, practice, placement] = [...outbox.oldest(4).values()];
+  expect(answer).toMatchObject({ kind: 'answer', id, lessonId: 'raides-1', courseVersion: 7 });
+  expect(placement).toMatchObject({ kind: 'placement', courseVersion: 7 });
+  expect(lesson).toMatchObject({ lessonId: 'raides-1', part: 3, parts: 3, isHard: true });
+  expect(practice).toMatchObject({ lessonId: 'practice', isHard: false });
+  expect(practice).not.toHaveProperty('part');
 });
 
 test('the same result counts once', () => {
@@ -154,7 +179,7 @@ describe('damaged storage', () => {
       dailyGoal: -1,
       hearts: 99,
       nextHeartAt: 'soon',
-      items: { 'w-kate': { strength: 3 }, 'w-suo': { strength: 9, dueAt: 1 }, 'w-zuvis': null },
+      items: { 'w-kate': { strength: 3 }, 'w-suo': { strength: 10, dueAt: 1 }, 'w-zuvis': null },
       soundEffects: 'maybe',
       start: { reason: 'because', level: 2 },
     };
@@ -165,6 +190,12 @@ describe('damaged storage', () => {
       items: { 'w-kate': { strength: 3, dueAt: 0 } },
     });
   });
+});
+
+test('keeps a strength that a later version saved', () => {
+  const items = { 'w-kate': { strength: 9, dueAt: NOW } };
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...blankProgress(), items }));
+  expect(open().getSnapshot().progress.items).toEqual(items);
 });
 
 test('full or blocked storage keeps progress while the page is open', () => {
@@ -206,8 +237,8 @@ describe('two tabs', () => {
   test('what was done with someone’s progress on the screen is theirs, also when another has just signed in', () => {
     const outbox = createOutbox(localStorage);
     const store = createProgressStore({ course, outbox });
-    store.takeOver(from('guest'));
-    open().takeOver(from('ona'), true);
+    store.takeOver(snapshotOf('guest'));
+    open().takeOver(snapshotOf('ona'), true);
     const { finishLesson: finish } = store.getSnapshot();
     expect(finish(result()).xp).toBeGreaterThan(0);
     expect(outbox.some((_, by) => by === 'guest')).toBe(true);

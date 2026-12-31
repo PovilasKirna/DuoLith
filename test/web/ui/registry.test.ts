@@ -36,15 +36,23 @@ test.each(items.map((item) => item.name))('%s installs with everything it import
 });
 
 test('every component is in the registry, except those with the stork or the course’s drawings', () => {
-  const ours = ['Bubble.tsx', 'Picture.tsx', 'Screen.tsx', 'Stork.tsx'];
+  const ours = ['Bubble.tsx', 'Picture.tsx', 'Screen.tsx', 'Stork.tsx', 'StorkParts.tsx'];
   const listed = items.flatMap((item) => item.files.map((file) => file.path));
   const components = readdirSync('web/src/ui').filter((name) => !ours.includes(name));
   for (const name of components) expect(listed).toContain(`web/src/ui/${name}`);
 });
 
 test('a full page is a Screen, which has its buttons where people expect them', () => {
-  // The tabs, the player of the lessons, and the first page with its picture have a layout of their own.
-  const others = ['layout/Shell.tsx', 'onboarding/Welcome.tsx', 'player/LessonPlayer.tsx', 'ui/Screen.tsx'];
+  // The tabs, the admin panel, the player of the lessons and its cards, the front page and the guides have a layout of their own.
+  const others = [
+    'admin/AdminFrame.tsx',
+    'layout/Shell.tsx',
+    'player/CardScreen.tsx',
+    'player/LessonPlayer.tsx',
+    'site/FrontPage.tsx',
+    'site/guides/GuidePage.tsx',
+    'ui/Screen.tsx',
+  ];
   const own = readdirSync('web/src', { recursive: true, encoding: 'utf8' })
     .map((path) => path.replaceAll(sep, '/'))
     .filter((path) => path.endsWith('.tsx'))

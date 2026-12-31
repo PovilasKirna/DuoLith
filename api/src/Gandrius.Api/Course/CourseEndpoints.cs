@@ -1,6 +1,11 @@
+using System.Net.Mime;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Gandrius.Api.Hosting;
 using Gandrius.Application.Course;
+using Gandrius.Domain.Course;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Net.Http.Headers;
+using DrillForm = Gandrius.Domain.Grammar.Drills.DrillForm;
 
 namespace Gandrius.Api.Course;
 
@@ -8,16 +13,6 @@ internal static class CourseEndpoints
 {
     // s-maxage lets the host's CDN keep it as well as the browser.
     private const string Forever = "public, max-age=31536000, s-maxage=31536000, immutable";
-    private const string AskEveryTime = "public, no-cache";
-
-    // Only for Vercel's CDN. The container stops half a minute after the last request and needs about three seconds to
-    // answer again. So the CDN sends the copy it has, and asks for a new one afterwards when that is over a minute old.
-    // The first visitor after a release can still get the version before it, which the API keeps serving.
-    private const string CdnHeader = "Vercel-CDN-Cache-Control";
-    private const string NowAndRefreshLater = "max-age=60, stale-while-revalidate=31536000";
-
-    // A new build may put the same content in another shape, so it must not confirm what an older one sent.
-    private static readonly string Build = typeof(CourseEndpoints).Module.ModuleVersionId.ToString("N");
 
     /// <summary>The course for learners: anyone can read it, and nothing here can change it.</summary>
     public static void MapCourse(this IEndpointRouteBuilder routes)
@@ -36,7 +31,22 @@ internal static class CourseEndpoints
         course.MapGet("/{version:int}/topics/{topicId}", GetTopicAsync)
             .WithName("GetTopic")
             .WithSummary("One topic with its grammar and every line it teaches.");
+        course.MapGet("/{version:int}/words/{wordId}", GetWordAsync)
+            .WithName("GetWord")
+            .WithSummary("The forms of a word, and which lines say it.");
+        course.MapGet("/releases", GetReleasesAsync)
+            .WithName("GetCourseReleases")
+            .WithSummary("Which versions there are, and which one is live. For the copy in git.");
+        course.MapGet("/releases/{version:int}/source", GetSourceAsync)
+            .WithName("GetCourseSource")
+            .WithSummary("What a version was made from: the lines as they're written, and the dictionary. For the copy in git.")
+            // Without saying more about it: it's the form that sources are stored in, and only the copy reads it.
+            .Produces<JsonElement>();
     }
+
+    /// <summary>The names of the cases and times that drills train, as in "genitive".</summary>
+    public static void AddCourseNames(this JsonSerializerOptions options) =>
+        options.Converters.Add(new JsonStringEnumConverter<DrillForm>(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
 
     private static async Task<Results<Ok<CourseOverview>, StatusCodeHttpResult, NotFound>> GetCourseAsync(
         HttpContext context, IReleaseStore releases, CancellationToken cancellationToken)
@@ -46,18 +56,13 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        var tag = new EntityTagHeaderValue($"\"{live.Number}-{live.ContentHash[..16]}-{Build[..8]}\"");
-        var headers = context.Response.GetTypedHeaders();
-        headers.ETag = tag;
-        context.Response.Headers.CacheControl = AskEveryTime;
-        if (context.Request.GetTypedHeaders().IfNoneMatch.Any(known => known.Compare(tag, useStrongComparison: false)))
+        if (context.IsAlreadyThere($"{live.Number}-{live.ContentHash[..16]}"))
         {
             return TypedResults.StatusCode(StatusCodes.Status304NotModified);
         }
 
         var release = await releases.FindAsync(live.Number, cancellationToken)
             ?? throw new InvalidOperationException($"Release {live.Number} is live but missing");
-        context.Response.Headers[CdnHeader] = NowAndRefreshLater;
         return TypedResults.Ok(release.ToOverview());
     }
 
@@ -69,7 +74,7 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        response.Headers.CacheControl = Forever;
+        response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToItems());
     }
 
@@ -82,7 +87,7 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        response.Headers.CacheControl = Forever;
+        response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToLessonContent(lesson));
     }
 
@@ -95,7 +100,45 @@ internal static class CourseEndpoints
             return TypedResults.NotFound();
         }
 
-        response.Headers.CacheControl = Forever;
+        response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToTopicNotes(topic));
     }
+
+    private static async Task<Results<Ok<WordNotes>, NotFound>> GetWordAsync(
+        int version, string wordId, HttpResponse response, IReleaseStore releases, CancellationToken cancellationToken)
+    {
+        var release = await releases.FindAsync(version, cancellationToken);
+        if (release?.Course.FindLine(wordId) is not { Content: Domain.Course.Word } word)
+        {
+            return TypedResults.NotFound();
+        }
+
+        response.Headers.CacheControl = CacheFor(release);
+        return TypedResults.Ok(release.ToWordNotes(word));
+    }
+
+    private static async Task<CourseReleases> GetReleasesAsync(
+        HttpResponse response, IReleaseStore releases, CancellationToken cancellationToken)
+    {
+        response.Headers.CacheControl = "no-store";
+        return new CourseReleases(
+            await releases.ListSourcesAsync(cancellationToken),
+            (await releases.FindLiveAsync(cancellationToken))?.Number,
+            await releases.FindLastFromGitAsync(cancellationToken));
+    }
+
+    private static async Task<Results<ContentHttpResult, NotFound>> GetSourceAsync(
+        int version, HttpResponse response, IReleaseStore releases, CancellationToken cancellationToken)
+    {
+        if (await releases.FindSourceTextAsync(version, cancellationToken) is not { } source)
+        {
+            return TypedResults.NotFound();
+        }
+
+        response.Headers.CacheControl = Forever;
+        return TypedResults.Text(source, MediaTypeNames.Application.Json);
+    }
+
+    // The next version sends more at the same address, so nobody may keep what this one leaves out.
+    private static string CacheFor(Release release) => release.Course.IsWhole ? Forever : "no-store";
 }

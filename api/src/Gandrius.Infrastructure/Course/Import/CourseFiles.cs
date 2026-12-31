@@ -2,39 +2,30 @@ using System.Text.RegularExpressions;
 using Gandrius.Domain.Course;
 using Gandrius.Domain.Grammar;
 using Gandrius.Domain.Grammar.Verbs;
-using YamlDotNet.Core;
-using YamlDotNet.Serialization;
-using YamlDotNet.Serialization.NamingConventions;
 
 namespace Gandrius.Infrastructure.Course.Import;
 
 /// <summary>Reads the course from course/ and rules/lexicon.yaml.</summary>
 public static partial class CourseFiles
 {
-    private static readonly IDeserializer Yaml = new DeserializerBuilder()
-        .WithNamingConvention(NullNamingConvention.Instance)
-        .WithEnforceRequiredMembers()
-        .WithEnforceNullability()
-        .Build();
-
     /// <param name="root">The folder that holds course/ and rules/.</param>
     /// <exception cref="InvalidDataException">A file doesn't have the expected shape. The message names the file.</exception>
     public static CourseDraft Read(string root)
     {
         var folder = Path.Combine(root, "course");
-        var sources = Load<Dictionary<string, object>>(Path.Combine(folder, "sources.yaml")).Keys.ToHashSet();
+        var sources = YamlFile.Read<Dictionary<string, object>>(Path.Combine(folder, "sources.yaml")).Keys.ToHashSet();
         List<Level> levels = [];
         List<Topic> topics = [];
         List<Line> lines = [];
-        foreach (var module in Load<CourseFile>(Path.Combine(folder, "course.yaml")).Modules)
+        foreach (var module in YamlFile.Read<CourseFile>(Path.Combine(folder, "course.yaml")).Modules)
         {
-            var file = Load<LevelFile>(Path.Combine(folder, module, "module.yaml"));
+            var file = YamlFile.Read<LevelFile>(Path.Combine(folder, module, "module.yaml"));
             var level = new Level(levels.Count + 1, file.Module.Translation);
             levels.Add(level);
             foreach (var (position, skill) in file.Skills.Index())
             {
                 var path = Path.Combine(folder, module, "skills", skill);
-                var topic = Load<TopicFile>(path);
+                var topic = YamlFile.Read<TopicFile>(path);
                 if (!IsKnownSource(topic.Skill.Source, sources))
                 {
                     throw new InvalidDataException($"{path}: unknown source {topic.Skill.Source}");
@@ -53,15 +44,17 @@ public static partial class CourseFiles
         level,
         position,
         new TopicDescription(file.Skill.Name, file.Skill.Translation, file.Skill.Grammar, file.Skill.Source),
-        file.Lessons);
+        file.Lessons,
+        file.Practice);
 
     private static IEnumerable<(string Id, LineContent Content)> ContentOf(TopicFile file, string path) =>
     [
-        .. file.Words.Select(word => (word.Id, (LineContent)new Word(word.Word, word.Translation))),
+        .. file.Words.Select(word => (word.Id, (LineContent)new Word(word.Word, word.Translation, word.Syllables))),
         .. file.Phrases.Select(phrase => (
             phrase.Id,
             (LineContent)new Phrase(phrase.Phrase, phrase.Translation, phrase.Alternatives, phrase.Decoys))),
         .. file.Drills.Select(drill => (drill.Id, ToDrill(drill, path))),
+        .. file.Tables.Select(table => (table.Id, (LineContent)new Table(table.Word, table.Translation, table.Form))),
     ];
 
     private static LineContent ToDrill(TopicFile.DrillEntry drill, string path) => drill switch
@@ -80,7 +73,7 @@ public static partial class CourseFiles
 
     private static CourseLexicon ReadLexicon(string path)
     {
-        var file = Load<LexiconFile>(path);
+        var file = YamlFile.Read<LexiconFile>(path);
         return new CourseLexicon(
             [
                 .. file.Verbs.Select(verb => verb.Value is [var present, var past]
@@ -93,7 +86,8 @@ public static partial class CourseFiles
                 "f" => Gender.Feminine,
                 _ => throw new InvalidDataException($"{path}: {noun.Key} needs the gender m or f"),
             }),
-            file.CheckedByHand);
+            file.CheckedByHand,
+            file.Adjectives);
     }
 
     // "kz1.3" is year 1, section 3 of programme "kz"; "p5.2" is section 2 of programme "p5".
@@ -101,19 +95,6 @@ public static partial class CourseFiles
     {
         var programme = Section().Replace(source, "");
         return source == "intro" || sources.Contains(programme) || sources.Contains(programme.TrimEnd("0123456789".ToCharArray()));
-    }
-
-    private static T Load<T>(string path)
-    {
-        using var reader = File.OpenText(path);
-        try
-        {
-            return Yaml.Deserialize<T>(reader);
-        }
-        catch (YamlException problem)
-        {
-            throw new InvalidDataException($"{path}: {problem.InnerException?.Message ?? problem.Message}", problem);
-        }
     }
 
     [GeneratedRegex(@"\.\d+$")]

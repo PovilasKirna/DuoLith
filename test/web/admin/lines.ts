@@ -1,0 +1,58 @@
+import type { AdminLine, AdminTopic, Answers, CourseChanges, SavedCheck } from '@/api/admin';
+
+/* A few lines as the server gives them, for the tests of the admin panel. */
+
+export const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
+
+export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis', sound = id): AdminLine => ({
+  id,
+  topicId,
+  kind: 'phrase',
+  lt,
+  en,
+  textHash: `text-${id}`,
+  newRecordings: 0,
+  change: 'none',
+  problems: [],
+  isHeld: false,
+  isOut: false,
+  recording: { text: lt, hash: `sound-${sound}`, voice: 'alice', way: 'alone', says: null, meaning: null },
+});
+
+export const silent = (one: AdminLine): AdminLine => ({ ...one, recording: null });
+
+export const topic = (id: string, name: string, translation: string, level = 1): AdminTopic => ({
+  ...{ id, name, translation, level },
+  ...{ grammar: '', lessons: [], practice: [], problems: [] },
+});
+
+export const topics: AdminTopic[] = [
+  topic('raides', 'Raidės', 'Letters'),
+  topic('gimtadienis', 'Mano gimtadienis', 'My birthday'),
+  topic('orai', 'Orai', 'The weather', 2),
+];
+
+export const saved = (
+  id: string,
+  lineId: string,
+  subject: 'text' | 'sound',
+  change: Partial<SavedCheck> = {},
+) => ({
+  id,
+  lineId,
+  subject,
+  hash: `${subject}-${lineId}`,
+  isRight: true,
+  note: null,
+  by: 'Jonas',
+  isMine: false,
+  at: '2026-12-30T10:00:00Z',
+  ...change,
+});
+
+/** The menu of the panel asks for these on each page. */
+export const noAnswers: Answers = { toDecide: [], decided: [], editing: 'on' };
+export const noChanges: CourseChanges = {
+  live: { number: 14, since: '2025-12-28T10:00:00Z' },
+  ...{ seen: 'seen-1', isSame: true, lines: [], newWords: [], problems: [], editing: 'on' },
+};

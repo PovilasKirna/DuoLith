@@ -14,7 +14,8 @@ import type { ItemId, Step, Verdict } from '@/types';
 
 /*
  * When a line is spoken without a tap on the speaker:
- *   letter, tapHear, heard typing, word, meaning   once, when the exercise opens
+ *   letter, tapHear, heard typing, word, meaning,
+ *   syllables                                      once, when the exercise opens
  *   sentence, typing                               once, after the answer
  *   picture                                        the word you pick; after a wrong pick, the right one
  *   ending, match                                  never

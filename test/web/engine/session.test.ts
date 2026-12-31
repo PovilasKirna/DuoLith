@@ -3,15 +3,16 @@ import { describe, expect, test } from 'vitest';
 import {
   checkedAnswers,
   currentStep,
+  firstFive,
   progressShare,
-  runReached,
   type Session,
   type SessionAction,
   sessionReducer,
+  spoiltGold,
   startSession,
   stepsToRepeat,
 } from '@/engine/session';
-import type { Lesson, LessonKind, Step } from '@/types';
+import type { Lesson, LessonKind, Play, Step } from '@/types';
 
 const lessonOf = (kind: LessonKind): Lesson => ({
   id: 'raides-1',
@@ -22,9 +23,11 @@ const lessonOf = (kind: LessonKind): Lesson => ({
   level: 1,
 });
 const typing = (itemId: string): Step => ({ type: 'typing', itemId, heard: true });
-const start = (count: number, { hearts = 5, kind = 'new' as LessonKind } = {}) =>
+const FIRST: Play = { part: 1, parts: 3, isHard: false };
+const start = (count: number, { hearts = 5, kind = 'new' as LessonKind, play = FIRST } = {}) =>
   startSession(
     lessonOf(kind),
+    play,
     Array.from({ length: count }, (_, i) => typing(`item-${i}`)),
     hearts,
     1000,
@@ -45,6 +48,7 @@ test('a lesson with only right answers', () => {
     answers: [0, 1, 2].map((i) => ({ itemId: `item-${i}`, ok: true })),
     mistakes: 0,
     seconds: 60,
+    play: FIRST,
   });
 });
 
@@ -84,12 +88,27 @@ test('the bar fills up as steps are put right', () => {
   expect(progressShare(answer(run(answer(session, true, true), next), true))).toBe(1);
 });
 
-test('every fifth right answer in a row is announced once', () => {
-  let session = answer(start(11), false, true, true, true, true);
-  expect(runReached(session)).toBeNull();
+test('only the first five in a row of a lesson are special', () => {
+  let session = answer(start(13), false, true, true, true, true);
+  expect(firstFive(session)).toBe(false);
   session = run(session, mark(true));
-  expect(runReached(session)).toBe(5);
-  expect(runReached(run(session, next))).toBeNull();
+  expect(firstFive(session)).toBe(true);
+  session = run(session, next);
+  expect(firstFive(session)).toBe(false);
+
+  session = run(answer(session, false, true, true, true, true), mark(true));
+  expect(session.run).toBe(5);
+  expect(firstFive(session)).toBe(false);
+});
+
+test('only the first mistake of a hard lesson spoils the gold', () => {
+  const hard = start(3, { play: { part: 3, parts: 3, isHard: true } });
+  const missed = run(answer(hard, true), mark(false));
+  expect(spoiltGold(run(hard, mark(true)))).toBe(false);
+  expect(spoiltGold(missed)).toBe(true);
+  expect(spoiltGold(run(missed, next))).toBe(false);
+  expect(spoiltGold(run(missed, next, mark(false)))).toBe(false);
+  expect(spoiltGold(run(start(3), mark(false)))).toBe(false);
 });
 
 describe('hearts', () => {
@@ -142,11 +161,11 @@ test('what to save after a check', () => {
     { itemId: 'item-0', ok: false, repeat: false },
   ]);
 
-  const twice = startSession(lessonOf('new'), [typing('a'), typing('b'), typing('a')], 5, 0);
+  const twice = startSession(lessonOf('new'), FIRST, [typing('a'), typing('b'), typing('a')], 5, 0);
   const second = run(twice, mark(false), next, mark(true), next, mark(true));
   expect(checkedAnswers(second, nothing)).toEqual([{ itemId: 'a', ok: true, repeat: true }]);
 
-  const match = startSession(lessonOf('new'), [{ type: 'match', itemIds: ['a', 'b'] }], 5, 0);
+  const match = startSession(lessonOf('new'), FIRST, [{ type: 'match', itemIds: ['a', 'b'] }], 5, 0);
   const checked = run(match, mark(true));
   expect(checkedAnswers(checked, (id) => id === 'a')).toEqual([{ itemId: 'b', ok: true, repeat: false }]);
   expect(checked.answers).toEqual([]);

@@ -1,7 +1,9 @@
+using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Domain.Grammar;
 using Gandrius.Domain.Grammar.Verbs;
 using Gandrius.Infrastructure.Course.Import;
+using Gandrius.Infrastructure.Grammar;
 using Gandrius.Tests.Support;
 
 namespace Gandrius.Infrastructure.Tests.Course;
@@ -15,7 +17,7 @@ public sealed class CourseFilesTests : IDisposable
         Write("course/course.yaml", "Course: { Name: Test }\nModules: [level-1]");
         Write("course/sources.yaml", "kz: { Title: A programme }");
         Write("course/level-1/module.yaml", "Module: { Name: Level 1, Translation: First words }\nSkills: [maistas.yaml]");
-        Write("rules/lexicon.yaml", "Verbs: { gerti: [geria, gėrė] }\nGender: { dėdė: m }\nChecked by hand: [katytė]");
+        Write("rules/lexicon.yaml", "Verbs: { gerti: [geria, gėrė] }\nGender: { dėdė: m }\nAdjectives: [senas]\nChecked by hand: [katytė]");
         WriteTopic("kz1.7", "- { Id: d-kava, Phrase: 'kav[a]', Translation: coffee, Options: [a = nominative, ą], Tip: A tip. }");
     }
 
@@ -33,6 +35,7 @@ public sealed class CourseFilesTests : IDisposable
         Assert.Equal([new DrillOption("a", "nominative"), new DrillOption("ą", null)], drill.Options);
         Assert.Equal([new PrincipalParts("gerti", "geria", "gėrė")], course.Lexicon.Verbs);
         Assert.Equal(Gender.Masculine, course.Lexicon.Genders["dėdė"]);
+        Assert.Equal(["senas"], course.Lexicon.Adjectives);
         Assert.Equal(["katytė"], course.Lexicon.CheckedByHand);
     }
 
@@ -51,7 +54,28 @@ public sealed class CourseFilesTests : IDisposable
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 
-    // The same numbers as tools/build.js prints. The 265 lessons include a review for each topic.
+    [Fact]
+    public void ReadsTheSyllablesOfAWord()
+    {
+        WriteTopic(
+            "kz1.7",
+            "- { Id: d-kava, Phrase: 'Kav[a].', Translation: Coffee., Options: [a], Tip: Tip. }",
+            "New words: [{ Id: w-kava, Word: kava, Syllables: ka-VA, Translation: coffee }]");
+
+        var word = CourseFiles.Read(_folder.FullName).Lines.Single(line => line.Id == "w-kava");
+
+        Assert.Equal(new Word("kava", "coffee", "ka-VA"), word.Content);
+    }
+
+    [Fact]
+    public void ReadsThePracticeOfEachLesson()
+    {
+        WriteTopic("kz1.7", "[]", "Practice: [[p-kava], []]");
+
+        Assert.Equal([["p-kava"], []], CourseFiles.Read(_folder.FullName).Topics.Single().Practice);
+    }
+
+    // The same numbers as tools/build.js prints.
     [Fact]
     public void ReadsTheWholeRealCourse()
     {
@@ -60,17 +84,35 @@ public sealed class CourseFilesTests : IDisposable
         Assert.Equal(7, course.Levels.Count);
         Assert.Equal(85, course.Topics.Count);
         Assert.Equal(1046, course.Lines.Count);
-        Assert.Equal(265, course.Topics.Sum(topic => topic.Lessons.Count + 1));
+        Assert.Equal(180, course.Topics.Sum(topic => topic.Lessons.Count));
         Assert.Equal(392, course.Lines.Count(line => line.Content is FramedDrill));
     }
 
-    private void WriteTopic(string source, string drills) => Write(
+    /// <summary>Everything that would stop a deployment, without a database. Run it after a change in course/.</summary>
+    [Fact]
+    public void TheRealCourseCanBeReleased()
+    {
+        var checker = new CourseChecker(new GrammarRulesAdapter(new LithuanianDictionary()));
+
+        var (course, problems, _) = checker.Check(CourseFiles.Read(RealCourse.Root));
+
+        Assert.Empty(problems);
+        var steps = course!.Levels.SelectMany(level => level.Topics).SelectMany(course.LessonsOf).ToList();
+        Assert.Equal(
+            [(LessonKind.New, 180), (LessonKind.Variations, 180), (LessonKind.Reminder, 84), (LessonKind.Review, 85)],
+            steps.CountBy(step => step.Kind).Select(count => (count.Key, count.Value)).Order());
+        Assert.Equal((529, 1198), (steps.Count, steps.Sum(step => step.Parts)));
+        Assert.All(course.Lines.Where(line => line.Content is Word), line => Assert.NotEmpty(line.Word!.Forms));
+    }
+
+    private void WriteTopic(string source, string drills, string practice = "") => Write(
         "course/level-1/skills/maistas.yaml",
         $$"""
         Skill: { Id: maistas, Name: Maistas, Translation: Food, Grammar: '', Source: {{source}} }
         Drills:
           {{drills}}
         Lessons: [[d-kava]]
+        {{practice}}
         """);
 
     private void Write(string path, string text)

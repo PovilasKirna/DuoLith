@@ -8,6 +8,27 @@ namespace Gandrius.Infrastructure.Tests.Progress;
 public sealed class LearnerTests : ProgressTest
 {
     [PostgresFact]
+    public async Task TheMistakesAreTheLastOneWithEachLineTheNewestFirst()
+    {
+        var learner = await FindLearnerAsync();
+        await SaveAsync(
+            learner,
+            Missed("w-kava", "kaava", 0),
+            Missed("w-kate", "kate", 1),
+            Missed("w-suo", "suo", 2),
+            Missed("w-kava", "kafa", 3),
+            Missed("w-namas", "nams", 4));
+
+        var mistakes = await RunAsync<ILearnerStore, IReadOnlyList<Mistake>>(learners =>
+            learners.FindMistakesAsync(learner, ["w-kava", "w-kate", "w-suo"], 2, default));
+
+        Assert.Equal(["kafa", "suo"], mistakes.Select(mistake => mistake.Given));
+
+        static ItemAnswered Missed(string item, string given, int minutes) =>
+            Answered(item, isRight: false, Now.AddMinutes(minutes - 10)) with { Attempt = new("typing", given) };
+    }
+
+    [PostgresFact]
     public async Task ANewLearnerHasBlankProgressAndTheDefaultSettings()
     {
         var saved = await ReadAsync(await FindLearnerAsync());
@@ -75,7 +96,8 @@ public sealed class LearnerTests : ProgressTest
     [PostgresFact]
     public async Task ALearnerWithAnythingSavedCannotBeRemoved()
     {
-        foreach (var table in await ReadTablesAsync())
+        // Nobody has only known words: each one is in item_memory too.
+        foreach (var table in (await ReadTablesAsync()).Except(["known_changes"]))
         {
             var learner = await FindLearnerAsync();
             await FillAsync(learner);

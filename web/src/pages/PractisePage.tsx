@@ -29,17 +29,25 @@ export function PractisePage() {
         icon={<Icon name="x" size={30} weight={3.6} />}
         colour="bg-level-3"
       />
+      <Row asChild variant="button">
+        <Link to="/endings">
+          <RowIcon colour="bg-level-1">
+            <b lang="lt" className="text-2xl">
+              -ą
+            </b>
+          </RowIcon>
+          <RowText title="Your endings" detail="How each case is doing" />
+          <Icon name="next" size={24} weight={3} />
+        </Link>
+      </Row>
       <Kind
-        kind="endings"
-        title="Endings only"
-        detail="Cases and verb forms"
-        lines={linesFor('endings')}
-        icon={
-          <b lang="lt" className="text-2xl">
-            -ą
-          </b>
-        }
-        colour="bg-level-1"
+        kind="cards"
+        title="Cards"
+        detail="Turn over your words"
+        lines={linesFor('cards')}
+        unit="word"
+        icon={<Icon name="cards" size={30} />}
+        colour="bg-level-2"
       />
       <Kind
         kind="listening"
@@ -97,17 +105,19 @@ type KindProps = {
   title: string;
   detail: string;
   lines: number;
+  /** What `lines` counts, for a screen reader. */
+  unit?: 'line' | 'word';
   icon: ReactNode;
   colour: string;
 };
 
-function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
+function Kind({ kind, title, detail, lines, unit = 'line', icon, colour }: KindProps) {
   const inside = (
     <>
       <RowIcon colour={colour}>{icon}</RowIcon>
       <RowText title={title} detail={detail} />
       <b className="text-xl">
-        {lines} <span className="sr-only">{lines === 1 ? 'line' : 'lines'}</span>
+        {lines} <span className="sr-only">{lines === 1 ? unit : `${unit}s`}</span>
       </b>
     </>
   );

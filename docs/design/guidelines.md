@@ -56,7 +56,7 @@ From top to bottom:
 
 1. **Not now, or another way to do the same,** is a link.
 2. **Other ways to go on** are white (`secondary`).
-3. **One main button,** in amber. When there's only one button, it's this one.
+3. **One main button,** in amber. When there's only one button, it's this one, except where amber means gold.
 
 **Which one is the main button?** The one that keeps people learning:
 
@@ -69,6 +69,7 @@ From top to bottom:
 
 - **It's easy to stay, and never hard to leave.** The other choice is always there, has the full size and says plainly what it does.
 - **On a page that people opened to stop something,** such as the one behind "unsubscribe" in an email, stopping is the main button. They have decided already.
+- **On the path and after a lesson, amber only ever means gold.** The button for a lesson that can turn a step to gold is the main one. A card without gold to win has only a white button, and the page after a lesson is amber only when the step has turned to gold.
 - **When all the choices are equal,** such as ways to sign in, all are white, and the one that most people use is the lowest.
 
 ### Size and space
@@ -107,6 +108,27 @@ From top to bottom:
 - The same order of buttons as on a page.
 - A dialog that opens by itself never gets in the way of a lesson, and closing it is always a fine answer.
 
+## Moments
+
+A moment fills the screen for a second or two, to mark something that matters. The code is in `web/src/moments/`, and the drawings are on the canvas (`Moment…`).
+
+| Moment | When | Length |
+|---|---|---|
+| Gold | After the last exercise, before the results, when a step has turned to gold | 2.1 s |
+| The hard lesson starts | After its golden button on the path | 1.9 s |
+| Gold is gone | After Continue, at the first mistake of a hard lesson | 1.4 s |
+| 5 in a row | After Continue, the first time in a lesson | 1.5 s |
+| Section done | On the way back to the path, after the last step of a section | 2.1 s |
+
+- **Only after a tap that goes on,** never over a right answer or something to read.
+- **It's never in the way.** A tap, Enter or Escape ends it at once, and it goes by itself. So it has no button, and nothing in it that isn't said elsewhere too.
+- **The next page comes behind it,** so nobody waits twice. If that page is still loading, the moment stays until it's there.
+- **Never two right after each other.** If five in a row are also the end of the lesson, only the results come.
+- **A refresh doesn't bring it again.**
+- **Less movement:** people who ask their device for that get a still picture, for the same time.
+- **Rare things only.** Five is enough. A new one should replace one of these, or be as rare as a finished section.
+- At most five words, large enough to read while it moves. The exception is the names on the signs.
+
 ## Words
 
 - No emojis. The app has drawings and icons of its own.
@@ -118,8 +140,9 @@ From top to bottom:
 
 Editors work here for an hour, mostly on a computer, with many lines at once. So it's denser than the pages for learners, and a few things differ. What isn't here stays the same.
 
-- **On a computer** the menu is on the left, and the page's own buttons are at the top right, next to its title. They're 46 pixels high and stand side by side, with the main one last. In a list, each row has its buttons at its end.
+- **On a computer** the menu is on the left, and the page's own buttons are at the top right, next to its title. They're 46 pixels high (`size="side"`) and stand side by side, with the main one last. In a list, each row has its buttons at its end.
 - **On a phone** it follows the rules above: large buttons at the bottom, the main one last.
+- **Something that's done a thousand times,** such as checking lines, works with one hand on a phone and with keys on a computer. Its buttons stay in view, also under a long line, and two of them can share a row (`size="half"`). The page shows the keys.
 - **One amber button on a page** here too. If every row has the same button, it's white.
 - Lines and people are real tables, with a heading for each column.
 - A chart has one colour and starts at 0. Its first and last values are written out, and it says so if there's too little data.
@@ -129,6 +152,7 @@ Editors work here for an hour, mostly on a computer, with many lines at once. So
 ## The stork
 
 - Gandrius is happy when something went well and sad when something is wrong with the app. The stork is never angry with the learner, and never makes them feel guilty.
+- He looks sad for the medal that rolls away, but only for a moment: he looks up again, and the words are "Keep going!".
 - At most one on a page. None on pages where people fill something in.
 
 ## For everyone
@@ -143,9 +167,11 @@ Editors work here for an hour, mostly on a computer, with many lines at once. So
 ## Checked by tests
 
 - `test/web/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields, or change a button's size, padding or letters.
-- `test/e2e/accessibility.spec.ts` opens every page and dialog. Add new ones there. On each it checks:
+- `test/web/player/moments.test.tsx`: which moment comes when, and that it doesn't come twice. `test/web/moments/` has how it ends.
+- `test/e2e/accessibility.spec.ts` opens every page, dialog and moment. Add new ones there. On each it checks:
   - contrast, names and roles, in light and dark;
   - with `test/e2e/buttons.ts`, that a group has one main button at most, that it's the lowest, and that links are the highest;
+  - with the same file, that a card on the path has an amber button only when there's gold to win;
   - with the same file, that every button has one line of text, that buttons are 54 pixels high, and that there are 16 between them, also next to rows. On a phone, on the smallest phone (320 × 568) and on a computer.
 
 Look at the rest yourself, on a phone (390 × 844), the smallest phone (320 × 568) and a computer.

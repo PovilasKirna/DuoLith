@@ -29,6 +29,7 @@ type Options = {
   load?: Partial<CourseLoader>;
   account?: AccountService;
   switchEmailOff?: Services['switchEmailOff'];
+  findMistakes?: Services['findMistakes'];
   wide?: boolean;
 };
 
@@ -38,12 +39,22 @@ type AppProps = {
   sound: Sound;
   account: AccountService | null;
   switchEmailOff: Services['switchEmailOff'];
+  findMistakes: Services['findMistakes'];
 };
 
-function App({ router, store, sound, account, switchEmailOff }: AppProps) {
+function App({ router, store, sound, account, switchEmailOff, findMistakes }: AppProps) {
   return (
     <ServicesProvider
-      services={{ course, sound, judge, account, switchEmailOff, progress: useProgressStore(store) }}
+      services={{
+        course,
+        sound,
+        judge,
+        account,
+        switchEmailOff,
+        sendReport: async () => true,
+        findMistakes,
+        progress: useProgressStore(store),
+      }}
     >
       <RouterProvider router={router} />
     </ServicesProvider>
@@ -53,9 +64,23 @@ function App({ router, store, sound, account, switchEmailOff }: AppProps) {
 /** The real pages, course and progress at an address. Only the sound and the screen are faked. */
 export async function renderAt(
   path: string,
-  { done = [], progress, sound, load, account, switchEmailOff = async () => {}, wide = false }: Options = {},
+  {
+    done = [],
+    progress,
+    sound,
+    load,
+    account,
+    switchEmailOff = async () => {},
+    findMistakes = async () => [],
+    wide = false,
+  }: Options = {},
 ) {
-  vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
+  const screen = { matches: wide, changed: new Set<() => void>() };
+  vi.stubGlobal('matchMedia', () => ({
+    matches: screen.matches,
+    addEventListener: (_: string, changed: () => void) => screen.changed.add(changed),
+    removeEventListener: (_: string, changed: () => void) => screen.changed.delete(changed),
+  }));
   vi.stubGlobal('scrollTo', vi.fn());
   Element.prototype.scrollIntoView = vi.fn();
 
@@ -76,6 +101,8 @@ export async function renderAt(
   });
   const voice = { ...fakeSound(), ...sound };
 
+  // The admin panel loads later than its frame. The first test would spend its waiting time on that.
+  if (path.startsWith('/admin')) await import('@/admin/panel');
   await router.load();
   render(
     <App
@@ -84,6 +111,7 @@ export async function renderAt(
       sound={voice}
       account={account ?? null}
       switchEmailOff={switchEmailOff}
+      findMistakes={findMistakes}
     />,
   );
   return {
@@ -92,5 +120,11 @@ export async function renderAt(
     progress: () => store.getSnapshot(),
     path: () => router.state.location.pathname,
     go: (to: string) => act(() => router.navigate({ to })),
+    makeNarrow: () =>
+      act(() => {
+        screen.matches = false;
+        for (const changed of screen.changed) changed();
+      }),
+    back: () => act(() => router.history.back()),
   };
 }

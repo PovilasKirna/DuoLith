@@ -13,6 +13,7 @@ const GUEST: Account = {
   hasJustSignedIn: false,
   isOfferDue: false,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google'],
 };
@@ -22,6 +23,7 @@ const ACCOUNT: Account = {
   hasJustSignedIn: true,
   isOfferDue: false,
   hasTwoSteps: false,
+  hasRole: false,
   needsSecondStep: false,
   offered: ['google'],
 };
@@ -125,6 +127,26 @@ describe('in the settings', () => {
     expect(again.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
     await userEvent.click(again.getByRole('link', { name: 'Continue with email' }));
     expect(await screen.findByLabelText('Your email address')).toHaveValue('ona@example.com');
+  });
+
+  test('only someone with a role sees the way to the admin panel', async () => {
+    await settings(fakeAccount({ ...ACCOUNT, hasRole: true }).service);
+    expect(await screen.findByRole('link', { name: /^Admin/ })).toHaveAttribute('href', '/admin');
+    cleanup();
+    await settings(fakeAccount(ACCOUNT).service);
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
+  });
+
+  test('the only admin is told why they can’t delete their account', async () => {
+    const leave = vi.fn(async (): Promise<LeaveResult> => 'last-admin');
+    await settings(fakeAccount({ ...ACCOUNT, hasRole: true }, { leave }).service);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    await press('Delete account');
+    const dialog = await screen.findByRole('dialog', { name: 'You’re the only admin' });
+    expect(dialog).toHaveTextContent('Make someone else an admin first.');
+    await press('OK');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('without a way to sign in again, deleting has to wait', async () => {
@@ -391,10 +413,10 @@ describe('coming back from Google', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  test('on the welcome page, the keyboard goes on at the heading', async () => {
-    await renderAt('/welcome', { account: fakeAccount(GUEST, { problem: 'failed' }).service });
+  test('on the front page, the keyboard goes on at the heading', async () => {
+    await renderAt('/', { account: fakeAccount(GUEST, { problem: 'failed' }).service });
     await userEvent.click(await screen.findByRole('button', { name: 'OK' }));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Learn Lithuanian' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^Learn Lithuanian/ })).toHaveFocus());
   });
 
   test('says so after a lesson that they opened too soon', async () => {

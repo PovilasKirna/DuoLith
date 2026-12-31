@@ -498,6 +498,41 @@ public sealed class AccountTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task TheVersionFromBeforeKnownWordsCanEraseSomeoneToo()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        await SaveAsync(ona.Id, Answered("w-kava"), Known("w-kava"));
+
+        // It knows the other tables, but not this one.
+        await Database.ExecuteAsync(
+            $"""
+            DELETE FROM progress.answers;
+            DELETE FROM progress.item_memory;
+            DELETE FROM accounts.users;
+            DELETE FROM progress.learners WHERE id = '{ona.Id}';
+            """);
+
+        Assert.Equal(0, await Database.QueryAsync<long>("SELECT count(*) FROM progress.known_changes"));
+    }
+
+    [PostgresFact]
+    public async Task ErasingKeepsAReportButNotWhatItWasAbout()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        var jonas = await SignInAsync(Jonas, guest: null);
+        await SaveAsync(ona.Id, Answered("w-kava"));
+        await SaveAsync(jonas.Id, Answered("w-kava"));
+        await Database.ExecuteAsync(
+            "INSERT INTO progress.reports (id, item_id, exercise, problem, course_version, answer_id, reported_at) "
+            + "SELECT learner_id, 'w-kava', 'typing', 'Answer', 1, event_id, now() FROM progress.answers");
+
+        Assert.True((await EraseAsync(ona.Id)).IsErased);
+
+        Assert.Equal(2, await Database.QueryAsync<long>("SELECT count(*) FROM progress.reports"));
+        Assert.Equal(jonas.Id, await Database.QueryAsync<Guid>("SELECT id FROM progress.reports WHERE answer_id IS NOT NULL"));
+    }
+
+    [PostgresFact]
     public async Task AnAddressCanHaveHadSeveralPeople()
     {
         var before = await SignInAsync(Ona, guest: null);
@@ -530,9 +565,9 @@ public sealed class AccountTests : AccountTest
 
     private async Task<string?> DeleteAsync(RememberedLearner learner)
     {
-        var addresses = await RunAsync<IAccountStore, IReadOnlyList<EmailAddress>?>(
+        var (outcome, addresses) = await RunAsync<IAccountStore, DeletedAccount>(
             accounts => accounts.DeleteAsync(learner, Now, default));
-        return addresses is null ? null : string.Join(' ', addresses);
+        return outcome is DeleteOutcome.Deleted ? string.Join(' ', addresses!) : null;
     }
 
     private Task<string> ReadEmailAsync() => Database.QueryAsync<string>("SELECT email FROM accounts.users");

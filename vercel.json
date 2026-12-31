@@ -8,7 +8,11 @@
       "framework": "vite",
       "buildCommand": "npm run build && sh tools/set-up-database.sh",
       "outputDirectory": "dist",
-      "rewrites": [{ "source": "/((?!assets/|voice/|email/).*)", "destination": "/index.html" }]
+      "rewrites": [
+        { "source": "/", "destination": "/index.html" },
+        { "source": "/guides/:name(cases|alphabet|greetings)", "destination": "/guides/:name.html" },
+        { "source": "/((?!assets/|voice/|email/).*)", "destination": "/app.html" }
+      ]
     },
     "api": {
       "root": "api/",
@@ -29,6 +33,10 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
+    {
+      "source": "/recordings/:hash([0-9a-f]{64}).mp3",
+      "destination": "https://gylexop2a8tfuhsz.public.blob.vercel-storage.com/recordings/:hash.mp3"
+    },
     { "source": "/(.*)", "destination": { "service": "web" } }
   ],
   "headers": [

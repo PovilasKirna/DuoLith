@@ -26,6 +26,87 @@
         }
       }
     },
+    "/api/recordings": {
+      "get": {
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "The recording that each text plays now. The sound is at /recordings/{hash}.mp3.",
+        "operationId": "GetRecordings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Recording"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          }
+        }
+      }
+    },
+    "/api/reports": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Says that a line has a mistake. It doesn't note who said it. Sending it again changes nothing.",
+        "operationId": "SaveReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/course": {
       "get": {
         "tags": [
@@ -170,6 +251,105 @@
           },
           "404": {
             "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/course/{version}/words/{wordId}": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "The forms of a word, and which lines say it.",
+        "operationId": "GetWord",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "wordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordNotes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/course/releases": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "Which versions there are, and which one is live. For the copy in git.",
+        "operationId": "GetCourseReleases",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseReleases"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/course/releases/{version}/source": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "What a version was made from: the lines as they're written, and the dictionary. For the copy in git.",
+        "operationId": "GetCourseSource",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonElement"
+                }
+              }
+            }
           }
         }
       }
@@ -370,6 +550,132 @@
         }
       }
     },
+    "/api/progress/mistakes/{wordId}": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Where this learner missed a word last: the word itself, or a line that says it.",
+        "operationId": "GetMistakes",
+        "parameters": [
+          {
+            "name": "wordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseVersion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LastMistakes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress/mistakes/forms/{form}": {
+      "get": {
+        "tags": [
+          "Progress"
+        ],
+        "summary": "Which drills of a case or a time this learner missed last.",
+        "operationId": "GetFormMistakes",
+        "parameters": [
+          {
+            "name": "form",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseVersion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LastMistakes"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/account": {
       "get": {
         "tags": [
@@ -405,7 +711,7 @@
           "Account"
         ],
         "summary": "Marks the account as deleted and signs out every device. Signing in again brings it back.",
-        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that nobody else is an admin.",
         "operationId": "DeleteAccount",
         "parameters": [
           {
@@ -444,6 +750,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1198,7 +1514,7 @@
           "Account"
         ],
         "summary": "Removes a passkey and signs out every other browser. Safe to repeat.",
-        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.",
         "operationId": "RemovePasskey",
         "parameters": [
           {
@@ -1245,6 +1561,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1416,7 +1742,7 @@
           "Account"
         ],
         "summary": "Stops asking for the second step, and signs out every other browser. Safe to repeat.",
-        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago.",
+        "description": "A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.",
         "operationId": "SwitchOffTwoStep",
         "parameters": [
           {
@@ -1465,6 +1791,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1692,6 +2028,1667 @@
           }
         }
       }
+    },
+    "/api/admin/me": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Who is asking, and what they may do.",
+        "description": "A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.",
+        "operationId": "GetMe",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/checks": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What each person said last about each text and each sound. The newest comes first, and is the one that counts.",
+        "operationId": "GetChecks",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CheckResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Saves up to 50 checks. Sending one again changes nothing.",
+        "operationId": "SaveChecks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every line of the draft in the order of the path, with the recording it plays now.",
+        "operationId": "GetLines",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLines"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Puts a new line at the end of a lesson. The answer has its id, which never changes.",
+        "operationId": "AddLine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One line of the draft, as it's written and as learners will get it.",
+        "operationId": "GetLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Gives a line another text. It can be saved with problems, and those stop the next release.",
+        "operationId": "ChangeLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Takes a line out of the course. It's kept, so that it can come back.",
+        "operationId": "TakeOutLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The one that was on the screen.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/rules": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What an ending drill can teach. The grammar rules make its wrong choices and its tip.",
+        "operationId": "GetDrillRules",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DrillRule"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines/preview": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What the grammar rules and the dictionary make of a line. It saves nothing.",
+        "operationId": "PreviewLine",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/answers": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Answers that were marked as wrong but came from at least 3 people, and what was decided about earlier ones. Never who gave them.",
+        "operationId": "GetWrongAnswers",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswersResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/answers/decisions": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Says whether an answer is right. A right one goes into the draft, and learners get it with the next release.",
+        "operationId": "DecideAnswer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/insights/weeks": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The last eight weeks and the one that isn't over yet, the oldest first.",
+        "operationId": "GetWeeks",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WeekResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/insights/lines": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How often the first try is right for each line and kind of exercise, the hardest first. A line with fewer than 10 first tries isn't there.",
+        "operationId": "GetHardLines",
+        "parameters": [
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HardLineResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/insights/first-tries": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How often the first try is right for each line, in all kinds of exercise together. A line with fewer than 10 first tries isn't there.",
+        "operationId": "GetFirstTries",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FirstTriesResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/changes": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What the next release changes, and what stops it.",
+        "operationId": "GetChanges",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseChanges"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/releases": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every version of the course, with the newest first.",
+        "operationId": "GetReleases",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReleaseSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes the next version from the draft. Learners get it the next time they open the app.",
+        "operationId": "ReleaseCourse",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseDone"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/recordings": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every recording of a text, the newest first.",
+        "operationId": "GetRecordingsOf",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingOfText"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Has a line read aloud, which costs credits. Learners don't hear it yet.",
+        "description": "Sending the same id again never pays again. It says what became of the first one.",
+        "operationId": "MakeRecording",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingMade"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/recordings/credits": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Whether recordings can be made, and what they have cost this month.",
+        "operationId": "GetCredits",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditsUsed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/spoken": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Lets a text play another of its recordings. Learners hear it the next time they open the app.",
+        "operationId": "ChooseRecording",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/history": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Who changed what, with the newest first, and a page at a time.",
+        "operationId": "GetHistory",
+        "parameters": [
+          {
+            "name": "part",
+            "in": "query",
+            "description": "It's course, releases or people. Without it, everything.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "words",
+            "in": "query",
+            "description": "Each word has to be in a line, a topic or a name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "From the page before this one.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "zone",
+            "in": "query",
+            "description": "Where a day begins, such as Europe/Vilnius. Without it, in UTC.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lines/{id}/restore": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Brings a line back to where it was.",
+        "operationId": "BringBackLine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The one that was on the screen.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/words": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Says that a word is right, although the dictionary doesn't have it.",
+        "operationId": "AllowWord",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/releases/{number}/live": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes an earlier version live again. The draft stays as it is.",
+        "operationId": "GoBackToRelease",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseDone"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/people": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Everyone with a role, and what each role may do.",
+        "operationId": "GetPeople",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/people/find": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Accounts by their whole address.",
+        "description": "The address is in the body, so that it doesn't end up in a log.",
+        "operationId": "FindPeople",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoundPersonResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/people/{learner}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Gives someone a role and a name, and tells them and every admin.",
+        "description": "It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.",
+        "operationId": "GiveRole",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleChanged"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Takes someone's role away, and tells them and every admin.",
+        "description": "It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.",
+        "operationId": "TakeRole",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleChanged"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/people/{learner}/sign-out": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Signs someone out on every device.",
+        "operationId": "SignOutPerson",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1704,6 +3701,7 @@
           "isOfferDue",
           "hasTwoSteps",
           "needsSecondStep",
+          "hasRole",
           "offered"
         ],
         "type": "object",
@@ -1738,6 +3736,10 @@
           "needsSecondStep": {
             "type": "boolean",
             "description": "Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before."
+          },
+          "hasRole": {
+            "type": "boolean",
+            "description": "Whether they may use the admin panel. Changing the account then needs a sign-in with a passkey or a second step."
           },
           "offered": {
             "type": "array",
@@ -1797,6 +3799,238 @@
         ],
         "description": "With “taken”, the address belongs to another account. With “has-another”, this account already has an address that gets codes. With “ended”, only a new code helps."
       },
+      "AdminLine": {
+        "required": [
+          "id",
+          "topicId",
+          "kind",
+          "lt",
+          "en",
+          "textHash",
+          "recording",
+          "newRecordings",
+          "change",
+          "isHeld",
+          "isOut",
+          "problems"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topicId": {
+            "type": "string",
+            "description": "The topic that teaches it. Lessons of others can use it too."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AdminLineKind"
+          },
+          "lt": {
+            "type": "string",
+            "description": "With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it."
+          },
+          "en": {
+            "type": "string"
+          },
+          "textHash": {
+            "type": "string",
+            "description": "Changes with either side of the line. A check of the text names it."
+          },
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What learners hear now. Null when the line is silent.",
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "newRecordings": {
+            "type": "integer",
+            "description": "How many recordings are newer than that one, for someone to choose from.",
+            "format": "int32"
+          },
+          "change": {
+            "description": "Compared with what learners have now.",
+            "$ref": "#/components/schemas/LineChange"
+          },
+          "isHeld": {
+            "type": "boolean",
+            "description": "Not ready yet, so the next release leaves it as it is."
+          },
+          "isOut": {
+            "type": "boolean",
+            "description": "Taken out of the course. Lessons still say where it was."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What would stop a release."
+          }
+        }
+      },
+      "AdminLineKind": {
+        "enum": [
+          "word",
+          "phrase",
+          "drill",
+          "table"
+        ]
+      },
+      "AdminLines": {
+        "required": [
+          "topics",
+          "lines",
+          "editing"
+        ],
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTopic"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLine"
+            }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
+      "AdminTopic": {
+        "required": [
+          "id",
+          "name",
+          "translation",
+          "grammar",
+          "level",
+          "lessons",
+          "practice",
+          "problems"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          },
+          "grammar": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lessons": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "practice": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AnswerConflict": {
+        "required": [
+          "isEditingOff"
+        ],
+        "type": "object",
+        "properties": {
+          "isEditingOff": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnsweredLine": {
+        "required": [
+          "id",
+          "version",
+          "lt",
+          "en",
+          "topic",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AnswersResponse": {
+        "required": [
+          "toDecide",
+          "decided",
+          "editing"
+        ],
+        "type": "object",
+        "properties": {
+          "toDecide": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WrongAnswerResponse"
+            }
+          },
+          "decided": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecidedAnswerResponse"
+            }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
       "AuthenticatorResponse": {
         "required": [
           "secret",
@@ -1811,6 +4045,209 @@
           "uri": {
             "type": "string",
             "description": "What the QR code says."
+          }
+        }
+      },
+      "CaseForms": {
+        "required": [
+          "nominative",
+          "genitive",
+          "dative",
+          "accusative",
+          "instrumental",
+          "locative",
+          "vocative"
+        ],
+        "type": "object",
+        "properties": {
+          "nominative": {
+            "type": "string"
+          },
+          "genitive": {
+            "type": "string"
+          },
+          "dative": {
+            "type": "string"
+          },
+          "accusative": {
+            "type": "string"
+          },
+          "instrumental": {
+            "type": "string"
+          },
+          "locative": {
+            "type": "string"
+          },
+          "vocative": {
+            "type": "string"
+          }
+        }
+      },
+      "ChangeLineRequest": {
+        "required": [
+          "version",
+          "line",
+          "isHeld"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
+          },
+          "isHeld": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CheckRequest": {
+        "required": [
+          "id",
+          "lineId",
+          "subject",
+          "hash",
+          "isRight",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/CheckSubject"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "description": "When it was said. One that waited for a connection doesn't count over a later one.",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CheckResponse": {
+        "required": [
+          "id",
+          "lineId",
+          "subject",
+          "hash",
+          "isRight",
+          "note",
+          "by",
+          "isMine",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/CheckSubject"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "isRight": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who said it. Null when their account was erased."
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChecksRequest": {
+        "required": [
+          "by",
+          "checks",
+          "takenBack"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Whose they are. Another tab can have signed in someone else since, and a 409 says so.",
+            "format": "uuid"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckRequest"
+            },
+            "description": "In the order in which they were made."
+          },
+          "takenBack": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The ids of earlier checks to take back. Someone else's stays."
+          }
+        }
+      },
+      "CheckSubject": {
+        "enum": [
+          "text",
+          "sound"
+        ]
+      },
+      "ChoiceRequest": {
+        "required": [
+          "lineId",
+          "text",
+          "hash"
+        ],
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "description": "The line on the screen."
+          },
+          "text": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
           }
         }
       },
@@ -1842,6 +4279,96 @@
           "ended"
         ],
         "description": "With “second-step”, the account also wants a code from an authenticator app. With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser."
+      },
+      "CourseChange": {
+        "required": [
+          "line",
+          "live",
+          "changes",
+          "by",
+          "isGone"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/AdminLine"
+          },
+          "live": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isGone": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CourseChanges": {
+        "required": [
+          "live",
+          "seen",
+          "isSame",
+          "lines",
+          "newWords",
+          "problems",
+          "editing"
+        ],
+        "type": "object",
+        "properties": {
+          "live": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveVersion"
+              }
+            ]
+          },
+          "seen": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isSame": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseChange"
+            }
+          },
+          "newWords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseProblem"
+            }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
+          }
+        }
       },
       "CourseItems": {
         "required": [
@@ -1881,6 +4408,149 @@
           }
         }
       },
+      "CourseReleases": {
+        "required": [
+          "versions",
+          "live",
+          "lastFromGit"
+        ],
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "live": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lastFromGit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CreditsUsed": {
+        "required": [
+          "canMake",
+          "used"
+        ],
+        "type": "object",
+        "properties": {
+          "canMake": {
+            "type": "boolean",
+            "description": "False without the keys for ElevenLabs and the store."
+          },
+          "used": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditsUsedBy"
+            },
+            "description": "Since the first of the month, the most first."
+          }
+        }
+      },
+      "CreditsUsedBy": {
+        "required": [
+          "name",
+          "credits"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when their account was erased."
+          },
+          "credits": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DecidedAnswerResponse": {
+        "required": [
+          "line",
+          "given",
+          "isAccepted",
+          "by",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/AnsweredLine"
+          },
+          "given": {
+            "type": "string"
+          },
+          "isAccepted": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DecisionRequest": {
+        "required": [
+          "lineId",
+          "version",
+          "given",
+          "isAccepted"
+        ],
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "given": {
+            "type": "string"
+          },
+          "isAccepted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DrillForm": {
+        "enum": [
+          "nominative",
+          "genitive",
+          "dative",
+          "accusative",
+          "instrumental",
+          "locative",
+          "vocative",
+          "present",
+          "past",
+          "future",
+          "habit",
+          "command",
+          "would"
+        ]
+      },
       "DrillOption": {
         "required": [
           "text",
@@ -1898,6 +4568,36 @@
             ]
           }
         }
+      },
+      "DrillRule": {
+        "required": [
+          "name",
+          "reason",
+          "forms"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EditingState": {
+        "enum": [
+          "on",
+          "until-deployment",
+          "off"
+        ],
+        "description": "Until-deployment is on the test site: changes work, and the next deployment replaces them."
       },
       "EmailChoicesResponse": {
         "required": [
@@ -1937,6 +4637,170 @@
           }
         }
       },
+      "FieldChange": {
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/LineField"
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FindRequest": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "maxLength": 320,
+            "type": "string"
+          }
+        }
+      },
+      "FirstTriesResponse": {
+        "required": [
+          "id",
+          "percentRight"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "percentRight": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FoundPersonResponse": {
+        "required": [
+          "learner",
+          "addresses",
+          "learningSince",
+          "lastSeenAt",
+          "hasPasskey",
+          "hasTwoSteps",
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "learningSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hasPasskey": {
+            "type": "boolean"
+          },
+          "hasTwoSteps": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the others call them, or did."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          }
+        }
+      },
+      "Gender": {
+        "enum": [
+          "masculine",
+          "feminine"
+        ]
+      },
+      "HardLineResponse": {
+        "required": [
+          "id",
+          "lt",
+          "en",
+          "topic",
+          "level",
+          "exercise",
+          "firstTries",
+          "percentRight",
+          "mistake"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "firstTries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percentRight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mistake": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "HealthResponse": {
         "required": [
           "status",
@@ -1959,6 +4823,154 @@
           }
         }
       },
+      "HistoryEntry": {
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "isByServer"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/HistoryKind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Their name in the panel. Null when their account was erased, or when it wasn't a person."
+          },
+          "isByServer": {
+            "type": "boolean",
+            "description": "A command or a deployment did it."
+          },
+          "about": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roleBefore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          },
+          "roleAfter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          },
+          "recordingBefore": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "recordingAfter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "lineId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
+          "lines": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "release": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HistoryKind": {
+        "enum": [
+          "role-given",
+          "role-taken",
+          "signed-out",
+          "recording-chosen",
+          "line-added",
+          "line-changed",
+          "line-taken-out",
+          "line-brought-back",
+          "word-allowed",
+          "lines-checked",
+          "release-made-live",
+          "went-back-to-release"
+        ]
+      },
+      "HistoryPage": {
+        "required": [
+          "entries",
+          "before"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            }
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "Item": {
         "required": [
           "kind"
@@ -1973,6 +4985,9 @@
           },
           {
             "$ref": "#/components/schemas/ItemDrill"
+          },
+          {
+            "$ref": "#/components/schemas/ItemTable"
           }
         ],
         "discriminator": {
@@ -1980,7 +4995,8 @@
           "mapping": {
             "word": "#/components/schemas/ItemWord",
             "phrase": "#/components/schemas/ItemPhrase",
-            "drill": "#/components/schemas/ItemDrill"
+            "drill": "#/components/schemas/ItemDrill",
+            "table": "#/components/schemas/ItemTable"
           }
         }
       },
@@ -1988,6 +5004,8 @@
         "required": [
           "options",
           "tip",
+          "form",
+          "use",
           "id",
           "lt",
           "en",
@@ -2008,6 +5026,22 @@
           },
           "tip": {
             "type": "string"
+          },
+          "form": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DrillForm"
+              }
+            ]
+          },
+          "use": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "id": {
             "type": "string"
@@ -2073,11 +5107,62 @@
           "dueAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "knownAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ItemTable": {
+        "required": [
+          "form",
+          "forms",
+          "decoys",
+          "id",
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "table"
+            ],
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/DrillForm"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decoys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
           }
         }
       },
       "ItemWord": {
         "required": [
+          "syllables",
           "id",
           "lt",
           "en",
@@ -2089,6 +5174,16 @@
               "word"
             ],
             "type": "string"
+          },
+          "syllables": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Syllables"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -2122,11 +5217,26 @@
         }
       },
       "JsonElement": { },
+      "LastMistakes": {
+        "required": [
+          "mistakes"
+        ],
+        "type": "object",
+        "properties": {
+          "mistakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedMistake"
+            }
+          }
+        }
+      },
       "Lesson": {
         "required": [
           "id",
           "name",
           "kind",
+          "parts",
           "itemIds",
           "topicId",
           "level"
@@ -2141,6 +5251,10 @@
           },
           "kind": {
             "$ref": "#/components/schemas/LessonKind"
+          },
+          "parts": {
+            "type": "integer",
+            "format": "int32"
           },
           "itemIds": {
             "type": "array",
@@ -2190,6 +5304,8 @@
       "LessonKind": {
         "enum": [
           "new",
+          "variations",
+          "reminder",
           "review"
         ]
       },
@@ -2213,6 +5329,327 @@
             "items": {
               "$ref": "#/components/schemas/Topic"
             }
+          }
+        }
+      },
+      "LineChange": {
+        "enum": [
+          "none",
+          "new",
+          "changed",
+          "taken-out"
+        ]
+      },
+      "LineConflict": {
+        "required": [
+          "isEditingOff",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "isEditingOff": {
+            "type": "boolean"
+          },
+          "line": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LineResponse"
+              }
+            ]
+          }
+        }
+      },
+      "LineEventKind": {
+        "enum": [
+          "added",
+          "changed",
+          "taken-out",
+          "brought-back"
+        ]
+      },
+      "LineEventResponse": {
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "changes",
+          "before"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LineEventKind"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WrittenLine"
+              }
+            ]
+          }
+        }
+      },
+      "LineField": {
+        "enum": [
+          "lithuanian",
+          "english",
+          "syllables",
+          "alternatives",
+          "decoys",
+          "rule",
+          "avoid",
+          "options",
+          "tip",
+          "form",
+          "forms",
+          "ready"
+        ]
+      },
+      "LinePreview": {
+        "required": [
+          "finished",
+          "problems"
+        ],
+        "type": "object",
+        "properties": {
+          "finished": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Item"
+              }
+            ]
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineProblem"
+            }
+          }
+        }
+      },
+      "LineProblem": {
+        "required": [
+          "message",
+          "unknownWord",
+          "suggestions"
+        ],
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "unknownWord": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LineResponse": {
+        "required": [
+          "id",
+          "topicId",
+          "version",
+          "written",
+          "isHeld",
+          "isOut",
+          "finished",
+          "live",
+          "change",
+          "problems",
+          "usedIn",
+          "history",
+          "editing"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topicId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "written": {
+            "$ref": "#/components/schemas/WrittenLine"
+          },
+          "isHeld": {
+            "type": "boolean"
+          },
+          "isOut": {
+            "type": "boolean"
+          },
+          "finished": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Item"
+              }
+            ]
+          },
+          "live": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Item"
+              }
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/LineChange"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineProblem"
+            }
+          },
+          "usedIn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineUse"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineEventResponse"
+            }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
+      "LineUse": {
+        "required": [
+          "topicId",
+          "lesson",
+          "isPractice"
+        ],
+        "type": "object",
+        "properties": {
+          "topicId": {
+            "type": "string"
+          },
+          "lesson": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPractice": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LiveVersion": {
+        "required": [
+          "number",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MemberResponse": {
+        "required": [
+          "learner",
+          "name",
+          "role",
+          "rights"
+        ],
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What the others see."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "rights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Right"
+            }
+          }
+        }
+      },
+      "NewLineRequest": {
+        "required": [
+          "topicId",
+          "lesson",
+          "isPractice",
+          "line",
+          "isHeld"
+        ],
+        "type": "object",
+        "properties": {
+          "topicId": {
+            "type": "string"
+          },
+          "lesson": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
+          },
+          "isHeld": {
+            "type": "boolean"
           }
         }
       },
@@ -2269,6 +5706,91 @@
         ],
         "description": "With “refused”, the passkey doesn’t work here, for example because it was removed. With “ended”, it took more than 10 minutes, or the question was asked in another browser."
       },
+      "PeopleResponse": {
+        "required": [
+          "people",
+          "roles"
+        ],
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonResponse"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleRights"
+            }
+          }
+        }
+      },
+      "PersonResponse": {
+        "required": [
+          "learner",
+          "name",
+          "role",
+          "addresses",
+          "since",
+          "givenBy",
+          "lastHereAt"
+        ],
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "givenBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who gave it. Null for the first one, or when they have left."
+          },
+          "lastHereAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when they haven't opened the panel yet.",
+            "format": "date-time"
+          }
+        }
+      },
+      "PreviewRequest": {
+        "required": [
+          "id",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/WrittenLine"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -2312,6 +5834,8 @@
           "hearts",
           "nextHeartAt",
           "lessonsDone",
+          "partsDone",
+          "goldAt",
           "xpByDay",
           "items",
           "settings"
@@ -2344,6 +5868,20 @@
               "format": "int32"
             }
           },
+          "partsDone": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "goldAt": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
           "xpByDay": {
             "type": "object",
             "additionalProperties": {
@@ -2359,6 +5897,371 @@
           },
           "settings": {
             "$ref": "#/components/schemas/Settings"
+          }
+        }
+      },
+      "Recording": {
+        "required": [
+          "text",
+          "hash",
+          "voice",
+          "way"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/Voice"
+          },
+          "way": {
+            "$ref": "#/components/schemas/RecordingWay"
+          },
+          "number": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "says": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meaning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RecordingMade": {
+        "required": [
+          "recording",
+          "problem",
+          "credits"
+        ],
+        "type": "object",
+        "properties": {
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why there's none. Without a recording and a problem, it's still being made.",
+                "$ref": "#/components/schemas/RecordingProblem"
+              }
+            ]
+          },
+          "credits": {
+            "type": "integer",
+            "description": "What it cost.",
+            "format": "int32"
+          }
+        }
+      },
+      "RecordingOfText": {
+        "required": [
+          "recording",
+          "addedAt",
+          "isSpoken"
+        ],
+        "type": "object",
+        "properties": {
+          "recording": {
+            "$ref": "#/components/schemas/Recording"
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "When it was made. For one with a number, only when it came into the database.",
+            "format": "date-time"
+          },
+          "isSpoken": {
+            "type": "boolean",
+            "description": "Whether learners hear it now."
+          }
+        }
+      },
+      "RecordingProblem": {
+        "enum": [
+          "no-credits",
+          "refused",
+          "no-answer",
+          "not-cut",
+          "not-saved"
+        ]
+      },
+      "RecordingRequest": {
+        "required": [
+          "id",
+          "text",
+          "voice",
+          "way",
+          "reads",
+          "credits"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Made by the browser for each press of the button.",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "description": "Of the line, as it's written or as the recordings have it."
+          },
+          "voice": {
+            "$ref": "#/components/schemas/Voice"
+          },
+          "way": {
+            "$ref": "#/components/schemas/RecordingWay"
+          },
+          "reads": {
+            "type": "string",
+            "description": "What the voice reads, such as \"Čia yra kava. Kava.\""
+          },
+          "credits": {
+            "type": "integer",
+            "description": "The price that was on the button. Another one is refused.",
+            "format": "int32"
+          },
+          "meaning": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it means in English, for a sentence."
+          }
+        }
+      },
+      "RecordingWay": {
+        "enum": [
+          "alone",
+          "list",
+          "words-before",
+          "sentence"
+        ]
+      },
+      "ReleaseConflict": {
+        "required": [
+          "isEditingOff"
+        ],
+        "type": "object",
+        "properties": {
+          "isEditingOff": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReleaseDone": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReleaseProblem": {
+        "required": [
+          "id",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseRequest": {
+        "required": [
+          "seen",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "seen": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What's new, for the others in the panel."
+          }
+        }
+      },
+      "ReleaseSummary": {
+        "required": [
+          "number",
+          "releasedAt",
+          "by",
+          "isByServer",
+          "note",
+          "changedLines"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "releasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isByServer": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changedLines": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ReportedProblem": {
+        "enum": [
+          "Answer",
+          "Sound",
+          "Lithuanian",
+          "English"
+        ]
+      },
+      "Right": {
+        "enum": [
+          "check-lines",
+          "make-recordings",
+          "edit-course",
+          "decide-answers",
+          "see-insights",
+          "release",
+          "manage-people",
+          "see-history"
+        ]
+      },
+      "Role": {
+        "enum": [
+          "editor",
+          "admin"
+        ]
+      },
+      "RoleChanged": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/RoleOutcome"
+          }
+        }
+      },
+      "RoleOutcome": {
+        "enum": [
+          "done",
+          "no-account",
+          "no-key",
+          "is-yourself",
+          "not-admin"
+        ]
+      },
+      "RoleRequest": {
+        "required": [
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the others see."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "RoleRights": {
+        "required": [
+          "role",
+          "rights"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "rights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Right"
+            }
+          }
+        }
+      },
+      "SavedMistake": {
+        "required": [
+          "itemId",
+          "exercise",
+          "given",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "given": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -2492,6 +6395,9 @@
             "$ref": "#/components/schemas/SentEventSentLesson"
           },
           {
+            "$ref": "#/components/schemas/SentEventSentKnown"
+          },
+          {
             "$ref": "#/components/schemas/SentEventSentSettings"
           }
         ],
@@ -2501,6 +6407,7 @@
             "answer": "#/components/schemas/SentEventSentAnswer",
             "placement": "#/components/schemas/SentEventSentPlacementAnswer",
             "lesson": "#/components/schemas/SentEventSentLesson",
+            "known": "#/components/schemas/SentEventSentKnown",
             "settings": "#/components/schemas/SentEventSentSettings"
           }
         }
@@ -2573,6 +6480,50 @@
               "string"
             ]
           },
+          "lessonId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "courseVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SentEventSentKnown": {
+        "required": [
+          "itemId",
+          "isKnown",
+          "id",
+          "at",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "known"
+            ],
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "isKnown": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -2614,6 +6565,24 @@
             "type": "string",
             "format": "date"
           },
+          "part": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "parts": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isHard": {
+            "type": "boolean",
+            "default": false
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -2654,6 +6623,13 @@
               "null",
               "string"
             ]
+          },
+          "courseVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "id": {
             "type": "string",
@@ -2811,6 +6787,65 @@
           },
           "settings": {
             "$ref": "#/components/schemas/Settings"
+          },
+          "partsDone": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "goldAt": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      "SentReport": {
+        "required": [
+          "id",
+          "lineId",
+          "exercise",
+          "problem",
+          "courseVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "string",
+            "description": "The kind of exercise, as in an answer."
+          },
+          "problem": {
+            "description": "What's wrong: their answer should be right, or a mistake in the sound or in one of the texts.",
+            "$ref": "#/components/schemas/ReportedProblem"
+          },
+          "courseVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "answerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The id of the event with the answer it's about.",
+            "format": "uuid"
           }
         }
       },
@@ -2880,6 +6915,25 @@
             "type": "string"
           },
           "level": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Syllables": {
+        "required": [
+          "parts",
+          "louder"
+        ],
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "louder": {
             "type": "integer",
             "format": "int32"
           }
@@ -2967,6 +7021,16 @@
         ],
         "description": "With “replaced”, another tab or device made a new secret, and they have to start again."
       },
+      "Voice": {
+        "enum": [
+          "rima",
+          "zilvinas",
+          "alice",
+          "george",
+          "jessica",
+          "will"
+        ]
+      },
       "WayToSignInResponse": {
         "required": [
           "way",
@@ -2986,12 +7050,354 @@
             "description": "The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it."
           }
         }
+      },
+      "WeekResponse": {
+        "required": [
+          "monday",
+          "learners",
+          "newLearners",
+          "backFromLastWeek",
+          "lessonsFinished",
+          "percentRight"
+        ],
+        "type": "object",
+        "properties": {
+          "monday": {
+            "type": "string",
+            "format": "date"
+          },
+          "learners": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newLearners": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "backFromLastWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lessonsFinished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percentRight": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "WordForms": {
+        "required": [
+          "gender",
+          "one",
+          "many"
+        ],
+        "type": "object",
+        "properties": {
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "one": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CaseForms"
+              }
+            ]
+          },
+          "many": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CaseForms"
+              }
+            ]
+          }
+        }
+      },
+      "WordNotes": {
+        "required": [
+          "version",
+          "forms",
+          "uses"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordForms"
+            }
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordUse"
+            }
+          }
+        }
+      },
+      "WordRequest": {
+        "required": [
+          "word"
+        ],
+        "type": "object",
+        "properties": {
+          "word": {
+            "type": "string"
+          }
+        }
+      },
+      "WordUse": {
+        "required": [
+          "itemId",
+          "form"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLine": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenWord"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenPhrase"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineHandDrill"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineFrameDrill"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenTable"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "word": "#/components/schemas/WrittenLineWrittenWord",
+            "phrase": "#/components/schemas/WrittenLineWrittenPhrase",
+            "drill": "#/components/schemas/WrittenLineHandDrill",
+            "frame": "#/components/schemas/WrittenLineFrameDrill",
+            "table": "#/components/schemas/WrittenLineWrittenTable"
+          }
+        }
+      },
+      "WrittenLineFrameDrill": {
+        "required": [
+          "frame",
+          "rule",
+          "avoid",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "frame"
+            ],
+            "type": "string"
+          },
+          "frame": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "avoid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineHandDrill": {
+        "required": [
+          "lt",
+          "options",
+          "tip",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "drill"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrillOption"
+            }
+          },
+          "tip": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenPhrase": {
+        "required": [
+          "lt",
+          "alternatives",
+          "decoys",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "phrase"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decoys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenTable": {
+        "required": [
+          "lt",
+          "form",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "table"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenWord": {
+        "required": [
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "word"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "syllables": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrongAnswerResponse": {
+        "required": [
+          "line",
+          "given",
+          "exercises",
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/AnsweredLine"
+          },
+          "given": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "Health"
+    },
+    {
+      "name": "Recordings"
+    },
+    {
+      "name": "Reports"
     },
     {
       "name": "Course"
@@ -3004,6 +7410,9 @@
     },
     {
       "name": "Emails"
+    },
+    {
+      "name": "Admin"
     }
   ]
 }

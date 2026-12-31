@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderEmails } from './emails';
 
-/** What the API fills in, in the emails that protect an account. */
+/** What the API fills in, in the emails that protect an account or the admin panel. */
 const safety: Record<string, string[]> = {
   SignInCode: ['{{code}}'],
   NewPasskey: ['{{when}}', '{{where}}'],
@@ -12,6 +12,9 @@ const safety: Record<string, string[]> = {
   TwoStepOff: ['{{when}}', '{{where}}'],
   RecoveryCodeUsed: ['{{left}}', '{{when}}', '{{where}}'],
   AccountDeleted: ['{{when}}', '{{where}}'],
+  RoleGiven: ['{{by}}', '{{role}}', '{{when}}'],
+  RoleTaken: ['{{by}}', '{{role}}', '{{when}}'],
+  RoleChanged: ['{{by}}', '{{news}}', '{{when}}'],
 };
 
 /** The same for the emails that people choose. */

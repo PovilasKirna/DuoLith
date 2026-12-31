@@ -1,6 +1,6 @@
 # The admin panel
 
-What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn, and the tables, the endpoints and the steps come next. Nothing is built yet.
+What it does is agreed, 30 December 2026. The [screens](#the-screens) are drawn. The tables, the endpoints and the order of work are in [Building the admin panel](admin-build.md). Everything with a **1** is built.
 
 One place to run Gandrius, for several people with different rights. The [course editor](course-editor.md) is its largest part and has its own document. **1**, **2** and **3** mean the same in both: the first version, straight after, and later or never.
 
@@ -95,7 +95,13 @@ Deleting an account takes its role away. Signing in again brings the account bac
 
 ## The screens
 
-The people and the numbers are made up. The ones of the course are in [its own document](course-editor.md#the-screens). Some show things from part 2 already, such as learners by week, so that there's a place for them.
+The people and the numbers are made up. The ones of the course are in [its own document](course-editor.md#the-screens). Some show things from part 2 already. Learners by week are built, and a line week by week isn't.
+
+Where the panel differs from the drawings:
+
+- **Insights:** the filters are with the hardest lines, because learners and lessons have no level or kind of exercise.
+- **A line:** its numbers are by kind of exercise, not by week. That's "Did it help?" from part 2.
+- **On a phone:** only the start, correcting a line, checking and new recordings are drawn. The other pages follow the [guidelines](guidelines.md).
 
 **Start:** what needs attention, most urgent first.
 
@@ -112,6 +118,18 @@ The people and the numbers are made up. The ones of the course are in [its own d
 **History:** who changed what.
 
 <img src="admin/history.webp" width="100%" alt="History: a table for each day with the time, the person, what they did, and the text before and after.">
+
+**Recordings that sound wrong:** part of Check. Make a new one for each, or open one. The price is always on the button.
+
+<img src="admin/sounds.webp" width="100%" alt="Check, showing what sounds wrong: a table of recordings with a button to hear each, what is wrong with it, whether there are new ones to compare, and a button to open it. A button at the top makes one for each, for 112 credits. Under the table are the credits used this month and by whom.">
+
+**Making a new recording:** listen to all of them, and choose the one for the course. If trying again doesn't help, change how it's made.
+
+<img src="admin/sound.webp" width="100%" alt="The word tortas. On the left are three recordings, each with a button to hear it. One is in the course, and the others have a button that says use this one. On the right is how to make a new one: alone, with words before it or in a sentence, the words that the voice reads, and six voices. The button at the top says make a new one, 23 credits.">
+
+The same on a phone, light and dark:
+
+<img src="admin/sound-phone.webp" width="60%" alt="Two phone screens, light and dark, with the word tortas and three recordings to choose from. The buttons at the bottom say change how it's made, try again for 23 credits, and use this one.">
 
 **On a phone,** light and dark: the start page, correcting a line, and checking lines with one thumb.
 

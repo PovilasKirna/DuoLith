@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin on a phone: a new recording, dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F4F1F8}a:hover{color:#F4F1F8}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0 !important}
+ul:not(.opts) li:last-child{border-bottom:0 !important}
+:focus-visible{outline:3px solid #1272C2;outline-offset:3px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-wrap: wrap; position: relative; background: #1B1922; color: #F4F1F8; font-family: Lexend, 'Trebuchet MS', sans-serif">
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 16px 20px 26px; display: flex; flex-direction: column; gap: 18px"><div style="display: flex; align-items: center; gap: 6px; min-height: 44px"><a href="AdminCheckPhone.dc.html" aria-label="Back" style="display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M15 6l-6 6 6 6"/></svg></a><h1 style="flex: 1; margin: 0; font-size: 20px; font-weight: 700">New recording</h1></div><div style="display: flex; flex-direction: column; gap: 4px"><h2 lang="lt" style="margin: 0; font-size: 30px; line-height: 1.25; font-weight: 700">tortas</h2><p style="margin: 0; font-size: 20px; line-height: 1.4">birthday cake</p></div><div role="radiogroup" aria-label="Which one" style="flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ tries }}" as="one" hint-placeholder-count="3"><div style="{{ one.look }}"><button type="button" aria-label="Hear {{ one.name }}" style="display: grid; place-items: center; flex: none; box-sizing: border-box; width: 44px; height: 44px; margin-bottom: 4px; border: 0; border-radius: 11px; background: #1272C2; color: #FFFFFF; box-shadow: 0 4px 0 #0C5492; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.500a8 8 0 0 1 0 11"/></svg></button><label style="flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 14px; cursor: pointer"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 17px">{{ one.name }}</b><span style="font-size: 15px; line-height: 1.45; font-weight: 400; color: #B4AEC0">{{ one.how }}</span></span><input type="radio" name="one" aria-label="{{ one.name }}" checked="{{ one.on }}" onChange="{{ one.pick }}" style="width: 22px; height: 22px; margin: 0; color-scheme: dark; accent-color: #A9D6FB; flex: none"></label></div></sc-for></div><div style="display: flex; flex-direction: column; gap: 12px"><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 46px; padding: 0 18px; border-radius: 14px; font: 700 16px/1.2 Lexend, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; flex: none; margin-bottom: 4px; border: 0; background: transparent; color: #A9D6FB; margin-bottom: 0; width: 100%; min-height: 54px; font-size: 18px; border-radius: 16px">Change how it’s made</button><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 46px; padding: 0 18px; border-radius: 14px; font: 700 16px/1.2 Lexend, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; flex: none; margin-bottom: 4px; border: 2px solid #3B3746; background: #1B1922; color: #F4F1F8; box-shadow: 0 4px 0 #2F2B39; width: 100%; min-height: 54px; font-size: 18px; border-radius: 16px" onClick="{{ make }}">{{ price }}</button><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 46px; padding: 0 18px; border-radius: 14px; font: 700 16px/1.2 Lexend, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; flex: none; margin-bottom: 4px; border: 0; background: #FFB81C; color: #27242B; box-shadow: 0 4px 0 #D98E00; width: 100%; min-height: 54px; font-size: 18px; border-radius: 16px" onClick="{{ use }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M4 13l5 5L20 6"/></svg>Use this one</button></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = {
+  at: 0, live: 2, making: false,
+  tries: [
+    { name: 'Rima', how: 'A minute ago' },
+    { name: 'Žilvinas', how: '3 minutes ago' },
+    { name: 'Jessica, the first one', how: '12 December, sounds wrong' },
+  ],
+};
+componentWillUnmount() { clearTimeout(this.timer); }
+make = () => {
+  if (this.state.making) return;
+  this.setState({ making: true });
+  this.timer = setTimeout(() => {
+    const { tries, live } = this.state;
+    this.setState({ making: false, at: 0, live: live + 1, tries: [{ name: 'Rima', how: 'Just now' }, ...tries] });
+  }, 1500);
+};
+renderVals() {
+  const { at, live, making, tries } = this.state;
+  const look = (on) => 'display: flex; align-items: center; gap: 14px; box-sizing: border-box; flex: none; padding: 12px 14px; border-radius: 16px; border: 2px solid ' + (on ? '#1272C2; background: #143552' : '#3B3746; background: #1B1922');
+  return {
+    price: making ? 'Making it…' : 'Try again, 23 credits', make: this.make, use: () => this.setState({ live: at }),
+    tries: tries.map((one, i) => ({ ...one, how: i === live ? 'In the course now' : one.how, on: i === at, look: look(i === at), pick: () => this.setState({ at: i }) })),
+  };
+}
+}
+</script>
+</body>
+</html>

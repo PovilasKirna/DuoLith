@@ -16,7 +16,10 @@ internal sealed class CourseTables :
     IEntityTypeConfiguration<Line>,
     IEntityTypeConfiguration<DraftLexicon>,
     IEntityTypeConfiguration<Release>,
-    IEntityTypeConfiguration<ReleaseActivation>
+    IEntityTypeConfiguration<ReleaseActivation>,
+    IEntityTypeConfiguration<StoredReleaseSource>,
+    IEntityTypeConfiguration<StoredLineChange>,
+    IEntityTypeConfiguration<StoredSource>
 {
     private const string Schema = "course";
 
@@ -40,6 +43,7 @@ internal sealed class CourseTables :
             description.Property(value => value.Source).HasColumnName("source");
         });
         StoreAsJson(builder.Property(topic => topic.Lessons), "jsonb");
+        StoreAsJson(builder.Property(topic => topic.Practice), "jsonb");
     }
 
     public void Configure(EntityTypeBuilder<Line> builder)
@@ -47,6 +51,10 @@ internal sealed class CourseTables :
         builder.ToTable("lines", Schema);
         builder.HasKey(line => line.Id);
         builder.HasOne<Topic>().WithMany().HasForeignKey(line => line.TopicId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(line => line.IsHeld).HasDefaultValue(false);
+
+        // Postgres has one for each row, so there's no column for it.
+        builder.Property(line => line.Version).IsRowVersion();
         StoreAsJson(builder.Property(line => line.Content), "jsonb");
     }
 
@@ -74,6 +82,34 @@ internal sealed class CourseTables :
         builder.ToTable("release_activations", Schema);
         builder.HasOne<Release>().WithMany().HasForeignKey(activation => activation.ReleaseNumber)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<StoredReleaseSource> builder)
+    {
+        builder.ToTable("release_sources", Schema);
+        builder.HasKey(row => row.ReleaseNumber);
+        builder.Property(row => row.ReleaseNumber).ValueGeneratedNever();
+        builder.HasOne<Release>().WithOne().HasForeignKey<StoredReleaseSource>(row => row.ReleaseNumber)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(row => row.Note).HasMaxLength(200);
+
+        // Unlike jsonb, json keeps the order of the words.
+        StoreAsJson(builder.Property(row => row.Source), "json").HasColumnName("content");
+    }
+
+    public void Configure(EntityTypeBuilder<StoredLineChange> builder)
+    {
+        builder.ToTable("line_changes", Schema);
+        builder.HasKey(row => new { row.LineId, row.ReleaseNumber });
+        builder.HasOne<Release>().WithMany().HasForeignKey(row => row.ReleaseNumber).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<StoredSource> builder)
+    {
+        builder.ToTable("source", Schema, table => table.HasCheckConstraint("ck_source_one_row", "id = 1"));
+        builder.Property(row => row.Id).ValueGeneratedNever();
+        builder.Property(row => row.Source).HasColumnName("name").HasConversion<string>();
+        builder.HasData(new StoredSource { Id = 1, Source = CourseSource.Git, Since = DateTimeOffset.UnixEpoch });
     }
 
     private static PropertyBuilder<T> StoreAsJson<T>(PropertyBuilder<T> property, string columnType) =>

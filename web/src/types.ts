@@ -3,12 +3,46 @@
 export type ItemId = string;
 
 type ItemBase = { id: ItemId; lt: string; en: string };
-export type Word = ItemBase & { kind: 'word' };
+export type Word = ItemBase & {
+  kind: 'word';
+  /** `louder` is the place of the one that's said louder. Null until somebody has checked it. */
+  syllables: { parts: string[]; louder: number } | null;
+};
 export type Phrase = ItemBase & { kind: 'phrase'; alternatives: string[]; decoys: string[] };
 /** `lt` holds the answer in square brackets: "Kava be cukr[aus]." */
-export type Drill = ItemBase & { kind: 'drill'; options: DrillOption[]; tip: string };
+export type Drill = ItemBase & {
+  kind: 'drill';
+  options: DrillOption[];
+  tip: string;
+  /** The case or the time it trains. Null for a letter, and in a version from before drills had one. */
+  form: DrillForm | null;
+  /** Why that form is needed, such as "be", "tool" or "1sg". */
+  use: string | null;
+};
+export type DrillForm =
+  | 'nominative'
+  | 'genitive'
+  | 'dative'
+  | 'accusative'
+  | 'instrumental'
+  | 'locative'
+  | 'vocative'
+  | 'present'
+  | 'past'
+  | 'future'
+  | 'habit'
+  | 'command'
+  | 'would';
+/** A verb in one time. `lt` is the verb as a dictionary has it, and `forms` are those of `PERSONS`. */
+export type Table = ItemBase & {
+  kind: 'table';
+  form: DrillForm;
+  forms: string[];
+  /** Forms of the same verb that have no place in the table. */
+  decoys: string[];
+};
 export type DrillOption = { text: string; name: string | null };
-export type Item = Word | Phrase | Drill;
+export type Item = Word | Phrase | Drill | Table;
 
 export type Topic = {
   id: string;
@@ -21,28 +55,50 @@ export type Topic = {
 export type Level = { number: number; name: string; topics: Topic[] };
 export type CourseData = { items: Item[]; levels: Level[] };
 
-export type LessonKind = 'new' | 'review' | 'practice';
+/**
+ * What a step on the path is for: `new` words, `variations` of them (Practice), a `reminder` of the section before, or
+ * the test, which the code calls `review`. `practice` is the Practise page.
+ */
+export type LessonKind = 'new' | 'variations' | 'reminder' | 'review' | 'practice';
+/** A step on the path, in the words of docs/learning.md. */
 export type Lesson = {
   /** "raides-1", "raides-r" for the review, or "practice". Stable: progress is stored under it. */
   id: string;
   name: string;
   kind: LessonKind;
+  /** How many lessons it takes to finish it. One when it isn't said, as in a copy from before. */
+  parts?: number;
   itemIds: ItemId[];
   topicId: string | null;
   level: number | null;
+};
+
+/** Which lesson of a step this is. */
+export type Play = {
+  /** From 1. When the step is done already, it's the last one. */
+  part: number;
+  parts: number;
+  /** The long one without help. Finished without a mistake, it turns the step to gold. A test always is. */
+  isHard: boolean;
 };
 
 /** One exercise in a lesson. */
 export type Step =
   | { type: 'picture'; itemId: ItemId; options: ItemId[] }
   | { type: 'word'; itemId: ItemId; options: ItemId[] }
+  /** A word, built from its syllables. */
+  | { type: 'syllables'; itemId: ItemId; tiles: string[] }
   | { type: 'meaning'; itemId: ItemId; tiles: string[] }
   | { type: 'sentence'; itemId: ItemId; tiles: string[] }
   | { type: 'tapHear'; itemId: ItemId; tiles: string[] }
   | { type: 'typing'; itemId: ItemId; heard: boolean }
   | { type: 'letter'; itemId: ItemId; options: string[] }
   | { type: 'ending'; itemId: ItemId; options: string[] }
-  | { type: 'match'; itemIds: ItemId[] };
+  /** `gaps` are the places of the forms that are missing, from the top. */
+  | { type: 'table'; itemId: ItemId; gaps: number[]; tiles: string[] }
+  | { type: 'match'; itemIds: ItemId[] }
+  /** Only in practice. They say themselves whether they knew the word. */
+  | { type: 'card'; itemId: ItemId };
 export type StepType = Step['type'];
 export type StepOf<T extends StepType> = Extract<Step, { type: T }>;
 
@@ -73,26 +129,21 @@ export type ExerciseProps<T extends StepType> = {
   onFinish: (verdict: Verdict) => void;
 };
 
-export type VoiceClip = {
-  file: string;
-  start: number;
-  length: number;
-  speaker: string;
-  says?: string;
-  meaning?: string;
-};
-
 export type LearningReason = 'family' | 'living' | 'work' | 'travel' | 'curious';
 
 /** What we know about one learner. Dates are local days, "2026-12-29". Times are milliseconds. */
 export type Progress = {
   version: 1;
   lessonsDone: Record<string, number>;
+  /** How many lessons of a step are finished, while it isn't done. */
+  partsDone: Record<string, number>;
+  /** When a step turned to gold. It stays. */
+  goldAt: Record<string, number>;
   xpByDay: Record<string, number>;
   dailyGoal: number;
   hearts: number;
   nextHeartAt: number | null;
-  /** Strength 0 to 5, and when the item is due again. */
+  /** Strength 0 to 5, and when the item is due again. A later version can have saved up to 9, which counts as 5. */
   items: Record<ItemId, { strength: number; dueAt: number }>;
   soundEffects: boolean;
   haptics: boolean;

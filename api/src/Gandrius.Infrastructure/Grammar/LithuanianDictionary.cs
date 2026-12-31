@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
 namespace Gandrius.Infrastructure.Grammar;
@@ -8,14 +9,55 @@ namespace Gandrius.Infrastructure.Grammar;
 /// </summary>
 internal sealed class LithuanianDictionary
 {
+    private const int MostMarks = 2;
+    private const int MostSimilar = 3;
+
+    /// <summary>Letters that people without a Lithuanian keyboard, or in a hurry, write for each other.</summary>
+    private static readonly string[] Alike = ["aą", "cč", "eęė", "iįy", "sš", "uųū", "zž"];
+
     // Read when the first word is looked up: serving lessons doesn't need it.
     private readonly Lazy<WordRules> _rules = new(WordRules.Read);
 
+    // The course has a few thousand words, and an editor checks all of them after every change.
+    private readonly ConcurrentDictionary<string, IReadOnlyList<string>> _entries = [];
+
     /// <summary>Whether this is a word in any form. Capitals don't matter.</summary>
-    public bool Has(string word) =>
-        _rules.Value.Has(word)
-        || _rules.Value.Has(word.ToLowerInvariant())
-        || _rules.Value.Has(char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant());
+    public bool Has(string word) => EntriesOf(word).Count > 0;
+
+    /// <summary>
+    /// The stems that this word can come from, each with the prefix that was put in front: "neturi" gives "ne-turėti/…".
+    /// </summary>
+    public IReadOnlyList<string> EntriesOf(string word) => _entries.GetOrAdd(word, LookUp);
+
+    private IReadOnlyList<string> LookUp(string word) =>
+    [
+        .. new[] { word, word.ToLowerInvariant(), char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant() }
+            .Distinct()
+            .SelectMany(_rules.Value.EntriesOf),
+    ];
+
+    /// <summary>Real words with other marks on one or two letters: "megstu" gives "mėgstu".</summary>
+    public IEnumerable<string> SimilarTo(string word) =>
+        VariantsOf(word, start: 0, MostMarks).Distinct().Where(other => LookUp(other).Count > 0).Take(MostSimilar);
+
+    /// <summary>Those with one other letter come before those with two.</summary>
+    private static IEnumerable<string> VariantsOf(string word, int start, int marks)
+    {
+        if (marks == 0)
+        {
+            return [];
+        }
+
+        var changed = (
+            from place in Enumerable.Range(start, word.Length - start)
+            let letter = char.ToLowerInvariant(word[place])
+            from other in Alike.FirstOrDefault(letters => letters.Contains(letter)) ?? ""
+            where other != letter
+            let written = char.IsUpper(word[place]) ? char.ToUpperInvariant(other) : other
+            select (Place: place, Word: $"{word[..place]}{written}{word[(place + 1)..]}")).ToList();
+        return changed.Select(each => each.Word)
+            .Concat(changed.SelectMany(each => VariantsOf(each.Word, each.Place + 1, marks - 1)));
+    }
 
     /// <param name="Condition">What the stem must look like for this ending or prefix.</param>
     private sealed record Affix(char Flag, string Strip, string Add, Regex Condition);
@@ -60,23 +102,26 @@ internal sealed class LithuanianDictionary
 
         public static WordRules Read() => new(ReadLines("lt.dic").Skip(1), ReadLines("lt.aff"));
 
-        public bool Has(string word) =>
-            HasStem(word, null)
-            || _prefixes.Any(prefix =>
-                word.StartsWith(prefix.Add, StringComparison.Ordinal)
-                && prefix.Condition.IsMatch(word[prefix.Add.Length..])
-                && HasStem(word[prefix.Add.Length..], prefix.Flag));
+        public IEnumerable<string> EntriesOf(string word) =>
+            StemsOf(word, null).Concat(_prefixes
+                .Where(prefix =>
+                    word.StartsWith(prefix.Add, StringComparison.Ordinal)
+                    && prefix.Condition.IsMatch(word[prefix.Add.Length..]))
+                .SelectMany(prefix =>
+                    StemsOf(word[prefix.Add.Length..], prefix.Flag).Select(stem => $"{prefix.Add}-{stem}")));
 
         /// <param name="prefix">When set, the stem has to accept this prefix too.</param>
-        private bool HasStem(string word, char? prefix) =>
-            _flagsByStem[word].Any(flags => Accepts(flags, prefix))
-            || Enumerable.Range(0, word.Length + 1).Any(end => _suffixes[word[end..]].Any(suffix =>
-            {
-                var stem = word[..end] + suffix.Strip;
-                return _flagsByStem[stem].Any(flags => flags.Contains(suffix.Flag) && Accepts(flags, prefix))
-                    && (prefix is null || !_withoutPrefix.Contains(suffix.Flag))
-                    && suffix.Condition.IsMatch(stem);
-            }));
+        private IEnumerable<string> StemsOf(string word, char? prefix) =>
+            _flagsByStem[word].Where(flags => Accepts(flags, prefix)).Select(flags => $"{word}/{flags}")
+                .Concat(Enumerable.Range(0, word.Length + 1).SelectMany(end => _suffixes[word[end..]].SelectMany(suffix =>
+                {
+                    var stem = word[..end] + suffix.Strip;
+                    return _flagsByStem[stem]
+                        .Where(flags => flags.Contains(suffix.Flag) && Accepts(flags, prefix)
+                            && (prefix is null || !_withoutPrefix.Contains(suffix.Flag))
+                            && suffix.Condition.IsMatch(stem))
+                        .Select(flags => $"{stem}/{flags}");
+                })));
 
         private static bool Accepts(string flags, char? prefix) => prefix is null || flags.Contains(prefix.Value);
 

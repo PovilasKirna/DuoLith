@@ -1,5 +1,5 @@
-import { devices, expect, type Page, test } from '@playwright/test';
-import { answer, answerWrongly, inLesson, listen, playLesson } from './learner';
+import { devices, expect, type Locator, type Page, type Request, test } from '@playwright/test';
+import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment } from './learner';
 
 let problems: string[];
 test.beforeEach(async ({ page, baseURL }) => {
@@ -14,11 +14,15 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 test.afterEach(() => expect(problems).toEqual([]));
 
-const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click();
+/** Presses a button, and leaves out the moment that can come after it. */
+async function press(page: Page, name: string | RegExp) {
+  await page.getByRole('button', { name }).click();
+  await skipMoment(page);
+}
 
 async function firstVisit(page: Page, start: 'Start from zero' | 'I know some already') {
   await page.goto('/');
-  await press(page, start);
+  await page.getByRole('link', { name: start }).click();
   await press(page, 'Just curious');
   await press(page, 'Continue');
   await press(page, /^Regular/);
@@ -26,11 +30,11 @@ async function firstVisit(page: Page, start: 'Start from zero' | 'I know some al
 }
 
 test('a new learner finishes the first lesson and keeps their progress', async ({ page }) => {
-  const clip = page.waitForResponse((response) => /\/voice\/.+\.mp3$/.test(response.url()));
+  const clip = page.waitForResponse((response) => /\/recordings\/.+\.mp3$/.test(response.url()));
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');
   const met = await playLesson(page);
-  expect(new Set(met).size).toBeGreaterThan(3);
+  expect(new Set(met).size).toBeGreaterThan(2);
   expect((await clip).ok()).toBe(true);
 
   await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
@@ -38,11 +42,254 @@ test('a new learner finishes the first lesson and keeps their progress', async (
   await expect(page.getByRole('heading', { name: '1 day streak' })).toBeVisible();
   await press(page, 'Continue');
   await expect(page).toHaveURL('/learn/1');
-  const next = page.getByRole('button', { name: 'Start: Letters, lesson 2' });
+  const next = page.getByRole('button', { name: 'Start: Letters, new, lesson 2 of 3' });
   await expect(next).toBeVisible();
   await page.reload();
   await expect(next).toBeVisible();
 });
+
+test('someone tries an exercise on the front page before anything else', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await page.goto('/');
+  const exercise = page.getByRole('region', { name: 'Try one' });
+  await exercise.getByRole('button', { name: 'umi' }).click();
+  await expect(exercise.getByText('Not quite.')).toBeVisible();
+  await exercise.getByRole('button', { name: 'Listen' }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.heard);
+  // The page is there at once because it doesn't wait for the course.
+  expect(asked.filter((path) => path.startsWith('/api/course'))).toEqual([]);
+});
+
+test.describe('for someone who wants less movement', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('nothing on the front page shakes or grows', async ({ page }) => {
+    await page.goto('/');
+    // A jump to another place is one change. Something that moves is somewhere else in every frame.
+    const places = await page.evaluateHandle(() => {
+      const seen = new Map<Element, Set<string>>();
+      const look = () => {
+        for (const part of document.querySelectorAll('main div, main button span'))
+          seen.set(part, (seen.get(part) ?? new Set()).add(getComputedStyle(part).transform));
+        requestAnimationFrame(look);
+      };
+      look();
+      return seen;
+    });
+    const exercise = page.getByRole('region', { name: 'Try one' });
+    await exercise.getByRole('button', { name: 'umi' }).click();
+    await exercise.getByRole('button', { name: 'Listen' }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.heard);
+    await page.waitForTimeout(400); // A shake would be over by then.
+    const most = await places.evaluate((seen) => Math.max(...[...seen.values()].map(({ size }) => size)));
+    expect(most).toBeLessThan(3);
+  });
+});
+
+test('the front page can be read without JavaScript, and its links work', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Learn Lithuanian');
+  await expect(page.locator('noscript p')).toBeVisible();
+  await page.getByRole('link', { name: 'Start from zero' }).click();
+  await expect(page).toHaveURL('/welcome');
+  await context.close();
+});
+
+test('a guide opens from the front page, and leads to the first lesson', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'The seven cases' }).click();
+  await expect(page).toHaveTitle('The seven Lithuanian cases | Gandrius');
+  await page.getByRole('button', { name: /^kava/ }).click();
+  await expect(page.getByRole('cell', { name: 'kavomis' })).toBeVisible();
+  await page.getByRole('link', { name: 'Start the first lesson' }).click();
+  await expect(page.getByRole('button', { name: 'Just curious' })).toBeVisible();
+});
+
+test('a learner comes back to their path, also when the browser forgot them', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await expect(page).toHaveURL('/lesson/raides-1');
+  const waiting = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('gandrius-event-')).length);
+  await expect.poll(waiting).toBe(0);
+  await page.goto('/');
+  await expect(page).toHaveURL('/learn/1');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/');
+  await expect(page).toHaveURL('/learn/1');
+});
+
+test('a learner finishes a step, and turns it to gold', async ({ page }) => {
+  test.slow();
+  const open = async (step: string, button: string) => {
+    await press(page, step);
+    await page.getByRole('link', { name: button }).click();
+  };
+  const results = async (text: string) => {
+    await expect(page.getByText(text)).toBeVisible();
+    await press(page, 'Continue');
+  };
+  await firstVisit(page, 'Start from zero');
+  await playLesson(page);
+  await results('Lesson 1 of 3 is done.');
+  await press(page, 'Continue');
+  await open('Start: Letters, new, lesson 2 of 3', 'Start +10 XP');
+  await playLesson(page);
+  await results('Lesson 2 of 3 is done.');
+  await open('Start: Letters, new, lesson 3 of 3', 'Start +10 XP');
+  const account = page.waitForResponse('**/api/account');
+  await playLesson(page);
+  await (await account).finished();
+  await results('This step is done.');
+  await press(page, 'Not now'); // They don't sign in.
+
+  // With one mistake, the lesson goes on and the step stays green.
+  // Each moment comes by itself and goes by itself.
+  const moment = (kind: string) => page.locator(`[data-moment=${kind}]`);
+  const goOn = page.getByRole('button', { name: 'Continue' });
+  await page.goto('/words');
+  await page.getByRole('link', { name: 'Learn', exact: true }).first().click();
+  await open('Letters, new, done', 'Go for gold +20 XP');
+  await expect(moment('hard')).toBeVisible();
+  await page.goBack();
+  await expect(moment('hard')).toBeHidden();
+  await page.waitForTimeout(2000); // Longer than it would have been.
+  await expect(page).toHaveURL('/words');
+  await page.goForward();
+  await open('Letters, new, done', 'Go for gold +20 XP');
+  await expect(moment('hard')).toBeVisible();
+  await expect(moment('hard')).toBeHidden();
+  await expect(page).toHaveURL('/lesson/raides-1?hard=true');
+  await answerWrongly(page);
+  await expect(page.getByText('Gold is gone this time.')).toBeVisible();
+  await goOn.click();
+  await expect(moment('lost')).toBeVisible();
+  await expect(goOn).toBeHidden(); // The next exercise, behind it.
+  await expect(moment('lost')).toBeHidden();
+  while (await inLesson(page)) {
+    if (!(await page.getByText('Let’s go over').isVisible())) await answer(page);
+    await press(page, 'Continue');
+  }
+  await results('Go for gold any time.');
+
+  await open('Letters, new, done', 'Go for gold +20 XP');
+  await skipMoment(page);
+  const seen: string[] = [];
+  await playLesson(page, async () => {
+    const kind = await momentOn(page);
+    if (!kind) return;
+    seen.push(kind);
+    await expect(moment(kind)).toHaveCount(0);
+  });
+  expect(seen).toEqual(['five', 'gold']);
+  await results('You turned this step to gold.');
+  const golden = page.getByRole('button', { name: 'Letters, new, gold' });
+  await expect(golden).toBeVisible();
+  await page.reload();
+  await expect(golden).toBeVisible();
+});
+
+test('a learner reports a line and goes on with the lesson', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await answerWrongly(page);
+  await press(page, 'Report a mistake');
+  await press(page, 'My answer should be right');
+  const saved = page.waitForResponse('**/api/reports');
+  await press(page, 'Send');
+  expect((await saved).status()).toBe(204);
+  await expect(page.getByRole('dialog', { name: 'Thank you' })).toBeVisible();
+  await press(page, 'Go on');
+  await press(page, 'Continue');
+  await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+});
+
+test('a learnt word has a page with its forms, and can be practised', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await page.goto('/words');
+  await page.getByRole('link', { name: /^katė/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'katė' })).toBeVisible();
+  await expect(page.getByRole('row', { name: 'Genitive katės kačių' })).toBeVisible();
+  await expect(page.getByText(/^Back (later today|tomorrow|in)/)).toBeVisible();
+  await page.getByRole('link', { name: 'Practise this word' }).click();
+  await playLesson(page);
+  await expect(page).toHaveURL('/words/w-kate/practice');
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+});
+
+test('a learner sees how the genitive is doing, and practises it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const known = { strength: 4, dueAt: Date.now() + 1e8 };
+    const items = Object.fromEntries(
+      ['d-cukraus', 'c-citrinos', '2d-neturiu-brolio', '1d-prie-lovos', '3d-neturiu-klausimas'].map((id) => [
+        id,
+        known,
+      ]),
+    );
+    localStorage['gandrius-progress'] ??= JSON.stringify({ version: 1, updatedAt: 1, items });
+  });
+  await page.goto('/practise');
+  await page.getByRole('link', { name: /^Your endings/ }).click();
+  await page.getByRole('link', { name: /Genitive.*0 of 5/ }).click();
+  await expect(page.getByRole('heading', { name: 'When you use it' })).toBeVisible();
+  await page.getByRole('link', { name: 'Practise the genitive' }).click();
+  await expect(page).toHaveURL('/endings/genitive/practice');
+  await playLesson(page);
+  await expect(page.getByRole('heading', { name: 'Puiku!' })).toBeVisible();
+  await press(page, 'Continue');
+  await page.goto('/endings/genitive');
+  await expect(page.getByText('5 of your 5 lines are strong.')).toBeVisible();
+});
+
+test('a learner turns over cards with their words, and one they didn’t know comes back', async ({ page }) => {
+  await page.addInitScript(() => {
+    const known = { strength: 2, dueAt: Date.now() + 1e8 };
+    const items = Object.fromEntries(['w-kate', 'w-suo', '1w-ranka'].map((id) => [id, known]));
+    localStorage['gandrius-progress'] ??= JSON.stringify({ version: 1, updatedAt: 1, items });
+  });
+  await page.goto('/practise');
+  await page.getByRole('link', { name: /^Cards.*3 words$/ }).click();
+  await expect(page.getByText('1 of 3')).toBeVisible();
+  const missed = await page.getByRole('heading', { level: 1 }).innerText();
+  for (const judged of ['Not yet', 'I knew it', 'I knew it']) {
+    await press(page, 'Turn it over');
+    await press(page, judged);
+  }
+  await expect(page.getByRole('heading', { name: /the one you missed/ })).toBeVisible();
+  await press(page, 'Continue');
+  // The keys do the same.
+  await expect(page.getByRole('heading', { level: 1, name: missed })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('2');
+  await expect(page.getByRole('heading', { name: 'Šaunu!' })).toBeVisible();
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await expect(page).toHaveURL('/practise');
+});
+
+test('the page of a word shows what someone answered wrong', async ({ page }) => {
+  await firstVisit(page, 'Start from zero');
+  const missed = page.waitForRequest((request) => !!missedWord(request));
+  await answerWrongly(page);
+  await press(page, 'Continue');
+  await playLesson(page, async () => {
+    await skipMoment(page);
+    if (await page.getByText('Let’s go over').isVisible()) await press(page, 'Continue');
+  });
+  const word = missedWord(await missed);
+  await page.goto(`/words/${word}`);
+  await expect(page.getByRole('heading', { name: 'Where you missed it' })).toBeVisible();
+  await expect(page.getByText(/^You (picked|wrote) .+ today\./)).toBeVisible();
+});
+
+/** The first word that these events say was answered wrong. */
+function missedWord(request: Request): string | undefined {
+  if (!request.url().endsWith('/api/progress/events')) return;
+  const { events } = request.postDataJSON() as { events: { itemId?: string; isRight?: boolean }[] };
+  return events.find(({ itemId, isRight }) => isRight === false && itemId?.startsWith('w-'))?.itemId;
+}
 
 test('a refresh goes on with the lesson, and counts it once', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
@@ -93,7 +340,7 @@ test('a browser that lost its storage gets the progress back', async ({ page }) 
   });
   await page.goto('/');
   await expect(page).toHaveURL('/learn/1');
-  await expect(page.getByRole('button', { name: 'Start: Letters, lesson 2' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start: Letters, new, lesson 2 of 3' })).toBeVisible();
   await expect.poll(waiting).toBe(0);
 });
 
@@ -124,8 +371,8 @@ test('a lesson that has started can be finished without a connection', async ({ 
   await press(page, 'Continue');
   expect(problems).toEqual([]);
 
-  // The next one can't start, until the connection is back.
-  await press(page, 'Start: Letters, lesson 2');
+  // Another step can't start, until the connection is back.
+  await press(page, /^Jump here\?/);
   await page.getByRole('link', { name: 'Start +10 XP' }).click();
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
   await context.setOffline(false);
@@ -321,7 +568,7 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   await page.setViewportSize(devices['iPhone 15'].viewport);
   const tooTall: string[] = [];
   const met = new Set<string>();
-  for (const lesson of ['raides-1', 'labas-1', 'valgykla-2']) {
+  for (const lesson of ['raides-1', 'raides-r', 'labas-1', 'valgykla-p2']) {
     await page.goto(`/lesson/${lesson}`);
     await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
     while (await inLesson(page)) {
@@ -334,6 +581,21 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   }
   expect(tooTall).toEqual([]);
   expect(met.size).toBeGreaterThan(7);
+});
+
+test('on a small phone, a card leaves its step in view', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  await press(page, /^Start: /);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const box = async (part: Locator) => (await part.boundingBox()) ?? { y: Number.NaN, height: Number.NaN };
+  const step = await box(page.getByRole('button', { name: /^Start: / }));
+  const bar = await box(page.locator('header').filter({ hasText: 'Level 1' }));
+  const card = await box(page.getByRole('dialog'));
+  expect(step.y).toBeGreaterThan(bar.y + bar.height);
+  expect(card.y + card.height).toBeLessThanOrEqual(568);
 });
 
 test('the mark on a letter never covers it', async ({ page }) => {
@@ -364,7 +626,8 @@ test('the mark on a letter never covers it', async ({ page }) => {
         ),
       );
 
-  await page.goto('/lesson/raides-1');
+  // The test has every letter. A short lesson can go without this exercise.
+  await page.goto('/lesson/raides-r');
   const title = page.getByRole('main').getByRole('heading', { level: 1 });
   await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
   while ((await title.innerText()) !== 'Which letter do you hear?') {
@@ -393,6 +656,7 @@ test('on an iPhone, a lesson works with the switches that make buttons tick', as
   test.skip(!isMobile, 'Only for phones');
   const { defaultBrowserType, ...iPhone } = devices['iPhone 15'];
   const page = await (await browser.newContext(iPhone)).newPage();
+  await listen(page);
   await page.addInitScript(() => {
     Object.defineProperty(HTMLInputElement.prototype, 'switch', { value: true });
     Object.assign(window, { ticks: 0 });

@@ -19,6 +19,35 @@ public class DrillBuilderTests
             drill.Options.OrderBy(option => option.Ending, StringComparer.Ordinal));
     }
 
+    [Theory]
+    [InlineData("Šuo yra prie {lova:gen}.", "prie", "Genitive prie")]
+    [InlineData("Negeriu {kava:gen}.", "negerti", "Genitive ne")]
+    [InlineData("Čia nėra {kava:gen}.", "nėra", "Genitive ne")]
+    [InlineData("Man reikia {kava:gen}.", "reikėti", "Genitive wish")]
+    [InlineData("Geriu {kava:acc}.", "gerti", "Accusative object")]
+    [InlineData("Trys {katė:nom.pl}.", "many", "Nominative many")]
+    [InlineData("Prie {didelis@lova:gen} lovos.", "agree", "Genitive agree")]
+    [InlineData("Mama {eiti:prs.3} namo.", "person", "Present 3")]
+    [InlineData("{^eiti:imp.2sg} namo!", "command", "Command 2sg")]
+    [InlineData("Seniau jis {eiti:frq.3} namo.", "used", "Habit 3")]
+    [InlineData("Noriu {eiti:inf} namo.", "infinitive", null)]
+    [InlineData("Lova {didelis@lova:more} už kėdę.", "than", null)]
+    public void SaysWhichFormItTrainsAndWhy(string frame, string rule, string? expected) =>
+        Assert.Equal(expected, Build(frame, rule).Aim is { } aim ? $"{aim.Form} {aim.Use}" : null);
+
+    [Theory]
+    [InlineData("genitive", DrillForm.Genitive)]
+    [InlineData("accusative plural", DrillForm.Accusative)]
+    [InlineData("calling form", DrillForm.Vocative)]
+    [InlineData("feminine accusative", DrillForm.Accusative)]
+    [InlineData("used to", DrillForm.Habit)]
+    [InlineData("command to one friend", DrillForm.Command)]
+    [InlineData("command to several people", DrillForm.Command)]
+    [InlineData("feminine", null)]
+    [InlineData("masculine plural", null)]
+    [InlineData("dictionary form", null)]
+    public void KnowsAFormByItsName(string name, DrillForm? form) => Assert.Equal(form, DrillForms.Named(name));
+
     [Fact]
     public void ShowsWholeWordsWhenTheyShareNoStem() =>
         Assert.Equal("Vakar jis [ėjo] namo.", Build("Vakar jis {eiti:pst.3} namo.", "vakar").Text);

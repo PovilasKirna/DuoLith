@@ -1,15 +1,27 @@
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Admin;
+using Gandrius.Application.Answers;
+using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
 using Gandrius.Application.Emails;
+using Gandrius.Application.Insights;
 using Gandrius.Application.Progress;
+using Gandrius.Application.Recordings;
 using Gandrius.Application.Reminders;
+using Gandrius.Application.Reports;
 using Gandrius.Infrastructure.Accounts;
+using Gandrius.Infrastructure.Admin;
+using Gandrius.Infrastructure.Answers;
+using Gandrius.Infrastructure.Checks;
 using Gandrius.Infrastructure.Course;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Email;
 using Gandrius.Infrastructure.Grammar;
+using Gandrius.Infrastructure.Insights;
 using Gandrius.Infrastructure.Progress;
+using Gandrius.Infrastructure.Recordings;
 using Gandrius.Infrastructure.Reminders;
+using Gandrius.Infrastructure.Reports;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -52,6 +64,7 @@ public static class InfrastructureServices
         services.AddHttpClient<ResendEmails>(ResendEmails.Configure);
         return services
             .AddScoped<IAccountEmails, AccountEmails>()
+            .AddScoped<IRoleEmails, RoleEmails>()
             .AddScoped<IReminderEmails, ReminderEmails>()
             .AddScoped<IEmailSender>(provider =>
             {
@@ -62,16 +75,34 @@ public static class InfrastructureServices
             });
     }
 
+    public static IServiceCollection AddRecordings(this IServiceCollection services)
+    {
+        services.AddHttpClient<IRecordingFiles, VercelBlob>(VercelBlob.Configure);
+        services.AddHttpClient<ISpeechMaker, ElevenLabs>(ElevenLabs.Configure);
+        return services.AddSingleton<ISentenceCutter, SentenceCutter>();
+    }
+
     private static IServiceCollection AddStores(this IServiceCollection services, bool direct) => services
         .AddDbContext<GandriusDbContext>((provider, options) =>
             GandriusDbContext.Configure(options, ConnectionFrom(provider.GetRequiredService<IConfiguration>(), direct)))
         .AddScoped(provider => new DatabaseMigrator(provider.GetRequiredService<GandriusDbContext>()))
         .AddScoped(provider => new DeploymentTurn(provider.GetRequiredService<GandriusDbContext>()))
         .AddScoped<ICourseDraftStore, CourseDraftStore>()
+        .AddScoped<ICourseEditor, CourseEditor>()
         .AddScoped<IReleaseStore, ReleaseStore>()
         .AddSingleton<ReleaseCache>()
+        .AddScoped<IRecordingStore, RecordingStore>()
+        .AddScoped<IRecordingChoices, RecordingChoices>()
+        .AddScoped<IRecordingOrderStore, RecordingOrderStore>()
+        .AddScoped<ICheckStore, CheckStore>()
+        .AddScoped<IWrongAnswers, WrongAnswers>()
+        .AddScoped<IInsights, InsightViews>()
         .AddScoped<ILearnerStore, LearnerStore>()
+        .AddScoped<IReportStore, ReportStore>()
         .AddScoped<IAccountStore, AccountStore>()
+        .AddScoped<IMemberStore, MemberStore>()
+        .AddScoped<IPeopleStore, PeopleStore>()
+        .AddScoped<IPanelHistory, PanelHistory>()
         .AddScoped<SecondStepCheck>()
         .AddScoped<UsedAnswers>()
         .AddScoped<ITwoStepStore, TwoStepStore>()

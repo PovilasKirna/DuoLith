@@ -2,11 +2,13 @@ import { createContext, type ReactNode, useContext } from 'react';
 import type {
   Attempt,
   CourseData,
+  DrillForm,
   Item,
   ItemId,
   LearningReason,
   Lesson,
   LessonKind,
+  Play,
   Progress,
   Topic,
   Verdict,
@@ -31,10 +33,38 @@ export type TopicNotes = {
   /** Every line of its lessons. */
   items: Item[];
 };
-/** Gets parts of the course when a page needs them. Null when there is no such lesson or topic. */
+/** A word in every case. */
+export type CaseForms = {
+  nominative: string;
+  genitive: string;
+  dative: string;
+  accusative: string;
+  instrumental: string;
+  locative: string;
+  vocative: string;
+};
+export type WordForms = {
+  gender: 'masculine' | 'feminine';
+  /** Null for a word that's taught in the plural, such as Kalėdos. */
+  one: CaseForms | null;
+  /** Null for a name, such as Lietuva. */
+  many: CaseForms | null;
+};
+/** What the page of a word shows besides the word. */
+export type WordNotes = {
+  /** One for a noun, and one for each gender of an adjective, its own first. */
+  forms: WordForms[];
+  /** The sentences and drills that say it, with the form as the line says it, in small letters. */
+  uses: { itemId: ItemId; form: string }[];
+};
+/** A wrong answer. For a picture or a meaning, `given` is the id of the word that they picked. */
+export type Mistake = { itemId: ItemId; exercise: string; given: string; at: string };
+
+/** Gets parts of the course when a page needs them. Null when there is no such lesson, topic or word. */
 export type CourseLoader = {
   lesson(id: string): Promise<LessonContent | null>;
   topic(id: string): Promise<TopicNotes | null>;
+  word(id: ItemId): Promise<WordNotes | null>;
 };
 
 export type SoundEffect = 'tap' | 'right' | 'wrong' | 'win';
@@ -48,6 +78,9 @@ export interface Sound {
   /** A short sound. Phones that can also vibrate. */
   effect(name: SoundEffect): void;
   preload(ids: ItemId[]): void;
+  /** Plays a recording by its hash, also one that no line uses. Resolves like `say`. */
+  playFile(hash: string): Promise<boolean>;
+  preloadFiles(hashes: string[]): void;
   stop(): void;
 }
 
@@ -58,8 +91,22 @@ export type LessonResult = {
   answers: { itemId: ItemId; ok: boolean }[];
   mistakes: number;
   seconds: number;
+  /** Null for practice. */
+  play: Play | null;
 };
-export type LessonReward = { xp: number; firstToday: boolean; perfect: boolean; streak: number };
+export type LessonReward = {
+  xp: number;
+  firstToday: boolean;
+  perfect: boolean;
+  streak: number;
+  /** The step wasn't gold before this lesson. */
+  turnedGold: boolean;
+  /** This lesson finished the step for the first time. */
+  finishedStep: boolean;
+};
+
+/** How far someone is in a step. */
+export type StepProgress = { partsDone: number; parts: number; isDone: boolean; isGold: boolean };
 
 export type GivenAnswer = { itemId: ItemId; ok: boolean; attempt: Attempt };
 
@@ -67,13 +114,21 @@ export interface ProgressStore {
   progress: Progress;
   streak: number;
   xpToday: number;
+  /** Also when a later step of its section is done. */
   isDone(lessonId: string): boolean;
+  stepProgress(lesson: Lesson): StepProgress;
   /** Open when it is done, first in its topic, or follows a done lesson. */
   isOpen(lesson: Lesson, topic: Topic): boolean;
   dueItems: ItemId[];
   weakItems: ItemId[];
-  /** A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. */
-  recordAnswer(answer: GivenAnswer & { repeat?: boolean }, kind: LessonKind): void;
+  /**
+   * A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. Returns the id
+   * that the answer has on the server, or null when it isn't sent there.
+   */
+  recordAnswer(
+    answer: GivenAnswer & { repeat?: boolean; lessonId?: string },
+    kind: LessonKind,
+  ): string | null;
   /** For seeing what people try. It costs no heart and isn’t practice. */
   recordPlacementAnswer(answer: GivenAnswer): void;
   finishLesson(result: LessonResult): LessonReward;
@@ -108,6 +163,8 @@ export type Account = {
   hasTwoSteps: boolean;
   /** Whether someone has just done the first step here. Until the second, the browser belongs to whoever was here before. */
   needsSecondStep: boolean;
+  /** Whether they may use the admin panel. */
+  hasRole: boolean;
   /** The ways that work here. */
   offered: string[];
 };
@@ -122,7 +179,11 @@ export type LeaveOptions = {
 };
 
 /** Only after "done" is the browser empty. With "gone", that account wasn't signed in here any more. */
-export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'failed';
+/** With 'last-admin', nobody else could give a role to anyone. */
+export type LeaveResult = 'done' | 'gone' | 'unsent' | 'sign-in-again' | 'last-admin' | 'failed';
+
+/** With 'last-key', they have a role in the admin panel, and couldn't get in any more. */
+export type KeyStays = 'too-long-ago' | 'signed-out' | 'last-key';
 
 /** The ones after "failed" are for someone who is signed in and wanted to add Google. */
 export type SignInProblem = 'cancelled' | 'failed' | 'not-added' | 'taken' | 'has-another' | 'too-long-ago';
@@ -206,7 +267,7 @@ export interface AccountService {
   /** Nobody asks this learner again. Throws without a connection. */
   answerOffer(learner: string): Promise<void>;
   /** Signs out every other browser too. Throws without a connection. */
-  removePasskey(learner: string, id: string): Promise<'removed' | 'too-long-ago' | 'signed-out'>;
+  removePasskey(learner: string, id: string): Promise<'removed' | KeyStays>;
   /** With six digits from the app, or a recovery code. Throws without a connection, or `UnsavedAnswers`. */
   finishSignIn(code: string): Promise<SecondStepAnswer>;
   /** Nothing changes until `switchOnTwoSteps`. Throws without a connection. */
@@ -214,7 +275,7 @@ export interface AccountService {
   /** Signs out every other browser too. Throws without a connection. */
   switchOnTwoSteps(learner: string, secret: string, code: string): Promise<SwitchedOn>;
   /** Signs out every other browser too. Throws without a connection. */
-  switchOffTwoSteps(learner: string): Promise<'off' | 'too-long-ago' | 'signed-out'>;
+  switchOffTwoSteps(learner: string): Promise<'off' | KeyStays>;
   /** Throws without a connection. */
   readEmails(learner: string): Promise<ReminderEmails | 'signed-out'>;
   /**
@@ -235,6 +296,19 @@ export interface AccountService {
   answer(add: boolean): Promise<void>;
 }
 
+/** Someone says that a line has a mistake. */
+export type Report = {
+  /** The same when it's sent again, so that it counts once. */
+  id: string;
+  itemId: ItemId;
+  exercise: string;
+  problem: 'Answer' | 'Sound' | 'Lithuanian' | 'English';
+  /** From `recordAnswer`. */
+  answerId: string | null;
+};
+
+export type MistakesAbout = { wordId: ItemId } | { form: DrillForm };
+
 export type Services = {
   course: Course;
   sound: Sound;
@@ -244,22 +318,36 @@ export type Services = {
   account: AccountService | null;
   /** With the key and the kind from the link in an email. Throws without a connection. */
   switchEmailOff(key: string, kind: string): Promise<void>;
+  /** False when there were too many from this address in the last hour. Throws without a connection. */
+  sendReport(report: Report): Promise<boolean>;
+  /** Where they missed a word, or a case or a time, last. Throws without a connection. */
+  findMistakes(about: MistakesAbout): Promise<Mistake[]>;
 };
 
-const ServicesContext = createContext<Services | null>(null);
+const ServicesContext = createContext<Partial<Services> | null>(null);
 
 export function ServicesProvider({ services, children }: { services: Services; children: ReactNode }) {
   return <ServicesContext value={services}>{children}</ServicesContext>;
 }
 
-function useServices(): Services {
-  const services = useContext(ServicesContext);
-  if (!services) throw new Error('Wrap this in ServicesProvider');
-  return services;
+/** For the pages that are finished before anyone opens them. They have a few lines and a voice, and no learner. */
+export function LinesProvider({
+  children,
+  ...lines
+}: Pick<Services, 'course' | 'sound'> & { children: ReactNode }) {
+  return <ServicesContext value={lines}>{children}</ServicesContext>;
 }
-export const useCourse = () => useServices().course;
-export const useSound = () => useServices().sound;
-export const useProgress = () => useServices().progress;
-export const useJudge = () => useServices().judge;
-export const useAccountService = () => useServices().account;
-export const useSwitchEmailOff = () => useServices().switchEmailOff;
+
+function useService<Name extends keyof Services>(name: Name): Services[Name] {
+  const service: Services[Name] | undefined = useContext(ServicesContext)?.[name];
+  if (service === undefined) throw new Error(`No ${name} here. Wrap this in ServicesProvider`);
+  return service;
+}
+export const useCourse = () => useService('course');
+export const useSound = () => useService('sound');
+export const useProgress = () => useService('progress');
+export const useJudge = () => useService('judge');
+export const useAccountService = () => useService('account');
+export const useFindMistakes = () => useService('findMistakes');
+export const useSendReport = () => useService('sendReport');
+export const useSwitchEmailOff = () => useService('switchEmailOff');

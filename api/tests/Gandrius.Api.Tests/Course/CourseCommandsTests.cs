@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Gandrius.Api.Course;
+using Gandrius.Application.Course;
+using Gandrius.Infrastructure.Course.Import;
 using Gandrius.Tests.Support;
 
 namespace Gandrius.Api.Tests.Course;
@@ -40,6 +42,23 @@ public sealed class CourseCommandsTests : IAsyncLifetime
 
         Assert.Equal(1, exitCode);
         Assert.Contains("import <folder>", output, StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
+    public async Task ComparesTheFilesWithTheSourceOfAVersion()
+    {
+        var file = Path.GetTempFileName();
+        var source = ReleaseSource.Of(CourseFiles.Read(RealCourse.Root));
+        await File.WriteAllTextAsync(file, CourseJson.Write(source));
+        var (same, _) = await Api.RunAsync("compare", RealCourse.Root, file);
+        await File.WriteAllTextAsync(file, CourseJson.Write(source with { Lines = [.. source.Lines.Skip(1)] }));
+        var (other, output) = await Api.RunAsync("compare", RealCourse.Root, file);
+        await File.WriteAllTextAsync(file, "no JSON");
+        var (broken, _) = await Api.RunAsync("compare", RealCourse.Root, file);
+        File.Delete(file);
+
+        Assert.Equal((0, 1, 1), (same, other, broken));
+        Assert.Contains("isn't the same", output, StringComparison.Ordinal);
     }
 
     [PostgresFact]
@@ -100,6 +119,32 @@ public sealed class CourseCommandsTests : IAsyncLifetime
         {
             Directory.Delete(other, recursive: true);
         }
+    }
+
+    [PostgresFact]
+    public async Task OnceTheCourseIsEditedInThePanelADeploymentLeavesItAlone()
+    {
+        const string rewriteCat =
+            """UPDATE course.lines SET content = jsonb_set(content, '{translation}', '"kitty"') WHERE id = 'w-kate'""";
+        await Api.RunAsync("deploy", RealCourse.Root);
+        await _database.ExecuteAsync(rewriteCat);
+        await Api.RunAsync("release");
+        var (exitCode, output) = await Api.RunAsync("edit-in-panel", RealCourse.Root);
+        Assert.Equal(1, exitCode);
+        Assert.Contains("isn't the same", output, StringComparison.Ordinal);
+
+        await Api.RunAsync("deploy", RealCourse.Root);
+        await AssertRunsAsync(
+            "From now on, the course is edited in the admin panel. Deployments leave it alone.", "edit-in-panel", RealCourse.Root);
+        await _database.ExecuteAsync(rewriteCat);
+
+        Assert.Equal(
+            (1, "The course is edited in the admin panel. Nothing was imported." + Environment.NewLine),
+            await Api.RunAsync("import", RealCourse.Root));
+        (exitCode, output) = await Api.RunAsync("deploy", RealCourse.Root);
+        Assert.Equal(0, exitCode);
+        Assert.EndsWith("Nothing has changed. Version 3 stays live." + Environment.NewLine, output, StringComparison.Ordinal);
+        await AssertRunsAsync("Version 4 is live.", "release");
     }
 
     [PostgresFact]

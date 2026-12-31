@@ -1,7 +1,8 @@
-import { useLocation, useRouter } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 import { SidePanel } from './SidePanel';
 import { Tabs } from './Tabs';
+import { useFocusOnNavigation } from './useFocusOnNavigation';
 import { useIsWide } from './useMedia';
 
 type Props = {
@@ -9,10 +10,12 @@ type Props = {
   level: number;
   /** Phones hide the tabs on pages with a button of their own at the bottom. */
   tabsOnPhone: boolean;
+  /** False for a page that needs the width itself. */
+  sidePanel: boolean;
   children: ReactNode;
 };
 
-export function Shell({ level, tabsOnPhone, children }: Props) {
+export function Shell({ level, tabsOnPhone, sidePanel, children }: Props) {
   const wide = useIsWide();
   const main = useFocusOnNavigation();
   return (
@@ -23,29 +26,13 @@ export function Shell({ level, tabsOnPhone, children }: Props) {
           key="main"
           ref={main}
           tabIndex={-1}
-          className="flex min-w-0 flex-1 flex-col outline-none lg:max-w-[580px]"
+          className={cn('flex min-w-0 flex-1 flex-col outline-none', sidePanel && 'lg:max-w-[580px]')}
         >
           {children}
         </main>
-        {wide && <SidePanel level={level} />}
+        {wide && sidePanel && <SidePanel level={level} />}
       </div>
       {!wide && tabsOnPhone && <Tabs level={level} wide={false} />}
     </div>
   );
-}
-
-/** Moves the focus to the new page, so that a screen reader or the Tab key doesn't stay on the old link. */
-function useFocusOnNavigation() {
-  const main = useRef<HTMLElement>(null);
-  const path = useLocation({ select: (location) => location.pathname });
-  // Coming from a page without tabs, this is new, and the page before it is the one that was shown. The address "/" shows
-  // nothing, it only leads here.
-  const before = useRouter().state.resolvedLocation?.pathname;
-  const shown = useRef(before && before !== '/' ? before : path);
-  useEffect(() => {
-    if (shown.current === path) return;
-    shown.current = path;
-    main.current?.focus({ preventScroll: true });
-  }, [path]);
-  return main;
 }

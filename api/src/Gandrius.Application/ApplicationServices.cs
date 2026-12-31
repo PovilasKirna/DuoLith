@@ -1,6 +1,10 @@
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Admin;
+using Gandrius.Application.Answers;
 using Gandrius.Application.Course;
+using Gandrius.Application.Insights;
 using Gandrius.Application.Progress;
+using Gandrius.Application.Recordings;
 using Gandrius.Application.Reminders;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,10 +18,17 @@ public static class ApplicationServices
         services.TryAddSingleton(TimeProvider.System);
         return services
             .AddSingleton<CourseChecker>()
-            .AddScoped<EditCourse>()
+            .AddScoped<CompareDraft>()
+            .AddScoped<PreviewLine>()
             .AddScoped<ImportCourse>()
+            .AddScoped<ReviewRelease>()
             .AddScoped<ReleaseCourse>()
+            .AddScoped<ReleaseLiveAgain>()
             .AddScoped<MakeReleaseLive>()
+            .AddScoped<ReviewAnswers>()
+            .AddScoped<ReadInsights>()
+            .AddScoped<ImportRecordings>()
+            .AddScoped<MakeRecording>()
             .AddScoped<SaveEvents>()
             .AddScoped<CreateGuest>()
             .AddScoped<WelcomeNewcomer>()
@@ -25,6 +36,7 @@ public static class ApplicationServices
             .AddScoped<SignInWithCode>()
             .AddScoped<AddWayToSignIn>()
             .AddScoped<AddPasskey>()
+            .AddScoped<ChangeRole>()
             .AddScoped<FinishSignIn>()
             .AddScoped<SwitchOffTwoSteps>()
             .AddScoped<DeleteAccount>()

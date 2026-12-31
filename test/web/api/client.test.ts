@@ -11,11 +11,12 @@ test('asks the site’s own API, and gives back what it sends', async () => {
       id: 'raides-1',
       name: 'Lesson 1',
       kind: 'new',
+      parts: 3,
       itemIds: ['w-kate'],
       topicId: 'raides',
       level: 1,
     },
-    items: [{ kind: 'word', id: 'w-kate', lt: 'katė', en: 'cat' }],
+    items: [{ kind: 'word', id: 'w-kate', lt: 'katė', en: 'cat', syllables: null }],
     wrongOptions: [],
   };
   const fetch = vi.fn(async (_request: Request) => Response.json(sent));

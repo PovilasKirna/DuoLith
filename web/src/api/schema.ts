@@ -21,6 +21,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/recordings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The recording that each text plays now. The sound is at /recordings/{hash}.mp3. */
+    get: operations['GetRecordings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says that a line has a mistake. It doesn't note who said it. Sending it again changes nothing. */
+    post: operations['SaveReport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/course': {
     parameters: {
       query?: never;
@@ -89,6 +123,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/course/{version}/words/{wordId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The forms of a word, and which lines say it. */
+    get: operations['GetWord'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/course/releases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which versions there are, and which one is live. For the copy in git. */
+    get: operations['GetCourseReleases'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/course/releases/{version}/source': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What a version was made from: the lines as they're written, and the dictionary. For the copy in git. */
+    get: operations['GetCourseSource'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/progress': {
     parameters: {
       query?: never;
@@ -140,6 +225,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/progress/mistakes/{wordId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Where this learner missed a word last: the word itself, or a line that says it. */
+    get: operations['GetMistakes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/progress/mistakes/forms/{form}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which drills of a case or a time this learner missed last. */
+    get: operations['GetFormMistakes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/account': {
     parameters: {
       query?: never;
@@ -153,7 +272,7 @@ export interface paths {
     post?: never;
     /**
      * Marks the account as deleted and signs out every device. Signing in again brings it back.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that nobody else is an admin.
      */
     delete: operations['DeleteAccount'];
     options?: never;
@@ -393,7 +512,7 @@ export interface paths {
     post?: never;
     /**
      * Removes a passkey and signs out every other browser. Safe to repeat.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.
      */
     delete: operations['RemovePasskey'];
     options?: never;
@@ -437,7 +556,7 @@ export interface paths {
     post: operations['SwitchOnTwoStep'];
     /**
      * Stops asking for the second step, and signs out every other browser. Safe to repeat.
-     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago.
+     * @description A 403 means that the last time someone signed in here is more than 10 minutes ago. A 422 means that it’s the last key of someone with a role in the admin panel.
      */
     delete: operations['SwitchOffTwoStep'];
     options?: never;
@@ -500,6 +619,436 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Who is asking, and what they may do.
+     * @description A 404 means that they have no role. A 403 means that they have to sign in again, with a passkey or a second step.
+     */
+    get: operations['GetMe'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/checks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What each person said last about each text and each sound. The newest comes first, and is the one that counts. */
+    get: operations['GetChecks'];
+    put?: never;
+    /** Saves up to 50 checks. Sending one again changes nothing. */
+    post: operations['SaveChecks'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every line of the draft in the order of the path, with the recording it plays now. */
+    get: operations['GetLines'];
+    put?: never;
+    /** Puts a new line at the end of a lesson. The answer has its id, which never changes. */
+    post: operations['AddLine'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One line of the draft, as it's written and as learners will get it. */
+    get: operations['GetLine'];
+    /** Gives a line another text. It can be saved with problems, and those stop the next release. */
+    put: operations['ChangeLine'];
+    post?: never;
+    /** Takes a line out of the course. It's kept, so that it can come back. */
+    delete: operations['TakeOutLine'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/rules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What an ending drill can teach. The grammar rules make its wrong choices and its tip. */
+    get: operations['GetDrillRules'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What the grammar rules and the dictionary make of a line. It saves nothing. */
+    post: operations['PreviewLine'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/answers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Answers that were marked as wrong but came from at least 3 people, and what was decided about earlier ones. Never who gave them. */
+    get: operations['GetWrongAnswers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/answers/decisions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says whether an answer is right. A right one goes into the draft, and learners get it with the next release. */
+    post: operations['DecideAnswer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/insights/weeks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The last eight weeks and the one that isn't over yet, the oldest first. */
+    get: operations['GetWeeks'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/insights/lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How often the first try is right for each line and kind of exercise, the hardest first. A line with fewer than 10 first tries isn't there. */
+    get: operations['GetHardLines'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/insights/first-tries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How often the first try is right for each line, in all kinds of exercise together. A line with fewer than 10 first tries isn't there. */
+    get: operations['GetFirstTries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/changes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the next release changes, and what stops it. */
+    get: operations['GetChanges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/releases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every version of the course, with the newest first. */
+    get: operations['GetReleases'];
+    put?: never;
+    /** Makes the next version from the draft. Learners get it the next time they open the app. */
+    post: operations['ReleaseCourse'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/recordings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every recording of a text, the newest first. */
+    get: operations['GetRecordingsOf'];
+    put?: never;
+    /**
+     * Has a line read aloud, which costs credits. Learners don't hear it yet.
+     * @description Sending the same id again never pays again. It says what became of the first one.
+     */
+    post: operations['MakeRecording'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/recordings/credits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether recordings can be made, and what they have cost this month. */
+    get: operations['GetCredits'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/spoken': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Lets a text play another of its recordings. Learners hear it the next time they open the app. */
+    put: operations['ChooseRecording'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Who changed what, with the newest first, and a page at a time. */
+    get: operations['GetHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/lines/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Brings a line back to where it was. */
+    post: operations['BringBackLine'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/words': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says that a word is right, although the dictionary doesn't have it. */
+    post: operations['AllowWord'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/releases/{number}/live': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Makes an earlier version live again. The draft stays as it is. */
+    post: operations['GoBackToRelease'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/people': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Everyone with a role, and what each role may do. */
+    get: operations['GetPeople'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/people/find': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accounts by their whole address.
+     * @description The address is in the body, so that it doesn't end up in a log.
+     */
+    post: operations['FindPeople'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/people/{learner}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Gives someone a role and a name, and tells them and every admin.
+     * @description It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.
+     */
+    put: operations['GiveRole'];
+    post?: never;
+    /**
+     * Takes someone's role away, and tells them and every admin.
+     * @description It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.
+     */
+    delete: operations['TakeRole'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/people/{learner}/sign-out': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Signs someone out on every device. */
+    post: operations['SignOutPerson'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -520,6 +1069,8 @@ export interface components {
       hasTwoSteps: boolean;
       /** @description Whether someone has just done the first step here, and the second is missing. The cookie still belongs to whoever was here before. */
       needsSecondStep: boolean;
+      /** @description Whether they may use the admin panel. Changing the account then needs a sign-in with a passkey or a second step. */
+      hasRole: boolean;
       /** @description The ways that are set up here, for anyone. */
       offered: string[];
     };
@@ -544,11 +1095,134 @@ export interface components {
      * @enum {unknown}
      */
     AddResult: 'added' | 'taken' | 'has-another' | 'wrong' | 'ended';
+    AdminLine: {
+      id: string;
+      /** @description The topic that teaches it. Lessons of others can use it too. */
+      topicId: string;
+      kind: components['schemas']['AdminLineKind'];
+      /** @description With the right ending when it's a drill, or with the gap as it's written when the rules can't fill it. */
+      lt: string;
+      en: string;
+      /** @description Changes with either side of the line. A check of the text names it. */
+      textHash: string;
+      recording: null | components['schemas']['Recording'];
+      /**
+       * Format: int32
+       * @description How many recordings are newer than that one, for someone to choose from.
+       */
+      newRecordings: number;
+      /** @description Compared with what learners have now. */
+      change: components['schemas']['LineChange'];
+      /** @description Not ready yet, so the next release leaves it as it is. */
+      isHeld: boolean;
+      /** @description Taken out of the course. Lessons still say where it was. */
+      isOut: boolean;
+      /** @description What would stop a release. */
+      problems: string[];
+    };
+    /** @enum {unknown} */
+    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table';
+    AdminLines: {
+      topics: components['schemas']['AdminTopic'][];
+      lines: components['schemas']['AdminLine'][];
+      editing: components['schemas']['EditingState'];
+    };
+    AdminTopic: {
+      id: string;
+      name: string;
+      translation: string;
+      grammar: string;
+      /** Format: int32 */
+      level: number;
+      lessons: string[][];
+      practice: string[][];
+      problems: string[];
+    };
+    AnswerConflict: {
+      isEditingOff: boolean;
+    };
+    AnsweredLine: {
+      id: string;
+      /** Format: uint32 */
+      version: number;
+      lt: string;
+      en: string;
+      topic: string;
+      /** Format: int32 */
+      level: number;
+    };
+    AnswersResponse: {
+      toDecide: components['schemas']['WrongAnswerResponse'][];
+      decided: components['schemas']['DecidedAnswerResponse'][];
+      editing: components['schemas']['EditingState'];
+    };
     AuthenticatorResponse: {
       /** @description For an app that can’t scan the picture, in base32. */
       secret: string;
       /** @description What the QR code says. */
       uri: string;
+    };
+    CaseForms: {
+      nominative: string;
+      genitive: string;
+      dative: string;
+      accusative: string;
+      instrumental: string;
+      locative: string;
+      vocative: string;
+    };
+    ChangeLineRequest: {
+      /** Format: uint32 */
+      version: number;
+      line: components['schemas']['WrittenLine'];
+      isHeld: boolean;
+    };
+    CheckRequest: {
+      /** Format: uuid */
+      id: string;
+      lineId: string;
+      subject: components['schemas']['CheckSubject'];
+      hash: string;
+      isRight: boolean;
+      /**
+       * Format: date-time
+       * @description When it was said. One that waited for a connection doesn't count over a later one.
+       */
+      at: string;
+      note?: null | string;
+    };
+    CheckResponse: {
+      /** Format: uuid */
+      id: string;
+      lineId: string;
+      subject: components['schemas']['CheckSubject'];
+      hash: string;
+      isRight: boolean;
+      note: null | string;
+      /** @description Who said it. Null when their account was erased. */
+      by: null | string;
+      isMine: boolean;
+      /** Format: date-time */
+      at: string;
+    };
+    ChecksRequest: {
+      /**
+       * Format: uuid
+       * @description Whose they are. Another tab can have signed in someone else since, and a 409 says so.
+       */
+      by: string;
+      /** @description In the order in which they were made. */
+      checks: components['schemas']['CheckRequest'][];
+      /** @description The ids of earlier checks to take back. Someone else's stays. */
+      takenBack: string[];
+    };
+    /** @enum {unknown} */
+    CheckSubject: 'text' | 'sound';
+    ChoiceRequest: {
+      /** @description The line on the screen. */
+      lineId: string;
+      text: string;
+      hash: string;
     };
     CodeResponse: {
       result: components['schemas']['CodeResult'];
@@ -563,6 +1237,22 @@ export interface components {
      * @enum {unknown}
      */
     CodeResult: 'signed-in' | 'second-step' | 'no-account' | 'wrong' | 'ended';
+    CourseChange: {
+      line: components['schemas']['AdminLine'];
+      live: null | string;
+      changes: components['schemas']['FieldChange'][];
+      by: null | string;
+      isGone: boolean;
+    };
+    CourseChanges: {
+      live: null | components['schemas']['LiveVersion'];
+      seen: null | string;
+      isSame: boolean;
+      lines: components['schemas']['CourseChange'][];
+      newWords: string[];
+      problems: components['schemas']['ReleaseProblem'][];
+      editing: components['schemas']['EditingState'];
+    };
     CourseItems: {
       /** Format: int32 */
       version: number;
@@ -573,10 +1263,69 @@ export interface components {
       version: number;
       levels: components['schemas']['Level'][];
     };
+    CourseReleases: {
+      versions: number[];
+      /** Format: int32 */
+      live: null | number;
+      /** Format: int32 */
+      lastFromGit: null | number;
+    };
+    CreditsUsed: {
+      /** @description False without the keys for ElevenLabs and the store. */
+      canMake: boolean;
+      /** @description Since the first of the month, the most first. */
+      used: components['schemas']['CreditsUsedBy'][];
+    };
+    CreditsUsedBy: {
+      /** @description Null when their account was erased. */
+      name: null | string;
+      /** Format: int32 */
+      credits: number;
+    };
+    DecidedAnswerResponse: {
+      line: components['schemas']['AnsweredLine'];
+      given: string;
+      isAccepted: boolean;
+      by: null | string;
+      /** Format: date-time */
+      at: string;
+    };
+    DecisionRequest: {
+      lineId: string;
+      /** Format: uint32 */
+      version: number;
+      given: string;
+      isAccepted: boolean;
+    };
+    /** @enum {unknown} */
+    DrillForm:
+      | 'nominative'
+      | 'genitive'
+      | 'dative'
+      | 'accusative'
+      | 'instrumental'
+      | 'locative'
+      | 'vocative'
+      | 'present'
+      | 'past'
+      | 'future'
+      | 'habit'
+      | 'command'
+      | 'would';
     DrillOption: {
       text: string;
       name: null | string;
     };
+    DrillRule: {
+      name: string;
+      reason: string;
+      forms: string[];
+    };
+    /**
+     * @description Until-deployment is on the test site: changes work, and the next deployment replaces them.
+     * @enum {unknown}
+     */
+    EditingState: 'on' | 'until-deployment' | 'off';
     EmailChoicesResponse: {
       /** @description The one that gets the codes, or else the one from Google. Null when Google hasn’t verified it. */
       address: null | string;
@@ -589,20 +1338,106 @@ export interface components {
       /** @description The emails go by the time there. Null when it’s unknown, or when all are off. */
       timeZone: null | string;
     };
+    FieldChange: {
+      field: components['schemas']['LineField'];
+      before: null | string;
+      after: null | string;
+    };
+    FindRequest: {
+      address: string;
+    };
+    FirstTriesResponse: {
+      id: string;
+      /** Format: int32 */
+      percentRight: number;
+    };
+    FoundPersonResponse: {
+      /** Format: uuid */
+      learner: string;
+      addresses: string[];
+      /** Format: date-time */
+      learningSince: string;
+      /** Format: date-time */
+      lastSeenAt: string;
+      hasPasskey: boolean;
+      hasTwoSteps: boolean;
+      /** @description What the others call them, or did. */
+      name: null | string;
+      role: null | components['schemas']['Role'];
+    };
+    /** @enum {unknown} */
+    Gender: 'masculine' | 'feminine';
+    HardLineResponse: {
+      id: string;
+      lt: string;
+      en: string;
+      topic: string;
+      /** Format: int32 */
+      level: number;
+      exercise: string;
+      /** Format: int32 */
+      firstTries: number;
+      /** Format: int32 */
+      percentRight: number;
+      mistake: null | string;
+    };
     HealthResponse: {
       status: string;
       version: string;
       commit: null | string;
     };
+    HistoryEntry: {
+      kind: components['schemas']['HistoryKind'];
+      /** Format: date-time */
+      at: string;
+      /** @description Their name in the panel. Null when their account was erased, or when it wasn't a person. */
+      by: null | string;
+      /** @description A command or a deployment did it. */
+      isByServer: boolean;
+      about?: null | string;
+      roleBefore?: null | components['schemas']['Role'];
+      roleAfter?: null | components['schemas']['Role'];
+      recordingBefore?: null | components['schemas']['Recording'];
+      recordingAfter?: null | components['schemas']['Recording'];
+      lineId?: null | string;
+      changes?: null | components['schemas']['FieldChange'][];
+      /** Format: int32 */
+      lines?: null | number;
+      /** Format: int32 */
+      release?: null | number;
+      note?: null | string;
+    };
+    /** @enum {unknown} */
+    HistoryKind:
+      | 'role-given'
+      | 'role-taken'
+      | 'signed-out'
+      | 'recording-chosen'
+      | 'line-added'
+      | 'line-changed'
+      | 'line-taken-out'
+      | 'line-brought-back'
+      | 'word-allowed'
+      | 'lines-checked'
+      | 'release-made-live'
+      | 'went-back-to-release';
+    HistoryPage: {
+      entries: components['schemas']['HistoryEntry'][];
+      /** Format: date-time */
+      before: null | string;
+    };
     Item:
       | components['schemas']['ItemWord']
       | components['schemas']['ItemPhrase']
-      | components['schemas']['ItemDrill'];
+      | components['schemas']['ItemDrill']
+      | components['schemas']['ItemTable'];
     ItemDrill: {
       /** @enum {string} */
       kind: 'drill';
       options: components['schemas']['DrillOption'][];
       tip: string;
+      form: null | components['schemas']['DrillForm'];
+      use: null | string;
       id: string;
       lt: string;
       en: string;
@@ -621,10 +1456,23 @@ export interface components {
       strength: number;
       /** Format: date-time */
       dueAt: string;
+      /** Format: date-time */
+      knownAt?: null | string;
+    };
+    ItemTable: {
+      /** @enum {string} */
+      kind: 'table';
+      form: components['schemas']['DrillForm'];
+      forms: string[];
+      decoys: string[];
+      id: string;
+      lt: string;
+      en: string;
     };
     ItemWord: {
       /** @enum {string} */
       kind: 'word';
+      syllables: null | components['schemas']['Syllables'];
       id: string;
       lt: string;
       en: string;
@@ -638,10 +1486,15 @@ export interface components {
       outcome: components['schemas']['JoinOutcome'];
     };
     JsonElement: unknown;
+    LastMistakes: {
+      mistakes: components['schemas']['SavedMistake'][];
+    };
     Lesson: {
       id: string;
       name: string;
       kind: components['schemas']['LessonKind'];
+      /** Format: int32 */
+      parts: number;
       itemIds: string[];
       topicId: string;
       /** Format: int32 */
@@ -655,12 +1508,95 @@ export interface components {
       wrongOptions: components['schemas']['Item'][];
     };
     /** @enum {unknown} */
-    LessonKind: 'new' | 'review';
+    LessonKind: 'new' | 'variations' | 'reminder' | 'review';
     Level: {
       /** Format: int32 */
       number: number;
       name: string;
       topics: components['schemas']['Topic'][];
+    };
+    /** @enum {unknown} */
+    LineChange: 'none' | 'new' | 'changed' | 'taken-out';
+    LineConflict: {
+      isEditingOff: boolean;
+      line: null | components['schemas']['LineResponse'];
+    };
+    /** @enum {unknown} */
+    LineEventKind: 'added' | 'changed' | 'taken-out' | 'brought-back';
+    LineEventResponse: {
+      kind: components['schemas']['LineEventKind'];
+      /** Format: date-time */
+      at: string;
+      by: null | string;
+      changes: components['schemas']['FieldChange'][];
+      before: null | components['schemas']['WrittenLine'];
+    };
+    /** @enum {unknown} */
+    LineField:
+      | 'lithuanian'
+      | 'english'
+      | 'syllables'
+      | 'alternatives'
+      | 'decoys'
+      | 'rule'
+      | 'avoid'
+      | 'options'
+      | 'tip'
+      | 'form'
+      | 'forms'
+      | 'ready';
+    LinePreview: {
+      finished: null | components['schemas']['Item'];
+      problems: components['schemas']['LineProblem'][];
+    };
+    LineProblem: {
+      message: string;
+      unknownWord: null | string;
+      suggestions: string[];
+    };
+    LineResponse: {
+      id: string;
+      topicId: string;
+      /** Format: uint32 */
+      version: number;
+      written: components['schemas']['WrittenLine'];
+      isHeld: boolean;
+      isOut: boolean;
+      finished: null | components['schemas']['Item'];
+      live: null | components['schemas']['Item'];
+      change: components['schemas']['LineChange'];
+      problems: components['schemas']['LineProblem'][];
+      usedIn: components['schemas']['LineUse'][];
+      history: components['schemas']['LineEventResponse'][];
+      editing: components['schemas']['EditingState'];
+    };
+    LineUse: {
+      topicId: string;
+      /** Format: int32 */
+      lesson: number;
+      isPractice: boolean;
+    };
+    LiveVersion: {
+      /** Format: int32 */
+      number: number;
+      /** Format: date-time */
+      since: string;
+    };
+    MemberResponse: {
+      /** Format: uuid */
+      learner: string;
+      /** @description What the others see. */
+      name: string;
+      role: components['schemas']['Role'];
+      rights: components['schemas']['Right'][];
+    };
+    NewLineRequest: {
+      topicId: string;
+      /** Format: int32 */
+      lesson: number;
+      isPractice: boolean;
+      line: components['schemas']['WrittenLine'];
+      isHeld: boolean;
     };
     PasskeyOptions: {
       /** @description For PublicKeyCredential.parseCreationOptionsFromJSON or parseRequestOptionsFromJSON. */
@@ -682,6 +1618,30 @@ export interface components {
      * @enum {unknown}
      */
     PasskeySignInResult: 'signed-in' | 'refused' | 'ended';
+    PeopleResponse: {
+      people: components['schemas']['PersonResponse'][];
+      roles: components['schemas']['RoleRights'][];
+    };
+    PersonResponse: {
+      /** Format: uuid */
+      learner: string;
+      name: string;
+      role: components['schemas']['Role'];
+      addresses: string[];
+      /** Format: date-time */
+      since: string;
+      /** @description Who gave it. Null for the first one, or when they have left. */
+      givenBy: null | string;
+      /**
+       * Format: date-time
+       * @description Null when they haven't opened the panel yet.
+       */
+      lastHereAt: null | string;
+    };
+    PreviewRequest: {
+      id: string;
+      line: components['schemas']['WrittenLine'];
+    };
     ProblemDetails: {
       type?: null | string;
       title?: null | string;
@@ -702,6 +1662,12 @@ export interface components {
       lessonsDone: {
         [key: string]: number;
       };
+      partsDone: {
+        [key: string]: number;
+      };
+      goldAt: {
+        [key: string]: string;
+      };
       xpByDay: {
         [key: string]: number;
       };
@@ -709,6 +1675,121 @@ export interface components {
         [key: string]: components['schemas']['ItemStrength'];
       };
       settings: components['schemas']['Settings'];
+    };
+    Recording: {
+      text: string;
+      hash: string;
+      voice: components['schemas']['Voice'];
+      way: components['schemas']['RecordingWay'];
+      /** Format: int32 */
+      number?: null | number;
+      says?: null | string;
+      meaning?: null | string;
+    };
+    RecordingMade: {
+      recording: null | components['schemas']['Recording'];
+      problem: null | components['schemas']['RecordingProblem'];
+      /**
+       * Format: int32
+       * @description What it cost.
+       */
+      credits: number;
+    };
+    RecordingOfText: {
+      recording: components['schemas']['Recording'];
+      /**
+       * Format: date-time
+       * @description When it was made. For one with a number, only when it came into the database.
+       */
+      addedAt: string;
+      /** @description Whether learners hear it now. */
+      isSpoken: boolean;
+    };
+    /** @enum {unknown} */
+    RecordingProblem: 'no-credits' | 'refused' | 'no-answer' | 'not-cut' | 'not-saved';
+    RecordingRequest: {
+      /**
+       * Format: uuid
+       * @description Made by the browser for each press of the button.
+       */
+      id: string;
+      /** @description Of the line, as it's written or as the recordings have it. */
+      text: string;
+      voice: components['schemas']['Voice'];
+      way: components['schemas']['RecordingWay'];
+      /** @description What the voice reads, such as "Čia yra kava. Kava." */
+      reads: string;
+      /**
+       * Format: int32
+       * @description The price that was on the button. Another one is refused.
+       */
+      credits: number;
+      /** @description What it means in English, for a sentence. */
+      meaning?: null | string;
+    };
+    /** @enum {unknown} */
+    RecordingWay: 'alone' | 'list' | 'words-before' | 'sentence';
+    ReleaseConflict: {
+      isEditingOff: boolean;
+    };
+    ReleaseDone: {
+      /** Format: int32 */
+      number: number;
+    };
+    ReleaseProblem: {
+      id: string;
+      message: string;
+    };
+    ReleaseRequest: {
+      seen: string;
+      /** @description What's new, for the others in the panel. */
+      note: null | string;
+    };
+    ReleaseSummary: {
+      /** Format: int32 */
+      number: number;
+      /** Format: date-time */
+      releasedAt: string;
+      by: null | string;
+      isByServer: boolean;
+      note: null | string;
+      /** Format: int32 */
+      changedLines: null | number;
+    };
+    /** @enum {unknown} */
+    ReportedProblem: 'Answer' | 'Sound' | 'Lithuanian' | 'English';
+    /** @enum {unknown} */
+    Right:
+      | 'check-lines'
+      | 'make-recordings'
+      | 'edit-course'
+      | 'decide-answers'
+      | 'see-insights'
+      | 'release'
+      | 'manage-people'
+      | 'see-history';
+    /** @enum {unknown} */
+    Role: 'editor' | 'admin';
+    RoleChanged: {
+      result: components['schemas']['RoleOutcome'];
+    };
+    /** @enum {unknown} */
+    RoleOutcome: 'done' | 'no-account' | 'no-key' | 'is-yourself' | 'not-admin';
+    RoleRequest: {
+      /** @description What the others see. */
+      name: string;
+      role: components['schemas']['Role'];
+    };
+    RoleRights: {
+      role: components['schemas']['Role'];
+      rights: components['schemas']['Right'][];
+    };
+    SavedMistake: {
+      itemId: string;
+      exercise: string;
+      given: string;
+      /** Format: date-time */
+      at: string;
     };
     SecondStepResponse: {
       result: components['schemas']['SecondStepResult'];
@@ -752,6 +1833,7 @@ export interface components {
       | components['schemas']['SentEventSentAnswer']
       | components['schemas']['SentEventSentPlacementAnswer']
       | components['schemas']['SentEventSentLesson']
+      | components['schemas']['SentEventSentKnown']
       | components['schemas']['SentEventSentSettings'];
     SentEvents: {
       events: components['schemas']['SentEvent'][];
@@ -768,6 +1850,19 @@ export interface components {
       isRepeat: boolean;
       exercise?: null | string;
       given?: null | string;
+      lessonId?: null | string;
+      /** Format: int32 */
+      courseVersion?: null | number;
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+    };
+    SentEventSentKnown: {
+      /** @enum {string} */
+      kind: 'known';
+      itemId: string;
+      isKnown: boolean;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -782,6 +1877,12 @@ export interface components {
       mistakes: number;
       /** Format: date */
       day: string;
+      /** Format: int32 */
+      part?: null | number;
+      /** Format: int32 */
+      parts?: null | number;
+      /** @default false */
+      isHard: boolean;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -794,6 +1895,8 @@ export interface components {
       isRight: boolean;
       exercise: string;
       given?: null | string;
+      /** Format: int32 */
+      courseVersion?: null | number;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -850,6 +1953,28 @@ export interface components {
         [key: string]: components['schemas']['ItemStrength'];
       };
       settings: components['schemas']['Settings'];
+      partsDone?: null | {
+        [key: string]: number;
+      };
+      goldAt?: null | {
+        [key: string]: string;
+      };
+    };
+    SentReport: {
+      /** Format: uuid */
+      id: string;
+      lineId: string;
+      /** @description The kind of exercise, as in an answer. */
+      exercise: string;
+      /** @description What's wrong: their answer should be right, or a mistake in the sound or in one of the texts. */
+      problem: components['schemas']['ReportedProblem'];
+      /** Format: int32 */
+      courseVersion: number;
+      /**
+       * Format: uuid
+       * @description The id of the event with the answer it's about.
+       */
+      answerId?: null | string;
     };
     SentSecondStep: {
       /** @description Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter. */
@@ -870,6 +1995,11 @@ export interface components {
       reason: string;
       /** Format: int32 */
       level: number;
+    };
+    Syllables: {
+      parts: string[];
+      /** Format: int32 */
+      louder: number;
     };
     Topic: {
       id: string;
@@ -894,11 +2024,96 @@ export interface components {
      * @enum {unknown}
      */
     TwoStepResult: 'on' | 'wrong' | 'replaced';
+    /** @enum {unknown} */
+    Voice: 'rima' | 'zilvinas' | 'alice' | 'george' | 'jessica' | 'will';
     WayToSignInResponse: {
       /** @description “google”, or “email” for a code. */
       way: string;
       /** @description The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it. */
       address: null | string;
+    };
+    WeekResponse: {
+      /** Format: date */
+      monday: string;
+      /** Format: int32 */
+      learners: number;
+      /** Format: int32 */
+      newLearners: number;
+      /** Format: int32 */
+      backFromLastWeek: number;
+      /** Format: int32 */
+      lessonsFinished: number;
+      /** Format: int32 */
+      percentRight: null | number;
+    };
+    WordForms: {
+      gender: components['schemas']['Gender'];
+      one: null | components['schemas']['CaseForms'];
+      many: null | components['schemas']['CaseForms'];
+    };
+    WordNotes: {
+      /** Format: int32 */
+      version: number;
+      forms: components['schemas']['WordForms'][];
+      uses: components['schemas']['WordUse'][];
+    };
+    WordRequest: {
+      word: string;
+    };
+    WordUse: {
+      itemId: string;
+      form: string;
+    };
+    WrittenLine:
+      | components['schemas']['WrittenLineWrittenWord']
+      | components['schemas']['WrittenLineWrittenPhrase']
+      | components['schemas']['WrittenLineHandDrill']
+      | components['schemas']['WrittenLineFrameDrill']
+      | components['schemas']['WrittenLineWrittenTable'];
+    WrittenLineFrameDrill: {
+      /** @enum {string} */
+      kind: 'frame';
+      frame: string;
+      rule: string;
+      avoid: string[];
+      en: string;
+    };
+    WrittenLineHandDrill: {
+      /** @enum {string} */
+      kind: 'drill';
+      lt: string;
+      options: components['schemas']['DrillOption'][];
+      tip: string;
+      en: string;
+    };
+    WrittenLineWrittenPhrase: {
+      /** @enum {string} */
+      kind: 'phrase';
+      lt: string;
+      alternatives: string[];
+      decoys: string[];
+      en: string;
+    };
+    WrittenLineWrittenTable: {
+      /** @enum {string} */
+      kind: 'table';
+      lt: string;
+      form: string;
+      en: string;
+    };
+    WrittenLineWrittenWord: {
+      /** @enum {string} */
+      kind: 'word';
+      lt: string;
+      syllables?: null | string;
+      en: string;
+    };
+    WrongAnswerResponse: {
+      line: components['schemas']['AnsweredLine'];
+      given: string;
+      exercises: string[];
+      /** Format: int32 */
+      people: number;
     };
   };
   responses: never;
@@ -925,6 +2140,82 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HealthResponse'];
+        };
+      };
+    };
+  };
+  GetRecordings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Recording'][];
+        };
+      };
+      /** @description Not Modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SaveReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentReport'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
     };
@@ -1041,6 +2332,85 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TopicNotes'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetWord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: number;
+        wordId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WordNotes'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetCourseReleases: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CourseReleases'];
+        };
+      };
+    };
+  };
+  GetCourseSource: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['JsonElement'];
         };
       };
       /** @description Not Found */
@@ -1226,6 +2596,104 @@ export interface operations {
       };
     };
   };
+  GetMistakes: {
+    parameters: {
+      query: {
+        courseVersion: number;
+      };
+      header?: never;
+      path: {
+        wordId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LastMistakes'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetFormMistakes: {
+    parameters: {
+      query: {
+        courseVersion: number;
+      };
+      header?: never;
+      path: {
+        form: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LastMistakes'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   GetAccount: {
     parameters: {
       query?: never;
@@ -1293,6 +2761,15 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -1951,6 +3428,15 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   StartTwoStep: {
@@ -2127,6 +3613,15 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
     };
   };
   GetEmailChoices: {
@@ -2279,6 +3774,1410 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MemberResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetChecks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CheckResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveChecks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChecksRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLines'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AddLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewLineRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  GetLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ChangeLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeLineRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  TakeOutLine: {
+    parameters: {
+      query: {
+        /** @description The one that was on the screen. */
+        version: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  GetDrillRules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DrillRule'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PreviewLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreviewRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinePreview'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetWrongAnswers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnswersResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  DecideAnswer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecisionRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnswerConflict'];
+        };
+      };
+    };
+  };
+  GetWeeks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WeekResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetHardLines: {
+    parameters: {
+      query?: {
+        weeks?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HardLineResponse'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetFirstTries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FirstTriesResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetChanges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CourseChanges'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetReleases: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseSummary'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReleaseCourse: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReleaseRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseDone'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseConflict'];
+        };
+      };
+    };
+  };
+  GetRecordingsOf: {
+    parameters: {
+      query: {
+        text: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingOfText'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  MakeRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordingRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordingMade'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetCredits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CreditsUsed'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ChooseRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChoiceRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetHistory: {
+    parameters: {
+      query?: {
+        /** @description It's course, releases or people. Without it, everything. */
+        part?: string;
+        /** @description Each word has to be in a line, a topic or a name. */
+        words?: string;
+        /** @description From the page before this one. */
+        before?: string;
+        /** @description Where a day begins, such as Europe/Vilnius. Without it, in UTC. */
+        zone?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoryPage'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  BringBackLine: {
+    parameters: {
+      query: {
+        /** @description The one that was on the screen. */
+        version: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  AllowWord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WordRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  GoBackToRelease: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        number: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseDone'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseConflict'];
+        };
+      };
+    };
+  };
+  GetPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PeopleResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  FindPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FindRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FoundPersonResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GiveRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        learner: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoleChanged'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  TakeRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        learner: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoleChanged'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SignOutPerson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        learner: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
       /** @description Not Found */
       404: {

@@ -257,6 +257,132 @@ public sealed class GuestJoinerTests : AccountTest
         AssertSame(joined, (await SaveAsync(account.Id, Answered("w-kava", at: Now.AddDays(-1)))).Progress);
     }
 
+    [PostgresFact]
+    public async Task AWordIsKnownIfEitherOfTwoImportsSaysSo()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        var mine = Totals(hearts: 5, ("w-kava", 1));
+        await ImportAsync(account.Id, mine with
+        {
+            Items = mine.Items.SetItem("w-kava", mine.Items["w-kava"] with { KnownAt = Now.AddDays(-4) }),
+        });
+        await ImportAsync(phone, Totals(hearts: 5, ("w-kava", 3)));
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        Assert.Equal(
+            new ItemMemory(3, Now.AddDays(3), Now.AddDays(-4)), (await ReadAsync(account.Id))!.Progress.Items["w-kava"]);
+    }
+
+    [PostgresFact]
+    public async Task AWordStaysKnownWhenALaterImportDoesNotSaySo()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        await SaveAsync(account.Id, Answered("w-kava", at: Now.AddDays(-3)), Known("w-kava", at: Now.AddDays(-2)));
+        await ImportAsync(phone, Totals(hearts: 5, ("w-kava", 3)));
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        Assert.Equal(
+            new ItemMemory(3, Now.AddDays(3), Now.AddDays(-2)), (await ReadAsync(account.Id))!.Progress.Items["w-kava"]);
+    }
+
+    [PostgresFact]
+    public async Task TakingAWordBackDoesNotUndoALaterMarkOfAnImport()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        await SaveAsync(
+            account.Id, Answered("w-kava", at: Now.AddDays(-4)), Known("w-kava", isKnown: false, at: Now.AddDays(-3)));
+        var totals = Totals(hearts: 5, ("w-kava", 3));
+        await ImportAsync(phone, totals with
+        {
+            Items = totals.Items.SetItem("w-kava", totals.Items["w-kava"] with { KnownAt = Now.AddDays(-1) }),
+        });
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        Assert.Equal(Now.AddDays(-1), (await ReadAsync(account.Id))!.Progress.Items["w-kava"].KnownAt);
+    }
+
+    [PostgresFact]
+    public async Task AMissTakesAMarkBackAlsoBeforeALaterImport()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        await SaveAsync(
+            account.Id,
+            Answered("w-kava", at: Now.AddDays(-4)),
+            Known("w-kava", at: Now.AddDays(-3)),
+            Answered("w-kava", isRight: false, at: Now.AddDays(-2)));
+        await ImportAsync(phone, Totals(hearts: 5, ("w-kava", 3)));
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        Assert.Equal(new ItemMemory(3, Now.AddDays(3)), (await ReadAsync(account.Id))!.Progress.Items["w-kava"]);
+    }
+
+    [PostgresFact]
+    public async Task OfTwoMarksTheNewerCounts()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        await ImportAsync(account.Id, KnownSince(Now.AddDays(-5)), at: Now.AddDays(-4));
+        await SaveAsync(account.Id, Known("w-kava", isKnown: false, at: Now.AddDays(-3)));
+        await ImportAsync(phone, KnownSince(Now.AddDays(-1)));
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        Assert.Equal(Now.AddDays(-1), (await ReadAsync(account.Id))!.Progress.Items["w-kava"].KnownAt);
+
+        LearnerProgress KnownSince(DateTimeOffset at)
+        {
+            var totals = Totals(hearts: 5, ("w-kava", 3));
+            return totals with
+            {
+                Items = totals.Items.SetItem("w-kava", totals.Items["w-kava"] with { KnownAt = at }),
+            };
+        }
+    }
+
+    [PostgresFact]
+    public async Task EarlierGoldKeepsItsXpAndItsDayWhenAnImportHasItLater()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        var (monday, tuesday) = (Now.AddDays(-2), Now.AddDays(-1));
+        await SaveAsync(account.Id, Finished("raides-1", part: 3, parts: 3, isHard: true, mistakes: 0, at: monday));
+        await ImportAsync(phone, Totals(5) with
+        {
+            GoldAt = ImmutableDictionary<string, DateTimeOffset>.Empty.Add("raides-1", tuesday),
+        });
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        var joined = (await ReadAsync(account.Id))!.Progress;
+        Assert.Equal([KeyValuePair.Create("raides-1", monday)], joined.GoldAt);
+        Assert.Equal(25, joined.XpOn(DateOnly.FromDateTime(monday.UtcDateTime)));
+    }
+
+    [PostgresFact]
+    public async Task OfTwoImportsTheFurtherStepAndTheEarlierGoldCount()
+    {
+        var (account, phone) = (await SignInAsync(Ona, null), await FindLearnerAsync(_phoneKey));
+        await ImportAsync(account.Id, With(gold: Now.AddDays(-3), ("raides-p1", 2), ("raides-2", 1), ("seima-1", 1)));
+        await ImportAsync(phone, With(gold: Now.AddDays(-4), ("raides-p1", 1), ("raides-2", 2)) with
+        {
+            LessonsDone = ImmutableDictionary<string, int>.Empty.Add("raides-1", 1).Add("seima-1", 1),
+        });
+
+        await JoinAsync(account, _phoneKey, add: true);
+
+        var joined = (await ReadAsync(account.Id))!.Progress;
+        Assert.Equal([("raides-2", 2), ("raides-p1", 2)], joined.PartsDone.Select(step => (step.Key, step.Value)).Order());
+        Assert.Equal([KeyValuePair.Create("raides-1", Now.AddDays(-4))], joined.GoldAt);
+
+        static LearnerProgress With(DateTimeOffset gold, params (string Step, int Parts)[] started) => Totals(5) with
+        {
+            PartsDone = started.ToImmutableDictionary(step => step.Step, step => step.Parts),
+            GoldAt = ImmutableDictionary<string, DateTimeOffset>.Empty.Add("raides-1", gold),
+        };
+    }
+
     [PostgresTheory]
     [InlineData(true)]
     [InlineData(false)]

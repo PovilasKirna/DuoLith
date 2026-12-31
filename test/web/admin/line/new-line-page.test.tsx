@@ -1,0 +1,213 @@
+import { fakeAccount } from '@test/helpers/fakes';
+import { renderAt } from '@test/helpers/renderAt';
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { AdminLine, LinePreview, NewLine, WrittenLine } from '@/api/admin';
+import { line as listed, noChanges, ONA, topic } from '../lines';
+
+const ID = '1p-man-patinka-suris';
+const FOOD = {
+  ...topic('maistas', 'Ką aš mėgstu valgyti?', 'What do I like to eat?'),
+  ...{ lessons: [['ledus'], []], practice: [] },
+};
+
+/** The server of these tests. */
+const server = {
+  editing: 'on',
+  lines: [] as AdminLine[],
+  status: 200,
+  problems: [] as LinePreview['problems'],
+  added: [] as NewLine[],
+};
+
+beforeEach(() =>
+  Object.assign(server, {
+    ...{ editing: 'on', status: 200, problems: [], added: [] },
+    lines: [listed('ledus', 'Aš mėgstu ledus.', 'I like ice cream.', 'maistas')],
+  }),
+);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+const lineOf = (written: WrittenLine) => ({
+  ...{ id: ID, topicId: 'maistas', version: 1, written, isHeld: false, isOut: false, live: null },
+  ...{ finished: { id: ID, ...written }, change: 'new', editing: 'on', problems: [], history: [] },
+  usedIn: [{ topicId: 'maistas', lesson: 2, isPractice: true }],
+});
+
+async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) {
+  vi.stubGlobal('fetch', async (request: Request) => {
+    const { pathname } = new URL(request.url);
+    const answer = (json: unknown) => Response.json(json, { status: json ? 200 : 404 });
+    if (request.method === 'POST') {
+      const body = await request.json();
+      if (pathname.endsWith('/preview')) {
+        const made = body.line.kind === 'table' && {
+          ...{ form: 'present', forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'], decoys: ['gerk'] },
+        };
+        return answer({ finished: { id: 'new-line', ...body.line, ...made }, problems: server.problems });
+      }
+      server.added.push(body);
+      if (server.status !== 200)
+        return Response.json({ isEditingOff: server.status === 409, line: null }, { status: server.status });
+      server.lines = [...server.lines, listed(ID, body.line.lt, body.line.en, 'maistas')];
+      return answer(lineOf(body.line));
+    }
+    const [last] = server.added.slice(-1);
+    const reads: Record<string, unknown> = {
+      '/api/admin/me': {
+        ...{ learner: ONA, name: 'Ona', role: 'editor' },
+        rights: ['check-lines', 'edit-course'],
+      },
+      '/api/admin/lines': {
+        topics: [FOOD, topic('orai', 'Orai', 'The weather')],
+        ...{ lines: server.lines, editing: server.editing },
+      },
+      '/api/admin/checks': [],
+      '/api/admin/rules': [],
+      '/api/admin/changes': noChanges,
+      [`/api/admin/lines/${ID}`]: last && lineOf(last.line),
+    };
+    return answer(reads[pathname]);
+  });
+  const page = await renderAt(path, { wide, account: fakeAccount(null).service });
+  await screen.findByRole('heading', { level: 1 });
+  return page;
+}
+const openForm = async (options = {}) => {
+  const page = await open({ path: '/admin/course/add?topic=maistas', ...options });
+  await screen.findByRole('textbox', { name: 'English' });
+  return page;
+};
+
+const field = (name: string | RegExp) => screen.getByRole('textbox', { name });
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+async function write(lt: string, en: string) {
+  await userEvent.type(field('Lithuanian'), lt);
+  await userEvent.type(field('English'), en);
+}
+
+test('a phrase is added to a Practice and opens on its own page', async () => {
+  const { path } = await open();
+  await userEvent.click(await screen.findByRole('link', { name: 'Add a line' }));
+  expect(await screen.findByRole('button', { name: 'Add it' })).toBeDisabled();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Where it goes' }), 'In Practice 2');
+  await write('Man patinka sūris.', 'I like cheese.');
+  await press('Add it');
+
+  expect(await screen.findByRole('heading', { name: 'Man patinka sūris.' })).toBeInTheDocument();
+  expect(path()).toBe(`/admin/course/line/${ID}`);
+  expect(server.added).toEqual([
+    {
+      ...{ topicId: 'maistas', lesson: 2, isPractice: true, isHeld: false },
+      line: {
+        ...{ kind: 'phrase', lt: 'Man patinka sūris.', en: 'I like cheese.' },
+        ...{ alternatives: [], decoys: [] },
+      },
+    },
+  ]);
+  expect(sessionStorage).toHaveLength(0);
+});
+
+test('another kind of line keeps the words', async () => {
+  await openForm();
+  await write('sūris', 'cheese');
+  await press('Word');
+  expect(screen.queryByText('Wrong tiles')).not.toBeInTheDocument();
+  await userEvent.type(field(/^Syllables/), 'SŪ-ris');
+  await press('Not ready yet');
+  await waitFor(() => expect(server.added).toHaveLength(1));
+  expect(server.added[0]).toMatchObject({
+    ...{ lesson: 1, isPractice: false, isHeld: true },
+    line: { kind: 'word', lt: 'sūris', en: 'cheese', syllables: 'SŪ-ris' },
+  });
+});
+
+test('a table needs a verb and a time, and shows the forms that the rules make', async () => {
+  await openForm();
+  await press('Table of a verb');
+  await userEvent.type(field('The verb, as in a dictionary'), 'gerti');
+  await userEvent.type(field('English'), 'to drink');
+  expect(await screen.findByRole('row', { name: 'mes geriame' })).toBeInTheDocument();
+  expect(screen.getByText('gerk')).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Time' }), 'Past');
+  await press('Add it');
+  await waitFor(() => expect(server.added).toHaveLength(1));
+  expect(server.added[0]?.line).toEqual({ kind: 'table', lt: 'gerti', en: 'to drink', form: 'pst' });
+});
+
+test('nothing is lost on the way to a drill and back', async () => {
+  await openForm();
+  await write('Mėgstu sūrį.', 'I like cheese.');
+  await press('Ending drill');
+  await userEvent.type(field('The word'), 'sūris');
+  cleanup();
+  await openForm();
+  expect(field('The word')).toHaveValue('sūris');
+  await press('Phrase');
+  expect(field('Lithuanian')).toHaveValue('Mėgstu sūrį.');
+  await press('Ending drill');
+  expect(field('The word')).toHaveValue('sūris');
+});
+
+test('a word that can’t be allowed says nothing about the line', async () => {
+  server.problems = [{ message: 'not in the dictionary: Rima', unknownWord: 'Rima', suggestions: [] }];
+  server.status = 500;
+  await openForm();
+  await write('Rima', 'Rima');
+  await userEvent.click(await screen.findByRole('button', { name: /word is right/ }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/^That didn’t work\. Try again\.$/);
+});
+
+test('a drill needs its word and its rule first', async () => {
+  await openForm();
+  await press('Ending drill');
+  await userEvent.type(field('Before the gap'), 'Mėgstu');
+  await userEvent.type(field('English'), 'I like cheese.');
+  expect(screen.getByRole('button', { name: 'Add it' })).toBeDisabled();
+  await userEvent.type(field('The word'), 'sūris');
+  expect(screen.getByRole('button', { name: 'Add it' })).toBeDisabled();
+  expect(screen.getByRole('combobox', { name: 'Form' })).toHaveValue('acc');
+});
+
+test('its problems are there before it’s added', async () => {
+  server.problems = [
+    { message: 'not in the dictionary: suris', unknownWord: 'suris', suggestions: ['sūris'] },
+  ];
+  await openForm({ wide: false });
+  await write('suris', 'cheese');
+  await userEvent.click(await screen.findByRole('button', { name: 'Use sūris' }));
+  expect(field('Lithuanian')).toHaveValue('sūris');
+});
+
+test('nothing typed is lost when it can’t be added, or after signing in again', async () => {
+  server.status = 500;
+  await openForm();
+  await userEvent.selectOptions(
+    screen.getByRole('combobox', { name: 'Where it goes' }),
+    'At the end of lesson 2',
+  );
+  await write('sūris', 'cheese');
+  await press('Add it');
+  expect(await screen.findByRole('alert')).toHaveTextContent('the line may be there');
+  cleanup();
+  await openForm();
+  expect(field('Lithuanian')).toHaveValue('sūris');
+  expect(screen.getByRole('combobox', { name: 'Where it goes' })).toHaveValue('lesson-2');
+});
+
+test('nothing can be added while the course comes from the files', async () => {
+  server.editing = 'off';
+  await openForm();
+  expect(screen.getByText(/The course still comes from the files/)).toBeInTheDocument();
+  expect(field('Lithuanian')).toHaveAttribute('readonly');
+});
+
+test('a topic without lessons has no place for a line', async () => {
+  await open({ path: '/admin/course/add?topic=orai' });
+  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+});

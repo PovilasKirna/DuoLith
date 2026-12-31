@@ -101,7 +101,7 @@ internal static partial class GoogleSignIn
             if (await services.GetRequiredService<SignInWithGoogle>().ExecuteAsync(
                 person, (await http.ReadLearnerAsync())?.Id, BrowserName.Read(http.Request)) is { } learner)
             {
-                await http.RememberLearnerAsync(learner, signedInAt: now);
+                await http.RememberLearnerAsync(learner, new SignIn(now, IsStrong: false));
                 secondStep.Forget(http);
             }
             else

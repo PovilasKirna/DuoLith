@@ -1,0 +1,105 @@
+using Gandrius.Domain.Course;
+
+namespace Gandrius.Application.Course;
+
+/// <summary>What's different between two texts of a line, field by field.</summary>
+public static class LineDifference
+{
+    public static IReadOnlyList<FieldChange> Between(LineContent? before, LineContent? after)
+    {
+        var (old, current) = (FieldsOf(before), FieldsOf(after));
+        return
+        [
+            .. from field in Enum.GetValues<LineField>()
+               let was = old.GetValueOrDefault(field)
+               let now = current.GetValueOrDefault(field)
+               where was != now
+               select new FieldChange(field, was, now),
+        ];
+    }
+
+    /// <summary>Its name too, because learners read it when they choose a wrong one.</summary>
+    private static string InWords(DrillOption option) =>
+        option.Name is { Length: > 0 } name ? $"{option.Text} ({name})" : option.Text;
+
+    private static Dictionary<LineField, string> FieldsOf(LineContent? content)
+    {
+        Dictionary<LineField, string> fields = content switch
+        {
+            Word word => new()
+            {
+                [LineField.Lithuanian] = word.Text,
+                [LineField.Syllables] = word.Syllables ?? "",
+            },
+            Phrase phrase => new()
+            {
+                [LineField.Lithuanian] = phrase.Text,
+                [LineField.Alternatives] = string.Join(" / ", phrase.Alternatives),
+                [LineField.Decoys] = string.Join(", ", phrase.Decoys),
+            },
+            WrittenDrill drill => new()
+            {
+                [LineField.Lithuanian] = drill.Text,
+                [LineField.Options] = string.Join(", ", drill.Options.Select(InWords)),
+                [LineField.Tip] = drill.Tip,
+            },
+            FramedDrill drill => new()
+            {
+                [LineField.Lithuanian] = drill.Frame,
+                [LineField.Rule] = drill.Rule,
+                [LineField.Avoid] = string.Join(", ", drill.Avoid),
+            },
+            Table table => new()
+            {
+                [LineField.Lithuanian] = table.Text,
+                [LineField.Form] = table.Form,
+            },
+            // Its forms say which time it is.
+            FilledTable table => new()
+            {
+                [LineField.Lithuanian] = table.Text,
+                [LineField.Forms] = string.Join(", ", table.Forms),
+                [LineField.Decoys] = string.Join(", ", table.Decoys),
+            },
+            _ => [],
+        };
+        if (content is not null)
+        {
+            fields[LineField.English] = content.Translation;
+        }
+
+        return fields.Where(field => field.Value.Length > 0).ToDictionary();
+    }
+}
+
+/// <param name="Before">Null when there was nothing.</param>
+/// <param name="After">Null when nothing is left.</param>
+public sealed record FieldChange(LineField Field, string? Before, string? After);
+
+public enum LineField
+{
+    Lithuanian,
+    English,
+
+    /// <summary>Of a word, with the louder one in capitals.</summary>
+    Syllables,
+
+    /// <summary>Other right answers.</summary>
+    Alternatives,
+
+    /// <summary>Wrong tiles.</summary>
+    Decoys,
+    Rule,
+    Avoid,
+    Options,
+    Tip,
+
+    /// <summary>The time that a table is about, as a code.</summary>
+    Form,
+
+    /// <summary>What stands in a finished table.</summary>
+    Forms,
+
+    /// <summary>Whether the next release may have it.</summary>
+    Ready,
+}

@@ -3,16 +3,20 @@ import { useEffect, useState } from 'react';
 import { createAccountService, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
 import { countEmailVisit, switchEmailOff } from './api/emails';
+import { mistakesOn } from './api/mistakes';
 import { progressServer } from './api/progress';
+import { loadRecordings } from './api/recordings';
+import { reportsOn } from './api/reports';
 import { createAppRouter } from './app/router';
 import {
   type AccountService,
   type Course,
+  type Services,
   ServicesProvider,
   type Sound,
   type SoundEffect,
 } from './app/services';
-import { createSound, loadClips } from './audio/sound';
+import { createSound } from './audio/sound';
 import { judge } from './engine/judge';
 import { ASIDE, createOutbox } from './engine/outbox';
 import {
@@ -30,6 +34,8 @@ type Loaded = {
   course: Course;
   sound: Sound;
   account: AccountService | null;
+  sendReport: Services['sendReport'];
+  findMistakes: Services['findMistakes'];
   store: ProgressSource;
   router: ReturnType<typeof createAppRouter>;
 };
@@ -37,22 +43,29 @@ type Loaded = {
 async function start(): Promise<Loaded> {
   const problem = takeSignInProblem();
   countEmailVisit();
-  const [{ course, load }, clips] = await Promise.all([loadCourse(), loadClips()]);
+  const [{ version, course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
-  const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.send() });
+  const store = createProgressStore({
+    course,
+    courseVersion: version,
+    storage,
+    outbox,
+    onStageEnd: () => void sync?.send(),
+  });
   const sync =
     outbox &&
     startSync({ store, outbox, aside: createOutbox(storage as Storage, ASIDE), server: progressServer });
   const settings = () => store.getSnapshot().progress;
-  const sound = createSound({ course, clips, effectsOn: () => settings().soundEffects });
+  const sound = createSound({ course, recordings, effectsOn: () => settings().soundEffects });
   const effect = (name: SoundEffect) => {
     sound.effect(name);
     if (settings().haptics) vibrate(name);
   };
   const router = createAppRouter({ load });
   const account = sync ? createAccountService(sync, problem) : null;
-  return { course, store, router, account, sound: { ...sound, effect } };
+  const versioned = { sendReport: reportsOn(version), findMistakes: mistakesOn(version) };
+  return { course, store, router, account, ...versioned, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
@@ -68,7 +81,7 @@ export function App() {
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, account, store, router }: Loaded) {
+function Pages({ course, sound, account, sendReport, findMistakes, store, router }: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.
@@ -76,7 +89,9 @@ function Pages({ course, sound, account, store, router }: Loaded) {
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff }}>
+    <ServicesProvider
+      services={{ course, sound, progress, judge, account, switchEmailOff, sendReport, findMistakes }}
+    >
       <RouterProvider router={router} />
     </ServicesProvider>
   );

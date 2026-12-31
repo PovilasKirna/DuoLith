@@ -14,6 +14,7 @@ import { Problem } from '@/ui/Problem';
 import { Row, RowIcon, RowText } from '@/ui/Row';
 import { NO_CONNECTION } from './FormPage';
 import { SignInAgain } from './SignInAgain';
+import { Stays } from './Stays';
 import { useAddPasskey } from './useAddPasskey';
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -59,7 +60,7 @@ type RowProps = Pick<Props, 'learner' | 'own' | 'onChange'> & { passkey: Passkey
 function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
   const service = useAccountService();
   const button = useRef<HTMLButtonElement>(null);
-  const [state, setState] = useState<'ready' | 'busy' | 'sign-in-again' | 'failed'>('ready');
+  const [state, setState] = useState<'ready' | 'busy' | 'sign-in-again' | 'last-key' | 'failed'>('ready');
   async function remove() {
     if (!service) return;
     setState('busy');
@@ -67,6 +68,7 @@ function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
       const result = await service.removePasskey(learner, passkey.id);
       if (result === 'too-long-ago') return setState('sign-in-again');
       if (result === 'signed-out') return service.open('/settings');
+      if (result === 'last-key') return setState('last-key');
       await onChange();
     } catch {
       setState('failed');
@@ -88,6 +90,11 @@ function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
         <DialogContent uninvited returnTo={button}>
           {state === 'sign-in-again' ? (
             <SignInAgain ways={own} to="remove a passkey" />
+          ) : state === 'last-key' ? (
+            <Stays title="This is your only key">
+              You can use the admin panel, and that needs a passkey or an authenticator app. Add another one
+              first. Then you can remove this one.
+            </Stays>
           ) : (
             <>
               <DialogTitle>Remove this passkey?</DialogTitle>
