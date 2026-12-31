@@ -32,35 +32,39 @@ internal sealed class PeopleStore(GandriusDbContext database, IAccountStore acco
 
     public async Task<IReadOnlyList<FoundPerson>> FindAsync(EmailAddress address, CancellationToken cancellationToken)
     {
-        var found = (await accounts.FindByAddressAsync(address.Value, cancellationToken))
-            .Where(learner => !learner.IsDeleted).ToList();
-        var ids = found.ConvertAll(learner => learner.Id);
+        var ids = (await accounts.FindByAddressAsync(address.Value, cancellationToken))
+            .Select(learner => learner.Id).ToList();
+
+        // From here on, only what this finds counts. Someone can have deleted or erased their account in between.
+        var found = await (from user in database.Users
+                           where ids.Contains(user.LearnerId)
+                           join learner in database.Learners on user.LearnerId equals learner.Id
+                           where learner.DeletedAt == null
+                           join member in database.Members on learner.Id equals member.LearnerId into members
+                           from member in members.DefaultIfEmpty()
+                           orderby learner.CreatedAt
+                           select new
+                           {
+                               learner.Id,
+                               learner.CreatedAt,
+                               learner.LastSeenAt,
+                               HasPasskey = database.UserPasskeys.Any(passkey => passkey.UserId == user.Id),
+                               user.TwoFactorEnabled,
+                               Name = member == null ? null : member.Name,
+                               Role = member == null ? null : member.Role,
+                           }).ToListAsync(cancellationToken);
         var addresses = await ReadAddressesAsync(ids, cancellationToken);
-        var members = await database.Members.AsNoTracking().Where(row => ids.Contains(row.LearnerId))
-            .ToDictionaryAsync(row => row.LearnerId, cancellationToken);
-        var keys = await database.Users.Where(user => ids.Contains(user.LearnerId))
-            .Select(user => new
-            {
-                user.LearnerId,
-                user.TwoFactorEnabled,
-                HasPasskey = database.UserPasskeys.Any(passkey => passkey.UserId == user.Id),
-            })
-            .ToDictionaryAsync(user => user.LearnerId, cancellationToken);
         return
         [
-            .. found.Select(learner =>
-            {
-                var member = members.GetValueOrDefault(learner.Id);
-                return new FoundPerson(
-                    learner.Id,
-                    [.. addresses[learner.Id]],
-                    learner.CreatedAt,
-                    learner.LastSeenAt,
-                    keys[learner.Id].HasPasskey,
-                    keys[learner.Id].TwoFactorEnabled,
-                    member?.Name,
-                    member?.Role);
-            }),
+            .. found.Select(person => new FoundPerson(
+                person.Id,
+                [.. addresses[person.Id]],
+                person.CreatedAt,
+                person.LastSeenAt,
+                person.HasPasskey,
+                person.TwoFactorEnabled,
+                person.Name,
+                person.Role)),
         ];
     }
 
