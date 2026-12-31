@@ -1,27 +1,40 @@
 import { useEffect, useState } from 'react';
-import { type Course, type Mistake, useCourse, useFindMistakes, type WordNotes } from '@/app/services';
+import {
+  type Course,
+  type Mistake,
+  useCourse,
+  useFindMistakes,
+  useProgress,
+  type WordNotes,
+} from '@/app/services';
 import { markDrill, markMeaning, markPicture, splitDrill } from '@/engine/judge';
 import { dayOf } from '@/engine/progress';
-import type { Drill, Item, ItemId } from '@/types';
+import type { Drill, DrillForm, Item, ItemId } from '@/types';
 import { Line, Section } from './WordParts';
 
-type Props = { wordId: ItemId } & WordNotes;
+type Props = { title: string } & (
+  | ({ wordId: ItemId; form?: undefined } & WordNotes)
+  | { form: DrillForm; wordId?: undefined; forms?: undefined; uses?: undefined }
+);
 
-/** What they last answered wrong with this word, if there's anything. Without a connection it's left out. */
-export function Mistakes({ wordId, forms, uses }: Props) {
+/** What they last answered wrong with a word or a form, if there's anything. Without a connection it's left out. */
+export function Mistakes({ title, wordId, form, forms = [], uses = [] }: Props) {
   const course = useCourse();
   const find = useFindMistakes();
   const [mistakes, setMistakes] = useState<Mistake[]>([]);
+  const { learner } = useProgress().progress;
   useEffect(() => {
+    // The server knows nothing yet about someone new, or about progress that is still on its way.
+    if (!learner) return;
     let isHere = true;
-    find(wordId).then(
+    find(form ? { form } : { wordId }).then(
       (found) => isHere && setMistakes(found),
       () => {},
     );
     return () => {
       isHere = false;
     };
-  }, [find, wordId]);
+  }, [find, learner, wordId, form]);
 
   const shown = mistakes.flatMap((mistake) => {
     const item = course.items.find(({ id }) => id === mistake.itemId);
@@ -30,7 +43,7 @@ export function Mistakes({ wordId, forms, uses }: Props) {
   });
   if (!shown.length) return null;
   return (
-    <Section title="Where you missed it">
+    <Section title={title}>
       <ul className="flex flex-col gap-3">
         {shown.map(({ mistake, item, answer }) => (
           <li key={item.id} className="rounded-[20px] border-2 border-line p-4">

@@ -29,18 +29,17 @@ export function PractisePage() {
         icon={<Icon name="x" size={30} weight={3.6} />}
         colour="bg-level-3"
       />
-      <Kind
-        kind="endings"
-        title="Endings only"
-        detail="Cases and verb forms"
-        lines={linesFor('endings')}
-        icon={
-          <b lang="lt" className="text-2xl">
-            -ą
-          </b>
-        }
-        colour="bg-level-1"
-      />
+      <Row asChild variant="button">
+        <Link to="/endings">
+          <RowIcon colour="bg-level-1">
+            <b lang="lt" className="text-2xl">
+              -ą
+            </b>
+          </RowIcon>
+          <RowText title="Your endings" detail="How each case is doing" />
+          <Icon name="next" size={24} weight={3} />
+        </Link>
+      </Row>
       <Kind
         kind="listening"
         title="Listening"

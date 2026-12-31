@@ -91,7 +91,13 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
         )}
 
         {/* Someone else can sign in meanwhile, in another tab. */}
-        <Mistakes key={progress.learner} wordId={word.id} forms={forms} uses={uses} />
+        <Mistakes
+          key={progress.learner}
+          title="Where you missed it"
+          wordId={word.id}
+          forms={forms}
+          uses={uses}
+        />
 
         {uses.length > 0 && (
           <Section title="In sentences">

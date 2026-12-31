@@ -75,7 +75,12 @@ export async function renderAt(
     wide = false,
   }: Options = {},
 ) {
-  vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
+  const screen = { matches: wide, changed: new Set<() => void>() };
+  vi.stubGlobal('matchMedia', () => ({
+    matches: screen.matches,
+    addEventListener: (_: string, changed: () => void) => screen.changed.add(changed),
+    removeEventListener: (_: string, changed: () => void) => screen.changed.delete(changed),
+  }));
   vi.stubGlobal('scrollTo', vi.fn());
   Element.prototype.scrollIntoView = vi.fn();
 
@@ -115,5 +120,11 @@ export async function renderAt(
     progress: () => store.getSnapshot(),
     path: () => router.state.location.pathname,
     go: (to: string) => act(() => router.navigate({ to })),
+    makeNarrow: () =>
+      act(() => {
+        screen.matches = false;
+        for (const changed of screen.changed) changed();
+      }),
+    back: () => act(() => router.history.back()),
   };
 }

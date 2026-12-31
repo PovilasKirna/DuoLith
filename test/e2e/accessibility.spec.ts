@@ -89,7 +89,7 @@ test('the pages around lessons', async ({ page }) => {
     { itemId: 'd-cukraus', exercise: 'ending', given: 'ų', at },
     { itemId: 'w-kate', exercise: 'picture', given: 'w-suo', at },
   ];
-  await page.route('**/api/progress/mistakes/*', (route) => route.fulfill({ json: { mistakes } }));
+  await page.route('**/api/progress/mistakes/**', (route) => route.fulfill({ json: { mistakes } }));
 
   for (const [path, heading] of [
     ['/topic/raides', 'Raidės'],
@@ -113,6 +113,29 @@ test('the pages around lessons', async ({ page }) => {
   await press(page, 'Switch them off');
   await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();
   await inspect(page, 'an email switched off');
+});
+
+test('your endings', async ({ page }) => {
+  await saveProgress(page, {
+    items: Object.fromEntries(
+      ['d-cukraus', '2d-neturiu-brolio', 'd-pienu', 'b-tu'].map((id, strength) => [
+        id,
+        { strength: strength + 2, dueAt: Date.now() + 1e9 },
+      ]),
+    ),
+  });
+  const mistake = { itemId: 'd-cukraus', exercise: 'ending', given: 'ų', at: new Date().toISOString() };
+  await page.route('**/api/progress/mistakes/**', (route) =>
+    route.fulfill({ json: { mistakes: [mistake] } }),
+  );
+  await page.goto('/endings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Your endings' })).toBeVisible();
+  await inspect(page, 'cases');
+  await press(page, 'Verbs');
+  await inspect(page, 'verbs');
+  await page.goto('/endings/genitive');
+  await expect(page.getByRole('heading', { name: 'Missed lately' })).toBeVisible();
+  await inspect(page, 'the genitive');
 });
 
 test('without a connection', async ({ page }) => {
