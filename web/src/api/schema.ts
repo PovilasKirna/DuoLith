@@ -1166,7 +1166,16 @@ export interface components {
       before: null | components['schemas']['WrittenLine'];
     };
     /** @enum {unknown} */
-    LineField: 'lithuanian' | 'english' | 'alternatives' | 'decoys' | 'rule' | 'avoid' | 'options' | 'tip';
+    LineField:
+      | 'lithuanian'
+      | 'english'
+      | 'alternatives'
+      | 'decoys'
+      | 'rule'
+      | 'avoid'
+      | 'options'
+      | 'tip'
+      | 'ready';
     LinePreview: {
       finished: null | components['schemas']['Item'];
       problems: components['schemas']['LineProblem'][];

@@ -4197,7 +4197,8 @@
           "rule",
           "avoid",
           "options",
-          "tip"
+          "tip",
+          "ready"
         ]
       },
       "LinePreview": {

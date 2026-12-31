@@ -18,6 +18,10 @@ public static class LineDifference
         ];
     }
 
+    /// <summary>Its name too, because learners read it when they choose a wrong one.</summary>
+    private static string InWords(DrillOption option) =>
+        option.Name is { Length: > 0 } name ? $"{option.Text} ({name})" : option.Text;
+
     private static Dictionary<LineField, string> FieldsOf(LineContent? content)
     {
         Dictionary<LineField, string> fields = content switch
@@ -32,7 +36,7 @@ public static class LineDifference
             WrittenDrill drill => new()
             {
                 [LineField.Lithuanian] = drill.Text,
-                [LineField.Options] = string.Join(", ", drill.Options.Select(option => option.Text)),
+                [LineField.Options] = string.Join(", ", drill.Options.Select(InWords)),
                 [LineField.Tip] = drill.Tip,
             },
             FramedDrill drill => new()
@@ -70,4 +74,7 @@ public enum LineField
     Avoid,
     Options,
     Tip,
+
+    /// <summary>Whether the next release may have it.</summary>
+    Ready,
 }

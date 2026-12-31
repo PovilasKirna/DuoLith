@@ -27,6 +27,15 @@ public sealed class CourseEditorTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task HoldingALineBackIsInItsHistory()
+    {
+        await RewriteAsync(await EditOfAsync("w-kava"), new Word("kava", "coffee"), isHeld: true);
+
+        var change = Assert.Single(await ListEventsAsync("w-kava"));
+        Assert.Equal([new FieldChange(LineField.Ready, "Yes", "Not yet")], change.Changes);
+    }
+
+    [PostgresFact]
     public async Task NobodyWritesOverSomeoneElse()
     {
         var (first, second) = (await EditOfAsync("w-kava"), await EditOfAsync("w-kava"));
@@ -129,8 +138,8 @@ public sealed class CourseEditorTests : DatabaseTest
     private Task<LineEdit> EditOfAsync(string id) =>
         RunAsync<ICourseDraftStore, LineEdit>(drafts => drafts.EditOfAsync(id));
 
-    private Task<EditResult> RewriteAsync(LineEdit edit, LineContent content) =>
-        RunAsync<ICourseEditor, EditResult>(editor => editor.RewriteAsync(edit, content, isHeld: false, default));
+    private Task<EditResult> RewriteAsync(LineEdit edit, LineContent content, bool isHeld = false) =>
+        RunAsync<ICourseEditor, EditResult>(editor => editor.RewriteAsync(edit, content, isHeld, default));
 
     private Task<string?> AddAsync(NewLine line) =>
         RunAsync<ICourseEditor, string?>(editor => editor.AddAsync(line, CourseEdits.Editor, DateTimeOffset.UtcNow, default));

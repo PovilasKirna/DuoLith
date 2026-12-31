@@ -38,6 +38,20 @@ public sealed class CourseDraftTests
     }
 
     [Fact]
+    public void ALineThatWasTakenOutIsGoneAlsoWhenItsTextIsntReady()
+    {
+        var draft = Draft([Topic("a", ["w-1", "w-2"])], ["w-1", "w-2"]);
+        draft.Lines[1].Hold(true);
+        draft.Lines[1].TakeOut(DateTimeOffset.UnixEpoch);
+        var live = new Dictionary<string, LineContent> { ["w-2"] = new Word("live", "live") };
+
+        Assert.Equal([["w-1"]], draft.ForRelease(live).Topics[0].Lessons);
+
+        draft.Lines[1].BringBack();
+        Assert.Equal(live["w-2"], draft.ForRelease(live).Lines[1].Content);
+    }
+
+    [Fact]
     public void ALessonWhoseLinesWereAllTakenOutIsEmpty()
     {
         var draft = Draft([Topic("a", ["w-1"], ["w-2"])], ["w-1", "w-2"]);

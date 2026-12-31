@@ -9,6 +9,7 @@ const NAMES: Record<FieldChange['field'], string> = {
   avoid: 'Endings to leave out',
   options: 'Choices',
   tip: 'Tip',
+  ready: 'Ready for the next release',
 };
 
 const IN_LITHUANIAN: FieldChange['field'][] = ['lithuanian', 'alternatives', 'decoys', 'options'];

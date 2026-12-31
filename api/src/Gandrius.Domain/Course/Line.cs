@@ -12,7 +12,10 @@ public sealed class Line(string id, string topicId, int position, LineContent co
 
     public LineContent Content { get; private set; } = content;
 
-    /// <summary>Not ready yet: the next release leaves it as it is live, or leaves it out when it's new.</summary>
+    /// <summary>
+    /// Its text isn't ready yet: the next release leaves it as it is live, or leaves it out when it's new. It stays so
+    /// while a line is out, and counts again when it comes back.
+    /// </summary>
     public bool IsHeld { get; private set; }
 
     /// <summary>When it was taken out of the course. Lessons keep its place, for when it comes back.</summary>
