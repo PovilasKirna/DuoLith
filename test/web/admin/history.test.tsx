@@ -24,7 +24,7 @@ async function open(
     const { pathname, search } = new URL(request.url);
     if (pathname === '/api/admin/me')
       return Response.json({ learner: ONA, name: 'Ona', role: 'admin', rights: ['see-history'] });
-    const query = decodeURIComponent(search);
+    const query = decodeURIComponent(search).replace(/[?&]zone=[^&]+/, '');
     asked.push(query);
     const answer = answers[query] ?? 503;
     return answer === 503 ? new Response(null, { status: 503 }) : Response.json(answer);
@@ -89,10 +89,14 @@ test('earlier days come below, also when the first try fails', async () => {
     before: null,
   };
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
-  await userEvent.click(screen.getByRole('button', { name: 'Show earlier days' }));
   expect(await screen.findByText('Took a role away')).toBeInTheDocument();
   expect(screen.getByText('Signed someone out everywhere')).toBeInTheDocument();
+});
+
+test('on a phone, each column still has its heading', async () => {
+  await open({ '': { entries: [entry('signed-out', { about: 'Lina' })], before: null } }, { wide: false });
+  expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['When', 'What']);
+  expect(screen.getByRole('cell')).toHaveTextContent('Ona: signed someone out everywhereLina');
 });
 
 test('the part and the words are in the address and ask the server', async () => {

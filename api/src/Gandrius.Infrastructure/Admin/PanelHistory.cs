@@ -18,7 +18,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
     private const string Nothing = "";
 
     public async Task<HistoryPage> ReadAsync(
-        HistoryPart? part, string? words, DateTimeOffset? before, CancellationToken cancellationToken)
+        HistoryPart? part, string? words, DateTimeOffset? before, TimeZoneInfo zone, CancellationToken cancellationToken)
     {
         var search = (words ?? Nothing).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var course = await ReadCourseAsync(cancellationToken);
@@ -33,7 +33,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                 return new HistoryPage(found, limit);
             }
 
-            var from = new DateTimeOffset(last.UtcDateTime.Date.AddDays(1 - DaysAtOnce), TimeSpan.Zero);
+            var from = StartOf(DayOf(last, zone).AddDays(1 - DaysAtOnce), zone);
             var entries = new List<HistoryEntry>();
             if (part is null or HistoryPart.Course or HistoryPart.People)
             {
@@ -42,7 +42,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
 
             if (part is null or HistoryPart.Course)
             {
-                entries.AddRange(await ReadChecksAsync(from, limit, names, course, search, cancellationToken));
+                entries.AddRange(await ReadChecksAsync(from, limit, zone, names, course, search, cancellationToken));
             }
 
             if (part is null or HistoryPart.Releases && search.Length == 0)
@@ -50,12 +50,26 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                 entries.AddRange(await ReadReleasesAsync(from, limit, cancellationToken));
             }
 
-            found.AddRange(entries.OrderByDescending(entry => entry.At));
             limit = from;
+            foreach (var day in entries.OrderByDescending(entry => entry.At).GroupBy(entry => DayOf(entry.At, zone)))
+            {
+                if (found.Count >= EntriesPerPage)
+                {
+                    break;
+                }
+
+                found.AddRange(day);
+                limit = StartOf(day.Key, zone);
+            }
         }
 
         return new HistoryPage(found, Before: null);
     }
+
+    private static DateTime DayOf(DateTimeOffset at, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(at, zone).Date;
+
+    private static DateTimeOffset StartOf(DateTime day, TimeZoneInfo zone) =>
+        new DateTimeOffset(day, zone.GetUtcOffset(day)).ToUniversalTime();
 
     private static ChangeKind[] KindsOf(HistoryPart? part) => part switch
     {
@@ -108,7 +122,8 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             from change in changes
             let who = change.By is { } learner ? names.GetValueOrDefault(learner) : null
             let entry = ToEntry(change, who)
-            where Matches(search, who, entry.About, course.ByText.GetValueOrDefault(change.Subject)?.Translation)
+            let line = course.ByText.GetValueOrDefault(change.Subject)
+            where Matches(search, who, entry.About, line?.Translation, line?.Topic, line?.TopicTranslation)
             select entry;
 
         HistoryEntry ToEntry(StoredChange change, string? by)
@@ -133,6 +148,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
     private async Task<IEnumerable<HistoryEntry>> ReadChecksAsync(
         DateTimeOffset from,
         DateTimeOffset before,
+        TimeZoneInfo zone,
         Dictionary<Guid, string> names,
         LiveLines course,
         string[] search,
@@ -147,11 +163,11 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             let who = names.GetValueOrDefault(check.By)
             let line = course.ById.GetValueOrDefault(check.LineId)
             where Matches(search, who, line?.Text, line?.Translation, line?.Topic, line?.TopicTranslation)
-            group check by (check.By, line?.Topic, check.At.UtcDateTime.Date) into day
+            group (check.At, check.LineId, line?.Topic) by (check.By, line?.TopicId, DayOf(check.At, zone)) into day
             select new HistoryEntry(
                 HistoryKind.LinesChecked, day.Max(check => check.At), names.GetValueOrDefault(day.Key.By), IsByServer: false)
             {
-                About = day.Key.Topic,
+                About = day.First().Topic,
                 Lines = day.Select(check => check.LineId).Distinct().Count(),
             };
     }
@@ -184,7 +200,12 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                from topic in level.Topics
                from line in release.Course.LinesOf(release.Course.FindTopic(topic.Id)!)
                select new LiveLine(
-                   line.Id, line.Content.Lithuanian.First(), line.Content.Translation, topic.Name, topic.Translation),
+                   line.Id,
+                   line.Content.Lithuanian.First(),
+                   line.Content.Translation,
+                   topic.Id,
+                   topic.Name,
+                   topic.Translation),
         ]);
     }
 
@@ -211,7 +232,8 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
     private static string? ValueOf(string? json, string name) =>
         json is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(json)?.GetValueOrDefault(name);
 
-    private sealed record LiveLine(string Id, string Text, string Translation, string Topic, string TopicTranslation);
+    private sealed record LiveLine(
+        string Id, string Text, string Translation, string TopicId, string Topic, string TopicTranslation);
 
     /// <summary>What learners have now. An older text is still found by what was said, but without its English.</summary>
     private sealed class LiveLines(IReadOnlyList<LiveLine> lines)

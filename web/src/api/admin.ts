@@ -72,7 +72,12 @@ export const chooseRecording = (lineId: string, text: string, hash: string) =>
 
 /** @param before Where the page before this one ended. */
 export const readHistory = (search: { part?: HistoryPart; words?: string }, before?: string) =>
-  ask(api.GET('/api/admin/history', { params: { query: { ...search, before } }, signal: timeout() }));
+  ask(
+    api.GET('/api/admin/history', {
+      params: { query: { ...search, before, zone: Intl.DateTimeFormat().resolvedOptions().timeZone } },
+      signal: timeout(),
+    }),
+  );
 
 export const readPeople = () => ask(api.GET('/api/admin/people', { signal: timeout() }));
 

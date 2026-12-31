@@ -38,6 +38,43 @@ public sealed class HistoryEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task ADayBeginsWhereWhoeverLooksIs()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin, _name);
+        var evening = new DateTimeOffset(2026, 12, 20, 21, 30, 0, TimeSpan.Zero);
+        await SaveAsync(ona, ("w-kate", evening), ("w-suo", evening.AddHours(1)));
+
+        Assert.Single(await ReadAsync(ona, $"part=course&words={_name}"));
+        Assert.Equal(2, (await ReadAsync(ona, $"part=course&words={_name}&zone=Europe/Vilnius")).Count);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ona.Browser.GetAsync("/api/admin/history?zone=Nowhere")).StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task TwoTopicsWithTheSameNameStayApart()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin, _name);
+        var course = await ona.Browser.GetFromJsonAsync<JsonElement>("/api/admin/lines");
+        var lines = course.GetProperty("topics").EnumerateArray().GroupBy(topic => Text(topic, "name")).First(same => same.Count() > 1)
+            .Select(topic => course.GetProperty("lines").EnumerateArray().First(line => Text(line, "topicId") == Text(topic, "id")))
+            .Select(line => (Text(line, "id")!, DateTimeOffset.UtcNow)).ToArray();
+
+        await SaveAsync(ona, lines);
+
+        Assert.Equal(lines.Length, (await ReadAsync(ona, $"part=course&words={_name}")).Count);
+    }
+
+    [PostgresFact]
+    public async Task AChosenRecordingIsFoundByItsTopic()
+    {
+        await _released.Api.RunAsync("import-recordings", RealCourse.Root);
+        var ona = await _panel!.NewMemberAsync(Role.Admin, _name);
+        await _released.Database.ExecuteAsync(
+            $"INSERT INTO admin.changes (at, by, kind, subject) VALUES (now(), '{ona.Learner}', 'RecordingChosen', 'katė')");
+
+        Assert.Equal("katė", Text(Assert.Single(await ReadAsync(ona, $"words={_name} letters")), "about"));
+    }
+
+    [PostgresFact]
     public async Task AnyWordOfALineFindsItWithoutAccentsOrCapitals()
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin, _name);
@@ -87,8 +124,7 @@ public sealed class HistoryEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
         var before = Uri.EscapeDataString(first.GetProperty("before").GetString()!);
         var second = await ReadPageAsync(ona, $"words={_name}&part=course&before={before}");
 
-        Assert.InRange(first.GetProperty("entries").GetArrayLength(), 50, 59);
-        Assert.Equal(60, first.GetProperty("entries").GetArrayLength() + second.GetProperty("entries").GetArrayLength());
+        Assert.Equal((50, 10), (first.GetProperty("entries").GetArrayLength(), second.GetProperty("entries").GetArrayLength()));
         Assert.Equal(JsonValueKind.Null, second.GetProperty("before").ValueKind);
     }
 

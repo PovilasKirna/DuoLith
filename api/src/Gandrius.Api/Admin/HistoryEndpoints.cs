@@ -18,6 +18,7 @@ internal static class HistoryEndpoints
         [Description("It's course, releases or people. Without it, everything.")] string? part,
         [Description("Each word has to be in a line, a topic or a name.")] string? words,
         [Description("From the page before this one.")] DateTimeOffset? before,
+        [Description("Where a day begins, such as Europe/Vilnius. Without it, in UTC.")] string? zone,
         IPanelHistory history,
         CancellationToken cancellationToken)
     {
@@ -33,6 +34,12 @@ internal static class HistoryEndpoints
             only = read;
         }
 
-        return TypedResults.Ok(await history.ReadAsync(only, words, before, cancellationToken));
+        var days = TimeZoneInfo.Utc;
+        if (zone is not null && !TimeZoneInfo.TryFindSystemTimeZoneById(zone, out days))
+        {
+            return TypedResults.Problem("There's no such time zone.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return TypedResults.Ok(await history.ReadAsync(only, words, before, days, cancellationToken));
     }
 }
