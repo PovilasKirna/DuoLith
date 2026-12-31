@@ -37,8 +37,10 @@ test.each([
   expect(wantsApp('/guides/cases')).toBe(false);
 });
 
-test('so does a learner of the first version', () => {
+test('so does a learner of the first version, whatever was saved since', () => {
   localStorage.setItem(FIRST_VERSION_KEY, '{}');
+  expect(wantsApp('/')).toBe(true);
+  localStorage.setItem(PROGRESS_KEY, 'broken');
   expect(wantsApp('/')).toBe(true);
 });
 

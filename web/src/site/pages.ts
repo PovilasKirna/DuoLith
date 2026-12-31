@@ -1,5 +1,8 @@
 import type { ComponentType } from 'react';
 import { FrontPage } from './FrontPage';
+import { AlphabetGuide } from './guides/AlphabetGuide';
+import { CasesGuide } from './guides/CasesGuide';
+import { GreetingsGuide } from './guides/GreetingsGuide';
 
 type SitePage = {
   path: string;
@@ -17,6 +20,27 @@ export const pages: SitePage[] = [
     description:
       'Learn Lithuanian in short, free lessons, with every ending explained. No account needed, on a phone or a computer.',
     Page: FrontPage,
+  },
+  {
+    path: '/guides/cases',
+    title: 'The seven Lithuanian cases | Gandrius',
+    description:
+      'What each of the seven Lithuanian cases does, with a table of endings and a sentence to listen to for each one.',
+    Page: CasesGuide,
+  },
+  {
+    path: '/guides/alphabet',
+    title: 'The Lithuanian alphabet | Gandrius',
+    description:
+      'All 32 letters of the Lithuanian alphabet, how the nine new ones sound, and a word to listen to for each of them.',
+    Page: AlphabetGuide,
+  },
+  {
+    path: '/guides/greetings',
+    title: 'Lithuanian greetings | Gandrius',
+    description:
+      'How to say hello, how are you, thank you, please and goodbye in Lithuanian, who to say it to, and how it sounds.',
+    Page: GreetingsGuide,
   },
 ];
 

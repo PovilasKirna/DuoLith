@@ -5,7 +5,8 @@ import { expect, test } from 'vitest';
 import { LinesProvider } from '@/app/services';
 import data from '@/content/course.json';
 import { FrontPage } from '@/site/FrontPage';
-import { siteCourse, siteRecordings } from '@/site/lines';
+import { siteCourse } from '@/site/lines';
+import { pages } from '@/site/pages';
 
 function open() {
   const sound = fakeSound();
@@ -57,6 +58,10 @@ test('only the first tap is an answer', async () => {
   expect(sound.effect).toHaveBeenCalledOnce();
 });
 
-test('the lines have a recording', () => {
-  expect([...siteRecordings.keys()].sort()).toEqual(['kava be cukraus', 'kava su pienu', 'labas']);
+test('each guide has a card that leads to its page', () => {
+  open();
+  const cards = within(screen.getByRole('region', { name: /^Free guides/ })).getAllByRole('link');
+  expect(cards.map((card) => card.getAttribute('href'))).toEqual(
+    pages.map(({ path }) => path).filter((path) => path !== '/'),
+  );
 });

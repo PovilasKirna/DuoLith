@@ -48,11 +48,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-test('the page that the build wrote is the one that the browser takes over', async () => {
+test.each(finished)('$path as the build wrote it is what the browser takes over', async ({ path }) => {
   const problems = vi.spyOn(console, 'error');
   vi.mocked(progressServer.read).mockResolvedValue(null);
-  await open();
-  expect(screen.getByRole('button', { name: 'aus' })).toBeInTheDocument();
+  await open(path);
+  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   expect(problems).not.toHaveBeenCalled();
   expect(showApp).not.toHaveBeenCalled();
 });

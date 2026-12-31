@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { progressServer } from '@/api/progress';
 import { LinesProvider } from '@/app/services';
 import { createSound } from '@/audio/sound';
@@ -27,14 +27,15 @@ export async function showPage(root: HTMLElement) {
   // From here on, React hears what is pressed.
   const { lastPressed } = window;
   const leave = await new Promise<() => void>((ready) => {
-    const shown = hydrateRoot(
-      root,
+    const content = (
       <LinesProvider course={siteCourse} sound={sound}>
         <Ready onReady={() => ready(() => shown.unmount())}>
           <Page />
         </Ready>
-      </LinesProvider>,
+      </LinesProvider>
     );
+    const shown = root.hasChildNodes() ? hydrateRoot(root, content) : createRoot(root);
+    if (!root.hasChildNodes()) shown.render(content);
   });
   lastPressed?.click();
   if (page.path !== '/' || !(await isLearner())) return;

@@ -97,6 +97,16 @@ test('the front page can be read without JavaScript, and its links work', async 
   await context.close();
 });
 
+test('a guide opens from the front page, and leads to the first lesson', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'The seven cases' }).click();
+  await expect(page).toHaveTitle('The seven Lithuanian cases | Gandrius');
+  await page.getByRole('button', { name: /^kava/ }).click();
+  await expect(page.getByRole('cell', { name: 'kavomis' })).toBeVisible();
+  await page.getByRole('link', { name: 'Start the first lesson' }).click();
+  await expect(page.getByRole('button', { name: 'Just curious' })).toBeVisible();
+});
+
 test('a learner comes back to their path, also when the browser forgot them', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page).toHaveURL('/lesson/raides-1');

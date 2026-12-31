@@ -67,6 +67,17 @@ async function inspect(page: Page, what: string, part = 'html') {
   if (isPhone) await page.setViewportSize(usual);
 }
 
+test('the guides', async ({ page }) => {
+  await page.goto('/#guides');
+  const cards = page.getByRole('region', { name: /^Free guides/ }).getByRole('link');
+  const guides = await cards.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+  expect(guides.length).toBeGreaterThan(0);
+  for (const guide of guides) {
+    await page.goto(guide);
+    await inspect(page, guide);
+  }
+});
+
 test('the first visit and the placement test', async ({ page }) => {
   await page.goto('/');
   await inspect(page, 'front page');
