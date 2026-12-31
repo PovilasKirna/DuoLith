@@ -262,7 +262,11 @@ test('the admin panel', async ({ page, isMobile }) => {
             'I would like to make an appointment.',
           ),
           line('d2', 'dovana', 'present'),
-          { ...line('d3', 'Kada tavo gimtadienis?', 'When is your birthday?'), recording: null },
+          {
+            ...line('d3', 'Kada tavo gimtadienis?', 'When is your birthday?'),
+            recording: null,
+            newRecordings: 0,
+          },
         ],
       },
     }),
@@ -313,9 +317,9 @@ test('the admin panel', async ({ page, isMobile }) => {
     }),
   );
   await page.route('**/api/admin/recordings/credits', (route) =>
-    route.fulfill({ json: { canMake: true, used: [] } }),
+    route.fulfill({ json: { canMake: true, used: [{ name: 'Ona', credits: 1240 }] } }),
   );
-  await page.getByRole('link', { name: /new for dovana/ }).click();
+  await page.getByRole('link', { name: 'the recordings of dovana' }).click();
   await expect(
     page
       .getByRole(isMobile ? 'radio' : 'listitem')
@@ -328,6 +332,13 @@ test('the admin panel', async ({ page, isMobile }) => {
   await press(page, /^Make a new one/);
   await expect(page.getByRole('alert')).toBeVisible();
   await inspect(page, 'how to make a recording, with a mistake');
+
+  // Not answered until the pictures are taken, so one is being made.
+  await page.route('**/api/admin/recordings', () => {});
+  await page.goto('/admin/check/list?show=silent');
+  await press(page, isMobile ? 'Make all, 22 credits' : 'Make one for each, 22 credits');
+  await expect(page.getByText('Being made')).toBeVisible();
+  await inspect(page, 'making one for each line');
 });
 
 test('what a signed-in person is asked', async ({ page }) => {
