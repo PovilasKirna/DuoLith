@@ -34,9 +34,12 @@ public sealed class CheckEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         var answer = await editor.Browser.GetFromJsonAsync<JsonElement>("/api/admin/lines");
 
         var topics = answer.GetProperty("topics").EnumerateArray().Select(topic => topic.GetProperty("id").GetString()).ToList();
-        var lines = answer.GetProperty("lines").EnumerateArray().ToList();
+        var all = answer.GetProperty("lines").EnumerateArray().ToList();
         Assert.Equal(85, topics.Count);
-        Assert.Equal(lines.Count, lines.Select(line => line.GetProperty("id").GetString()).Distinct().Count());
+        Assert.Equal(all.Count, all.Select(line => line.GetProperty("id").GetString()).Distinct().Count());
+
+        // Learners don't have the ones that aren't ready, and those have no recording yet.
+        var lines = all.Where(line => !line.GetProperty("isHeld").GetBoolean()).ToList();
 
         // Also what's only offered as a wrong answer. A line without a topic would be missing here.
         var course = await editor.Browser.GetFromJsonAsync<JsonElement>("/api/course/1/items");

@@ -34,6 +34,68 @@ Phrases:
     Decoys:
       - dirbu
       - mano
+  - Id: 1p-mano-sese-mokytoja
+    Phrase: Mano sesė mokytoja.
+    Translation: My sister is a teacher.
+    Alternative versions:
+      - Mano sesė yra mokytoja.
+      - Mano sesuo mokytoja.
+    Not ready: true
+  - Id: 1p-as-dirbu-mokykloje
+    Phrase: Aš dirbu mokykloje.
+    Translation: I work in a school.
+    Alternative versions:
+      - Dirbu mokykloje.
+    Not ready: true
+  - Id: 1p-mano-brolis-dirba-ligonineje
+    Phrase: Mano brolis dirba ligoninėje.
+    Translation: My brother works in a hospital.
+    Not ready: true
+  - Id: 1p-ar-tavo-mama-gydytoja
+    Phrase: Ar tavo mama gydytoja?
+    Translation: Is your mum a doctor?
+    Alternative versions:
+      - Ar tavo mama yra gydytoja?
+    Not ready: true
+  - Id: 1p-tetis-dirba-vakare
+    Phrase: Tėtis dirba vakare.
+    Translation: Dad works in the evening.
+    Alternative versions:
+      - Vakare tėtis dirba.
+      - Tėtis dirba vakarais.
+    Not ready: true
+  - Id: 1p-mano-tetis-virejas
+    Phrase: Mano tėtis virėjas.
+    Translation: My dad is a cook.
+    Alternative versions:
+      - Mano tėtis yra virėjas.
+    Not ready: true
+  - Id: 1p-kur-tu-dirbi
+    Phrase: Kur tu dirbi?
+    Translation: Where do you work?
+    Alternative versions:
+      - Kur dirbi?
+    Not ready: true
+  - Id: 1p-mes-dirbame-bibliotekoje
+    Phrase: Mes dirbame bibliotekoje.
+    Translation: We work in a library.
+    Alternative versions:
+      - Dirbame bibliotekoje.
+    Not ready: true
+  - Id: 1p-kur-dirba-tavo-draugas
+    Phrase: Kur dirba tavo draugas?
+    Translation: Where does your friend work? (a boy)
+    Alternative versions:
+      - Kur tavo draugas dirba?
+    Not ready: true
+  - Id: 1p-man-patinka-mano-darbas
+    Phrase: Man patinka mano darbas.
+    Translation: I like my work.
+    Alternative versions:
+      - Aš mėgstu savo darbą.
+      - Mėgstu savo darbą.
+      - Mano darbas man patinka.
+    Not ready: true
 Drills:
   - Id: 1d-dirbu
     Frame: Aš {dirbti:prs.1sg}.
@@ -62,3 +124,14 @@ Lessons:
     - 1p-kur-dirba
     - 1d-dirbame
     - 1d-dirbi
+Practice:
+  - - 1p-mano-sese-mokytoja
+    - 1p-as-dirbu-mokykloje
+    - 1p-mano-brolis-dirba-ligonineje
+    - 1p-ar-tavo-mama-gydytoja
+    - 1p-tetis-dirba-vakare
+  - - 1p-mano-tetis-virejas
+    - 1p-kur-tu-dirbi
+    - 1p-mes-dirbame-bibliotekoje
+    - 1p-kur-dirba-tavo-draugas
+    - 1p-man-patinka-mano-darbas

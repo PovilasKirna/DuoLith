@@ -23,7 +23,7 @@ public interface IReleaseStore
     /// </summary>
     /// <param name="inGit">Has to be the live version, because from now on git only gets a copy of what changes.</param>
     /// <returns>False when it's another course. Then nothing has changed.</returns>
-    Task<bool> EditInPanelAsync(ReleaseSource inGit, CancellationToken cancellationToken);
+    Task<bool> EditInPanelAsync(CourseDraft inGit, CancellationToken cancellationToken);
 
     /// <summary>The release that was live when the panel became the source of the course. Null while that is still git.</summary>
     Task<int?> FindLastFromGitAsync(CancellationToken cancellationToken);

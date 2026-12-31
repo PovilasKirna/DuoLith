@@ -132,7 +132,7 @@ internal static class CourseCommands
         try
         {
             var source = CourseJson.Read<ReleaseSource>(await File.ReadAllTextAsync(file));
-            if (!ReleaseSource.Of(CourseFiles.Read(folder)).IsSameAs(source))
+            if (!ReleaseSource.OfFiles(CourseFiles.Read(folder), source).IsSameAs(source))
             {
                 return await FailAsync(output, $"The course in {folder} isn't the same as {file}.");
             }
@@ -168,7 +168,7 @@ internal static class CourseCommands
     {
         try
         {
-            var inGit = ReleaseSource.Of(CourseFiles.Read(folder));
+            var inGit = CourseFiles.Read(folder);
             // After a deployment that has begun, because that one would still release the draft.
             var isDone = await services.GetRequiredService<DeploymentTurn>().RunAsync(
                 () => services.GetRequiredService<IReleaseStore>().EditInPanelAsync(inGit, CancellationToken.None),
