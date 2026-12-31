@@ -185,6 +185,23 @@ public sealed class ReleaseStoreTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task TheLastVersionFromGitIsTheOneThatWasLiveWhenThePanelTookOver()
+    {
+        await ReleaseAsync();
+        Assert.Null(await FindLastFromGitAsync());
+
+        await Database.QueryAsync<int>(
+            "WITH now_panel AS (UPDATE course.source SET name = 'Panel', since = clock_timestamp()) SELECT 1");
+        await RewriteAsync("w-kava", NewCoffee);
+        await ReleaseAsync();
+
+        Assert.Equal(1, await FindLastFromGitAsync());
+
+        Task<int?> FindLastFromGitAsync() =>
+            RunAsync<IReleaseStore, int?>(releases => releases.FindLastFromGitAsync(default));
+    }
+
+    [PostgresFact]
     public async Task GoingBackTwiceToTheSameVersionIsOnce()
     {
         await ReleaseAsync();

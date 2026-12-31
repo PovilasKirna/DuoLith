@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Gandrius.Api.Course;
+using Gandrius.Application.Course;
+using Gandrius.Infrastructure.Course.Import;
 using Gandrius.Tests.Support;
 
 namespace Gandrius.Api.Tests.Course;
@@ -40,6 +42,23 @@ public sealed class CourseCommandsTests : IAsyncLifetime
 
         Assert.Equal(1, exitCode);
         Assert.Contains("import <folder>", output, StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
+    public async Task ComparesTheFilesWithTheSourceOfAVersion()
+    {
+        var file = Path.GetTempFileName();
+        var source = ReleaseSource.Of(CourseFiles.Read(RealCourse.Root));
+        await File.WriteAllTextAsync(file, CourseJson.Write(source));
+        var (same, _) = await Api.RunAsync("compare", RealCourse.Root, file);
+        await File.WriteAllTextAsync(file, CourseJson.Write(source with { Lines = [.. source.Lines.Skip(1)] }));
+        var (other, output) = await Api.RunAsync("compare", RealCourse.Root, file);
+        await File.WriteAllTextAsync(file, "no JSON");
+        var (broken, _) = await Api.RunAsync("compare", RealCourse.Root, file);
+        File.Delete(file);
+
+        Assert.Equal((0, 1, 1), (same, other, broken));
+        Assert.Contains("isn't the same", output, StringComparison.Ordinal);
     }
 
     [PostgresFact]

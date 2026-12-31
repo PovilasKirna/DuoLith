@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Gandrius.Application.Course;
+using Gandrius.Infrastructure.Course.Import;
 using Gandrius.Tests.Support;
 
 namespace Gandrius.Api.Tests.Course;
@@ -35,6 +37,19 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
             ["new", "variations", "reminder", "new", "variations", "review"],
             topics.Single(topic => topic.GetProperty("id").GetString() == "kambarys")
                 .GetProperty("lessons").EnumerateArray().Select(lesson => lesson.GetProperty("kind").GetString()));
+    }
+
+    [PostgresFact]
+    public async Task TheSourceOfAReleaseIsTheCourseAsItWasWritten()
+    {
+        var releases = await ReadAsync("/api/course/releases");
+        using var answer = await _client.GetAsync("/api/course/releases/1/source");
+        var source = await answer.Content.ReadAsStringAsync();
+
+        AssertJson("""{ "versions": [1], "live": 1, "lastFromGit": null }""", releases);
+        Assert.Equal("application/json", answer.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(CourseJson.Write(ReleaseSource.Of(CourseFiles.Read(RealCourse.Root))), source);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/course/releases/2/source")).StatusCode);
     }
 
     [PostgresFact]

@@ -298,6 +298,62 @@
         }
       }
     },
+    "/api/course/releases": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "Which versions there are, and which one is live. For the copy in git.",
+        "operationId": "GetCourseReleases",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseReleases"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/course/releases/{version}/source": {
+      "get": {
+        "tags": [
+          "Course"
+        ],
+        "summary": "What a version was made from: the lines as they're written, and the dictionary. For the copy in git.",
+        "operationId": "GetCourseSource",
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonElement"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/progress": {
       "get": {
         "tags": [
@@ -3903,6 +3959,37 @@
             "items": {
               "$ref": "#/components/schemas/Level"
             }
+          }
+        }
+      },
+      "CourseReleases": {
+        "required": [
+          "versions",
+          "live",
+          "lastFromGit"
+        ],
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "live": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lastFromGit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

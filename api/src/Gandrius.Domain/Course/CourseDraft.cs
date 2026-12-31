@@ -22,11 +22,23 @@ public sealed record CourseDraft(
         {
             Lines =
             [
-                .. draft.Lines.Select(line =>
-                    line.IsHeld ? new Line(line.Id, line.TopicId, line.Position, live[line.Id]) : line),
+                .. InFileOrder(draft.Lines.Select(line =>
+                    line.IsHeld ? new Line(line.Id, line.TopicId, line.Position, live[line.Id]) : line)),
             ],
         };
     }
+
+    /// <summary>
+    /// Each topic has its words first, then its phrases, then its drills, as the files in course/ do. A line that was added
+    /// in the panel comes last in its topic otherwise, and then the copy in git would be a different course.
+    /// </summary>
+    private static IEnumerable<Line> InFileOrder(IEnumerable<Line> lines) =>
+        lines.GroupBy(line => line.TopicId).SelectMany(topic => topic.OrderBy(line => line.Content switch
+        {
+            Word => 0,
+            Phrase => 1,
+            _ => 2,
+        }));
 
     private CourseDraft Without(Func<Line, bool> isOut)
     {
