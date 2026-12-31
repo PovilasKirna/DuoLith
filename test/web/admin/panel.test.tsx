@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { AdminLine, NewCheck, SavedCheck } from '@/api/admin';
 import type { Sound } from '@/app/services';
-import { line, ONA, saved, silent, topics } from './lines';
+import { line, noChanges, ONA, saved, silent, topics } from './lines';
 
 const LETTER = line('a', 'Ačiū', 'Thank you', 'raides');
 const PRESENT = line('b', 'Tai yra dovana.', 'This is a present.');
@@ -39,6 +39,7 @@ async function open(path: string, options: Options = {}) {
     }
     if (pathname === '/api/admin/lines') return Response.json({ topics, lines });
     if (pathname === '/api/admin/checks') return Response.json(checks);
+    if (pathname === '/api/admin/changes') return Response.json(noChanges);
     if (pathname !== '/api/admin/me') return new Response(null, { status: 404 });
     if (!server.me) throw new TypeError('Failed to fetch');
     const body = { learner: ONA, name: 'Ona', role: 'editor', rights };
