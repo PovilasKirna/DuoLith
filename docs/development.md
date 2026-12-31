@@ -99,19 +99,26 @@ export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
 
 dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
 dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
-dotnet run --project src/Gandrius.Api -- import ..   # makes the draft equal to course/ and rules/
-dotnet run --project src/Gandrius.Api -- import-recordings ..   # gives each text without a recording the one in course/recordings.yaml
+dotnet run --project src/Gandrius.Api -- import ../../..   # makes the draft equal to course/ and rules/
+dotnet run --project src/Gandrius.Api -- import-recordings ../../..   # gives each text without a recording the one in course/recordings.yaml
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
-dotnet run --project src/Gandrius.Api -- deploy ..   # those four together, while other deployments wait
-dotnet run --project src/Gandrius.Api -- compare .. source.json # whether course/ and rules/ are the same as a version
+dotnet run --project src/Gandrius.Api -- deploy ../../..   # those four together, while other deployments wait
+dotnet run --project src/Gandrius.Api -- compare ../../.. ../../source.json # whether course/ and rules/ are the same as a version
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
-dotnet run --project src/Gandrius.Api -- edit-in-panel ..   # from now on the course is edited in the admin panel, for good
+dotnet run --project src/Gandrius.Api -- edit-in-panel ../../..   # from now on the course is edited in the admin panel, for good
 dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
 dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
 dotnet run --project src/Gandrius.Api -- make-admin <learner id> <name>  # lets them into the admin panel
 dotnet test
 dotnet format --verify-no-changes                    # code style, also checked on every pull request
 docker build -t gandrius-api .                       # the image Vercel runs
+```
+
+`dotnet run` starts in the folder of the project, `src/Gandrius.Api`, so `../../..` is the folder that holds `course/` and `rules/`. Where Windows says "Access is denied" and doesn't start the built program, let `dotnet` load it. That starts in the folder you're in:
+
+```
+dotnet build src/Gandrius.Api
+dotnet src/Gandrius.Api/bin/Debug/net10.0/Gandrius.Api.dll edit-in-panel ..
 ```
 
 The rules for hearts, XP, streaks and reviews are in two languages: `web/src/engine/progress.ts` and `api/src/Gandrius.Domain/Progress/`. The tests of both run the cases in `test/progress-cases.json`, so a change to a rule starts there.
@@ -139,7 +146,7 @@ Every night a job at GitHub, `back-to-git.yml`, asks the live site for its cours
 At first, the course comes from git, and nothing can be corrected on the live site. This changes it, once and for good:
 
 1. Run the job `back-to-git.yml` by hand on the Actions page. It has to end with "That was only to try it out" and without an error, so the course can be copied back.
-2. Check out the commit that is live, and run `edit-in-panel ..` with the `DATABASE_URL` of the live site. It refuses when the live version isn't the same as the files, so no correction in git gets lost.
+2. Check out the commit that is live, and run [`edit-in-panel`](#the-api) with the `DATABASE_URL` of the live site. Neon shows that address, Vercel doesn't. Make sure that it isn't the test site's: `select max(number) from course.releases` gives the live version of the right one, as `/api/course/releases` does. The command refuses when the live version isn't the same as the files, so no correction in git gets lost.
 
 After that, don't edit `course/` in git for the live site: the next copy writes over it. Lines that aren't ready are only in the database then, because the copy has what learners get.
 
