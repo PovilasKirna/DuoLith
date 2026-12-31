@@ -78,10 +78,15 @@ export function Chips({ label, detail, items, onChange, isFixed, maxLength, most
           </form>
         )}
         {!isFixed && typed === null && items.length < most && (
-          <Button ref={add} variant="link" size="sm" onClick={() => setTyped('')}>
+          <Button
+            ref={add}
+            variant="link"
+            size="sm"
+            aria-label={`Add to ${label.toLowerCase()}`}
+            onClick={() => setTyped('')}
+          >
             <Icon name="plus" size={18} weight={3} />
             Add
-            <span className="sr-only"> to {label.toLowerCase()}</span>
           </Button>
         )}
       </div>

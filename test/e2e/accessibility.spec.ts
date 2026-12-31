@@ -463,6 +463,81 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'lines with a problem');
 });
 
+test('correcting a line in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'edit-course'] },
+    }),
+  );
+  const text = {
+    ...{ kind: 'phrase', lt: 'Aš megstu ledus.', en: 'I like ice cream.' },
+    ...{ alternatives: ['Mėgstu ledus.', 'Man patinka ledai.'], decoys: ['ledai', 'nori'] },
+  };
+  const at = '2026-12-30T10:00:00Z';
+  const change = { field: 'english', before: 'I like icecream.', after: 'I like ice cream.' };
+  const line = {
+    ...{ id: 'p-ledus', topicId: 'maistas', version: 7, written: text, isHeld: false, isOut: false },
+    ...{ finished: { id: 'p-ledus', ...text }, live: null, change: 'new', editing: 'until-deployment' },
+    problems: [{ message: 'not in the dictionary: megstu', unknownWord: 'megstu', suggestions: ['mėgstu'] }],
+    usedIn: [{ topicId: 'maistas', lesson: 1, isPractice: false }],
+    history: [{ kind: 'changed', at, by: 'Jonas', changes: [change], before: text }],
+  };
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [
+          {
+            ...{ id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' },
+            ...{ level: 1, lessons: [['p-ledus']], practice: [], grammar: '', problems: [] },
+          },
+        ],
+        lines: [
+          {
+            ...{ id: 'p-ledus', topicId: 'maistas', kind: 'phrase', lt: text.lt, en: text.en },
+            ...{ textHash: '0'.repeat(64), newRecordings: 0, change: 'new', isHeld: false, isOut: false },
+            recording: { text: text.lt, hash: '1'.repeat(64), voice: 'zilvinas', way: 'alone' },
+            problems: ['not in the dictionary: megstu'],
+          },
+        ],
+        editing: 'until-deployment',
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/admin/lines/p-ledus', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: line })
+      : route.fulfill({
+          status: 409,
+          json: {
+            isEditingOff: false,
+            line: { ...line, written: { ...text, lt: 'Aš labai mėgstu ledus.' } },
+          },
+        }),
+  );
+  await page.route('**/api/admin/lines/preview', (route) =>
+    route.fulfill({ json: { finished: { id: 'p-ledus', ...text, lt: 'Aš mėgstu ledus.' }, problems: [] } }),
+  );
+  await page.goto('/admin/course/line/p-ledus');
+  await expect(page.getByRole('heading', { name: 'As learners get it' })).toBeVisible();
+  await inspect(page, 'correcting a line');
+
+  await press(page, 'History of this line');
+  await expect(page.getByText(/Jonas changed it/).last()).toBeVisible();
+  await inspect(page, 'the history of a line');
+  await press(page, 'Close');
+
+  await press(page, 'Use mėgstu');
+  await press(page, 'Add to wrong tiles');
+  await press(page, 'Typing');
+  await inspect(page, 'a line that isn’t saved yet');
+  await press(page, /^Save$/);
+  await expect(page.getByRole('dialog', { name: 'Jonas changed this line too' })).toBeVisible();
+  await inspect(page, 'two changes of the same line');
+});
+
 test('the history of the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

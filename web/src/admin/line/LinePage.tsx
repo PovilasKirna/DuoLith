@@ -1,12 +1,12 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import type { AdminLine, AdminTopic, LineToEdit, WrittenLine } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { Button, Buttons } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
@@ -69,14 +69,14 @@ function Editor({ line, listed, written, topics, editing }: Props) {
     <>
       <Button
         variant="secondary"
-        size={wide ? 'side' : 'default'}
+        size={wide ? 'side' : 'half'}
         disabled={!canSave || (!isUnsaved && line.isHeld)}
         onClick={() => editing.save(true)}
       >
         Not ready yet
       </Button>
       <Button
-        size={wide ? 'side' : 'default'}
+        size={wide ? 'side' : 'half'}
         disabled={!canSave || (!isUnsaved && !line.isHeld)}
         onClick={() => editing.save(false)}
       >
@@ -162,7 +162,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
       <div className="flex flex-1 flex-col gap-6 px-8 pt-7.5 pb-10">
         <header className="flex items-center justify-between gap-6">
           <div className="min-w-0">
-            <BackLink topic={topic}>{topic?.name}</BackLink>
+            <BackLink topic={topic} isNamed />
             <h1 lang="lt" className="text-3xl leading-tight font-extrabold wrap-anywhere">
               {listed.lt}
             </h1>
@@ -208,24 +208,24 @@ function Editor({ line, listed, written, topics, editing }: Props) {
       {links}
       <div className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-3 bg-ground px-5 pt-3 pb-6 low:static">
         {messages}
-        <Buttons>{buttons}</Buttons>
+        <div className="flex gap-3">{buttons}</div>
       </div>
       {dialogs}
     </div>
   );
 }
 
-function BackLink({ topic, children }: { topic?: AdminTopic; children?: ReactNode }) {
+function BackLink({ topic, isNamed = false }: { topic?: AdminTopic; isNamed?: boolean }) {
   return (
     <div className="-ml-2.5 flex">
-      <Button asChild variant={children ? 'link' : 'ghost'} size={children ? 'sm' : 'icon'}>
+      <Button asChild variant={isNamed ? 'link' : 'ghost'} size={isNamed ? 'sm' : 'icon'}>
         <Link
           to="/admin/course"
           search={topic ? { topic: topic.id } : {}}
           aria-label={`Back to ${topic?.name ?? 'the course'}`}
         >
-          <Icon name="back" size={children ? 18 : 24} />
-          <span lang="lt">{children}</span>
+          <Icon name="back" size={isNamed ? 18 : 24} />
+          {isNamed && <span lang="lt">{topic?.name ?? 'Course'}</span>}
         </Link>
       </Button>
     </div>
