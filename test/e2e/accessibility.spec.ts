@@ -482,6 +482,77 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'a new line');
 });
 
+test('releases in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        learner: LEARNER,
+        name: 'Ona',
+        role: 'admin',
+        rights: ['check-lines', 'edit-course', 'release'],
+      },
+    }),
+  );
+  const food = { id: 'maistas', name: 'Ką aš mėgstu valgyti?', translation: 'What do I like to eat?' };
+  const changed = (id: string, lt: string, more: object = {}, changes: object[] = []) => ({
+    line: {
+      ...{ id, lt, en: 'purchase', topicId: 'maistas', kind: 'phrase', textHash: id, newRecordings: 0 },
+      recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
+      ...{ change: 'changed', problems: [], isHeld: false, isOut: false, ...more },
+    },
+    ...{ changes, by: 'Jonas' },
+  });
+  const lines = [
+    changed('l1', 'Aš mėgstu ledus.', {}, [
+      { field: 'english', before: 'I love ice cream.', after: 'I like ice cream.' },
+      { field: 'alternatives', before: null, after: 'Man patinka ledai.' },
+    ]),
+    changed('l2', 'Kiek tai kainuoja?', { recording: null }, [
+      { field: 'lithuanian', before: 'Kiek kainuoja?', after: 'Kiek tai kainuoja?' },
+    ]),
+    changed('l3', 'Nemegstu kavos.', { change: 'new', kind: 'drill', problems: ['bad'], recording: null }),
+    changed('l4', 'Ar turite lojalumo kortelę?', { change: 'taken-out', isOut: true }),
+    changed('l5', 'Mokėsite kortele ar grynaisiais?', { change: 'new', isHeld: true }),
+  ];
+  await page.route('**/api/admin/lines', (route) =>
+    route.fulfill({
+      json: {
+        topics: [{ ...food, level: 1, lessons: [], practice: [], grammar: '', problems: [] }],
+        ...{ lines: lines.map(({ line }) => line), editing: 'on' },
+      },
+    }),
+  );
+  await page.route('**/api/admin/checks', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/admin/changes', (route) =>
+    route.fulfill({
+      json: {
+        live: { number: 14, since: '2026-12-28T10:00:00Z' },
+        ...{ seen: null, isSame: false, lines, editing: 'on', problems: [{ id: 'l3', message: 'bad' }] },
+      },
+    }),
+  );
+  const version = (number: number, day: string, more: object = {}) => ({
+    ...{ number, releasedAt: `2026-12-${day}T10:00:00Z`, by: 'Ona', isByServer: false },
+    ...{ note: null, changedLines: 3, ...more },
+  });
+  await page.route('**/api/admin/releases', (route) =>
+    route.fulfill({
+      json: [
+        version(14, '28', { note: 'More right answers' }),
+        version(13, '21'),
+        version(12, '08', { by: null, isByServer: true }),
+      ],
+    }),
+  );
+  await page.goto('/admin/releases');
+  await expect(page.getByRole('heading', { name: 'Release version 15' })).toBeVisible();
+  await inspect(page, 'the next release');
+  await press(page, 'Go back to it: version 13');
+  await inspect(page, 'going back to a version');
+});
+
 test('correcting a line in the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

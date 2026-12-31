@@ -1,0 +1,97 @@
+import type { CourseChange } from '@/api/admin';
+import { useTitle } from '@/layout/useTitle';
+import { ErrorPage } from '@/pages/ErrorPage';
+import { LoadingPage } from '@/pages/LoadingPage';
+import { Card, CardHeader, CardTitle } from '@/ui/Card';
+import { AdminHeader } from '../AdminFrame';
+import { Messages, Notice } from '../line/LineLayout';
+import { useAdmin } from '../useAdmin';
+import { dayOf } from '../words';
+import { ChangeList } from './ChangeList';
+import { EarlierVersions } from './EarlierVersions';
+import { ReleaseCard } from './ReleaseCard';
+import { useReleases } from './useReleases';
+
+/** What learners get next, and the versions that they had before. */
+export function ReleasesPage() {
+  const { me } = useAdmin();
+  const { loaded, load, isBusy, problem, news, ...can } = useReleases();
+  useTitle('Releases');
+  if (!loaded) return <LoadingPage as="div" />;
+  if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => void load()} />;
+
+  const { changes, releases } = loaded;
+  const { live, editing } = changes;
+  const next = (releases[0]?.number ?? 0) + 1;
+  // Taking a line out doesn't wait, whether its text is ready or not.
+  const waits = ({ line }: CourseChange) => line.isHeld && line.change !== 'taken-out';
+  const going = changes.lines.filter((change) => !waits(change));
+  const waiting = changes.lines.filter(waits);
+  const isOff = editing === 'off';
+  return (
+    <div className="flex flex-1 flex-col gap-6 px-5 pt-4 pb-10 lg:px-8 lg:pt-7.5">
+      <AdminHeader
+        title="Releases"
+        detail={live ? `Version ${live.number}, live since ${dayOf(live.since)}.` : 'Nothing is live yet.'}
+      />
+      <Notice editing={editing} />
+      <Messages problem={problem} news={news} />
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6 lg:flex-[2]">
+          <Card className="gap-1">
+            <CardHeader className="flex-wrap items-baseline">
+              <CardTitle>What changes with version {next}</CardTitle>
+              <p className="text-sm text-muted">{inNumbers(going.length, waiting.length)}</p>
+            </CardHeader>
+            {going.length > 0 ? (
+              <ChangeList
+                changes={going}
+                isBusy={isBusy}
+                action={
+                  isOff
+                    ? null
+                    : ({ line }) =>
+                        line.change === 'taken-out'
+                          ? { name: 'Bring it back', run: () => can.bringBack(line) }
+                          : { name: 'Wait', run: () => can.hold(line, true) }
+                }
+              />
+            ) : (
+              <p className="text-muted">
+                {changes.isSame
+                  ? 'Nothing. Learners have all of it already.'
+                  : 'No lines, only how the lessons are put together.'}
+              </p>
+            )}
+          </Card>
+          {waiting.length > 0 && (
+            <Card className="gap-1">
+              <CardTitle>Waits for a later one</CardTitle>
+              <ChangeList
+                changes={waiting}
+                isBusy={isBusy}
+                action={
+                  isOff ? null : ({ line }) => ({ name: 'Take it along', run: () => can.hold(line, false) })
+                }
+              />
+            </Card>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 lg:min-w-72 lg:flex-1">
+          <ReleaseCard number={next} changes={changes} going={going} isBusy={isBusy} release={can.release} />
+          <EarlierVersions
+            releases={releases}
+            live={live?.number}
+            isBusy={isBusy}
+            goBack={me.rights.includes('release') && !isOff ? can.goBack : null}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function inNumbers(going: number, waiting: number) {
+  const changes = going === 1 ? 'One change' : `${going} changes`;
+  return waiting ? `${changes}, ${waiting} ${waiting === 1 ? 'waits' : 'wait'}` : changes;
+}

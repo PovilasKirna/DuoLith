@@ -179,3 +179,35 @@ export async function allowWord(word: string): Promise<boolean> {
   await ask(Promise.resolve(answer));
   return true;
 }
+
+export type CourseChanges = Schema<'CourseChanges'>;
+export type CourseChange = Schema<'CourseChange'>;
+export type ReleaseSummary = Schema<'ReleaseSummary'>;
+
+export const readChanges = () => ask(api.GET('/api/admin/changes', { signal: timeout() }));
+export const readReleases = () => ask(api.GET('/api/admin/releases', { signal: timeout() }));
+
+/** The number of the version that's live now, or why nothing happened. */
+export type ReleaseAnswer = number | 'changed-since' | 'off';
+
+/** @param seen What was on the screen, so that nothing goes out that nobody saw. */
+export const releaseCourse = (seen: string, note: string) =>
+  askAboutRelease(api.POST('/api/admin/releases', { body: { seen, note }, signal: timeout() }));
+
+export const goBackTo = (number: number) =>
+  askAboutRelease(
+    api.POST('/api/admin/releases/{number}/live', { params: { path: { number } }, signal: timeout() }),
+  );
+
+async function askAboutRelease(
+  request: Promise<{ data?: { number: number }; error?: unknown; response: Response }>,
+): Promise<ReleaseAnswer> {
+  const answer = await request;
+  const refusal =
+    answer.response.status === 409
+      ? (answer.error as Partial<Schema<'ReleaseConflict'>> | undefined)
+      : undefined;
+  // Without a reason, it's someone else who is signed in now.
+  if (refusal?.isEditingOff !== undefined) return refusal.isEditingOff ? 'off' : 'changed-since';
+  return (await ask(Promise.resolve(answer))).number;
+}
