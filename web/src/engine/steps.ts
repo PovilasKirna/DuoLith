@@ -1,6 +1,6 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
 import art from '@/content/art.json';
-import type { Drill, Item, ItemId, Lesson, Pair, Phrase, Play, Step, Table, Word } from '@/types';
+import type { Drill, Item, ItemId, Lesson, Pair, Phrase, Play, SaidNumber, Step, Table, Word } from '@/types';
 import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
 import { isKnown, strengthOf } from './progress';
@@ -178,7 +178,14 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
   const pairStep = (pair: Pair): Step => ({
     type: 'pair',
     itemId: pair.id,
-    options: shuffle([pair.en, pair.swapped], random),
+    options: mix([pair.en, pair.swapped]),
+  });
+
+  const numberStep = (number: SaidNumber): Step => ({
+    type: 'number',
+    itemId: number.id,
+    options: mix([number.shows, ...number.decoys]),
+    heard: canHear(number.id),
   });
 
   const phraseSteps: Record<Help, (phrase: Phrase) => Step[]> = {
@@ -205,6 +212,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
     if (item.kind === 'drill') return [drillStep(item), drillStep(item)];
     if (item.kind === 'table') return [tableStep(item), tableStep(item)];
     if (item.kind === 'pair') return [pairStep(item), pairStep(item)];
+    if (item.kind === 'number') return [numberStep(item), numberStep(item)];
     if (item.kind === 'phrase') {
       if (byEar) return [typingStep(item, true)];
       const ways = phraseSteps[help](item);
@@ -246,7 +254,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
 export function withoutListening(step: Step): Step {
   if (step.type === 'letter') return { ...step, type: 'ending' };
   if (step.type === 'tapHear') return { ...step, type: 'sentence' };
-  if (step.type === 'typing') return { ...step, heard: false };
+  if (step.type === 'typing' || step.type === 'number') return { ...step, heard: false };
   return step;
 }
 

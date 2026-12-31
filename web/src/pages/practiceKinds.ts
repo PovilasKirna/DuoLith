@@ -2,8 +2,8 @@ import type { Course, ProgressStore, Sound } from '@/app/services';
 import { isKnown, strengthOf } from '@/engine/progress';
 import { shuffle } from '@/engine/random';
 import type { PracticeWay } from '@/engine/steps';
-import { isTraining } from '@/engine/training';
-import type { DrillForm, ItemId, Lesson } from '@/types';
+import { formOf, isTraining } from '@/engine/training';
+import type { DrillForm, Item, ItemId, Lesson } from '@/types';
 
 /**
  * What the last part of /practice/... can be: lines that are due, lines missed lately, typing phrases by ear, words on
@@ -29,9 +29,13 @@ export function practiceItems(kind: PracticeKind, { course, sound, store }: Serv
   return course.items
     .filter(({ id }) => store.progress.items[id] && !isKnown(store.progress.items, id))
     .filter((item) => kind !== 'cards' || item.kind === 'word')
-    .filter((item) => kind !== 'listening' || (item.kind === 'phrase' && sound.canHear(item.id)))
+    .filter(
+      (item) => kind !== 'listening' || (byEar(item) && sound.canHear(item.id) && !sound.saysMore(item.id)),
+    )
     .map((item) => item.id);
 }
+
+const byEar = (item: Item) => item.kind === 'phrase' || item.kind === 'number';
 
 const LINES = 9;
 /** A card is quicker than an exercise. */
@@ -70,7 +74,7 @@ export function endingPractice(form: DrillForm, { course, store }: Omit<Services
   const { items } = store.progress;
   const learnt = course.items.filter(({ id }) => items[id]);
   const own = shuffle(
-    learnt.filter((item) => isTraining(item) && item.form === form).map(({ id }) => id),
+    learnt.filter((item) => isTraining(item) && formOf(item) === form).map(({ id }) => id),
     Math.random,
   ).sort((a, b) => (strengthOf(items, a) ?? 0) - (strengthOf(items, b) ?? 0));
   if (!own.length) return null;

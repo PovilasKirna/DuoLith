@@ -1,4 +1,4 @@
-import { course, gerti, suniMatoKate } from '@test/helpers/engine';
+import { course, gerti, puseKeturiu, suniMatoKate } from '@test/helpers/engine';
 import { fakeSound, renderWith } from '@test/helpers/fakes';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -141,6 +141,34 @@ test('pair: they hear the sentence, and pick who does it', async () => {
   expect(given()).toBe('The dog sees the cat.');
   await userEvent.keyboard('2');
   expect(mark()).toMatchObject({ ok: true, note: expect.stringContaining('šunį, says whom') });
+});
+
+const theTime = (heard: boolean): Step => ({
+  type: 'number',
+  itemId: puseKeturiu.id,
+  options: ['4:30', '3:30', '4:00', '3:00'],
+  heard,
+});
+const withTheTime = { course: createCourse({ levels: [], items: [puseKeturiu] }) };
+
+test('number: they hear a time, and pick its clock', async () => {
+  const { say, mark, button } = show(theTime(true), withTheTime);
+  expect(screen.getByRole('heading', { name: 'What time is it?' })).toBeInTheDocument();
+  await waitFor(() => expect(say).toHaveBeenCalledWith(puseKeturiu.id));
+  expect(screen.queryByText(puseKeturiu.lt)).not.toBeInTheDocument();
+  await click(button('4:30'));
+  expect(mark()).toEqual({ ok: false, note: puseKeturiu.tip });
+  await userEvent.keyboard('2');
+  expect(mark()).toEqual({ ok: true, note: puseKeturiu.tip });
+});
+
+test('number: someone who can’t listen now reads it', async () => {
+  const { say, mark, button } = show(theTime(false), withTheTime);
+  expect(screen.getByText(puseKeturiu.lt)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Listen' })).not.toBeInTheDocument();
+  await click(button('3:30'));
+  expect(mark()).toMatchObject({ ok: true });
+  expect(say).not.toHaveBeenCalled();
 });
 
 test('letter: the slow speaker plays it slowly', async () => {

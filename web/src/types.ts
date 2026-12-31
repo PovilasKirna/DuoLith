@@ -54,8 +54,19 @@ export type Pair = ItemBase & {
   tip: string;
   form: DrillForm;
 };
+/** Someone says a price, a time or just a number, and learners pick what it is. */
+export type SaidNumber = ItemBase & {
+  kind: 'number';
+  /** In digits, such as "15 €", "3:30" or "15". */
+  shows: string;
+  /** Three others that are easy to mix up with it. */
+  decoys: string[];
+  /** Such as "How much is it?" */
+  question: string;
+  tip: string | null;
+};
 export type DrillOption = { text: string; name: string | null };
-export type Item = Word | Phrase | Drill | Table | Pair;
+export type Item = Word | Phrase | Drill | Table | Pair | SaidNumber;
 
 export type Topic = {
   id: string;
@@ -111,6 +122,8 @@ export type Step =
   | { type: 'table'; itemId: ItemId; gaps: number[]; tiles: string[] }
   /** `options` are what it says and the other way round, mixed. */
   | { type: 'pair'; itemId: ItemId; options: string[] }
+  /** `heard`: they only hear it. Otherwise it's written, for someone who can't listen now. */
+  | { type: 'number'; itemId: ItemId; options: string[]; heard: boolean }
   | { type: 'match'; itemIds: ItemId[] }
   /** Only in practice. They say themselves whether they knew the word. */
   | { type: 'card'; itemId: ItemId };

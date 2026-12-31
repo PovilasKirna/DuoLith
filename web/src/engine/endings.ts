@@ -1,7 +1,7 @@
 import type { Course } from '@/app/services';
 import type { DrillForm, Progress } from '@/types';
 import { isStrong } from './progress';
-import { isTraining, type Training } from './training';
+import { formOf, isTraining, type Training } from './training';
 
 /** How many of the lines that someone has met are strong. */
 export type Standing = { met: Training[]; strong: number };
@@ -21,7 +21,7 @@ export function standings(
   });
   return forms
     .map((form) => {
-      const drills = met.filter((drill) => drill.form === form);
+      const drills = met.filter((drill) => formOf(drill) === form);
       const uses = new Set(drills.flatMap((drill) => useOf(drill) ?? []));
       return {
         form,

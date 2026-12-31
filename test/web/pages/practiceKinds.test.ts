@@ -42,3 +42,11 @@ test('no practice asks for a word that they know, only the one from its own page
   for (let i = 0; i < 20; i++)
     expect(wordPractice(others[0] ?? '', [], services)?.itemIds).not.toContain(known);
 });
+
+test('listening leaves out a line whose recording says more, because it would be shown in writing', () => {
+  const [first = '', ...others] = course.items.filter(({ kind }) => kind === 'phrase').map(({ id }) => id);
+  const items = Object.fromEntries(learnt.map((id) => [id, { strength: 1, dueAt: 1 }]));
+  const saysMore = (id: string) => (id === first ? { says: 'katė, katės', meaning: 'cat, cats' } : null);
+  const services = { course, sound: { ...fakeSound(), saysMore }, store: fakeProgress({ items }) };
+  expect(practiceItems('listening', services)).toEqual(others);
+});

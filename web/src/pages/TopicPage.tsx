@@ -8,7 +8,7 @@ import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
-import type { Drill, Pair, Phrase, Table } from '@/types';
+import type { Drill, Item, Table } from '@/types';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
@@ -18,7 +18,7 @@ import { groupTips, splitTip, type TipGroup } from './tipGroups';
 export function TopicPage({ topic, items }: TopicNotes) {
   const { stepProgress } = useProgress();
   const course = useCourse();
-  const phrases = items.filter((item) => item.kind === 'phrase' || item.kind === 'pair');
+  const phrases = items.filter((item) => ['phrase', 'pair', 'number'].includes(item.kind));
   const tips = groupTips(items.filter((item): item is Drill => item.kind === 'drill'));
   const tables = items.filter((item) => item.kind === 'table');
   const next = currentLesson(topic.lessons, stepProgress);
@@ -86,7 +86,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
   );
 }
 
-function PhraseCard({ phrase }: { phrase: Phrase | Pair }) {
+function PhraseCard({ phrase }: { phrase: Item }) {
   return (
     <Card
       asChild

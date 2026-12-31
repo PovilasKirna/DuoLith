@@ -78,6 +78,8 @@ Most sections look like this, with 15 or 16 lessons:
 
 **Who sees whom?** has a sentence such as *Šunį mato katė*, and two pictures: the cat sees the dog, or the dog sees the cat. In English the first one does it. In Lithuanian the ending says so.
 
+**How much is it? What time is it?** Someone says a price or a time, and learners pick it. The wrong prices sound alike: 5, 15, 50 and 55. The wrong times have the hour before or after it, because *pusė keturių* is half past three. The same works for a number alone.
+
 Reminder and Practice go from tiles to hearing and writing in the same way.
 
 **The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.
