@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How much is it?</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:#26242B}a:hover{color:#26242B}
+:focus-visible{outline:3px solid #1272C2;outline-offset:3px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; position: relative; background: #fff; color: #26242B; font-family: Lexend, 'Trebuchet MS', sans-serif"><div style="display: flex; align-items: center; gap: 14px; padding: 20px 20px 8px"><a href="Home.dc.html" aria-label="Quit lesson" style="display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#66636D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M5 5l14 14M19 5L5 19"/></svg></a><div style="flex: 1; height: 16px; border-radius: 8px; background: #E3E0E6; overflow: hidden"><div style="width: 36%; height: 16px; border-radius: 8px; background: #FFB81C; box-shadow: inset 0 4px 0 #FFD36B"></div></div><div style="display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 18px"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" style="display: block; flex: none"><path d="M12 21C4 15 2 11 2 7.800 2 4.500 4.500 2.500 7 2.500c2.200 0 4 1.200 5 3 1-1.800 2.800-3 5-3 2.500 0 5 2 5 5.300 0 3.200-2 7.200-10 13.200z" fill="#E5402F"/></svg>5</div></div><main style="flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px 0; gap: 20px"><h1 style="margin: 0; font-size: 25px; line-height: 1.2; font-weight: 700">How much is it?</h1><div style="flex: 1; display: flex; align-items: center; justify-content: center"><div style="display: flex; align-items: center; gap: 16px"><button type="button" aria-label="Listen" style="display: grid; place-items: center; flex: none; width: 104px; height: 102px; padding: 0; border: 0; border-radius: 31px; background: #1272C2; box-shadow: 0 5px 0 #0C5492; cursor: pointer"><svg aria-hidden="true" width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="#fff"/><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18 6.500a8 8 0 0 1 0 11"/></svg></button><button type="button" aria-label="Listen slowly" style="display: grid; place-items: center; flex: none; width: 56px; height: 54px; padding: 0; border: 0; border-radius: 17px; background: #1272C2; box-shadow: 0 4px 0 #0C5492; cursor: pointer"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none"><path d="M3.500 15.500a6.800 6.800 0 0 1 13.600 0z" fill="#fff"/><path d="M17 15.500c2.600 0 4-1.200 4-3.200 0-1.300-.8-2.100-1.900-2.100s-1.800.8-1.800 2M6.500 16v2.500M14 16v2.500M3.500 15.500H2"/></svg></button></div></div><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; padding-bottom: 14px"><sc-for list="{{ options }}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="{{ o.look }}">{{ o.text }}</button></sc-for></div></main><sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><div style="padding: 18px 20px 30px; display: flex; flex-direction: column"><button type="button" onClick="{{ check }}" aria-disabled="{{ empty }}" style="{{ checkLook }}">Check</button></div></sc-if><sc-if value="{{ right }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 18px 20px 30px; background: #DDF5E0; color: #17602C; display: flex; flex-direction: column; gap: 14px"><div style="font-size: 17px; line-height: 1.4"><b lang="lt" style="display: block; font-size: 22px">Puiku!</b><span lang="lt">Penkiolika eurų.</span> Fifteen euros. Numbers from 11 to 19 end in <span lang="lt">-lika</span>.</div><button type="button" onClick="{{ again }}" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: 54px; padding: 0 24px; border: 0; border-radius: 16px; background: #1D7F3D; box-shadow: 0 5px 0 #135A2A; color: #fff; font: 700 18px/1.2 Lexend, sans-serif; text-decoration: none; cursor: pointer; ">Continue</button></div></sc-if><sc-if value="{{ wrong }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 18px 20px 30px; background: #FFE3DF; color: #9C2317; display: flex; flex-direction: column; gap: 14px"><div style="font-size: 17px; line-height: 1.4"><b style="display: block; font-size: 22px">Not quite</b><span lang="lt">Penkiolika eurų.</span> Fifteen euros. Numbers from 11 to 19 end in <span lang="lt">-lika</span>.</div><button type="button" onClick="{{ again }}" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: 54px; padding: 0 24px; border: 0; border-radius: 16px; background: #CF3728; box-shadow: 0 5px 0 #98241A; color: #fff; font: 700 18px/1.2 Lexend, sans-serif; text-decoration: none; cursor: pointer; ">Continue</button></div></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { picked: null, done: false };
+renderVals() {
+const p = this.state.picked; const empty = p === null; const ok = p === 2;
+const checkLook = "display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; min-height: 54px; padding: 0 24px; border: 0; border-radius: 16px;    font: 700 18px/1.2 Lexend, sans-serif; text-decoration: none; cursor: pointer; " + (empty ? 'background:#E3E0E6;color:#66636D;box-shadow:none' : 'background:#FFB81C;color:#27242B;box-shadow:0 5px 0 #D98E00');
+const { done } = this.state;
+const face = (on, isRight) => done && isRight ? 'border:3px solid #1D7F3D;background:#DDF5E0;box-shadow:0 5px 0 #1D7F3D;color:#17602C;' : done && on ? 'border:3px solid #CF3728;background:#FFE3DF;box-shadow:0 5px 0 #CF3728;color:#9C2317;' : on ? 'border:3px solid #1272C2;background:#E4F1FD;box-shadow:0 5px 0 #1272C2;color:#0C5492;' : 'border:3px solid #E3E0E6;background:#fff;box-shadow:0 5px 0 #D3CFD8;color:#26242B;';
+const out = { empty, checkLook, open: !done, right: done && ok, wrong: done && !ok, check: () => !empty && this.setState({ done: true }), again: () => this.setState({ picked: null, done: false }) };
+out.options = ['5 €', '50 €', '15 €', '55 €'].map((text) => ({ text })).map((o, i) => ({ ...o, on: p === i, look: 'height:104px;border-radius:18px;font:700 30px/1.2 Lexend,sans-serif;cursor:pointer;' + face(p === i, i === 2), pick: () => !done && this.setState({ picked: i }) }));
+return out;
+}
+}
+</script>
+</body>
+</html>
