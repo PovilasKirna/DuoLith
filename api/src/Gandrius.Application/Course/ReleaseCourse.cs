@@ -3,7 +3,7 @@ using Gandrius.Domain.Course;
 namespace Gandrius.Application.Course;
 
 /// <summary>Turns the draft into the next live version of the course, if nothing is wrong with it.</summary>
-public sealed class ReleaseCourse(ReviewRelease review, IReleaseStore releases, TimeProvider clock)
+public sealed class ReleaseCourse(ReviewRelease review, IReleaseStore releases)
 {
     private const int MostTries = 3;
 
@@ -29,10 +29,9 @@ public sealed class ReleaseCourse(ReviewRelease review, IReleaseStore releases, 
         return next switch
         {
             { ContentHash: null } => new CourseRefused(next.Check.Problems),
-            _ when seen is not null && seen != next.Seen => new CourseNotAsSeen(),
+            _ when seen is not null && !next.WasSeenAs(seen) => new CourseNotAsSeen(),
             _ => await releases.ReleaseAsync(
-                new NewRelease(
-                    next.Check.Course!, next.ContentHash, next.Source, note, by, clock.GetUtcNow()),
+                new NewRelease(next.Check.Course!, next.ContentHash, next.Source, next.Live?.Number, note, by),
                 cancellationToken),
         };
     }
@@ -47,5 +46,5 @@ public sealed record CourseUnchanged(int Number) : ReleaseResult;
 
 public sealed record CourseRefused(IReadOnlyList<CourseProblem> Problems) : ReleaseResult;
 
-/// <summary>Someone has changed the draft since it was on the screen.</summary>
+/// <summary>Someone has changed the draft since it was on the screen, or made another version live.</summary>
 public sealed record CourseNotAsSeen : ReleaseResult;

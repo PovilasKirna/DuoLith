@@ -27,6 +27,25 @@ public sealed class CourseEditorTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task ALineHasTheNameOfItsEditorUntilAnImportReplacesIt()
+    {
+        await Database.QueryAsync<object>($"""
+            WITH learner AS (INSERT INTO progress.learners (id, created_at, last_seen_at, revision, event_count, hearts, daily_goal, sound_effects, haptics)
+                VALUES ('{CourseEdits.Editor}', now(), now(), 0, 0, 5, 20, true, true))
+            INSERT INTO admin.members (learner_id, name, role, since) VALUES ('{CourseEdits.Editor}', 'Ona', 'Editor', now())
+            """);
+        await RewriteAsync(await EditOfAsync("w-kava"), NewCoffee);
+        Assert.Equal("Ona", (await FindLastEditorsAsync())["w-kava"]);
+
+        await RunAsync<ICourseDraftStore>(drafts => drafts.ReplaceAsync(SmallCourse.Create(), default));
+
+        Assert.Empty(await FindLastEditorsAsync());
+
+        Task<IReadOnlyDictionary<string, string>> FindLastEditorsAsync() =>
+            RunAsync<ICourseEditor, IReadOnlyDictionary<string, string>>(editor => editor.FindLastEditorsAsync(default));
+    }
+
+    [PostgresFact]
     public async Task HoldingALineBackIsInItsHistory()
     {
         await RewriteAsync(await EditOfAsync("w-kava"), new Word("kava", "coffee"), isHeld: true);

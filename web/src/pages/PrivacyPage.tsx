@@ -84,6 +84,11 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           sign in, since when you’ve been learning and when you were last here, but not what you answered.
         </p>
         <p>
+          If you’re one of them, the others see your name next to what you changed, heard or released, and the
+          notes that you wrote. When you’re erased, your name goes and the changes and notes stay, so leave
+          out anything private.
+        </p>
+        <p>
           We count how often each of our emails is sent and how often its links are used, but not by whom.
         </p>
       </Part>

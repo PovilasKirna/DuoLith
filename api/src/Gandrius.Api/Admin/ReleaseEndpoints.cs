@@ -45,6 +45,7 @@ internal static class ReleaseEndpoints
         CancellationToken cancellationToken)
     {
         var next = await review.ExecuteAsync(cancellationToken);
+        var changes = review.Compare(next);
         var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
         var newOnes = await choices.CountNewAsync(cancellationToken);
         var editors = await editor.FindLastEditorsAsync(cancellationToken);
@@ -53,19 +54,19 @@ internal static class ReleaseEndpoints
             next.Seen,
             next.IsSame,
             [
-                .. from line in next.Compared.Lines
-                   where line.Change != LineChange.None
-                   select new CourseChange(
-                       line.ToLine(spoken, newOnes),
-                       line.Change == LineChange.Changed && line.Finished is not null
-                           ? LineDifference.Between(line.Live, line.Finished)
-                           : [],
-                       editors.GetValueOrDefault(line.Written.Id),
-                       IsGone: false),
-                .. next.Gone.Select(line => new CourseChange(line.ToLine(spoken, newOnes), [], By: null, IsGone: true)),
+                .. changes.Lines.Where(line => line.Change != LineChange.None).Select(line => ToChange(line, isGone: false)),
+                .. changes.Gone.Select(line => ToChange(line, isGone: true)),
             ],
+            changes.NewWords,
             [.. next.Check.Problems.Select(problem => new ReleaseProblem(problem.Id, problem.Message))],
             await editing.FindStateAsync(cancellationToken)));
+
+        CourseChange ToChange(ComparedLine line, bool isGone) => new(
+            line.ToLine(spoken, newOnes),
+            line.Live?.Lithuanian.First(),
+            line.Differences,
+            editors.GetValueOrDefault(line.Written.Id),
+            isGone);
     }
 
     private static async Task<Ok<IReadOnlyList<ReleaseSummary>>> ListReleasesAsync(
@@ -76,10 +77,11 @@ internal static class ReleaseEndpoints
         ReleaseRequest request, HttpContext context, ReleaseCourse release, CancellationToken cancellationToken)
     {
         var note = request.Note?.Trim();
-        if (note?.Length > MostLettersOfNote)
+        // Postgres can't keep a zero.
+        if (note?.Length > MostLettersOfNote || note?.Contains('\0', StringComparison.Ordinal) == true)
         {
             return TypedResults.Problem(
-                $"A note has at most {MostLettersOfNote} letters.", statusCode: StatusCodes.Status400BadRequest);
+                $"A note is text with at most {MostLettersOfNote} letters.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var by = context.ReadMember().LearnerId;
@@ -103,21 +105,25 @@ internal static class ReleaseEndpoints
 /// <param name="Seen">To send back with a release, so that nothing goes out that nobody saw. Null when there are problems.</param>
 /// <param name="IsSame">Learners have all of it already, so there's nothing to release.</param>
 /// <param name="Lines">In the order in which learners meet them, also the ones that wait.</param>
+/// <param name="NewWords">Words that someone allowed since the live version. Learners don't see them.</param>
 /// <param name="Problems">What stops the release.</param>
 internal sealed record CourseChanges(
     LiveVersion? Live,
     string? Seen,
     bool IsSame,
     IReadOnlyList<CourseChange> Lines,
+    IReadOnlyList<string> NewWords,
     IReadOnlyList<ReleaseProblem> Problems,
     EditingState Editing);
 
 internal sealed record LiveVersion(int Number, DateTimeOffset Since);
 
+/// <param name="Live">The Lithuanian that learners have now. Null for a new line.</param>
 /// <param name="Changes">What learners have now, and what they get. Empty when only one of the two is there.</param>
 /// <param name="By">Who changed it last. Null when it came from git, or when their account was erased.</param>
 /// <param name="IsGone">The draft doesn't have the line at all any more, so it can't be brought back.</param>
-internal sealed record CourseChange(AdminLine Line, IReadOnlyList<FieldChange> Changes, string? By, bool IsGone);
+internal sealed record CourseChange(
+    AdminLine Line, string? Live, IReadOnlyList<FieldChange> Changes, string? By, bool IsGone);
 
 /// <param name="Id">Of a line or a topic.</param>
 internal sealed record ReleaseProblem(string Id, string Message);
