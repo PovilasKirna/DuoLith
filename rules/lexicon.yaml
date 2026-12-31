@@ -77,6 +77,8 @@ Verbs:
 Gender:
   dėdė: m
   dantis: m
+# Without this, "senas" would be declined like "namas". Always the masculine: "raudonas" is for "raudona" too.
+Adjectives: [raudonas, geltonas, žalias, mėlynas, aukštas, jaunas, senas, ilgas, trumpas, drąsus, tingus, linksmas, liūdnas, ištikimas]
 Checked by hand:
   - katytė   # in the Kalbos žingsniai programme, missing from the dictionary
   - Užgavėnes   # accusative of Užgavėnės; the dictionary only lists some forms

@@ -27,6 +27,9 @@ internal static class CourseEndpoints
         course.MapGet("/{version:int}/topics/{topicId}", GetTopicAsync)
             .WithName("GetTopic")
             .WithSummary("One topic with its grammar and every line it teaches.");
+        course.MapGet("/{version:int}/words/{wordId}", GetWordAsync)
+            .WithName("GetWord")
+            .WithSummary("The forms of a word, and which lines say it.");
     }
 
     private static async Task<Results<Ok<CourseOverview>, StatusCodeHttpResult, NotFound>> GetCourseAsync(
@@ -83,6 +86,19 @@ internal static class CourseEndpoints
 
         response.Headers.CacheControl = CacheFor(release);
         return TypedResults.Ok(release.ToTopicNotes(topic));
+    }
+
+    private static async Task<Results<Ok<WordNotes>, NotFound>> GetWordAsync(
+        int version, string wordId, HttpResponse response, IReleaseStore releases, CancellationToken cancellationToken)
+    {
+        var release = await releases.FindAsync(version, cancellationToken);
+        if (release?.Course.FindLine(wordId) is not { Content: Domain.Course.Word } word)
+        {
+            return TypedResults.NotFound();
+        }
+
+        response.Headers.CacheControl = CacheFor(release);
+        return TypedResults.Ok(release.ToWordNotes(word));
     }
 
     // The next version sends more at the same address, so nobody may keep what this one leaves out.

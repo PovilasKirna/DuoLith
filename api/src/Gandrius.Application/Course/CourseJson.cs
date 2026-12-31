@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar;
 
 namespace Gandrius.Application.Course;
 
@@ -19,7 +20,7 @@ public static class CourseJson
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, ReadLaterKinds, LeaveOutComputed, LeaveOutEmptyPractice } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, ReadLaterKinds, LeaveOutComputed, LeaveOutEmptyPractice, LeaveOutMissingWord } },
     };
 
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
@@ -62,14 +63,23 @@ public static class CourseJson
 
     private static void LeaveOutComputed(JsonTypeInfo type)
     {
-        if (type.Type.IsAssignableTo(typeof(LineContent)) && type.Kind == JsonTypeInfoKind.Object)
+        var computed = type.Kind is not JsonTypeInfoKind.Object ? null
+            : type.Type.IsAssignableTo(typeof(LineContent)) ? "lithuanian"
+            : type.Type == typeof(ReleasedCourse) ? "isWhole"
+            : type.Type == typeof(CaseForms) ? "all"
+            : null;
+        if (computed is not null)
         {
-            type.Properties.Remove(type.Properties.Single(property => property.Name == "lithuanian"));
+            type.Properties.Remove(type.Properties.Single(property => property.Name == computed));
         }
+    }
 
-        if (type.Type == typeof(ReleasedCourse))
+    /// <summary>Only words have a page, and a release from before they had is written as it was.</summary>
+    private static void LeaveOutMissingWord(JsonTypeInfo type)
+    {
+        if (type.Type == typeof(ReleasedLine))
         {
-            type.Properties.Remove(type.Properties.Single(property => property.Name == "isWhole"));
+            type.Properties.Single(property => property.Name == "word").ShouldSerialize = (_, word) => word is not null;
         }
     }
 
