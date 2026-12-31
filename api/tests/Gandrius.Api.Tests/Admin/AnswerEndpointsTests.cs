@@ -38,7 +38,8 @@ public sealed class AnswerEndpointsTests(ReleasedCourse released) : IClassFixtur
 
         answers = await ReadAsync(ona);
         Assert.Empty(answers.GetProperty("toDecide").EnumerateArray());
-        var decided = Assert.Single(answers.GetProperty("decided").EnumerateArray());
+        var decided = Assert.Single(
+            answers.GetProperty("decided").EnumerateArray(), each => each.GetProperty("given").GetString() == "Kur ta knyga");
         Assert.Equal((true, "Ona"), (decided.GetProperty("isAccepted").GetBoolean(), decided.GetProperty("by").GetString()));
         Assert.Equal(HttpStatusCode.Conflict, await DecideAsync(ona, "Kur ta knyga", isAccepted: false));
     }
@@ -76,11 +77,13 @@ public sealed class AnswerEndpointsTests(ReleasedCourse released) : IClassFixtur
     private static Task<JsonElement> ReadAsync(Panel.Person person) =>
         person.Browser.GetFromJsonAsync<JsonElement>("/api/admin/answers");
 
-    private static async Task<HttpStatusCode> DecideAsync(
+    private async Task<HttpStatusCode> DecideAsync(
         Panel.Person person, string given, bool isAccepted, string line = Line)
     {
+        var version = await released.Database.QueryAsync<long>(
+            $"SELECT coalesce(max(xmin::text::bigint), 0) FROM course.lines WHERE id = '{line}'");
         using var answer = await person.Browser.PostAsJsonAsync(
-            "/api/admin/answers/decisions", new { lineId = line, given, isAccepted });
+            "/api/admin/answers/decisions", new { lineId = line, version, given, isAccepted });
         return answer.StatusCode;
     }
 

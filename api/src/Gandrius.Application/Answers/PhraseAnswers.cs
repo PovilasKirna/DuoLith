@@ -1,4 +1,3 @@
-using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
 
 namespace Gandrius.Application.Answers;
@@ -7,7 +6,7 @@ public static class PhraseAnswers
 {
     /// <summary>Whether learners get it marked as right, whatever its capitals and commas.</summary>
     public static bool HasAnswer(this Phrase phrase, string given) =>
-        phrase.Lithuanian.Any(right => SpokenText.KeyOf(right) == SpokenText.KeyOf(given));
+        phrase.Lithuanian.Any(right => AnswerText.KeyOf(right) == AnswerText.KeyOf(given));
 
     /// <summary>Adds one more right answer. It gets the capital and the full stop of the text, which many leave out.</summary>
     public static Phrase WithAnswer(this Phrase phrase, string given)

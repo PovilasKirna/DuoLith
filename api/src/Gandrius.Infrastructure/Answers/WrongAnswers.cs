@@ -1,5 +1,5 @@
 using Gandrius.Application.Answers;
-using Gandrius.Application.Recordings;
+using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Course;
@@ -16,7 +16,7 @@ internal sealed class WrongAnswers(GandriusDbContext database) : IWrongAnswers
             SELECT line AS line_id, mode() WITHIN GROUP (ORDER BY btrim(regexp_replace(given, '\s+', ' ', 'g'))) AS given,
                 array_agg(DISTINCT exercise ORDER BY exercise) AS exercises, count(DISTINCT learner_id)::int AS people
             FROM insights.current_answers
-            WHERE NOT is_right AND exercise IN ('typing', 'sentence') AND given ~ '\w'
+            WHERE NOT is_right AND exercise IN ('typing', 'sentence') AND given COLLATE "und-x-icu" ~ '[[:alnum:]]'
             GROUP BY line, btrim(regexp_replace(lower(normalize(given) COLLATE "und-x-icu"), '[^[:alnum:]]+', ' ', 'g'))
             HAVING count(DISTINCT learner_id) >= {fewestPeople}
             ORDER BY people DESC, max(answered_at) DESC
@@ -31,43 +31,55 @@ internal sealed class WrongAnswers(GandriusDbContext database) : IWrongAnswers
             select new AnswerDecision(row.LineId, row.Given, row.IsAccepted, member == null ? null : member.Name, row.At))
         .ToListAsync(cancellationToken);
 
-    public Task<DecisionResult> DecideAsync(
-        string lineId, string given, bool isAccepted, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+    public Task<DecisionResult> DecideAsync(NewDecision decision, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>
             {
+                var (lineId, version, given, isAccepted, by, at) = decision;
                 if (await database.Lines.SingleOrDefaultAsync(row => row.Id == lineId, cancellation)
                     is not { Content: Phrase phrase, TakenOutAt: null } line)
                 {
                     return DecisionResult.NotFound;
                 }
 
-                if (phrase.HasAnswer(given))
+                // Before the version, because whoever asks twice has changed it the first time.
+                var isRight = phrase.HasAnswer(given);
+                if (isRight && !isAccepted)
                 {
-                    if (!isAccepted)
-                    {
-                        return DecisionResult.AlreadyRight;
-                    }
+                    return DecisionResult.AlreadyRight;
                 }
-                else if (isAccepted)
+
+                if (!isRight && line.Version != version)
                 {
+                    return DecisionResult.ChangedSince;
+                }
+
+                var isAdded = isAccepted && !isRight;
+                if (isAdded)
+                {
+                    var more = phrase.WithAnswer(given);
+                    if (more.Alternatives.Count > LineLimits.MostTexts || more.Alternatives[^1].Length > LineLimits.MostLetters)
+                    {
+                        return DecisionResult.TooMuch;
+                    }
+
                     var before = LineState.Of(line);
-                    line.Rewrite(phrase.WithAnswer(given));
+                    line.Rewrite(more);
                     database.Add(StoredChange.OfLine(
                         at, by, ChangeKind.LineChanged, line.Id, before, LineState.Of(line)));
                 }
 
-                var key = SpokenText.KeyOf(given);
-                var decision = await database.AnswerDecisions
+                var key = AnswerText.KeyOf(given);
+                var earlier = await database.AnswerDecisions
                     .SingleOrDefaultAsync(row => row.LineId == lineId && row.Key == key, cancellation);
-                if (decision is null)
+                if (earlier is null)
                 {
                     database.Add(new StoredAnswerDecision(lineId, key) { Given = given, IsAccepted = isAccepted, By = by, At = at });
                 }
-                else if (decision.IsAccepted != isAccepted)
+                else if (isAdded || earlier.IsAccepted != isAccepted)
                 {
-                    (decision.IsAccepted, decision.By, decision.At) = (isAccepted, by, at);
+                    (earlier.IsAccepted, earlier.By, earlier.At) = (isAccepted, by, at);
                 }
 
                 await database.SaveChangesAsync(cancellation);

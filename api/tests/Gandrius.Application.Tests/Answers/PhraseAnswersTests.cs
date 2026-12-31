@@ -17,6 +17,7 @@ public sealed class PhraseAnswersTests
     [InlineData("labai, skanu", true)]
     [InlineData("SKANU!", true)]
     [InlineData("labai skanų", false)]
+    [InlineData("labai ska[nu]", false)]
     public void CapitalsAndCommasDontMatter(string given, bool isRight) =>
         Assert.Equal(isRight, new Phrase("Labai skanu.", "", ["Skanu"], []).HasAnswer(given));
 }

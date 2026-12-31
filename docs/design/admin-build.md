@@ -165,7 +165,7 @@ All under `/api/admin`, never cached, and only from this site.
 | `GET /releases`, `POST /releases`, `POST /releases/{number}/live` | The versions, a new one, and going back. A new one names the draft that was on the screen, so nothing goes out that nobody saw | `EditCourse` to read, `Release` for the others |
 | `GET /insights` | From the views in `insights`. With fewer than ten answers there's no percentage | `SeeInsights` |
 | `GET /answers` | Wrong answers that at least three people gave to a sentence as it is now, by typing it or with tiles. Also what was decided about earlier ones | `SeeInsights` |
-| `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong. The draft says whether an answer is right: one that was accepted and later taken out of the line comes back, and one that the line has can't be wrong | `DecideAnswers` |
+| `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong. The draft says whether an answer is right: one that was accepted and later taken out of the line comes back, and one that the line has can't be wrong. Deciding on a line that has changed since the list was read is a 409 | `DecideAnswers` |
 | `GET /people`, `PUT /people/{account}`, `DELETE /people/{account}` | Who has a role, giving one and taking it | `ManagePeople` |
 | `POST /people/find` | An account by its whole address. The address is in the body, so it doesn't end up in a log | `ManagePeople` |
 | `POST /people/{account}/sign-out` | Gives the learner a new stamp, which ends every cookie | `ManagePeople` |

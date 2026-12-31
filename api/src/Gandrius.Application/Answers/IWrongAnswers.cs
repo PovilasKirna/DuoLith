@@ -13,8 +13,7 @@ public interface IWrongAnswers
     Task<IReadOnlyList<AnswerDecision>> ListDecisionsAsync(CancellationToken cancellationToken);
 
     /// <summary>Accepting it adds it to the line in the draft, so learners get it with the next release.</summary>
-    Task<DecisionResult> DecideAsync(
-        string lineId, string given, bool isAccepted, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+    Task<DecisionResult> DecideAsync(NewDecision decision, CancellationToken cancellationToken);
 }
 
 /// <param name="Given">As most of them wrote it. Capitals, commas and the like can differ.</param>
@@ -23,6 +22,9 @@ public sealed record WrongAnswer(string LineId, string Given, IReadOnlyList<stri
 
 /// <param name="By">Their name in the panel. Null when their account was erased.</param>
 public sealed record AnswerDecision(string LineId, string Given, bool IsAccepted, string? By, DateTimeOffset At);
+
+/// <param name="Version">The line that was on the screen. An answer that is right for one sentence can be wrong for another.</param>
+public sealed record NewDecision(string LineId, uint Version, string Given, bool IsAccepted, Guid By, DateTimeOffset At);
 
 public enum DecisionResult
 {
@@ -33,4 +35,10 @@ public enum DecisionResult
 
     /// <summary>It can't be wrong while the draft says that it's right.</summary>
     AlreadyRight,
+
+    /// <summary>The line isn't the one that was on the screen.</summary>
+    ChangedSince,
+
+    /// <summary>With this answer, the line would be more than an editor may write.</summary>
+    TooMuch,
 }
