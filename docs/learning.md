@@ -128,13 +128,11 @@ The rules are in the right order, up to participles in level 7. The words and te
 
 | End of level | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Words so far, about | 150 | 280 | 420 | 580 | 720 | 850 | 990 |
+| Words so far, about | 140 | 280 | 420 | 570 | 710 | 830 | 970 |
 
-So today, someone who finishes level 7 has met the grammar of B1 and a little of B2, but knows the words of A1. The sentences also stay short: 2.7 words on average in level 1, and 3.9 in level 7. **Don't tell learners that a level is A2, B1 or B2 until this is true.** What it needs, in this order:
+`npm run content && node tools/count-words.js` counts them.
 
-1. **More words** in every level, most of all from level 3 on.
-2. **Longer sentences** from level 3 on.
-3. **Short talks** in levels 3 and 4, and **texts with questions** from level 5 on. Both are new exercises.
+So today, someone who finishes level 7 has met the grammar of B1 and a little of B2, but knows the words of A1. The sentences also stay short: 2.8 words on average in level 1, and 3.8 in level 7. **Don't tell learners that a level is A2, B1 or B2 until this is true.** It needs more words, longer sentences, and then short talks and texts. That's [a goal we keep coming back to](plan.md#a-goal-we-keep-coming-back-to).
 
 ## Rules for the content
 
