@@ -46,7 +46,9 @@ public sealed class ComparedDraft
     {
         var ownLines = draft.Lines.ToLookup(line => line.TopicId, line => line.Id);
         return draft.Topics
-            .SelectMany(topic => topic.Lessons.Concat(topic.Practice).SelectMany(ids => ids).Concat(ownLines[topic.Id]))
+            .SelectMany(topic => topic.Lessons.Index()
+                .SelectMany(lesson => lesson.Item.Concat(topic.Practice.ElementAtOrDefault(lesson.Index) ?? []))
+                .Concat(ownLines[topic.Id]))
             .Distinct()
             .Select(_written.GetValueOrDefault)
             .OfType<Line>();

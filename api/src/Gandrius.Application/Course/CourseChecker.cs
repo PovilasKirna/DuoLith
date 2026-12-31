@@ -10,7 +10,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
     {
         var problems = draft.FindProblems().ToList();
         var lines = draft.Lines.Select(line => Finish(line, draft.Lexicon, problems)).OfType<ReleasedLine>().ToList();
-        problems.AddRange(FindUnknownWords(lines, draft.Lexicon));
+        problems.AddRange(FindUnknownWords(draft, lines));
         problems.AddRange(FindUntaughtWords(draft, lines));
         return problems.Count > 0
             ? new CourseCheck(null, problems, lines)
@@ -40,12 +40,18 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         return new ReleasedLine(line.Id, content);
     }
 
-    private IEnumerable<CourseProblem> FindUnknownWords(IEnumerable<ReleasedLine> lines, CourseLexicon lexicon)
+    /// <summary>In a drill that the rules can't finish, only the words around the gap can be looked up.</summary>
+    private IEnumerable<CourseProblem> FindUnknownWords(CourseDraft draft, IReadOnlyList<ReleasedLine> lines)
     {
-        var known = lexicon.CheckedByHand.ToHashSet();
+        var known = draft.Lexicon.CheckedByHand.ToHashSet();
+        var finished = lines.Select(line => line.Id).ToHashSet();
+        var texts = lines.Select(line => (line.Id, Texts: line.Content.Lithuanian)).Concat(
+            from line in draft.Lines
+            where !finished.Contains(line.Id)
+            select (line.Id, Texts: (IEnumerable<string>)[FormToFill().Replace(((FramedDrill)line.Content).Frame, "")]));
         return
-            from line in lines
-            from word in line.Content.Lithuanian.SelectMany(WordsIn).Distinct()
+            from line in texts
+            from word in line.Texts.SelectMany(WordsIn).Distinct()
             where !known.Contains(word) && !grammar.IsWord(word)
             select new CourseProblem(line.Id, $"not in the dictionary: {word}") { UnknownWord = word };
     }
@@ -87,6 +93,9 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
                 topic.Practice));
         return [.. draft.Levels.Select(level => new ReleasedLevel(level.Number, level.Name, [.. topics[level.Number]]))];
     }
+
+    [GeneratedRegex(@"\{[^}]*\}")]
+    private static partial Regex FormToFill();
 
     [GeneratedRegex(@"\p{L}+")]
     private static partial Regex LettersOnly();
