@@ -1,6 +1,5 @@
 import { Link, type LinkProps, linkOptions } from '@tanstack/react-router';
-import { type ReactNode, useEffect } from 'react';
-import { PanelClosed } from '@/api/admin';
+import type { ReactNode } from 'react';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
@@ -32,23 +31,20 @@ type Task = {
 
 /** What needs a look, the most urgent first. */
 export function StartPage() {
-  const { me, close } = useAdmin();
-  const { changes, answers, failed, read } = useNews();
+  const { me } = useAdmin();
+  const { changes, answers, isFailed, read } = useNews();
   const wide = useIsWide();
   const tasks = useTasks();
   useTitle('Start');
-  useEffect(() => {
-    if (failed instanceof PanelClosed) close(failed.why);
-  }, [failed, close]);
   const isReading =
     (!changes && me.rights.includes('edit-course')) || (!answers && me.rights.includes('see-insights'));
-  if (isReading && !failed) return <LoadingPage as="div" />;
+  if (isReading && !isFailed) return <LoadingPage as="div" />;
 
   const canCheck = tasks.some(({ link }) => link === CHECK);
   return (
     <div className="flex flex-1 flex-col gap-6 px-5 pt-4 pb-10 lg:px-8 lg:pt-7.5">
       <AdminHeader title={wide ? 'Start' : 'Admin'} detail="What needs a look today." />
-      {failed && (
+      {isFailed && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Problem>Not everything loaded.</Problem>
           <Button variant="link" size="sm" onClick={() => void read()}>
@@ -58,7 +54,7 @@ export function StartPage() {
       )}
       <div className="flex flex-1 flex-col gap-6 lg:flex-none lg:flex-row lg:items-start">
         <div className="min-w-0 lg:flex-[2.4]">
-          {tasks.length ? <Tasks tasks={tasks} /> : !failed && <p>Nothing needs a look today.</p>}
+          {tasks.length ? <Tasks tasks={tasks} /> : !isFailed && <p>Nothing needs a look today.</p>}
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:min-w-72 lg:flex-1">
           {changes && <NextRelease />}

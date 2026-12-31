@@ -1,11 +1,12 @@
+import { readHardLines } from '@/api/admin';
 import { Card, CardTitle } from '@/ui/Card';
 import { PercentRight } from '../insights/PercentRight';
-import { useFirstTries } from '../insights/useFirstTries';
+import { useInsight } from '../insights/useInsight';
 import { EXERCISES, languageOf } from '../words';
 
 /** How learners do with the text that is live, for those who may see it. */
 export function LineTries({ id }: { id: string }) {
-  const tries = useFirstTries();
+  const tries = useInsight(readHardLines);
   if (!tries) return null;
   const exercises = tries.filter((one) => one.id === id);
   return (

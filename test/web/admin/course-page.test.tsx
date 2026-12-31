@@ -3,7 +3,7 @@ import { renderAt } from '@test/helpers/renderAt';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { AdminLine, HardLine, SavedCheck } from '@/api/admin';
+import type { AdminLine, FirstTries, SavedCheck } from '@/api/admin';
 import { line, noAnswers, noChanges, ONA, saved, silent, topic } from './lines';
 
 const LETTERS = { ...topic('raides', 'Raidės', 'Letters'), lessons: [['suo']] };
@@ -28,7 +28,7 @@ async function open(
     topics = [LETTERS, FOOD, WEATHER],
     checks = [] as SavedCheck[],
     wide = true,
-    tries = null as HardLine[] | null,
+    tries = null as FirstTries[] | null,
   } = {},
 ) {
   const answers: Record<string, unknown> = {
@@ -40,7 +40,7 @@ async function open(
     },
     '/api/admin/lines': { topics, lines, editing: 'on' },
     '/api/admin/checks': checks,
-    '/api/admin/insights/lines': tries,
+    '/api/admin/insights/first-tries': tries,
     '/api/admin/answers': noAnswers,
     '/api/admin/changes': noChanges,
   };
@@ -125,11 +125,7 @@ test('each line says what someone has to know about it', async () => {
 });
 
 test('someone who may see it gets how often the first try is right', async () => {
-  const tried = (exercise: HardLine['exercise'], firstTries: number, percentRight: number): HardLine => ({
-    ...{ id: LIKE.id, lt: LIKE.lt, en: LIKE.en, topic: 'Maistas', level: 1, mistake: null },
-    ...{ exercise, firstTries, percentRight },
-  });
-  await open('/admin/course?topic=maistas', { tries: [tried('typing', 30, 40), tried('meaning', 10, 80)] });
+  await open('/admin/course?topic=maistas', { tries: [{ id: LIKE.id, percentRight: 50 }] });
   const row = (await screen.findByText('50%')).closest('tr');
   expect(row).toHaveTextContent('Aš mėgstu ledus.');
   expect(screen.getAllByText('Too few answers').length).toBeGreaterThan(0);

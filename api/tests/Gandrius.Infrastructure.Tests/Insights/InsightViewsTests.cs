@@ -50,6 +50,24 @@ public sealed class InsightViewsTests : ProgressTest
     }
 
     [PostgresFact]
+    public async Task CountsAllKindsOfExerciseTogetherForALine()
+    {
+        await SaveAsync(
+            await FindLearnerAsync(),
+            [
+                .. Enumerable.Range(0, 7).Select(_ => Tried("skanu", isRight: true)),
+                .. Enumerable.Range(0, 3).Select(_ => Tried("p-skanu", isRight: false, exercise: "meaning")),
+                Again(Tried("skanu", isRight: true)),
+                Tried("w-kava", isRight: true, exercise: "picture", line: "w-kava"),
+            ]);
+
+        var lines = await RunAsync<ReadInsights, IReadOnlyList<FirstTries>>(insights => insights.CountFirstTriesAsync(default));
+
+        Assert.Equal(new FirstTries("p-skanu", 10, 7), Assert.Single(lines));
+        Assert.Empty(await ListAsync()); // neither of the two exercises has enough by itself
+    }
+
+    [PostgresFact]
     public async Task AMistakeOfOnePersonStaysTheirs()
     {
         await SaveAsync(

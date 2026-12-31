@@ -4,7 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { DrillRule, HardLine, LinePreview, LineToEdit, WrittenLine } from '@/api/admin';
-import { line as listed, ONA, topic } from '../lines';
+import { line as listed, noAnswers, noChanges, ONA, topic } from '../lines';
 
 type Phrase = Extract<WrittenLine, { kind: 'phrase' }>;
 const WRITTEN: Phrase = {
@@ -88,6 +88,8 @@ async function open({
       '/api/admin/checks': [],
       '/api/admin/rules': RULES,
       '/api/admin/insights/lines': tries,
+      '/api/admin/changes': noChanges,
+      '/api/admin/answers': noAnswers,
       '/api/admin/lines/ledus': server.line,
     };
     if (pathname === '/api/admin/lines/preview') return Response.json(await server.onPreview(call.body.line));

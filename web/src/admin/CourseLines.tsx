@@ -1,13 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import type { AdminLine, HardLine } from '@/api/admin';
+import type { AdminLine, FirstTries } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
 import { cn } from '@/lib/cn';
 import { Icon, type IconName } from '@/ui/Icon';
 import { useCheck } from './CheckData';
 import type { LineState } from './checkbook';
 import { PercentRight } from './insights/PercentRight';
-import { percentRightOf } from './insights/useFirstTries';
 
 const LOOKS = {
   red: 'bg-wrong text-wrong-ink',
@@ -87,7 +86,7 @@ type Props = {
   lines: AdminLine[];
   detail?: string;
   /** Without them, the column isn't there. */
-  tries: HardLine[] | null;
+  tries: FirstTries[] | null;
 };
 
 /** Some lines with a title, such as a lesson. */
@@ -126,7 +125,7 @@ export function LinesTable({ name, lines, detail, tries }: Props) {
               {wide && <td className="py-3 pr-4 wrap-anywhere">{line.en}</td>}
               {wide && tries && (
                 <td className="py-3 pr-4">
-                  <FirstTry tries={tries.filter(({ id }) => id === line.id)} />
+                  <FirstTry percent={tries.find(({ id }) => id === line.id)?.percentRight} />
                 </td>
               )}
               <td className="py-2.5 max-lg:w-[38%]">
@@ -140,8 +139,9 @@ export function LinesTable({ name, lines, detail, tries }: Props) {
   );
 }
 
-function FirstTry({ tries }: { tries: HardLine[] }) {
-  const percent = percentRightOf(tries);
-  if (percent === null) return <span className="text-sm text-muted">Too few answers</span>;
-  return <PercentRight percent={percent} />;
-}
+const FirstTry = ({ percent }: { percent?: number }) =>
+  percent === undefined ? (
+    <span className="text-sm text-muted">Too few answers</span>
+  ) : (
+    <PercentRight percent={percent} />
+  );

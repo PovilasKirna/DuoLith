@@ -19,6 +19,10 @@ internal static class InsightEndpoints
             .WithName("GetHardLines")
             .WithSummary($"How often the first try is right for each line and kind of exercise, the hardest first. A line with fewer than {ReadInsights.FewestTries} first tries isn't there.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+        admin.MapGet("/insights/first-tries", GetFirstTriesAsync)
+            .Needs(Right.SeeInsights)
+            .WithName("GetFirstTries")
+            .WithSummary($"How often the first try is right for each line, in all kinds of exercise together. A line with fewer than {ReadInsights.FewestTries} first tries isn't there.");
     }
 
     private static async Task<Ok<IReadOnlyList<WeekResponse>>> GetWeeksAsync(
@@ -59,6 +63,14 @@ internal static class InsightEndpoints
         ]);
     }
 
+    private static async Task<Ok<IReadOnlyList<FirstTriesResponse>>> GetFirstTriesAsync(
+        ReadInsights insights, CancellationToken cancellationToken) =>
+        TypedResults.Ok<IReadOnlyList<FirstTriesResponse>>(
+        [
+            .. from line in await insights.CountFirstTriesAsync(cancellationToken)
+               select new FirstTriesResponse(line.LineId, PercentOf(line.Right, line.Count)),
+        ]);
+
     private static int PercentOf(int part, int all) => (int)Math.Round(100.0 * part / all, MidpointRounding.AwayFromZero);
 }
 
@@ -66,6 +78,9 @@ internal static class InsightEndpoints
 /// <param name="PercentRight">How often the first try was right. Null when there were too few to say.</param>
 internal sealed record WeekResponse(
     DateOnly Monday, int Learners, int NewLearners, int BackFromLastWeek, int LessonsFinished, int? PercentRight);
+
+/// <param name="Id">Of the line.</param>
+internal sealed record FirstTriesResponse(string Id, int PercentRight);
 
 /// <summary>A line as learners have it now, in one kind of exercise.</summary>
 /// <param name="Topic">Its Lithuanian name.</param>
