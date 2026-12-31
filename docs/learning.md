@@ -96,10 +96,51 @@ The icon says what kind of step it is. The colour says how far someone is.
 
 The test, and the hard lesson at the end of any other step, give 20 XP until the step is gold. No mistakes gives 5 XP more, in any lesson.
 
+## From the first word to B2
+
+**People only get what they can manage.** Every word, sentence and topic has to be within reach of someone who has done everything before it, and nothing else. That decides where something goes in the course, however useful or nice it is.
+
+The course has seven levels, because its topics and rules come in the order of the practice books for grades 1 to 7. It should also take people from A1 to B2, the [European levels](https://www.coe.int/en/web/common-european-framework-reference-languages/level-descriptions) that courses and exams use. The books give the order. The European level says how hard it can be.
+
+| Level | Aims at | What someone can do at the end | What it's made of | Words people know there |
+| --- | --- | --- | --- | --- |
+| 1 and 2 | **A1** | Say who they are, and ask and answer simple questions about family, home, food and the day | Single words and short sentences, in the present | Up to 1,500 |
+| 3 and 4 | **A2** | Manage in a shop, at the doctor's or on the road, and say what happened and what they'll do | Longer sentences, the past and the future, short talks of two to four lines | 1,500 to 2,500 |
+| 5 and 6 | **B1** | Tell a story, explain a plan, and get by in most places in Lithuania | Sentences with two or three parts, and short texts with questions | 2,500 to 3,250 |
+| 7 | **B2**, the start of it | Follow a longer text or talk, say what they think, and why | Texts and talks on less familiar topics, and more than one way to say it | 3,250 and more |
+
+The numbers of words are from [research on learners of English](https://www.enl.auth.gr/gala/14th/Papers/English%20papers/Milton&Alexiou.pdf), so for Lithuanian they're only a guide. The lengths of sentences below are our own first choice. In Lithuania, the three categories of the state language exam are [A2, B1 and B2](https://www.nsa.smm.lt/wp-content/uploads/2022/11/Atmintine-laikantiems-I%E2%80%93III-kategoriju-valstybines-kalbos-mokejimo-egzaminus-ir-lietuviu-kalbos-mokejimo-A2-B1-B2-C1-lygiu-nustatymo-egzaminus.pdf).
+
+### What "can manage" means
+
+A line can go in a step when all of this is true:
+
+- **The words are known,** or they're the new words of this New step. The course check makes sure of this for Practice sentences.
+- **The form is known.** Someone has learned that ending on a word of the same kind. After *mokykloje*, people can work out *bibliotekoje*. After *klasėje* only, *mokykloje* still comes too early. No check finds this, so whoever writes the line has to look.
+- **The length fits.** About three words in level 1 and five in level 2. From level 3 on, a sentence can have a second part.
+- **The topic fits the level.** It starts with the person and their home, then goes to the town, and last to ideas and opinions. It works for learners of any age.
+
+What's too hard moves to a later step or gets easier words. It never stays because it's a good sentence.
+
+### Where the course is now
+
+The rules are in the right order, up to participles in level 7. The words and texts are not there yet:
+
+| End of level | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Words so far, about | 150 | 280 | 420 | 580 | 720 | 850 | 990 |
+
+So today, someone who finishes level 7 has met the grammar of B1 and a little of B2, but knows the words of A1. The sentences also stay short: 2.7 words on average in level 1, and 3.9 in level 7. **Don't tell learners that a level is A2, B1 or B2 until this is true.** What it needs, in this order:
+
+1. **More words** in every level, most of all from level 3 on.
+2. **Longer sentences** from level 3 on.
+3. **Short talks** in levels 3 and 4, and **texts with questions** from level 5 on. Both are new exercises.
+
 ## Rules for the content
 
 **For everything:**
 
+- **Only what people can manage** at that point. See [From the first word to B2](#from-the-first-word-to-b2).
 - **One new thing at a time.** A New step has new words or a new rule. If it needs a rule that isn't taught yet, it comes too early.
 - **Real Lithuanian.** What people say, not what fits the exercise. A Lithuanian speaker checks each line and each recording.
 - **For everyone.** Topics from daily life, for any age. Nothing that sounds as if it's for small children.
@@ -108,7 +149,7 @@ The test, and the hard lesson at the end of any other step, give 20 XP until the
 **For Practice sentences:**
 
 - **Only words that were taught** by then: in this New step or before it. Never a new one.
-- **Only patterns and endings that were taught** by then.
+- **Only patterns and endings that were taught** by then, on a word of [the same kind](#what-can-manage-means).
 - **Another sentence, not the same one.** It differs from every taught sentence in at least one word that matters.
 - **It's about something.** "Is grandma at home?" is better than "The grandma has the table."
 - **About five for each New step,** spread over its patterns. So about ten for a section.

@@ -24,6 +24,7 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 6. [Four kinds of steps, and gold](design/steps.md), as described in [How Gandrius teaches](learning.md).
 7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md), in [this order](design/admin-build.md). *The first version is built.* What's left is to [edit the live course in it](development.md#from-git-to-the-panel).
 8. A [front page, and more ways to practise](design/front-and-practice.md): a page for each word, your endings, new exercises, reports, and more to learn.
+9. The words, longer sentences, short talks and texts that take people [from A1 to B2](learning.md#from-the-first-word-to-b2). The course has the grammar for it, but less than a third of the words.
 
 ## Still to check
 
