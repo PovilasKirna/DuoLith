@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Answers } from '@/api/admin';
-import { ONA } from '../lines';
+import { noChanges, ONA } from '../lines';
 
 const topic = { topic: 'Maistas', level: 1, version: 7 };
 const ICE = { id: 'p-ledus', lt: 'Aš mėgstu ledus.', en: 'I like ice cream.', ...topic };
@@ -46,6 +46,7 @@ async function open(rights = ['edit-course', 'decide-answers', 'see-insights']) 
     }
     if (pathname === '/api/admin/me')
       return Response.json({ learner: ONA, name: 'Ona', role: 'admin', rights });
+    if (pathname === '/api/admin/changes') return Response.json(noChanges);
     return server.isClosed ? new Response(null, { status: 404 }) : Response.json(server.answers);
   });
   await renderAt('/admin/answers', { wide: true, account: fakeAccount(null).service });

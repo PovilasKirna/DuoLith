@@ -12,3 +12,4 @@ export { NewLinePage } from './line/NewLinePage';
 export { PeoplePage } from './PeoplePage';
 export { ReleasesPage } from './release/ReleasesPage';
 export { SoundPage } from './SoundPage';
+export { StartPage } from './start/StartPage';

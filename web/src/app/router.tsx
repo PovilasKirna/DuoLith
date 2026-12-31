@@ -45,6 +45,7 @@ import {
   PeoplePage,
   ReleasesPage,
   SoundPage,
+  StartPage,
 } from '@/admin/AdminGate';
 import { readChoice } from '@/admin/choice';
 import { readCourseSearch } from '@/admin/courseSearch';
@@ -512,16 +513,18 @@ const adminRoute = createRoute({
   errorComponent: () => <ErrorPage onRetry={() => location.reload()} />,
 });
 
+/** The start, checking and the course have the same lines, so they're only loaded once. */
+const linesRoute = createRoute({ getParentRoute: () => adminRoute, id: 'lines', component: CheckData });
+
 const adminHomeRoute = createRoute({
-  getParentRoute: () => adminRoute,
+  getParentRoute: () => linesRoute,
   path: '/',
   beforeLoad: () => {
-    throw toLastPlace();
+    const place = toLastPlace();
+    if (place) throw place;
   },
+  component: StartPage,
 });
-
-/** Checking and the course have the same lines, so they're only loaded once. */
-const linesRoute = createRoute({ getParentRoute: () => adminRoute, id: 'lines', component: CheckData });
 
 const courseRoute = createRoute({
   getParentRoute: () => linesRoute,
@@ -609,8 +612,8 @@ const routeTree = rootRoute.addChildren([
   twoStepRoute,
   switchOffRoute,
   adminRoute.addChildren([
-    adminHomeRoute,
     linesRoute.addChildren([
+      adminHomeRoute,
       courseRoute.addChildren([courseHomeRoute, lineRoute, newLineRoute]),
       checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
       releasesRoute,

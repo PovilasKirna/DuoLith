@@ -27,6 +27,12 @@ test('an admin listens, checks, takes back, and goes on later', async ({ page })
   await page.goto('/sign-in?from=admin');
   await press(page, 'Use a passkey');
 
+  await expect(page).toHaveURL(/\/admin$/);
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Go on/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/admin\/check$/);
   await expect(line(page)).toBeFocused();
   // Everyone's checks are in the same database, so a run before this one can have left some.
