@@ -4,7 +4,8 @@ const vm = require('node:vm'),
   path = require('node:path'),
   yaml = require('js-yaml'),
   { CASES, noun } = require('../rules/lt.js'),
-  stepsOf = require('./steps.js');
+  stepsOf = require('./steps.js'),
+  syllablesOf = require('./syllables.js');
 const root = path.join(__dirname, '..'),
   out = path.join(root, 'web/src/content');
 const read = (f) => fs.readFileSync(path.join(root, 'app', f), 'utf8');
@@ -12,15 +13,6 @@ const c = {};
 vm.createContext(c);
 vm.runInContext(`${read('course.js')}\n${read('art.js')}\n;globalThis.r={ITEMS,BOOKS,ART}`, c);
 const { ITEMS, BOOKS, ART } = c.r;
-
-/** "šy-KREP-šis", with the louder one in capitals. */
-function syllablesOf(text) {
-  const parts = text.split('-');
-  return {
-    parts: parts.map((part) => part.toLowerCase()),
-    louder: parts.findIndex((part) => part === part.toUpperCase()),
-  };
-}
 
 const items = ITEMS.map((i) => {
   const base = { id: i.id, lt: i.lt, en: i.en };
