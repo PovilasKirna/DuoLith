@@ -9,6 +9,7 @@ import { Match } from './Match';
 import { PickMeaning } from './PickMeaning';
 import { PickPicture } from './PickPicture';
 import { Typing } from './Typing';
+import { WhoWhom } from './WhoWhom';
 
 /** All but the cards, which have a screen of their own. */
 export type ExerciseType = Exclude<StepType, 'card'>;
@@ -24,6 +25,7 @@ const exercises: { [T in ExerciseType]: ComponentType<ExerciseProps<T>> } = {
   typing: Typing,
   ending: Ending,
   table: FillTable,
+  pair: WhoWhom,
   match: Match,
 };
 

@@ -1,6 +1,6 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
 import art from '@/content/art.json';
-import type { Drill, Item, ItemId, Lesson, Phrase, Play, Step, Table, Word } from '@/types';
+import type { Drill, Item, ItemId, Lesson, Pair, Phrase, Play, Step, Table, Word } from '@/types';
 import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
 import { isKnown, strengthOf } from './progress';
@@ -175,6 +175,12 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
     ...tableGaps(table, random),
   });
 
+  const pairStep = (pair: Pair): Step => ({
+    type: 'pair',
+    itemId: pair.id,
+    options: shuffle([pair.en, pair.swapped], random),
+  });
+
   const phraseSteps: Record<Help, (phrase: Phrase) => Step[]> = {
     meet: (phrase) => [
       meaningStep(phrase),
@@ -198,6 +204,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
   const waysToAsk = (item: Item, position: number): Step[] => {
     if (item.kind === 'drill') return [drillStep(item), drillStep(item)];
     if (item.kind === 'table') return [tableStep(item), tableStep(item)];
+    if (item.kind === 'pair') return [pairStep(item), pairStep(item)];
     if (item.kind === 'phrase') {
       if (byEar) return [typingStep(item, true)];
       const ways = phraseSteps[help](item);

@@ -2,7 +2,7 @@ import type { Course, ProgressStore, Sound } from '@/app/services';
 import { isKnown, strengthOf } from '@/engine/progress';
 import { shuffle } from '@/engine/random';
 import type { PracticeWay } from '@/engine/steps';
-import { isTraining } from '@/engine/tables';
+import { isTraining } from '@/engine/training';
 import type { DrillForm, ItemId, Lesson } from '@/types';
 
 /**

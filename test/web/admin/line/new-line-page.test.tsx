@@ -1,4 +1,4 @@
-import { gerti } from '@test/helpers/engine';
+import { gerti, suniMatoKate } from '@test/helpers/engine';
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
@@ -49,7 +49,7 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
       if (pathname.endsWith('/preview')) {
         const made = {
           table: { form: 'present', forms: gerti.forms, decoys: ['gerk'] },
-          pair: { swapped: 'The dog sees the cat.', question: 'Who sees whom?', tip: 'Šunį says whom.' },
+          pair: { swapped: suniMatoKate.swapped, question: suniMatoKate.question, tip: suniMatoKate.tip },
         }[body.line.kind as string];
         return answer({ finished: { id: 'new-line', ...body.line, ...made }, problems: server.problems });
       }
