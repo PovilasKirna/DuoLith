@@ -6,17 +6,7 @@ import { Input } from '@/ui/Input';
 import { Select } from '@/ui/Select';
 import { Field } from '../Field';
 import { useAdmin } from '../useAdmin';
-import {
-  FORMS,
-  type Frame,
-  fits,
-  formFor,
-  needsNoun,
-  readFrame,
-  startsSentence,
-  withoutMarks,
-  writeFrame,
-} from './frame';
+import { FORMS, type Frame, fits, formFor, needsNoun, readFrame, rewritten, writeFrame } from './frame';
 import { Letters } from './Letters';
 import { MAX_LENGTH, MOST_TEXTS } from './written';
 
@@ -59,11 +49,12 @@ export function FrameFields({ line, onChange, isFixed }: Props<'frame'>) {
       </Field>
     );
 
-  function change(changed: Partial<Frame>, rule = line.rule) {
-    if (!frame) return;
-    const next = { ...frame, ...changed };
+  function change(next: Frame, rule = line.rule) {
+    const written = writeFrame(next);
+    // The server has a limit for all of it together.
+    if (written.length > Math.max(MAX_LENGTH, line.frame.length)) return;
     setTyped(next);
-    onChange({ ...line, rule, frame: writeFrame(next) });
+    onChange({ ...line, rule, frame: written });
   }
   const text = (name: 'before' | 'word' | 'after' | 'noun', label: string) => (
     <Field id={`${id}-${name}`} label={label}>
@@ -73,13 +64,9 @@ export function FrameFields({ line, onChange, isFixed }: Props<'frame'>) {
         lang="lt"
         autoComplete="off"
         autoCapitalize="off"
-        maxLength={MAX_LENGTH / 2}
         readOnly={isFixed}
         value={frame[name]}
-        onChange={({ target }) => {
-          const value = withoutMarks(target.value);
-          change({ [name]: value, ...(name === 'before' && { isCapital: startsSentence(value) }) });
-        }}
+        onChange={({ target }) => change(rewritten(frame, name, target.value))}
       />
     </Field>
   );
@@ -102,7 +89,7 @@ export function FrameFields({ line, onChange, isFixed }: Props<'frame'>) {
             id={`${id}-form`}
             disabled={isFixed}
             value={frame.form}
-            onChange={({ target }) => change({ form: target.value })}
+            onChange={({ target }) => change({ ...frame, form: target.value })}
           >
             {!isForm && <option value={frame.form}>{frame.form || 'Choose one'}</option>}
             {FORMS.map(({ name, forms }) => (
@@ -123,7 +110,7 @@ export function FrameFields({ line, onChange, isFixed }: Props<'frame'>) {
             value={line.rule}
             onChange={({ target }) => {
               const rule = known.find(({ name }) => name === target.value);
-              change({ form: rule ? formFor(rule, frame.form) : frame.form }, target.value);
+              change({ ...frame, form: rule ? formFor(rule, frame.form) : frame.form }, target.value);
             }}
           >
             {!known.some(({ name }) => name === line.rule) && (

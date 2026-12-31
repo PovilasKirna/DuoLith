@@ -58,7 +58,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
   const wide = useIsWide();
   const { said } = useCheck();
   const [isLooking, setLooking] = useState(false);
-  const { finished, problems, isFailed } = usePreview(line, written, editing.words);
+  const { finished, problems, isFailed, isOld } = usePreview(line, written, editing.words);
   const { isBusy, isUnsaved, conflict } = editing;
   const isFixed = line.editing === 'off';
   const canSave = !isFixed && !isBusy && isFilledIn(written);
@@ -116,6 +116,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
       <DrillChoices
         drill={finished?.kind === 'drill' ? finished : null}
         written={written}
+        isOld={isOld}
         isFixed={isFixed || isBusy}
         onChange={editing.write}
       />
