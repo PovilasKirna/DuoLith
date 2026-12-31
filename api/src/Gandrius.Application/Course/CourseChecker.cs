@@ -8,14 +8,21 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 {
     public CourseCheck Check(CourseDraft draft)
     {
-        var problems = draft.FindProblems().ToList();
-        var lines = draft.Lines.Select(line => Finish(line, draft.Lexicon, problems)).OfType<ReleasedLine>().ToList();
-        problems.AddRange(FindUnknownWords(draft, lines));
-        problems.AddRange(FindUntaughtWords(draft, lines));
+        var (lines, problems) = CheckLines(draft);
         return problems.Count > 0
             ? new CourseCheck(null, problems, lines)
             : new CourseCheck(
                 new ReleasedCourse(LevelsOf(draft), new WordPages(grammar, draft.Lexicon).AddTo(lines)), [], lines);
+    }
+
+    /// <summary>The same without the finished course, which takes far longer than finding out what's wrong.</summary>
+    public CheckedLines CheckLines(CourseDraft draft)
+    {
+        var problems = draft.FindProblems().ToList();
+        var lines = draft.Lines.Select(line => Finish(line, draft.Lexicon, problems)).OfType<ReleasedLine>().ToList();
+        problems.AddRange(FindUnknownWords(draft, lines));
+        problems.AddRange(FindUntaughtWords(draft, lines));
+        return new CheckedLines(lines, problems);
     }
 
     private ReleasedLine? Finish(Line line, CourseLexicon lexicon, List<CourseProblem> problems)
@@ -101,6 +108,9 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
     [GeneratedRegex(@"\p{L}+")]
     private static partial Regex LettersOnly();
 }
+
+/// <param name="Lines">Every line that could be finished, also when something else is wrong.</param>
+public sealed record CheckedLines(IReadOnlyList<ReleasedLine> Lines, IReadOnlyList<CourseProblem> Problems);
 
 /// <param name="Course">Null when there are problems.</param>
 /// <param name="Lines">Every line that could be finished, also when something else is wrong.</param>

@@ -146,12 +146,13 @@ public sealed class ReleaseStoreTests : DatabaseTest
         await RewriteAsync("w-kava", NewCoffee);
         var next = await RunAsync<ReviewRelease, NextRelease>(review => review.ExecuteAsync(default));
         var made = new NewRelease(
-            next.Check.Course!, next.ContentHash!, next.Source, Note: null, By: null, DateTimeOffset.UtcNow);
+            next.Check.Course!, next.ContentHash!, next.Source, InsteadOf: 1, Note: null, By: null);
         await RewriteAsync("w-kava", new Word("kava", "some coffee"));
 
         Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(made));
 
         await RewriteAsync("w-kava", NewCoffee);
+        Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(made with { InsteadOf = 7 }));
         Assert.Equal(new CourseReleased(2), await ReleaseAsync(made));
         Assert.Equal(new CourseUnchanged(2), await ReleaseAsync(made));
     }
