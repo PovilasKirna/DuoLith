@@ -30,7 +30,7 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           What Gandrius saves about you, why, and how to have it erased. We show no ads and sell nothing. No
           other company follows what you do here.
         </p>
-        <p className="text-muted">Last changed on 30 December 2026</p>
+        <p className="text-muted">Last changed on 31 December 2026</p>
       </header>
 
       <Part title="While you learn">
@@ -43,6 +43,10 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
             The lessons you finished, what turned to gold, your XP, your hearts, and when each word comes back
           </li>
           <li>Your settings, and what you said on your first visit</li>
+          <li>
+            The mistakes you report: the line, what’s wrong, when, and which answer it was about, but not who
+            you are
+          </li>
         </List>
         <p>
           All of it belongs to a random number, not to your name. What you type is saved as you typed it, up
@@ -122,7 +126,8 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
         </p>
         <p>
           To have everything erased for good, write to us. We do it within a month. Only a scrambled form of
-          your browser’s key stays, so that an old browser can’t bring anything back.
+          your browser’s key stays, so that an old browser can’t bring anything back. Mistakes you reported
+          stay too, without what you answered.
         </p>
         {learner && isGuest && (
           <p>

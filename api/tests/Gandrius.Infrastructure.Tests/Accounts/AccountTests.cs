@@ -498,6 +498,23 @@ public sealed class AccountTests : AccountTest
     }
 
     [PostgresFact]
+    public async Task ErasingKeepsAReportButNotWhatItWasAbout()
+    {
+        var ona = await SignInAsync(Ona, guest: null);
+        var jonas = await SignInAsync(Jonas, guest: null);
+        await SaveAsync(ona.Id, Answered("w-kava"));
+        await SaveAsync(jonas.Id, Answered("w-kava"));
+        await Database.ExecuteAsync(
+            "INSERT INTO progress.reports (id, item_id, exercise, problem, course_version, answer_id, reported_at) "
+            + "SELECT learner_id, 'w-kava', 'typing', 'Answer', 1, event_id, now() FROM progress.answers");
+
+        Assert.True((await EraseAsync(ona.Id)).IsErased);
+
+        Assert.Equal(2, await Database.QueryAsync<long>("SELECT count(*) FROM progress.reports"));
+        Assert.Equal(jonas.Id, await Database.QueryAsync<Guid>("SELECT id FROM progress.reports WHERE answer_id IS NOT NULL"));
+    }
+
+    [PostgresFact]
     public async Task AnAddressCanHaveHadSeveralPeople()
     {
         var before = await SignInAsync(Ona, guest: null);

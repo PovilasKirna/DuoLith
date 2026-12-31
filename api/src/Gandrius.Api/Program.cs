@@ -8,6 +8,7 @@ using Gandrius.Api.Hosting;
 using Gandrius.Api.Progress;
 using Gandrius.Api.Recordings;
 using Gandrius.Api.Reminders;
+using Gandrius.Api.Reports;
 using Gandrius.Application;
 using Gandrius.Infrastructure;
 
@@ -44,6 +45,7 @@ builder.Services.AddSingleton<PasskeyCookie>();
 builder.Services.AddSingleton<SecondStepCookie>();
 builder.Services.AddGoogleSignIn(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<NewGuestLimit>();
+builder.Services.AddSingleton<ReportLimit>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(direct: isCommand, builder.Configuration[CookieKeySettings.Certificate]);
 builder.Services.AddEmails(orToLog: builder.Environment.IsDevelopment());
@@ -71,6 +73,7 @@ api.MapRecordings();
 api.MapProgress();
 api.MapAccount();
 api.MapReminders();
+api.MapReports();
 api.MapAdmin();
 
 app.Run();

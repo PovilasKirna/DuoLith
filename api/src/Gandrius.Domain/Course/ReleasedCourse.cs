@@ -67,6 +67,8 @@ public sealed class ReleasedCourse
 
     public ReleasedTopic? FindTopic(string id) => _topics.GetValueOrDefault(id);
 
+    public ReleasedLine? FindLine(string id) => _lines.GetValueOrDefault(id);
+
     public Lesson? FindLesson(string id) => _lessons.GetValueOrDefault(id);
 
     /// <summary>The steps of a topic in order, ending with its review.</summary>
