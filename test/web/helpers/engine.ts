@@ -14,12 +14,18 @@ const trains: Record<ItemId, Pick<Drill, 'form' | 'use'>> = {
   'd-pienu': { form: 'instrumental', use: 'su' },
   'b-tu': { form: 'past', use: '2sg' },
 };
+/** Nobody has checked the syllables of the words in the course yet, so the tests bring their own. */
+const said: Record<ItemId, Word['syllables']> = {
+  'w-kate': { parts: ['ka', 'tė'], louder: 1 },
+  '2w-sasiuvinis': { parts: ['są', 'siu', 'vi', 'nis'], louder: 0 },
+};
 const { levels, items } = data as unknown as CourseData;
 export const course = createCourse({
   levels,
-  items: items.map((item) =>
-    item.kind === 'drill' ? { ...item, ...(trains[item.id] ?? { form: null, use: null }) } : item,
-  ),
+  items: items.map((item) => {
+    if (item.kind === 'drill') return { ...item, ...(trains[item.id] ?? { form: null, use: null }) };
+    return item.kind === 'word' ? { ...item, syllables: said[item.id] ?? null } : item;
+  }),
 });
 export const allLessons = course.levels.flatMap((level) => level.topics).flatMap((topic) => topic.lessons);
 

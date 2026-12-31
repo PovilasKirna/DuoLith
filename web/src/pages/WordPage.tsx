@@ -11,7 +11,7 @@ import { Icon } from '@/ui/Icon';
 import { FormTable } from './FormTable';
 import { Mistakes } from './Mistakes';
 import { Strength } from './Strength';
-import { Line, Section } from './WordParts';
+import { Line, Section, Syllables } from './WordParts';
 import { WordPicture } from './WordPicture';
 
 /** One word: how well they know it, all its forms, and the lines that say it. */
@@ -57,6 +57,7 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
               You heard: <span lang="lt">{more.says}</span> ({more.meaning})
             </p>
           )}
+          <Syllables word={word} />
           {strength !== null && (
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-2xl bg-soft px-[18px] py-4">
               <Strength value={strength} size="large" />

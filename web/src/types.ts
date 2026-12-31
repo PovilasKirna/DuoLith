@@ -78,6 +78,8 @@ export type Play = {
 export type Step =
   | { type: 'picture'; itemId: ItemId; options: ItemId[] }
   | { type: 'word'; itemId: ItemId; options: ItemId[] }
+  /** A word, built from its syllables. */
+  | { type: 'syllables'; itemId: ItemId; tiles: string[] }
   | { type: 'meaning'; itemId: ItemId; tiles: string[] }
   | { type: 'sentence'; itemId: ItemId; tiles: string[] }
   | { type: 'tapHear'; itemId: ItemId; tiles: string[] }

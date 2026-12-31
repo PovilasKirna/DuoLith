@@ -2,9 +2,10 @@
 
 import { allLessons, contextWith, course, playsOf, seeded } from '@test/helpers/engine';
 import { describe, expect, test } from 'vitest';
-import { judge, markDrill, markMeaning, markPicture, splitDrill } from '@/engine/judge';
+import { judge, markDrill, markMeaning, markPicture, markSpelling, splitDrill } from '@/engine/judge';
 import { currentStep, progressShare, sessionReducer, startSession } from '@/engine/session';
 import { buildSteps, type StepContext } from '@/engine/steps';
+import { syllablesOf } from '@/engine/syllables';
 import { normalise, plain, wordsOf } from '@/engine/text';
 import type { Drill, Item, Lesson, Play, Step, StepType, Verdict, Word } from '@/types';
 
@@ -58,6 +59,10 @@ function answer(step: Step, right: boolean): Verdict {
         ? pick(step.options, (option) => option === end)
         : step.options.find((o) => o !== end);
       return markDrill(item as Drill, picked ?? '');
+    }
+    case 'syllables': {
+      const word = wordOf(item.id);
+      return markSpelling(word, right ? syllablesOf(word).join('') : step.tiles.join(''));
     }
     case 'meaning':
       return judge.english(right ? layTiles(step.tiles, item.en) : `${step.tiles[0]} ${step.tiles[0]}`, item);
@@ -115,7 +120,9 @@ describe('every lesson of every step', () => {
       expect(session.result).toMatchObject({ mistakes: 0, play: now });
       for (const type of types) seen.add(type);
     });
-    expect(seen.size).toBe(context.canHear('') ? 9 : 7);
+    // Someone new hasn't met a long word yet, so only the second learner builds one from its syllables.
+    expect(seen.size).toBe(context.canHear('') ? 9 : 8);
+    expect(seen.has('syllables')).toBe(context.strengthOf('') !== null);
   });
 
   test('can be finished with mistakes', () => {

@@ -1365,6 +1365,32 @@ for (const [lesson, kinds] of Object.entries(exercises))
     expect([...met].sort()).toEqual(kinds);
   });
 
+// No word has its syllables yet, so one gets them here.
+test('building a word, and its louder part', async ({ page, isMobile }) => {
+  const word = '2w-sasiuvinis';
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const withSyllables = JSON.parse(await answer.text(), (_, each) => {
+      if (each?.id === 'klase-1') return { ...each, itemIds: [word] };
+      const syllables = { parts: ['są', 'siu', 'vi', 'nis'], louder: 0 };
+      return each?.id === word && each.kind ? { ...each, syllables } : each;
+    });
+    await route.fulfill({ response: answer, json: withSyllables });
+  });
+  await saveProgress(page, { items: { [word]: { strength: 1, dueAt: 1 } } });
+  await page.goto('/lesson/klase-1');
+  await expect(page.getByRole('heading', { name: 'Build the word' })).toBeVisible();
+  await inspect(page, 'build the word');
+  const parts = page.getByRole('group', { name: 'Parts to use' }).getByRole('button');
+  for (let n = 0; n < 4; n++) await parts.first().click();
+  await inspect(page, 'build the word, full');
+  await press(page, 'Check');
+  if (isMobile) await inspect(page, 'build the word, answered');
+  await page.goto(`/words/${word}`);
+  await expect(page.getByText('The filled part is louder.')).toBeVisible();
+  await inspect(page, 'a word with its syllables');
+});
+
 test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {
   await page.goto('/lesson/raides-1');
   await answerWrongly(page);

@@ -83,6 +83,8 @@ export function markPicture(word: Word, picked: Word): Verdict {
   return picked.id === word.id ? { ok: true } : { ok: false, note: `${picked.lt} is “${picked.en}”.` };
 }
 
+export const markSpelling = (word: Word, built: string): Verdict => ({ ok: built === word.lt });
+
 export function markMeaning(word: Word, picked: Word): Verdict {
   return picked.id === word.id
     ? { ok: true, showAnswer: true }

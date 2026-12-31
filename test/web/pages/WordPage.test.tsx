@@ -20,6 +20,9 @@ test('a word opens from My words, and shows its forms and sentences', async () =
   expect(await screen.findByRole('heading', { level: 1, name: 'katė' })).toBeInTheDocument();
   expect(path()).toBe('/words/w-kate');
   expect(screen.getByText('cat, feminine')).toBeInTheDocument();
+  expect(screen.getByText('tė', { selector: '.sr-only *' }).parentElement).toHaveTextContent(
+    'The louder part is tė.',
+  );
 
   const genitive = within(screen.getByRole('table')).getByRole('row', { name: 'Genitive katės kačių' });
   expect(within(genitive).getByText('čių').tagName).toBe('B');

@@ -13,6 +13,7 @@ export const KINDS: Record<AdminLine['kind'], string> = {
 export const EXERCISES: Record<string, string> = {
   picture: 'Picture',
   word: 'Word',
+  syllables: 'Syllables',
   meaning: 'Meaning',
   sentence: 'Tiles',
   typing: 'Typing',

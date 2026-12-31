@@ -72,6 +72,8 @@ Most sections look like this, with 15 or 16 lessons:
 | Third | All of it: build it from tiles, choose the ending |
 | Fourth, if there is one | All of it: hear it and write it |
 
+**A word of three syllables or more is also built from its syllables,** once they've met it: *krep*, *ši* and *nis*, between others that are spelled a little wrong. That's how people learn where the *š* or the *y* goes. It only happens in a New step, and not when everything is typed anyway.
+
 Reminder and Practice go from tiles to hearing and writing in the same way.
 
 **The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.
