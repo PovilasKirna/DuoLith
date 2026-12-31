@@ -42,7 +42,7 @@ export function AnswersPage() {
     part === 'to-decide' ? toDecide : decided.filter((one) => one.isAccepted === (part !== 'wrong'));
   const canDecide = me.rights.includes('decide-answers');
   const say = async (answer: WrongAnswer | DecidedAnswer, isAccepted: boolean) => {
-    await decide(answer.line.id, answer.given, isAccepted);
+    await decide(answer, isAccepted);
     // The button that was pressed is gone.
     list.current?.focus();
   };

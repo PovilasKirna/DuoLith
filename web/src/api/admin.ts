@@ -220,14 +220,13 @@ export type DecisionAnswer = 'saved' | 'off' | 'changed-since';
 export const readAnswers = () => ask(api.GET('/api/admin/answers', { signal: timeout() }));
 
 export async function decideAnswer(
-  lineId: string,
-  given: string,
+  { line, given }: WrongAnswer | DecidedAnswer,
   isAccepted: boolean,
 ): Promise<DecisionAnswer> {
-  const body = { lineId, given, isAccepted };
+  const body = { lineId: line.id, version: line.version, given, isAccepted };
   const answer = await api.POST('/api/admin/answers/decisions', { body, signal: timeout() });
   if ((answer.error as Partial<Schema<'AnswerConflict'>> | undefined)?.isEditingOff) return 'off';
-  // The line can be gone, or right already. If it's the role that is gone, reading the list says so.
+  // The line has changed, or it's gone. If it's the role that is gone, reading the list says so.
   if (answer.response.status === 404 || answer.response.status === 409) return 'changed-since';
   await ask(Promise.resolve(answer));
   return 'saved';

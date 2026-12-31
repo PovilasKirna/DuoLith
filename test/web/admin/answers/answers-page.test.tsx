@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Answers } from '@/api/admin';
 import { ONA } from '../lines';
 
-const topic = { topic: 'Maistas', level: 1 };
+const topic = { topic: 'Maistas', level: 1, version: 7 };
 const ICE = { id: 'p-ledus', lt: 'Aš mėgstu ledus.', en: 'I like ice cream.', ...topic };
 const MILK = { id: 'p-pienas', lt: 'Ar mėgsti pieną?', en: 'Do you like milk?', ...topic };
 const at = '2025-12-20T10:00:00Z';
@@ -71,7 +71,7 @@ test('an accepted answer leaves the list, and goes out with the next release', a
   expect(server.sent).toEqual([
     {
       path: '/api/admin/answers/decisions',
-      body: { lineId: 'p-ledus', given: 'Man patinka ledai.', isAccepted: true },
+      body: { lineId: 'p-ledus', version: 7, given: 'Man patinka ledai.', isAccepted: true },
     },
   ]);
   expect(rows()).toHaveLength(1);
@@ -106,6 +106,7 @@ test.each([
   { status: 409, conflict: { isEditingOff: true }, says: /comes from the files of the project here, so/ },
   { status: 409, conflict: { isEditingOff: false }, says: /changed that sentence in the meantime/ },
   { status: 404, conflict: null, says: /changed that sentence in the meantime/ },
+  { status: 400, conflict: null, says: /no room for another answer/ },
   { status: 500, conflict: null, says: 'That didn’t work. Try again.' },
 ])('it says why nothing was saved: $status $conflict', async ({ status, conflict, says }) => {
   await open();
