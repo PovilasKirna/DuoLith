@@ -182,7 +182,7 @@ function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean 
             to="/admin/course/line/$lineId"
             params={{ lineId: line.id }}
             lang="lt"
-            className="block text-lg leading-snug font-bold text-pick-text"
+            className="block text-lg leading-snug font-bold text-pick-text max-lg:-my-3 max-lg:py-3"
           >
             {line.lt}
           </Link>
