@@ -7,7 +7,6 @@ import { type Alias, type Plugin, runnerImport } from 'vite';
 
 type Finished = typeof import('../web/src/site/render');
 
-const SITE = 'https://gandrius.povilaskirna.com';
 const EMPTY = '<div id="root"></div>';
 
 const escaped = (text: string) =>
@@ -28,10 +27,20 @@ export function finishedPages(root: string, alias: Alias[] | Record<string, stri
       if (template?.type !== 'asset') throw new Error('The build made no index.html');
       const empty = String(template.source);
       const { module } = await runnerImport<Finished>('/src/site/render.tsx', { root, resolve: { alias } });
-      for (const { path, title, description, html } of module.finished) {
+      const { finished, filesForSearch, SITE } = module;
+      for (const [fileName, source] of Object.entries(filesForSearch))
+        this.emitFile({ type: 'asset', fileName, source });
+      for (const { path, title, description, html } of finished) {
         const about = `<title>${escaped(title)}</title>\n    <link rel="canonical" href="${SITE}${path}" />`;
         let page = replace(empty, /<title>.*<\/title>/, about);
         page = replace(page, /(?<=<meta name="description" content=").*?(?=")/, escaped(description));
+        const shared = { title, description, url: `${SITE}${path}` };
+        for (const [name, text] of Object.entries(shared))
+          page = replace(
+            page,
+            new RegExp(`(?<=<meta property="og:${name}" content=").*?(?=")`),
+            escaped(text),
+          );
         page = replace(page, EMPTY, `<div id="root">${html}</div>`);
         if (path === '/') template.source = page;
         else this.emitFile({ type: 'asset', fileName: `${path.slice(1)}.html`, source: page });
