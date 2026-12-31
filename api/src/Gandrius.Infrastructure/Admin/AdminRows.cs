@@ -65,10 +65,19 @@ internal sealed record StoredChange(
     public static StoredChange OfWord(DateTimeOffset at, Guid by, string word) =>
         new(Id: 0, at.ToUniversalTime(), by, ChangeKind.WordAllowed, word, Before: null, After: null);
 
-    /// <summary>What a change of a line did to its texts.</summary>
-    public IReadOnlyList<FieldChange> ReadFieldChanges() => Kind == ChangeKind.LineChanged
-        ? LineDifference.Between(LineState.Read(Before)?.Line, LineState.Read(After)?.Line)
-        : [];
+    /// <summary>What a change of a line did to its texts, and to whether it's ready.</summary>
+    public IReadOnlyList<FieldChange> ReadFieldChanges()
+    {
+        if (Kind != ChangeKind.LineChanged || LineState.Read(Before) is not { } before || LineState.Read(After) is not { } after)
+        {
+            return [];
+        }
+
+        var texts = LineDifference.Between(before.Line, after.Line);
+        return before.IsHeld == after.IsHeld ? texts : [.. texts, new(LineField.Ready, IsReady(before), IsReady(after))];
+
+        static string IsReady(LineState state) => state.IsHeld ? "Not yet" : "Yes";
+    }
 
     /// <summary>What a line said after a change of it.</summary>
     public string? ReadLineText() => LineState.Read(After)?.Line is { } line

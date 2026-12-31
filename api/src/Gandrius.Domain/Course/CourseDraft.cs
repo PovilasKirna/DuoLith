@@ -10,7 +10,10 @@ public sealed record CourseDraft(
     /// <summary>The course without the lines that were taken out, also in the lessons.</summary>
     public CourseDraft WithoutTakenOut() => Without(line => line.TakenOutAt is not null);
 
-    /// <summary>What a release is made of: a line that isn't ready yet stays as it is live, or away when it's new.</summary>
+    /// <summary>
+    /// What a release is made of: a line that isn't ready yet stays as it is live, or away when it's new. Taking a line
+    /// out is a decision of its own, so it counts whether its text is ready or not.
+    /// </summary>
     /// <param name="live">What the live version was made of, by the ids of its lines.</param>
     public CourseDraft ForRelease(IReadOnlyDictionary<string, LineContent> live)
     {
