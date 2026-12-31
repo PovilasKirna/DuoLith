@@ -3,44 +3,73 @@ import { useDeferredValue, useId, useState } from 'react';
 import type { AdminLine } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { PlayButton } from '@/layout/Speaker';
+import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
-import { Button } from '@/ui/Button';
+import { cn } from '@/lib/cn';
+import { Button, Buttons } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { Select } from '@/ui/Select';
 import { AdminHeader } from './AdminFrame';
 import { useCheck, WaitingNotice } from './CheckData';
 import { TopicSelect, useChange, useChoice } from './ChoiceFields';
-import { chosen, type Shown } from './choice';
+import { chosen, SHOWN_NAMES, type Shown } from './choice';
+import { useMakeMany } from './MakeMany';
+import { useAdmin } from './useAdmin';
 import { inWords, KINDS, saidBy } from './words';
 
 const AT_ONCE = 100;
 const PAGE = '/admin/check/list';
 
-const SHOWN: Record<Shown, string> = {
-  left: 'Not checked yet',
-  wrong: 'Wrong',
-  silent: 'Without sound',
-  all: 'All of them',
-};
-
 /** All lines, for reading and searching. What it shows can also be listened to one by one. */
 export function LinesPage() {
-  const { lines, topics, said } = useCheck();
+  const {
+    lines,
+    topics,
+    said,
+    many: { run: making },
+  } = useCheck();
   const choice = useChoice();
+  const wide = useIsWide();
   const change = useChange();
-  const [many, setMany] = useState(AT_ONCE);
+  const [shown, setShown] = useState(AT_ONCE);
   const id = useId();
   useTitle('Lines');
   // Typing stays quick, also while a thousand lines are drawn again.
-  const found = chosen({ lines, topics }, useDeferredValue(choice), said);
+  const settled = useDeferredValue(choice);
+  const found = chosen({ lines, topics }, settled, said);
   const canListen = found.length > 0;
+  const { me } = useAdmin();
+  const isAboutSound = choice.show === 'sound' || choice.show === 'silent';
+  const canMake = me.rights.includes('make-recordings');
+  const many = useMakeMany({
+    lines: found,
+    isWanted: isAboutSound && canMake,
+    isReady: settled === choice,
+  });
   const listen = 'Listen to these';
 
   return (
     <div className="flex flex-1 flex-col gap-4.5 px-5 pt-4 lg:gap-6 lg:px-8 lg:pt-7.5 lg:pb-10">
-      <AdminHeader title="Lines" detail="Read them, find them, and listen to what you’ve found." />
-      <div className="grid grid-cols-2 gap-x-3 gap-y-3 lg:grid-cols-[2fr_1fr_1.5fr_auto] lg:items-end">
+      <AdminHeader title="Lines" detail="Read them, find them, and listen to what you’ve found.">
+        {wide && (
+          <div className="flex gap-3">
+            {canListen ? (
+              <Button asChild size="side" variant={many.button ? 'secondary' : 'default'}>
+                <Link to="/admin/check" search={choice}>
+                  {listen}
+                </Link>
+              </Button>
+            ) : (
+              <Button size="side" disabled>
+                {listen}
+              </Button>
+            )}
+            {many.button}
+          </div>
+        )}
+      </AdminHeader>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 lg:grid-cols-[2fr_1fr_1.5fr]">
         <div className="max-lg:col-span-2">
           <Field id={`${id}-topic`} label="Topic">
             <TopicSelect id={`${id}-topic`} page={PAGE} />
@@ -52,7 +81,7 @@ export function LinesPage() {
             value={choice.show ?? 'left'}
             onChange={({ target }) => change(PAGE, { show: target.value as Exclude<Shown, 'left'> })}
           >
-            {Object.entries(SHOWN).map(([value, name]) => (
+            {Object.entries(SHOWN_NAMES).map(([value, name]) => (
               <option key={value} value={value}>
                 {name}
               </option>
@@ -67,21 +96,9 @@ export function LinesPage() {
             onChange={({ target }) => change(PAGE, { words: target.value })}
           />
         </Field>
-        <div className="max-lg:hidden">
-          {canListen ? (
-            <Button asChild size="side">
-              <Link to="/admin/check" search={choice}>
-                {listen}
-              </Link>
-            </Button>
-          ) : (
-            <Button size="side" disabled>
-              {listen}
-            </Button>
-          )}
-        </div>
       </div>
       <WaitingNotice />
+      {many.state}
       <p role="status" className="font-semibold">
         {found.length === 1 ? 'One line' : `${found.length.toLocaleString('en-GB')} lines`}
       </p>
@@ -92,28 +109,35 @@ export function LinesPage() {
               <th className="w-16 py-2 font-semibold">Sound</th>
               <th className="py-2 pr-4 font-semibold">Line</th>
               <th className="py-2 pr-4 font-semibold max-lg:hidden">Topic</th>
-              <th className="py-2 font-semibold">Checked</th>
+              <th className="py-2 pr-4 font-semibold">Checked</th>
+              {canMake && <th className="py-2 font-semibold max-lg:hidden">New ones</th>}
             </tr>
           </thead>
           <tbody>
-            {found.slice(0, many).map((line) => (
-              <LineRow key={line.id} line={line} />
+            {found.slice(0, shown).map((line) => (
+              <LineRow key={line.id} line={line} isBeingMade={line.id === making?.current.id} />
             ))}
           </tbody>
         </table>
       )}
-      {found.length > many && (
-        <Button variant="secondary" size="fit" className="mx-auto" onClick={() => setMany(many + AT_ONCE)}>
+      {found.length > shown && (
+        <Button variant="secondary" size="fit" className="mx-auto" onClick={() => setShown(shown + AT_ONCE)}>
           Show more
         </Button>
       )}
-      {canListen && (
-        <div className="sticky bottom-0 -mx-5 mt-auto border-t-2 border-line bg-ground px-5 pt-3 pb-5 lg:hidden low:static">
-          <Button asChild>
-            <Link to="/admin/check" search={choice}>
-              {listen}
-            </Link>
-          </Button>
+      {many.used}
+      {(canListen || making) && !wide && (
+        <div className="sticky bottom-0 -mx-5 mt-auto border-t-2 border-line bg-ground px-5 pt-3 pb-5 low:static">
+          <Buttons>
+            {many.button}
+            {canListen && (
+              <Button asChild>
+                <Link to="/admin/check" search={choice}>
+                  {listen}
+                </Link>
+              </Button>
+            )}
+          </Buttons>
         </div>
       )}
     </div>
@@ -131,13 +155,28 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-function LineRow({ line }: { line: AdminLine }) {
+function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean }) {
   const { topics, said } = useCheck();
+  const { me } = useAdmin();
+  const choice = useChoice();
+  const wide = useIsWide();
   const sound = useSound();
   const { recording } = line;
   const state = said.stateOf(line);
   const by = saidBy(state);
   const isChecked = !state.isLeft && !state.isWrong;
+  const canMake = me.rights.includes('make-recordings');
+  const onPhone = isBeingMade ? 'Being made' : line.newRecordings ? `${line.newRecordings} new` : 'Make one';
+  const open = (
+    <Button asChild variant={wide ? 'secondary' : 'link'} size={wide ? 'side' : 'sm'}>
+      <Link to="/admin/check/sound/$lineId" params={{ lineId: line.id }} search={choice}>
+        {wide ? 'Open' : onPhone}{' '}
+        <span className="sr-only">
+          the recordings of <span lang="lt">{line.lt}</span>
+        </span>
+      </Link>
+    </Button>
+  );
   return (
     <tr className="border-b-2 border-line align-top last:border-0">
       <td className="w-16 py-3">
@@ -167,7 +206,32 @@ function LineRow({ line }: { line: AdminLine }) {
           {inWords(state, !!recording)}
         </span>
         {by && <span className="block text-muted">{by}</span>}
+        {canMake && !wide && <span className="-ml-2 flex">{open}</span>}
       </td>
+      {canMake && wide && (
+        <td className="w-px py-3 whitespace-nowrap">
+          <div className="flex items-center justify-between gap-4">
+            <NewOnes count={line.newRecordings} isBeingMade={isBeingMade} />
+            {open}
+          </div>
+        </td>
+      )}
     </tr>
+  );
+}
+
+function NewOnes({ count, isBeingMade }: { count: number; isBeingMade: boolean }) {
+  const look = 'rounded-lg px-2.5 py-1 text-sm font-semibold';
+  if (isBeingMade)
+    return (
+      <span role="status" className={cn(look, 'bg-sun text-sun-ink')}>
+        Being made
+      </span>
+    );
+  if (!count) return <span className="text-sm text-muted">None</span>;
+  return (
+    <span className={cn(look, 'bg-pick text-pick-ink')}>
+      {count === 1 ? '1 to hear' : `${count} to compare`}
+    </span>
   );
 }

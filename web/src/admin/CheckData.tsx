@@ -2,15 +2,25 @@ import { Outlet } from '@tanstack/react-router';
 import { createContext, useContext, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import { type AdminLine, type AdminTopic, PanelClosed, readChecks, readLines, saveChecks } from '@/api/admin';
 import { browserStorage } from '@/engine/progress-store';
+import { normalise } from '@/engine/text';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { type Checkbook, createCheckbook, type Snapshot } from './checkbook';
 import { useAdmin } from './useAdmin';
+import { type Many, useMany } from './useMany';
 import { createWaitingRoom } from './waiting';
 
 const SEND_AGAIN_MS = 30_000;
 
-type Loaded = { lines: AdminLine[]; topics: AdminTopic[]; book: Checkbook };
+type Course = { lines: AdminLine[]; topics: AdminTopic[] };
+type Loaded = Course & {
+  book: Checkbook;
+  /** Reads the lines and what was said about them again, after another recording was chosen. */
+  reload: () => Promise<void>;
+  /** A recording was made. All lines with the same words have one more to choose from. */
+  noteNew: (line: AdminLine) => void;
+  many: Many;
+};
 const CheckContext = createContext<Loaded | null>(null);
 
 /** Every line, and what has been said about them. */
@@ -23,7 +33,7 @@ export function useCheck(): Loaded & { said: Snapshot } {
 /** Loads the lines once for listening and for the list, and sends the checks. */
 export function CheckData() {
   const { me, close } = useAdmin();
-  const [loaded, setLoaded] = useState<Loaded | 'failed' | null>(null);
+  const [loaded, setLoaded] = useState<(Course & { book: Checkbook }) | 'failed' | null>(null);
 
   const load = useEffectEvent(async () => {
     try {
@@ -51,10 +61,24 @@ export function CheckData() {
     };
   }, [book]);
 
+  const noteNew = (made: AdminLine) => {
+    const isSame = ({ lt }: AdminLine) => normalise(lt) === normalise(made.lt);
+    const more = (line: AdminLine) =>
+      isSame(line) ? { ...line, newRecordings: line.newRecordings + 1 } : line;
+    setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: now.lines.map(more) } : now));
+  };
+  const many = useMany({ onMade: noteNew, onClosed: close });
+
   if (!loaded) return <LoadingPage as="div" />;
   if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => location.reload()} />;
+
+  const reload = async () => {
+    const [course, saved] = await Promise.all([readLines(), readChecks()]);
+    loaded.book.load(saved);
+    setLoaded({ ...course, book: loaded.book });
+  };
   return (
-    <CheckContext value={loaded}>
+    <CheckContext value={{ ...loaded, reload, noteNew, many }}>
       <Outlet />
     </CheckContext>
   );

@@ -740,6 +740,15 @@
    "page": "admin",
    "is_interactive": true
   },
+  "AdminSoundHowPhone.dc.html": {
+   "x": 4180,
+   "y": 4720,
+   "w": 390,
+   "h": 844,
+   "title": "How to make a new recording, on a phone",
+   "page": "admin",
+   "is_interactive": true
+  },
   "AdminSoundPhoneDark.dc.html": {
    "x": 3710,
    "y": 4720,

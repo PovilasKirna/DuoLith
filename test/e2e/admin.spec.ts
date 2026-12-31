@@ -53,7 +53,7 @@ test('an admin listens, checks, takes back, and goes on later', async ({ page })
   expect((await saved).status()).toBe(204);
   await expect(line(page)).toHaveText(third);
 
-  await page.goto('/admin/check/list?topic=gimtadienis&show=wrong');
+  await page.goto('/admin/check/list?topic=gimtadienis&show=sound');
   await expect(page.getByRole('row').filter({ hasText: second })).toContainText('Sound is wrong: too fast');
   await expect(page.getByRole('row').filter({ hasText: third })).toHaveCount(0);
 

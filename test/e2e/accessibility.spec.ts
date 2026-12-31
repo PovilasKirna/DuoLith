@@ -235,7 +235,7 @@ test('what stays for someone with a role in the admin panel', async ({ page }) =
 test('the admin panel', async ({ page, isMobile }) => {
   const state = await openAccount(page);
   Object.assign(state.account, { hasRole: true });
-  const me = { learner: LEARNER, name: 'Ona', role: 'editor', rights: ['check-lines'] };
+  const me = { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['check-lines', 'make-recordings'] };
   let isOpen = false;
   await page.route('**/api/admin/me', (route) =>
     route.fulfill(isOpen ? { json: me } : { status: 403, json: {} }),
@@ -249,6 +249,7 @@ test('the admin panel', async ({ page, isMobile }) => {
     en,
     textHash: id.padEnd(64, '0'),
     recording: { ...recording, says: 'Čia yra dovana.', meaning: 'This is a present.' },
+    newRecordings: 1,
   });
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({
@@ -261,7 +262,11 @@ test('the admin panel', async ({ page, isMobile }) => {
             'I would like to make an appointment.',
           ),
           line('d2', 'dovana', 'present'),
-          { ...line('d3', 'Kada tavo gimtadienis?', 'When is your birthday?'), recording: null },
+          {
+            ...line('d3', 'Kada tavo gimtadienis?', 'When is your birthday?'),
+            recording: null,
+            newRecordings: 0,
+          },
         ],
       },
     }),
@@ -297,6 +302,43 @@ test('the admin panel', async ({ page, isMobile }) => {
   await page.getByRole('link', { name: 'See the list' }).click();
   await expect(page.getByRole('row')).toHaveCount(4);
   await inspect(page, 'the list of lines');
+
+  await page.route('**/api/admin/recordings?*', (route) =>
+    route.fulfill({
+      json: [
+        {
+          recording: { ...recording, voice: 'rima', way: 'words-before', number: null, hash: 'b'.repeat(64) },
+        },
+        {
+          recording: { ...recording, says: 'Čia yra dovana.', meaning: 'This is a present.' },
+          isSpoken: true,
+        },
+      ].map((one) => ({ addedAt: '2026-12-12T10:00:00Z', isSpoken: false, ...one })),
+    }),
+  );
+  await page.route('**/api/admin/recordings/credits', (route) =>
+    route.fulfill({ json: { canMake: true, used: [{ name: 'Ona', credits: 1240 }] } }),
+  );
+  await page.getByRole('link', { name: 'the recordings of dovana' }).click();
+  await expect(
+    page
+      .getByRole(isMobile ? 'radio' : 'listitem')
+      .filter(isMobile ? {} : { hasText: 'Rima' })
+      .first(),
+  ).toBeVisible();
+  await inspect(page, 'the recordings of a line');
+  if (isMobile) await press(page, 'Change how it’s made');
+  await page.getByRole('radio', { name: /^In a sentence/ }).check();
+  await press(page, /^Make a new one/);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await inspect(page, 'how to make a recording, with a mistake');
+
+  // Not answered until the pictures are taken, so one is being made.
+  await page.route('**/api/admin/recordings', () => {});
+  await page.goto('/admin/check/list?show=silent');
+  await press(page, isMobile ? 'Make all, 22 credits' : 'Make one for each, 22 credits');
+  await expect(page.getByText('Being made')).toBeVisible();
+  await inspect(page, 'making one for each line');
 });
 
 test('what a signed-in person is asked', async ({ page }) => {

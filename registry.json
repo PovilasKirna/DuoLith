@@ -116,6 +116,19 @@
       ]
     },
     {
+      "name": "radio-card",
+      "type": "registry:ui",
+      "title": "Radio card",
+      "description": "One of a few choices under each other, with a line that explains it.",
+      "registryDependencies": ["PovilasKirna/Gandrius/theme", "PovilasKirna/Gandrius/cn"],
+      "files": [
+        {
+          "path": "web/src/ui/RadioCard.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "toggle",
       "type": "registry:ui",
       "title": "Toggle",

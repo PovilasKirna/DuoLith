@@ -1,0 +1,16 @@
+Gandrius
+
+
+{{news}}
+
+Somebody’s role in the admin panel has changed.
+
+By
+{{by}}
+
+When
+{{when}}
+
+Not what you expected? Ask them. You can change it back in the admin panel, under People.
+
+Every admin of Gandrius gets this email when a role is given or taken away.

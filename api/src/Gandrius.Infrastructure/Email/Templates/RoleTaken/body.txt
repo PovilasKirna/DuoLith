@@ -1,0 +1,16 @@
+Gandrius
+
+
+You’re no longer {{role}}
+
+You can’t open the admin panel any more. Your account and your lessons stay as they are.
+
+By
+{{by}}
+
+When
+{{when}}
+
+A mistake? Another admin can give it back.
+
+You got this email because your Gandrius account no longer has a role.
