@@ -110,16 +110,19 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
                 LineOf(new { kind = "word", lt = "raudona", en = "red" }),
                 LineOf(new { kind = "word", lt = "raudonna", en = "red" }),
                 LineOf(new { kind = "frame", frame = "Be {spalva:gen}.", en = "Without a colour.", rule = "be", avoid = Array.Empty<string>() }),
+                LineOf(new { kind = "table", lt = "gerti", en = "to drink", form = "prs" }),
+                LineOf(new { kind = "pair", lt = "[Šunį] mato katė.", en = "The cat [sees] the dog.", who = "w-kate", whom = "w-suo" }),
+                LineOf(new { kind = "number", lt = "Pusė keturių.", en = "Half past three.", shows = "3:30" }),
             },
         };
 
         using var preview = await ona.Browser.PostAsJsonAsync($"{Lines}/preview", list);
         var tried = (await preview.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
         Assert.All(tried, line => Assert.True(line.GetProperty("isNew").GetBoolean()));
-        Assert.Equal([0, 1, 0], tried.Select(line => line.GetProperty("problems").GetArrayLength()));
+        Assert.Equal([0, 1, 0], tried.Take(3).Select(line => line.GetProperty("problems").GetArrayLength()));
         Assert.Equal("raudonna", Text(tried[1].GetProperty("problems")[0], "unknownWord"));
 
-        foreach (var number in new[] { 3, 0 })
+        foreach (var number in new[] { 6, 0 })
         {
             using var added = await ona.Browser.PostAsJsonAsync(Lines, list);
             Assert.Equal(number, (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("number").GetInt32());
@@ -127,7 +130,7 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
 
         var lines = (await ReadAsync(ona, "lines")).GetProperty("lines").EnumerateArray()
             .Where(line => Text(line, "topicId") == "mano-spalvos").ToList();
-        Assert.Equal(3, lines.Count);
+        Assert.Equal(6, lines.Count);
         Assert.All(lines, line => Assert.True(line.GetProperty("isHeld").GetBoolean()));
     }
 
@@ -142,7 +145,8 @@ public sealed class TopicEndpointsTests(ReleasedCourse released) : IClassFixture
             [null],
             [LineOf(word), LineOf(new { kind = "word", lt = "labas", en = " " })],
             [LineOf(word, isPractice: true)],
-            [LineOf(new { kind = "table", lt = "gerti", en = "to drink", form = "prs" })],
+            [LineOf(new { kind = "table", lt = "gerti", en = "to drink", form = "prs" }, isPractice: true)],
+            [LineOf(new { kind = "drill", lt = "kav[a]", en = "coffee", options = new[] { new { text = "a" }, new { text = "ą" } }, tip = "-a" })],
             [.. Enumerable.Repeat(LineOf(word), 201)],
         ];
         foreach (var lines in lists)

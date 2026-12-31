@@ -167,7 +167,7 @@ internal sealed record TopicMade(string Id);
 internal sealed record LineListRequest(IReadOnlyList<LineInList> Lines)
 {
     public const string Limits =
-        "A list has 1 to 200 words, phrases and ending drills, and only phrases go into Practice. " + WrittenLine.Limits;
+        "A list has 1 to 200 lines, but no drills with their own choices, and only phrases go into Practice. " + WrittenLine.Limits;
 
     private const int MostLines = 200;
 
@@ -184,7 +184,7 @@ internal sealed record LineListRequest(IReadOnlyList<LineInList> Lines)
 
         foreach (var (lesson, isPractice, line) in Lines)
         {
-            if (!(isPractice ? line is WrittenPhrase : line is WrittenWord or WrittenPhrase or FrameDrill)
+            if (!(isPractice ? line is WrittenPhrase : line is not HandDrill)
                 || !line.TryRead(out var content))
             {
                 return false;
