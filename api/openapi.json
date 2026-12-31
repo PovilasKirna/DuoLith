@@ -2157,6 +2157,271 @@
           }
         }
       }
+    },
+    "/api/admin/people": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Everyone with a role, and what each role may do.",
+        "operationId": "GetPeople",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/people/find": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Accounts by their whole address.",
+        "description": "The address is in the body, so that it doesn't end up in a log.",
+        "operationId": "FindPeople",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoundPersonResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/people/{learner}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Gives someone a role and a name, and tells them and every admin.",
+        "description": "It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.",
+        "operationId": "GiveRole",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleChanged"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Takes someone's role away, and tells them and every admin.",
+        "description": "It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.",
+        "operationId": "TakeRole",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleChanged"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/people/{learner}/sign-out": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Signs someone out on every device.",
+        "operationId": "SignOutPerson",
+        "parameters": [
+          {
+            "name": "learner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2698,6 +2963,74 @@
           }
         }
       },
+      "FindRequest": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "maxLength": 320,
+            "type": "string"
+          }
+        }
+      },
+      "FoundPersonResponse": {
+        "required": [
+          "learner",
+          "addresses",
+          "learningSince",
+          "lastSeenAt",
+          "hasPasskey",
+          "hasTwoSteps",
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "learningSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hasPasskey": {
+            "type": "boolean"
+          },
+          "hasTwoSteps": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the others call them, or did."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Role"
+              }
+            ]
+          }
+        }
+      },
       "HealthResponse": {
         "required": [
           "status",
@@ -3065,6 +3398,76 @@
         ],
         "description": "With “refused”, the passkey doesn’t work here, for example because it was removed. With “ended”, it took more than 10 minutes, or the question was asked in another browser."
       },
+      "PeopleResponse": {
+        "required": [
+          "people",
+          "roles"
+        ],
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonResponse"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleRights"
+            }
+          }
+        }
+      },
+      "PersonResponse": {
+        "required": [
+          "learner",
+          "name",
+          "role",
+          "addresses",
+          "since",
+          "givenBy",
+          "lastHereAt"
+        ],
+        "type": "object",
+        "properties": {
+          "learner": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "givenBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who gave it. Null for the first one, or when they have left."
+          },
+          "lastHereAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when they haven't opened the panel yet.",
+            "format": "date-time"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -3353,6 +3756,60 @@
           "editor",
           "admin"
         ]
+      },
+      "RoleChanged": {
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/RoleOutcome"
+          }
+        }
+      },
+      "RoleOutcome": {
+        "enum": [
+          "done",
+          "no-account",
+          "no-key",
+          "is-yourself",
+          "not-admin"
+        ]
+      },
+      "RoleRequest": {
+        "required": [
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the others see."
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "RoleRights": {
+        "required": [
+          "role",
+          "rights"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "rights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Right"
+            }
+          }
+        }
       },
       "SecondStepResponse": {
         "required": [

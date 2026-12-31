@@ -22,16 +22,16 @@ internal sealed class AccountEmails(IEmailSender sender) : IAccountEmails
         sender.SendAsync(address, "Welcome", new Dictionary<string, string>(), unsubscribe: null, cancellationToken);
 
     public Task SendDeletedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
-        SendToAllAsync(addresses, "AccountDeleted", new() { ["when"] = InWords(at), ["where"] = where });
+        sender.SendToAllAsync(addresses, "AccountDeleted", new() { ["when"] = at.InWords(), ["where"] = where });
 
     public Task SendWayAddedAsync(IReadOnlyList<EmailAddress> addresses, string way, DateTimeOffset at, string where) =>
-        SendToAllAsync(addresses, "NewSignInWay", new() { ["way"] = way, ["when"] = InWords(at), ["where"] = where });
+        sender.SendToAllAsync(addresses, "NewSignInWay", new() { ["way"] = way, ["when"] = at.InWords(), ["where"] = where });
 
     public Task SendPasskeyAddedAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
-        SendToAllAsync(addresses, "NewPasskey", new() { ["when"] = InWords(at), ["where"] = where });
+        sender.SendToAllAsync(addresses, "NewPasskey", new() { ["when"] = at.InWords(), ["where"] = where });
 
     public Task SendTwoStepOffAsync(IReadOnlyList<EmailAddress> addresses, DateTimeOffset at, string where) =>
-        SendToAllAsync(addresses, "TwoStepOff", new() { ["when"] = InWords(at), ["where"] = where });
+        sender.SendToAllAsync(addresses, "TwoStepOff", new() { ["when"] = at.InWords(), ["where"] = where });
 
     public Task SendRecoveryCodeUsedAsync(IReadOnlyList<EmailAddress> addresses, int left, DateTimeOffset at, string where)
     {
@@ -41,15 +41,7 @@ internal sealed class AccountEmails(IEmailSender sender) : IAccountEmails
             1 => "1 recovery code",
             _ => string.Create(CultureInfo.InvariantCulture, $"{left} recovery codes"),
         };
-        return SendToAllAsync(
-            addresses, "RecoveryCodeUsed", new() { ["left"] = count, ["when"] = InWords(at), ["where"] = where });
+        return sender.SendToAllAsync(
+            addresses, "RecoveryCodeUsed", new() { ["left"] = count, ["when"] = at.InWords(), ["where"] = where });
     }
-
-    private async Task SendToAllAsync(
-        IReadOnlyList<EmailAddress> addresses, string template, Dictionary<string, string> values) =>
-        await Task.WhenAll(addresses.Select(
-            address => sender.SendAsync(address, template, values, unsubscribe: null, CancellationToken.None)));
-
-    private static string InWords(DateTimeOffset at) =>
-        at.UtcDateTime.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
 }

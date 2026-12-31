@@ -15,15 +15,15 @@ internal static class MemberCommands
         }
 
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var outcome = await services.GetRequiredService<IMemberStore>()
-            .MakeAdminAsync(learner, name, now, CancellationToken.None);
+        var (outcome, news) = await services.GetRequiredService<IPeopleStore>()
+            .GiveRoleAsync(by: null, learner, name, Role.Admin, now, CancellationToken.None);
         await output.WriteLineAsync(outcome switch
         {
-            MakeAdminOutcome.Made => $"{name} is an admin now. They sign in again with a passkey or a second step, and open /admin.",
-            MakeAdminOutcome.IsAlready => "They are an admin already. Nothing has changed.",
-            MakeAdminOutcome.NoKey => "They need a passkey or two-step sign-in first. Both are in the settings of the site.",
+            RoleOutcome.Done when news is null => "They are an admin already. Nothing has changed.",
+            RoleOutcome.Done => $"{name} is an admin now. They sign in again with a passkey or a second step, and open /admin.",
+            RoleOutcome.NoKey => "They need a passkey or two-step sign-in first. Both are in the settings of the site.",
             _ => $"There is no account {learner}. \"find <address>\" shows the id for an address.",
         });
-        return outcome is MakeAdminOutcome.Made or MakeAdminOutcome.IsAlready ? 0 : 1;
+        return outcome is RoleOutcome.Done ? 0 : 1;
     }
 }

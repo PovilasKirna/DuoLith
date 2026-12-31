@@ -1,4 +1,5 @@
 using Gandrius.Application.Accounts;
+using Gandrius.Application.Admin;
 using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Recordings;
@@ -28,6 +29,7 @@ public static class ApplicationServices
             .AddScoped<SignInWithCode>()
             .AddScoped<AddWayToSignIn>()
             .AddScoped<AddPasskey>()
+            .AddScoped<ChangeRole>()
             .AddScoped<FinishSignIn>()
             .AddScoped<SwitchOffTwoSteps>()
             .AddScoped<DeleteAccount>()

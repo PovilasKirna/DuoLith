@@ -158,6 +158,8 @@ test('a wrong one gets a note, and can be undone', async () => {
 test('keys do everything on a computer, and don’t press twice', async () => {
   const { sound, sent } = await open('/admin/check', { wide: true });
   await heading('Ačiū');
+  // Only once it plays does the page listen to keys.
+  await waitFor(() => expect(sound.playFile).toHaveBeenCalledTimes(1));
   fireEvent.keyDown(document.activeElement ?? document.body, { key: ' ' });
   expect(sound.playFile).toHaveBeenCalledTimes(2);
   await userEvent.keyboard('t');

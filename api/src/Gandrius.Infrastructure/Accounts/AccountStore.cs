@@ -162,7 +162,8 @@ internal sealed class AccountStore(
                     return new DeletedAccount(DeleteOutcome.SignedOut);
                 }
 
-                await TakeRoleAsync(learner.Id, by: learner.Id, at, cancellation);
+                // Signing in again brings the account back, but not the role.
+                await database.TakeRoleAsync(learner.Id, by: learner.Id, at, cancellation);
                 return new DeletedAccount(DeleteOutcome.Deleted, await FindAddressesAsync(learner.Id, cancellation));
             },
             cancellationToken);
@@ -225,7 +226,7 @@ internal sealed class AccountStore(
                 await database.LessonsDone.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.StepParts.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.DailyXp.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
-                await TakeRoleAsync(learnerId, by: null, now.ToUniversalTime(), cancellation);
+                await database.TakeRoleAsync(learnerId, by: null, now, cancellation);
                 await database.Members.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.JoinedId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.Id == learnerId).ExecuteDeleteAsync(cancellation);
@@ -253,20 +254,6 @@ internal sealed class AccountStore(
         var admins = await database.Members.Where(member => member.Role == Role.Admin)
             .Select(member => member.LearnerId).Take(2).ToListAsync(cancellationToken);
         return admins is [var only] && only == learnerId;
-    }
-
-    /// <summary>Signing in again brings the account back, but not the role.</summary>
-    private async Task TakeRoleAsync(Guid learnerId, Guid? by, DateTimeOffset at, CancellationToken cancellationToken)
-    {
-        if (await database.Members.SingleOrDefaultAsync(row => row.LearnerId == learnerId, cancellationToken)
-            is not { Role: { } role } member)
-        {
-            return;
-        }
-
-        (member.Role, member.Since, member.GivenBy) = (null, at, by);
-        database.Add(StoredChange.OfRole(at, by, learnerId, role, after: null));
-        await database.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>By this way to sign in, or else by the address that they have shown to be theirs.</summary>
