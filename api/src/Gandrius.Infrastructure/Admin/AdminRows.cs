@@ -39,6 +39,9 @@ internal sealed record StoredChange(
         JsonOf(before),
         JsonOf(after));
 
+    public static StoredChange OfSignOut(DateTimeOffset at, Guid by, Guid learnerId) => new(
+        Id: 0, at.ToUniversalTime(), by, ChangeKind.SignedOut, learnerId.ToString(), Before: null, After: null);
+
     /// <param name="before">The hash of the one that the text had. Null when it was silent.</param>
     public static StoredChange OfRecording(DateTimeOffset at, Guid by, string text, string? before, string after) => new(
         Id: 0,
@@ -59,4 +62,7 @@ internal enum ChangeKind
     RoleGiven,
     RoleTaken,
     RecordingChosen,
+
+    /// <summary>By an admin, on every device.</summary>
+    SignedOut,
 }

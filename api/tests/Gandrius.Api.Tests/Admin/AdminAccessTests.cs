@@ -209,7 +209,7 @@ public sealed partial class AdminAccessTests : IClassFixture<ReleasedCourse>, ID
 
     private static async Task<HttpStatusCode> AskAsync(HttpClient browser, string method, RouteEndpoint endpoint)
     {
-        var path = Parameter().Replace(endpoint.RoutePattern.RawText!, "1");
+        var path = Parameter().Replace(endpoint.RoutePattern.RawText!, $"{Guid.Empty}");
         using var request = new HttpRequestMessage(new HttpMethod(method), $"/{path.TrimStart('/')}");
         using var response = await browser.SendAsync(request);
         return response.StatusCode;

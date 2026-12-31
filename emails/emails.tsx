@@ -6,6 +6,9 @@ import { BeenAway, subject as beenAwaySubject } from './templates/BeenAway';
 import { NewPasskey, subject as newPasskeySubject } from './templates/NewPasskey';
 import { NewSignInWay, subject as newSignInWaySubject } from './templates/NewSignInWay';
 import { RecoveryCodeUsed, subject as recoveryCodeUsedSubject } from './templates/RecoveryCodeUsed';
+import { RoleChanged, subject as roleChangedSubject } from './templates/RoleChanged';
+import { RoleGiven, subject as roleGivenSubject } from './templates/RoleGiven';
+import { RoleTaken, subject as roleTakenSubject } from './templates/RoleTaken';
 import { SignInCode, subject as signInCodeSubject } from './templates/SignInCode';
 import { StreakEnds, subject as streakEndsSubject } from './templates/StreakEnds';
 import { TwoStepOff, subject as twoStepOffSubject } from './templates/TwoStepOff';
@@ -18,6 +21,9 @@ const when = '{{when}}';
 const where = '{{where}}';
 const left = '{{left}}';
 const way = '{{way}}';
+const role = '{{role}}';
+const by = '{{by}}';
+const news = '{{news}}';
 const switchOff = (kind: 'streak' | 'week' | 'away'): Page => `/emails/off/{{offKey}}/${kind}`;
 const days = '{{days}}';
 const xp = '{{xp}}';
@@ -49,6 +55,21 @@ const emails = [
     name: 'AccountDeleted',
     subject: accountDeletedSubject(),
     body: <AccountDeleted when={when} where={where} />,
+  },
+  {
+    name: 'RoleGiven',
+    subject: roleGivenSubject({ role }),
+    body: <RoleGiven role={role} by={by} when={when} />,
+  },
+  {
+    name: 'RoleTaken',
+    subject: roleTakenSubject({ role }),
+    body: <RoleTaken role={role} by={by} when={when} />,
+  },
+  {
+    name: 'RoleChanged',
+    subject: roleChangedSubject({ news }),
+    body: <RoleChanged news={news} by={by} when={when} />,
   },
   { name: 'Welcome', subject: welcomeSubject(), body: <Welcome /> },
   {

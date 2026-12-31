@@ -58,6 +58,7 @@ public static class InfrastructureServices
         services.AddHttpClient<ResendEmails>(ResendEmails.Configure);
         return services
             .AddScoped<IAccountEmails, AccountEmails>()
+            .AddScoped<IRoleEmails, RoleEmails>()
             .AddScoped<IReminderEmails, ReminderEmails>()
             .AddScoped<IEmailSender>(provider =>
             {
@@ -90,6 +91,7 @@ public static class InfrastructureServices
         .AddScoped<ILearnerStore, LearnerStore>()
         .AddScoped<IAccountStore, AccountStore>()
         .AddScoped<IMemberStore, MemberStore>()
+        .AddScoped<IPeopleStore, PeopleStore>()
         .AddScoped<SecondStepCheck>()
         .AddScoped<UsedAnswers>()
         .AddScoped<ITwoStepStore, TwoStepStore>()

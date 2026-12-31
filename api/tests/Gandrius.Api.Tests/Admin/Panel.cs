@@ -26,6 +26,7 @@ internal sealed class Panel : IDisposable
             services =>
             {
                 services.AddSingleton<IAccountEmails>(new FakeEmails());
+                services.AddSingleton<IRoleEmails>(Emails);
                 Voices.AddTo(services);
             })));
         _used.Add(_api);
@@ -35,15 +36,17 @@ internal sealed class Panel : IDisposable
 
     public FakeVoices Voices { get; } = new();
 
+    public FakeRoleEmails Emails { get; } = new();
+
     public void Dispose() => _used.ForEach(used => used.Dispose());
 
     public HttpClient NewBrowser() => NewBrowser(_api);
 
     /// <summary>Someone with an account and a passkey, who has signed in with Google only.</summary>
-    public async Task<Person> NewPersonAsync()
+    public async Task<Person> NewPersonAsync(string email = "ona@example.com")
     {
         var browser = NewBrowser();
-        var google = FakeGoogle.NewPerson();
+        var google = FakeGoogle.NewPerson(email);
         await FakeGoogle.SignInAsync(browser, google);
         var learner = (await browser.GetFromJsonAsync<JsonElement>("/api/account")).GetProperty("learner").GetGuid();
         var phone = new FakeDevice();
@@ -54,9 +57,9 @@ internal sealed class Panel : IDisposable
     }
 
     /// <summary>Someone with this role, who has just signed in with their passkey.</summary>
-    public async Task<Person> NewMemberAsync(Role role, string name = "Ona")
+    public async Task<Person> NewMemberAsync(Role role, string name = "Ona", string email = "ona@example.com")
     {
-        var person = await NewPersonAsync();
+        var person = await NewPersonAsync(email);
         var (exitCode, output) = await _released.Api.RunAsync("make-admin", $"{person.Learner}", name);
         Assert.True(exitCode == 0, output);
         await _released.Database.ExecuteAsync(

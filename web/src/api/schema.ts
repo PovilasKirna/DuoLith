@@ -627,6 +627,84 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/people': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Everyone with a role, and what each role may do. */
+    get: operations['GetPeople'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/people/find': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accounts by their whole address.
+     * @description The address is in the body, so that it doesn't end up in a log.
+     */
+    post: operations['FindPeople'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/people/{learner}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Gives someone a role and a name, and tells them and every admin.
+     * @description It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.
+     */
+    put: operations['GiveRole'];
+    post?: never;
+    /**
+     * Takes someone's role away, and tells them and every admin.
+     * @description It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.
+     */
+    delete: operations['TakeRole'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/people/{learner}/sign-out': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Signs someone out on every device. */
+    post: operations['SignOutPerson'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -806,6 +884,23 @@ export interface components {
       /** @description The emails go by the time there. Null when it’s unknown, or when all are off. */
       timeZone: null | string;
     };
+    FindRequest: {
+      address: string;
+    };
+    FoundPersonResponse: {
+      /** Format: uuid */
+      learner: string;
+      addresses: string[];
+      /** Format: date-time */
+      learningSince: string;
+      /** Format: date-time */
+      lastSeenAt: string;
+      hasPasskey: boolean;
+      hasTwoSteps: boolean;
+      /** @description What the others call them, or did. */
+      name: null | string;
+      role: null | components['schemas']['Role'];
+    };
     HealthResponse: {
       status: string;
       version: string;
@@ -909,6 +1004,26 @@ export interface components {
      * @enum {unknown}
      */
     PasskeySignInResult: 'signed-in' | 'refused' | 'ended';
+    PeopleResponse: {
+      people: components['schemas']['PersonResponse'][];
+      roles: components['schemas']['RoleRights'][];
+    };
+    PersonResponse: {
+      /** Format: uuid */
+      learner: string;
+      name: string;
+      role: components['schemas']['Role'];
+      addresses: string[];
+      /** Format: date-time */
+      since: string;
+      /** @description Who gave it. Null for the first one, or when they have left. */
+      givenBy: null | string;
+      /**
+       * Format: date-time
+       * @description Null when they haven't opened the panel yet.
+       */
+      lastHereAt: null | string;
+    };
     ProblemDetails: {
       type?: null | string;
       title?: null | string;
@@ -1008,6 +1123,20 @@ export interface components {
       | 'see-history';
     /** @enum {unknown} */
     Role: 'editor' | 'admin';
+    RoleChanged: {
+      result: components['schemas']['RoleOutcome'];
+    };
+    /** @enum {unknown} */
+    RoleOutcome: 'done' | 'no-account' | 'no-key' | 'is-yourself' | 'not-admin';
+    RoleRequest: {
+      /** @description What the others see. */
+      name: string;
+      role: components['schemas']['Role'];
+    };
+    RoleRights: {
+      role: components['schemas']['Role'];
+      rights: components['schemas']['Right'][];
+    };
     SecondStepResponse: {
       result: components['schemas']['SecondStepResult'];
     };
@@ -2996,6 +3125,217 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PeopleResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  FindPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FindRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FoundPersonResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GiveRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        learner: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoleChanged'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  TakeRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        learner: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoleChanged'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SignOutPerson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        learner: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Forbidden */
       403: {
