@@ -52,7 +52,11 @@ public sealed class CheckedImport
             Hearts = hearts with { NextAt = hearts.NextAt?.ToUniversalTime() },
             Items = Progress.Items.ToImmutableDictionary(
                 item => item.Key,
-                item => item.Value with { DueAt = Earlier(item.Value.DueAt, lastReview).ToUniversalTime() }),
+                item => item.Value with
+                {
+                    DueAt = Earlier(item.Value.DueAt, lastReview).ToUniversalTime(),
+                    KnownAt = item.Value.KnownAt is { } knownAt ? Earlier(knownAt, arrival).ToUniversalTime() : null,
+                }),
             PartsDone = Progress.PartsDone.RemoveRange(Progress.LessonsDone.Keys),
             GoldAt = Progress.GoldAt.Where(step => Progress.LessonsDone.ContainsKey(step.Key))
                 .ToImmutableDictionary(step => step.Key, step => Earlier(step.Value, arrival).ToUniversalTime()),

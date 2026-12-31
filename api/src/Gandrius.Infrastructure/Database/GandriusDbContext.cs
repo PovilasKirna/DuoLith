@@ -58,6 +58,8 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<StoredLesson> FinishedLessons => Set<StoredLesson>();
 
+    public DbSet<StoredKnownChange> KnownChanges => Set<StoredKnownChange>();
+
     public DbSet<StoredSettings> SettingsChanges => Set<StoredSettings>();
 
     public DbSet<StoredImport> Imports => Set<StoredImport>();
@@ -179,6 +181,7 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
         Answers.Where(row => row.LearnerId == learnerId).Select(row => row.EventId)
             .Concat(PlacementAnswers.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
             .Concat(FinishedLessons.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
+            .Concat(KnownChanges.Where(row => row.LearnerId == learnerId).Select(row => row.EventId))
             .Concat(SettingsChanges.Where(row => row.LearnerId == learnerId).Select(row => row.EventId));
 
     /// <summary>Whether they may do something in the admin panel.</summary>

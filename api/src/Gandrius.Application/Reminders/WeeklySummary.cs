@@ -38,6 +38,6 @@ public sealed class WeeklySummary(IReminderStore reminders, LiveCourse course) :
             [.. week.Select(xp => xp > 0)],
             week.Sum(),
             newLines,
-            known.Count(line => line.Memory.DueAt <= local)));
+            known.Count(line => line.Memory.IsReady(local))));
     }
 }

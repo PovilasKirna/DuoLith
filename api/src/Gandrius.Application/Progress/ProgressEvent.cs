@@ -43,6 +43,17 @@ public sealed record ItemAnswered(Guid Id, Answer Answer, Attempt? Attempt = nul
         this with { Answer = Answer with { At = Earliest(Answer.At, arrival) } };
 }
 
+/// <summary>The learner said that they know a word, or took it back.</summary>
+public sealed record KnownChanged(Guid Id, KnownChange Change) : ProgressEvent(Id)
+{
+    public override DateTimeOffset At => Change.At;
+
+    internal override string? FindProblem() => FindProblem(Change.ItemId, At);
+
+    internal override ProgressEvent ArrivedAt(DateTimeOffset arrival) =>
+        this with { Change = Change with { At = Earliest(At, arrival) } };
+}
+
 /// <summary>An answer in the placement test. It only shows what people try: the test costs no hearts and isn't practice.</summary>
 public sealed record PlacementAnswered(
     Guid Id, string ItemId, bool IsRight, Attempt Attempt, DateTimeOffset AnsweredAt) : ProgressEvent(Id)
