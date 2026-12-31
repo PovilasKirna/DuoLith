@@ -1,0 +1,58 @@
+import { useLocation } from '@tanstack/react-router';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { type Answers, type CourseChanges, readAnswers, readChanges } from '@/api/admin';
+import { useAdmin } from './useAdmin';
+
+type News = {
+  /** What the next release has. Null until it's there. */
+  changes: CourseChanges | null;
+  answers: Answers | null;
+  /** Why one of them is missing. */
+  failed: Error | null;
+  /** For after something was done about them. It never fails. */
+  read: () => Promise<void>;
+};
+
+export const NewsContext = createContext<News | null>(null);
+
+/** What waits for someone, for the menu and the start page. */
+export function useNews(): News {
+  const news = useContext(NewsContext);
+  if (!news) throw new Error('Not in the admin panel');
+  return news;
+}
+
+/** Asks for it on each page, because someone else can have done something too. */
+export function useNewsOfPanel(): News {
+  const { me } = useAdmin();
+  const path = useLocation({ select: (location) => location.pathname });
+  const [news, setNews] = useState<Omit<News, 'read'>>({ changes: null, answers: null, failed: null });
+  const latest = useRef(0);
+  const [seesChanges, seesAnswers] = [me.rights.includes('edit-course'), me.rights.includes('see-insights')];
+
+  const read = useCallback(async () => {
+    const turn = ++latest.current;
+    const [changes, answers] = await Promise.allSettled([
+      seesChanges ? readChanges() : null,
+      seesAnswers ? readAnswers() : null,
+    ]);
+    if (turn !== latest.current) return;
+    const failed = [changes, answers].find(({ status }) => status === 'rejected') as
+      | PromiseRejectedResult
+      | undefined;
+    // Old numbers are better than none.
+    setNews((old) => ({
+      changes: changes.status === 'fulfilled' ? changes.value : old.changes,
+      answers: answers.status === 'fulfilled' ? answers.value : old.answers,
+      failed: failed?.reason ?? null,
+    }));
+  }, [seesChanges, seesAnswers]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies(path): another page
+  useEffect(() => void read(), [read, path]);
+  return { ...news, read };
+}
+
+/** What goes out with the next release. Taking a line out doesn't wait, whether its text is ready or not. */
+export const goingIn = ({ lines }: CourseChanges) =>
+  lines.filter(({ line }) => !line.isHeld || line.change === 'taken-out');

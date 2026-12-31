@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { HardLine, Week } from '@/api/admin';
-import { ONA } from '../lines';
+import { noAnswers, ONA } from '../lines';
 
 const week = (monday: string, learners: number, more: Partial<Week> = {}): Week => ({
   ...{ monday, learners, newLearners: 0, backFromLastWeek: 0, lessonsFinished: 0, percentRight: null },
@@ -48,6 +48,7 @@ async function open(address = '/admin/insights') {
     if (pathname === '/api/admin/me')
       return Response.json({ learner: ONA, name: 'Ona', role: 'editor', rights: ['see-insights'] });
     if (pathname === '/api/admin/insights/weeks') return Response.json(server.weeks);
+    if (pathname === '/api/admin/answers') return Response.json(noAnswers);
     server.asked.push(search);
     const lines = server.lines[search];
     return lines === 'broken' ? new Response(null, { status: 500 }) : Response.json(lines);

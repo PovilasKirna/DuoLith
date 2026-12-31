@@ -22,6 +22,7 @@ export const LinesPage = lazy(async () => ({ default: (await panel()).LinesPage 
 export const PeoplePage = lazy(async () => ({ default: (await panel()).PeoplePage }));
 export const ReleasesPage = lazy(async () => ({ default: (await panel()).ReleasesPage }));
 export const SoundPage = lazy(async () => ({ default: (await panel()).SoundPage }));
+export const StartPage = lazy(async () => ({ default: (await panel()).StartPage }));
 
 /** Asks the server who this is. Someone without a role gets the page for an unknown address. */
 export function AdminGate() {

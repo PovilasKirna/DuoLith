@@ -282,7 +282,7 @@ test('the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'opening the panel');
 
   isOpen = true;
-  await page.goto('/admin');
+  await page.goto('/admin/check');
   await expect(page.getByRole('heading', { name: /^Aš norėčiau/ })).toBeFocused();
   await inspect(page, 'checking a line');
   if (isMobile) {
@@ -558,6 +558,63 @@ test('releases in the admin panel', async ({ page }) => {
   await inspect(page, 'the next release');
   await press(page, 'Go back to it: version 13');
   await inspect(page, 'going back to a version');
+});
+
+test('the start of the admin panel', async ({ page }) => {
+  const rights = ['check-lines', 'edit-course', 'decide-answers', 'see-insights', 'see-history'];
+  const recording = {
+    text: 'a',
+    hash: 'a'.repeat(64),
+    voice: 'alice',
+    way: 'alone',
+    says: null,
+    meaning: null,
+  };
+  const line = (id: string) => ({
+    ...{
+      id,
+      topicId: 'gimtadienis',
+      kind: 'phrase',
+      lt: 'Kada tavo gimtadienis?',
+      en: 'When is your birthday?',
+    },
+    ...{ textHash: id.padEnd(64, '0'), recording: id === 'd1' ? null : recording, newRecordings: 0 },
+    ...{ change: 'changed', problems: [], isHeld: false, isOut: false },
+  });
+  const lines = Array.from({ length: 1046 }, (_, number) => line(`d${number}`));
+  const did = (kind: string, more: object) => ({
+    ...{ kind, at: '2025-12-30T10:00:00Z', by: 'Ona', isByServer: false, about: null, lineId: null },
+    ...more,
+  });
+  const answers: Record<string, unknown> = {
+    me: { learner: LEARNER, name: 'Ona', role: 'admin', rights },
+    lines: { topics: [], lines, editing: 'on' },
+    checks: [],
+    changes: {
+      live: { number: 14, since: '2025-12-28T10:00:00Z' },
+      ...{ seen: 'a', isSame: false, newWords: [], editing: 'on' },
+      problems: [{ id: 'd1', message: 'The dictionary doesn’t know a word.' }],
+      lines: lines
+        .slice(0, 7)
+        .map((one) => ({ line: one, live: null, changes: [], by: 'Ona', isGone: false })),
+    },
+    answers: { toDecide: Array.from({ length: 9 }, () => ({})), decided: [], editing: 'on' },
+    history: {
+      entries: [
+        did('line-changed', { about: 'Aš mėgstu ledus.', lineId: 'd1' }),
+        did('lines-checked', { lines: 120, by: 'Jonas' }),
+        did('release-made-live', { release: 14 }),
+      ],
+      before: null,
+    },
+  };
+  await page.route('**/api/admin/*', (route) => {
+    const [name = ''] = new URL(route.request().url()).pathname.split('/').slice(-1);
+    return route.fulfill({ json: answers[name] });
+  });
+  await page.goto('/admin');
+  await expect(page.getByText('One problem stops the next release')).toBeVisible();
+  await inspect(page, 'the start of the panel');
 });
 
 test('answers in the admin panel', async ({ page }) => {

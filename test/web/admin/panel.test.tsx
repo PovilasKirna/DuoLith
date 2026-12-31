@@ -74,7 +74,7 @@ test('without a connection, it can be tried again', async () => {
 });
 
 test('a line plays by itself, and “Both are right” saves two checks and goes on', async () => {
-  const { sound, sent } = await open('/admin');
+  const { sound, sent } = await open('/admin/check');
   expect(await heading('Ačiū')).toHaveFocus();
   expect(sound.playFile).toHaveBeenCalledWith('sound-a');
   expect(screen.getByText('0 of 4')).toBeInTheDocument();
@@ -133,7 +133,7 @@ test('signing in again leads back to the same lines', async () => {
 
   await go('/');
   await go('/admin');
-  expect(await heading('Ačiū')).toBeInTheDocument();
+  expect(await heading('Admin')).toBeInTheDocument();
 });
 
 test('a wrong one gets a note, and can be undone', async () => {
