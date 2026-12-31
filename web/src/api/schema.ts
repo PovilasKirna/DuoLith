@@ -762,6 +762,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/insights/weeks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The last eight weeks and the one that isn't over yet, the oldest first. */
+    get: operations['GetWeeks'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/insights/lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How often the first try is right for each line and kind of exercise, the hardest first. A line with fewer than 10 first tries isn't there. */
+    get: operations['GetHardLines'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/changes': {
     parameters: {
       query?: never;
@@ -1311,6 +1345,20 @@ export interface components {
     };
     /** @enum {unknown} */
     Gender: 'masculine' | 'feminine';
+    HardLineResponse: {
+      id: string;
+      lt: string;
+      en: string;
+      topic: string;
+      /** Format: int32 */
+      level: number;
+      exercise: string;
+      /** Format: int32 */
+      firstTries: number;
+      /** Format: int32 */
+      percentRight: number;
+      mistake: null | string;
+    };
     HealthResponse: {
       status: string;
       version: string;
@@ -1941,6 +1989,20 @@ export interface components {
       way: string;
       /** @description The one that gets the codes, or what Google says it is. Null when Google hasn’t verified it. */
       address: null | string;
+    };
+    WeekResponse: {
+      /** Format: date */
+      monday: string;
+      /** Format: int32 */
+      learners: number;
+      /** Format: int32 */
+      newLearners: number;
+      /** Format: int32 */
+      backFromLastWeek: number;
+      /** Format: int32 */
+      lessonsFinished: number;
+      /** Format: int32 */
+      percentRight: null | number;
     };
     WordForms: {
       gender: components['schemas']['Gender'];
@@ -4212,6 +4274,93 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AnswerConflict'];
+        };
+      };
+    };
+  };
+  GetWeeks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WeekResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetHardLines: {
+    parameters: {
+      query?: {
+        weeks?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HardLineResponse'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
     };
