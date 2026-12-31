@@ -67,12 +67,12 @@ Phrases:
       - Vakare aš einu į parduotuvę.
       - Einu į parduotuvę vakare.
     Not ready: true
-  - Id: 1p-vaziuoju-masina
-    Phrase: Važiuoju mašina.
-    Translation: I go by car.
+  - Id: 1p-kur-mano-masina
+    Phrase: Kur mano mašina?
+    Translation: Where is my car?
     Alternative versions:
-      - Aš važiuoju mašina.
-      - Važiuoju automobiliu.
+      - Kur yra mano mašina?
+      - Kur mano automobilis?
     Not ready: true
   - Id: 1p-i-mokykla-vaziuoju-dviraciu
     Phrase: Į mokyklą važiuoju dviračiu.
@@ -138,7 +138,7 @@ Practice:
     - 1p-ar-tu-eini-namo
     - 1p-kur-mano-dviratis
     - 1p-vakare-einu-i-parduotuve
-  - - 1p-vaziuoju-masina
+  - - 1p-kur-mano-masina
     - 1p-i-mokykla-vaziuoju-dviraciu
     - 1p-einu-pas-senele
     - 1p-po-pamoku-einu-pas

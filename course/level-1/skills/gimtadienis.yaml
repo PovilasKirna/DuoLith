@@ -71,12 +71,6 @@ Phrases:
     Alternative versions:
       - Su gimimo diena, mama!
     Not ready: true
-  - Id: 1p-cia-trys-geles
-    Phrase: Čia trys gėlės.
-    Translation: Here are three flowers.
-    Alternative versions:
-      - Čia yra trys gėlės.
-    Not ready: true
   - Id: 1p-aciu-kaip-grazu
     Phrase: Ačiū! Kaip gražu!
     Translation: Thank you! How beautiful!
@@ -101,6 +95,12 @@ Phrases:
     Translation: Here are two apples.
     Alternative versions:
       - Čia yra du obuoliai.
+    Not ready: true
+  - Id: 1p-cia-trys-knygos
+    Phrase: Čia trys knygos.
+    Translation: Here are three books.
+    Alternative versions:
+      - Čia yra trys knygos.
     Not ready: true
 Drills:
   - Id: 1d-trys-dovanos
@@ -136,8 +136,8 @@ Practice:
     - 1p-tortas-yra-ant-stalo
     - 1p-ar-siandien-tavo-gimtadienis
     - 1p-su-gimtadieniu-mama
-  - - 1p-cia-trys-geles
-    - 1p-aciu-kaip-grazu
+  - - 1p-aciu-kaip-grazu
     - 1p-siandien-geguzes-pirma
     - 1p-man-patinka-dovanos
     - 1p-cia-du-obuoliai
+    - 1p-cia-trys-knygos

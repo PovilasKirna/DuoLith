@@ -106,6 +106,25 @@ Phrases:
     Alternative versions:
       - Kur sūris?
     Not ready: true
+  - Id: 1p-kur-yra-duona
+    Phrase: Kur yra duona?
+    Translation: Where is the bread?
+    Alternative versions:
+      - Kur duona?
+    Not ready: true
+  - Id: 1p-ant-stalo-yra-pienas
+    Phrase: Ant stalo yra pienas.
+    Translation: There is milk on the table.
+    Alternative versions:
+      - Ant stalo yra pieno.
+      - Pienas yra ant stalo.
+    Not ready: true
+  - Id: 1p-kur-mano-pienas
+    Phrase: Kur mano pienas?
+    Translation: Where is my milk?
+    Alternative versions:
+      - Kur yra mano pienas?
+    Not ready: true
 Drills:
   - Id: 1d-megstu-suri
     Frame: Mėgstu {sūris:acc}.
@@ -136,13 +155,16 @@ Lessons:
     - 1d-patinka-duona
     - 1d-nemegstu-surio
 Practice:
-  - - 1p-as-megstu-piena
-    - 1p-ar-megsti-suri
-    - 1p-nemegstu-duonos
-    - 1p-ar-megsti-ledus
+  - - 1p-nemegstu-duonos
     - 1p-ant-stalo-yra-duona
+    - 1p-kur-yra-duona
+    - 1p-ant-stalo-yra-pienas
+    - 1p-kur-mano-pienas
   - - 1p-man-patinka-suris
     - 1p-megstu-duona
     - 1p-kur-mano-ledai
     - 1p-kur-mano-obuolys
     - 1p-kur-yra-suris
+    - 1p-as-megstu-piena
+    - 1p-ar-megsti-suri
+    - 1p-ar-megsti-ledus

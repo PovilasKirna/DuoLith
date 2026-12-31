@@ -112,6 +112,24 @@ Phrases:
       - Aš šiandien einu į mokyklą.
       - Einu šiandien į mokyklą.
     Not ready: true
+  - Id: 1p-siandien-as-namie
+    Phrase: Šiandien aš namie.
+    Translation: Today I am at home.
+    Alternative versions:
+      - Šiandien aš esu namie.
+      - Šiandien esu namie.
+      - Aš šiandien namie.
+      - Šiandien aš namuose.
+    Not ready: true
+  - Id: 1p-ar-tu-siandien-namie
+    Phrase: Ar tu šiandien namie?
+    Translation: Are you at home today?
+    Alternative versions:
+      - Ar šiandien tu namie?
+      - Ar tu šiandien esi namie?
+      - Ar šiandien esi namie?
+      - Ar tu šiandien namuose?
+    Not ready: true
 Drills:
   - Id: 1d-po-pamoku
     Frame: Po {pamoka:gen.pl} einu namo.
@@ -138,12 +156,14 @@ Lessons:
     - 1d-po-mokyklos
 Practice:
   - - 1p-ar-siandien-pirmadienis
-    - 1p-po-mokyklos-einu-namo
     - 1p-vakare-as-namie
     - 1p-ka-veiki-siandien
-    - 1p-po-mokyklos-einu-i
+    - 1p-siandien-as-namie
+    - 1p-ar-tu-siandien-namie
   - - 1p-siandien-sestadienis
     - 1p-kada-vakariene
     - 1p-po-pamoku-zaidziu
     - 1p-po-vakarienes-zaidziu
     - 1p-siandien-einu-i-mokykla
+    - 1p-po-mokyklos-einu-namo
+    - 1p-po-mokyklos-einu-i
