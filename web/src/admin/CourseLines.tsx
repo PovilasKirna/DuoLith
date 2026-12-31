@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import type { AdminLine } from '@/api/admin';
+import type { AdminLine, HardLine } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
 import { cn } from '@/lib/cn';
 import { Icon, type IconName } from '@/ui/Icon';
 import { useCheck } from './CheckData';
 import type { LineState } from './checkbook';
+import { PercentRight } from './insights/PercentRight';
+import { percentRightOf } from './insights/useFirstTries';
 
 const LOOKS = {
   red: 'bg-wrong text-wrong-ink',
@@ -80,10 +82,16 @@ export function LineBadges({ line, state }: { line: AdminLine; state: LineState 
   );
 }
 
-type Props = { name: string; lines: AdminLine[]; detail?: string };
+type Props = {
+  name: string;
+  lines: AdminLine[];
+  detail?: string;
+  /** Without them, the column isn't there. */
+  tries: HardLine[] | null;
+};
 
 /** Some lines with a title, such as a lesson. */
-export function LinesTable({ name, lines, detail }: Props) {
+export function LinesTable({ name, lines, detail, tries }: Props) {
   const { said } = useCheck();
   const wide = useIsWide();
   return (
@@ -95,9 +103,10 @@ export function LinesTable({ name, lines, detail }: Props) {
       <table className="w-full border-collapse text-left">
         <thead className="border-b-2 border-line text-sm text-muted max-lg:sr-only">
           <tr>
-            <th className="py-2 pr-4 font-semibold lg:w-2/5">{wide ? 'Lithuanian' : 'Line'}</th>
+            <th className="py-2 pr-4 font-semibold lg:w-1/3">{wide ? 'Lithuanian' : 'Line'}</th>
             {wide && <th className="py-2 pr-4 font-semibold">English</th>}
-            <th className="py-2 font-semibold lg:w-1/4">State</th>
+            {wide && tries && <th className="w-44 py-2 pr-4 font-semibold">First try right</th>}
+            <th className={cn('py-2 font-semibold', tries ? 'lg:w-1/5' : 'lg:w-1/4')}>State</th>
           </tr>
         </thead>
         <tbody>
@@ -115,6 +124,11 @@ export function LinesTable({ name, lines, detail }: Props) {
                 {!wide && <span className="block text-muted">{line.en}</span>}
               </th>
               {wide && <td className="py-3 pr-4 wrap-anywhere">{line.en}</td>}
+              {wide && tries && (
+                <td className="py-3 pr-4">
+                  <FirstTry tries={tries.filter(({ id }) => id === line.id)} />
+                </td>
+              )}
               <td className="py-2.5 max-lg:w-[38%]">
                 <LineBadges line={line} state={said.stateOf(line)} />
               </td>
@@ -124,4 +138,10 @@ export function LinesTable({ name, lines, detail }: Props) {
       </table>
     </section>
   );
+}
+
+function FirstTry({ tries }: { tries: HardLine[] }) {
+  const percent = percentRightOf(tries);
+  if (percent === null) return <span className="text-sm text-muted">Too few answers</span>;
+  return <PercentRight percent={percent} />;
 }

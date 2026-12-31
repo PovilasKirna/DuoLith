@@ -23,6 +23,9 @@ export const EXERCISES: Record<string, string> = {
   match: 'Pairs',
 };
 
+/** Of an answer. Only one kind of exercise is answered in English. */
+export const languageOf = (exercise: string) => (exercise === 'meaning' ? undefined : 'lt');
+
 /** As people write them. The store and the course list have them in plain letters. */
 const VOICES: Record<string, string> = { zilvinas: 'Žilvinas' };
 export const voiceName = (voice: string) => VOICES[voice] ?? capital(voice);

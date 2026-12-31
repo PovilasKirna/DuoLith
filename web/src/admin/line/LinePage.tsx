@@ -18,6 +18,7 @@ import { inWords, LineHistory } from './LineHistory';
 import { LineLayout, Messages, Notice, Unchecked } from './LineLayout';
 import { LineProblems } from './LineProblems';
 import { LineSound } from './LineSound';
+import { LineTries } from './LineTries';
 import { type LineEditing, useLine } from './useLine';
 import { usePreview } from './usePreview';
 import { isFilledIn, replaceWord, whereIn } from './written';
@@ -172,6 +173,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
         />
       }
       sound={<LineSound line={listed} isUnsaved={isUnsaved} />}
+      tries={<LineTries id={line.id} />}
       links={links}
     >
       {dialogs}

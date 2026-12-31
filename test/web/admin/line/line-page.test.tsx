@@ -3,7 +3,7 @@ import { renderAt } from '@test/helpers/renderAt';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { DrillRule, LinePreview, LineToEdit, WrittenLine } from '@/api/admin';
+import type { DrillRule, HardLine, LinePreview, LineToEdit, WrittenLine } from '@/api/admin';
 import { line as listed, ONA, topic } from '../lines';
 
 type Phrase = Extract<WrittenLine, { kind: 'phrase' }>;
@@ -68,7 +68,11 @@ afterEach(() => {
 
 const saves = () => calls.filter(({ method, path }) => method !== 'GET' && !path.endsWith('/preview'));
 
-async function open({ wide = true, rights = ['check-lines', 'edit-course'] } = {}) {
+async function open({
+  wide = true,
+  rights = ['check-lines', 'edit-course'],
+  tries = undefined as HardLine[] | undefined,
+} = {}) {
   vi.stubGlobal('fetch', async (request: Request) => {
     const { pathname, search } = new URL(request.url);
     const text = request.method === 'GET' ? '' : await request.text();
@@ -83,6 +87,7 @@ async function open({ wide = true, rights = ['check-lines', 'edit-course'] } = {
       },
       '/api/admin/checks': [],
       '/api/admin/rules': RULES,
+      '/api/admin/insights/lines': tries,
       '/api/admin/lines/ledus': server.line,
     };
     if (pathname === '/api/admin/lines/preview') return Response.json(await server.onPreview(call.body.line));
@@ -122,6 +127,19 @@ test('a change is saved with the version that was on the screen', async () => {
   ]);
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   expect(screen.getByText(/Ona changed it just now\./)).toBeInTheDocument();
+});
+
+test('how learners do is there for those who may see it', async () => {
+  const text = { id: 'ledus', lt: WRITTEN.lt, en: WRITTEN.en, topic: 'Maistas', level: 1 };
+  const tries: HardLine[] = [
+    { ...text, exercise: 'typing', firstTries: 62, percentRight: 57, mistake: 'Aš mėgstu ledai.' },
+    { ...text, id: 'other', exercise: 'meaning', firstTries: 20, percentRight: 90, mistake: null },
+  ];
+  await open({ rights: ['check-lines', 'edit-course', 'see-insights'], tries });
+  expect(await screen.findByRole('heading', { name: 'First tries right' })).toBeInTheDocument();
+  expect(screen.getByText('57%')).toBeInTheDocument();
+  expect(screen.getByText('Aš mėgstu ledai.')).toHaveAttribute('lang', 'lt');
+  expect(screen.queryByText('90%')).toBeNull();
 });
 
 test('a line can be held back, and is ready later', async () => {

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useDeferredValue, useId, useState } from 'react';
-import type { AdminLine, AdminTopic } from '@/api/admin';
+import type { AdminLine, AdminTopic, HardLine } from '@/api/admin';
 import { levelColour } from '@/layout/levelColour';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
@@ -22,6 +22,7 @@ import {
   readCourseSearch,
 } from './courseSearch';
 import { Field } from './Field';
+import { useFirstTries } from './insights/useFirstTries';
 
 const AT_ONCE = 100;
 const count = (lines: number) => (lines === 1 ? '1 line' : `${lines.toLocaleString('en-GB')} lines`);
@@ -32,6 +33,7 @@ export function CoursePage() {
   const search = readCourseSearch(useSearch({ strict: false }));
   const navigate = useNavigate();
   const wide = useIsWide();
+  const tries = useFirstTries();
   useTitle('Course');
   const topic = topics.find(({ id }) => id === search.topic) ?? topics[0];
   if (!topic)
@@ -80,7 +82,7 @@ export function CoursePage() {
         </fieldset>
       </div>
       {isFinding ? (
-        <Found search={search} />
+        <Found tries={tries} search={search} />
       ) : (
         <div className="flex gap-7 max-lg:flex-col max-lg:gap-5">
           {wide ? (
@@ -88,7 +90,7 @@ export function CoursePage() {
           ) : (
             <PickTopic topics={topics} current={topic} />
           )}
-          <TopicLines key={topic.id} topic={topic} lines={everyLine} />
+          <TopicLines tries={tries} key={topic.id} topic={topic} lines={everyLine} />
         </div>
       )}
     </div>
@@ -174,7 +176,15 @@ function PickTopic({ topics, current }: TopicsProps) {
   );
 }
 
-function TopicLines({ topic, lines }: { topic: AdminTopic; lines: AdminLine[] }) {
+function TopicLines({
+  topic,
+  lines,
+  tries,
+}: {
+  topic: AdminTopic;
+  lines: AdminLine[];
+  tries: HardLine[] | null;
+}) {
   const { topics } = useCheck();
   const parts = partsOf(topic, lines);
   /** Such as "6 lines, 1 from Raidės". */
@@ -212,14 +222,14 @@ function TopicLines({ topic, lines }: { topic: AdminTopic; lines: AdminLine[] })
         )}
       </div>
       {parts.map((part) => (
-        <LinesTable key={part.name} {...part} detail={detail(part.lines)} />
+        <LinesTable key={part.name} {...part} tries={tries} detail={detail(part.lines)} />
       ))}
       {!parts.length && <p>It has no lines yet.</p>}
     </div>
   );
 }
 
-function Found({ search }: { search: CourseSearch }) {
+function Found({ search, tries }: { search: CourseSearch; tries: HardLine[] | null }) {
   const { everyLine, topics, said } = useCheck();
   const [shown, setShown] = useState(AT_ONCE);
   // Typing stays quick, also while many lines are drawn again.
@@ -240,7 +250,7 @@ function Found({ search }: { search: CourseSearch }) {
         {found.length ? count(found.length) : 'No line fits that.'}
       </p>
       {parts.map(({ id, ...part }) => (
-        <LinesTable key={id} {...part} />
+        <LinesTable key={id} {...part} tries={tries} />
       ))}
       {found.length > shown && (
         <Button variant="secondary" size="fit" className="mx-auto" onClick={() => setShown(shown + AT_ONCE)}>
