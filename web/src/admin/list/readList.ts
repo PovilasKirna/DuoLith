@@ -1,5 +1,5 @@
-import type { WrittenLine } from '@/api/admin';
-import { readFrame, startsSentence, writeFrame } from '../line/frame';
+import type { AdminLine, WrittenLine } from '@/api/admin';
+import { readFrame, startsSentence, TIMES, writeFrame } from '../line/frame';
 import type { Place } from '../line/places';
 import { MAX_LENGTH, MOST_TEXTS, replaceIn } from '../line/written';
 
@@ -9,7 +9,9 @@ import { MAX_LENGTH, MOST_TEXTS, replaceIn } from '../line/written';
    brolis = brother
      syllables: BRO-lis
    Turiu {brolis:acc}. = I have a brother.
-     rule: turėti */
+     rule: turėti
+   Pusė keturių. = Half past three.
+     shows: 3:30 */
 
 /** As many as the server takes at once. */
 export const MOST_LINES = 200;
@@ -22,11 +24,14 @@ export type ReadLine = {
 } & ({ line: WrittenLine; why?: undefined } | { line: null; why: string });
 
 const HEADING = /^#*\s*(lesson|practice)\s+(\d+)\s*:?$/i;
-const EXTRA = /^(also|wrong tiles|syllables|rule|avoid)\s*:\s*(.*)$/i;
+const EXTRA = /^(also|wrong tiles|syllables|rule|avoid|shows|time|who|whom)\s*:\s*(.*)$/i;
 /** These have several values with a comma between them. */
 const LISTS = ['wrong tiles', 'avoid'];
+const ONCE = ['syllables', 'rule', 'shows', 'time', 'who', 'whom'];
 const BULLET = /^[-*•]\s+/;
 const ENDS_SENTENCE = /[.?!…][”“"')]*$/;
+
+type Picture = Pick<AdminLine, 'id' | 'lt'>;
 
 type Draft = {
   number: number;
@@ -40,8 +45,9 @@ type Draft = {
 /**
  * @param first Where the lines before the first heading go.
  * @param lessons How many the topic has.
+ * @param pictures The words that have one, for pairs.
  */
-export function readList(text: string, first: Place, lessons: number): ReadLine[] {
+export function readList(text: string, first: Place, lessons: number, pictures: Picture[]): ReadLine[] {
   const drafts: Draft[] = [];
   let place = first;
   for (const [at, whole] of text.split(/\r?\n/).entries()) {
@@ -62,7 +68,7 @@ export function readList(text: string, first: Place, lessons: number): ReadLine[
     } else drafts.push(start);
   }
   return drafts.map(({ extras, why, ...start }) => {
-    const read = why ?? lineOf(start.text, start.place, extras);
+    const read = why ?? lineOf(start.text, start.place, extras, pictures);
     return typeof read === 'string' ? { ...start, line: null, why: read } : { ...start, line: read };
   });
 }
@@ -74,10 +80,16 @@ function splitLine(text: string) {
 }
 
 /** @returns Why it can't be read, when it can't. */
-function lineOf(text: string, { isPractice }: Place, extras: Draft['extras']): WrittenLine | string {
+function lineOf(
+  text: string,
+  { isPractice }: Place,
+  extras: Draft['extras'],
+  pictures: Picture[],
+): WrittenLine | string {
   const { lt, en } = splitLine(text) ?? {};
   if (!lt || !en) return 'It needs the Lithuanian, then “=”, then the English.';
   if (en.includes('\t')) return 'It has more than two columns.';
+  const nameAt = (name: string) => extras.findIndex((extra) => extra.name === name);
   const values = (name: string) => extras.filter((extra) => extra.name === name).map(({ value }) => value);
   const inParts = (name: string) =>
     values(name).flatMap((value) => value.split(',').flatMap((part) => part.trim() || []));
@@ -87,16 +99,43 @@ function lineOf(text: string, { isPractice }: Place, extras: Draft['extras']): W
   const empty = extras.find(({ value }) => !value);
   if (empty) return `There’s nothing after “${empty.name}:”.`;
 
+  const twice = extras.find(({ name }, at) => ONCE.includes(name) && at !== nameAt(name));
+  if (twice) return `It has “${twice.name}:” twice.`;
+
+  const [rule] = values('rule');
+  const [syllables = null] = values('syllables');
+  const [shows] = values('shows');
+  const [time] = values('time');
+  const notSentence = isPractice ? ONLY_PHRASES : undefined;
+  if (shows)
+    return (
+      misplaced(extras, 'A price, a time or a number', ['shows']) ??
+      notSentence ?? { kind: 'number', lt, en, shows }
+    );
+  if (time) {
+    const form = TIMES.find(({ name }) => name.toLowerCase() === time.toLowerCase())?.code;
+    return (
+      misplaced(extras, 'A table', ['time']) ??
+      notSentence ??
+      (form ? { kind: 'table', lt, en, form } : `A table can have these times: ${NAMES_OF_TIMES}.`)
+    );
+  }
+  if (nameAt('who') >= 0 || nameAt('whom') >= 0 || /[[\]]/.test(lt)) {
+    return (
+      misplaced(extras, 'Who and whom', ['who', 'whom']) ??
+      notSentence ??
+      pairOf({ lt, en, words: ['who', 'whom'].map((name) => values(name)[0]) }, pictures)
+    );
+  }
   if (/[{}]/.test(lt)) {
     const frame = readFrame(lt);
     if (!frame?.word || !frame.form) return 'Its gap has to look like this: {brolis:acc}.';
-    const [rule, ...others] = values('rule');
     return (
-      misplaced(extras, 'An ending drill', ['rule', 'avoid']) ??
-      (isPractice ? ONLY_PHRASES : undefined) ??
-      (rule && !others.length
+      misplaced(extras, 'An ending drill', ['rule', 'avoid', 'syllables']) ??
+      notSentence ??
+      (rule
         ? {
-            ...{ kind: 'frame', en, rule, avoid: inParts('avoid') },
+            ...{ kind: 'frame', en, rule, avoid: inParts('avoid'), syllables },
             // Nobody has to know the mark for a capital.
             frame: writeFrame({ ...frame, isCapital: frame.isCapital || startsSentence(frame.before) }),
           }
@@ -112,14 +151,27 @@ function lineOf(text: string, { isPractice }: Place, extras: Draft['extras']): W
         : { kind: 'phrase', lt, en, alternatives, decoys })
     );
   }
-  const [syllables = null, ...others] = values('syllables');
-  return (
-    misplaced(extras, 'A word', ['syllables']) ??
-    (isPractice ? ONLY_PHRASES : undefined) ??
-    (others.length ? 'It has its syllables twice.' : { kind: 'word', lt, en, syllables })
-  );
+  return misplaced(extras, 'A word', ['syllables']) ?? notSentence ?? { kind: 'word', lt, en, syllables };
 }
 
+/** It names its two words by their Lithuanian. One of the same list has no id yet, so it can't be used. */
+function pairOf(
+  { lt, en, words }: { lt: string; en: string; words: (string | undefined)[] },
+  pictures: Picture[],
+): WrittenLine | string {
+  const ids: string[] = [];
+  for (const word of words) {
+    if (!word) return 'It needs “who:” and “whom:” under it, such as “who: katė”.';
+    const [found, another] = pictures.filter((each) => each.lt.toLowerCase() === word.toLowerCase());
+    if (!found) return `The course has no word “${word}” with a picture.`;
+    if (another) return `The course has “${word}” twice. Add this one with “Add a line”.`;
+    ids.push(found.id);
+  }
+  const [who = '', whom = ''] = ids;
+  return { kind: 'pair', lt, en, who, whom };
+}
+
+const NAMES_OF_TIMES = TIMES.map(({ name }) => name.toLowerCase()).join(', ');
 const ONLY_PHRASES = 'Only phrases go into Practice. They end with “.”, “?” or “!”.';
 
 function misplaced(extras: Draft['extras'], what: string, allowed: string[]): string | undefined {

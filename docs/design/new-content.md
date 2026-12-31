@@ -37,6 +37,13 @@ brolis = brother
   syllables: BRO-lis
 Turiu {brolis:acc}. = I have a brother.
   rule: turėti
+gerti = to drink
+  time: present
+[Šunį] mato katė. = The cat [sees] the dog.
+  who: katė
+  whom: šuo
+Pusė keturių. = Half past three.
+  shows: 3:30
 
 Practice 1
 Mėgstu duoną. = I like bread.
@@ -47,8 +54,10 @@ Mėgstu duoną. = I like bread.
 - **One line each:** the Lithuanian, `=`, and the English. Two columns pasted from a spreadsheet work too.
 - **What ends with a full stop, a question mark or an exclamation mark is a phrase.** Without one, it's a word. All of the course is written like that already. With curly brackets, it's an ending drill.
 - **More about a line** goes under it: `also`, `wrong tiles`, `syllables`, `rule` and `avoid`. `also` can be there more than once.
+- **What goes under it can also say what it is:** `time` makes it a table of a verb, `who` and `whom` a pair with two pictures, and `shows` a price, a time or a number.
+- **The two words of a pair** have to be in the course already, with a picture. So new words come in one list, and their pairs in the next.
 - **`Lesson 1` or `Practice 1` says where the next lines go.** Lines before the first of these go where the field above the list says.
-- **Drills with their own choices, and tables of a verb,** still have only the form for one line.
+- **Drills with their own choices** still have only the form for one line.
 - **At most 200 lines at once.**
 
 The page reads the list while someone types. Then the server looks at it, as it does for a single line: words that the dictionary doesn't have, drills that the rules can't make, and Practice sentences with a word that hasn't been taught. The lines are put into the course together for that, so a sentence can use a word from the same list.

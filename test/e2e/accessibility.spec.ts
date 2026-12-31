@@ -638,12 +638,17 @@ test('many lines at once in the admin panel', async ({ page }) => {
       json: { learner: LEARNER, name: 'Ona', role: 'editor', rights: ['check-lines', 'edit-course'] },
     }),
   );
+  const animal = (id: string, lt: string, en: string) => ({
+    ...{ id, lt, en, topicId: 'seima', kind: 'word', textHash: id, newRecordings: 0, recording: null },
+    ...{ change: null, problems: [], isHeld: false, isOut: false },
+  });
+  const animals = [animal('w-kate', 'katė', 'cat'), animal('w-suo', 'šuo', 'dog')];
   const family = { id: 'seima', name: 'Mano šeima', translation: 'My family', level: 1, grammar: '' };
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({
       json: {
         topics: [{ ...family, lessons: [['mama'], []], practice: [], problems: [], state: 'waiting' }],
-        ...{ lines: [], editing: 'on' },
+        ...{ lines: animals, editing: 'on' },
       },
     }),
   );
@@ -660,7 +665,7 @@ test('many lines at once in the admin panel', async ({ page }) => {
     route.fulfill({
       json: [
         { isNew: false, problems: [] },
-        { isNew: true, problems: [] },
+        ...Array(4).fill({ isNew: true, problems: [] }),
         { isNew: true, problems: [unknown] },
       ],
     }),
@@ -672,9 +677,13 @@ test('many lines at once in the admin panel', async ({ page }) => {
     .getByRole('textbox', { name: 'The list' })
     .fill(
       'mama = mother\nTuriu {brolis:acc}. = I have a brother.\n  rule: turėti\n' +
+        'gerti = to drink\n  time: present\n' +
+        '[Šunį] mato katė. = The cat [sees] the dog.\n  who: katė\n  whom: šuo\n' +
+        'Pusė keturių. = Half past three.\n  shows: 3:30\n' +
         'Practice 1\nMano brrolis yra gydytojas. = My brother is a doctor.\nsesuo',
     );
   await expect(page.getByText('There already')).toBeVisible();
+  await expect(page.getByText('Time: Present', { exact: true })).toBeVisible();
   await inspect(page, 'a list with problems');
 });
 

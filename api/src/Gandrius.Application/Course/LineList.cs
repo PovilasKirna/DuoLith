@@ -30,7 +30,8 @@ public static class LineList
             where content is not null
             select new PlacedLine(list.Index + 1, isPractice, content);
 
-        static (int, bool, Type, string) KeyOf(PlacedLine line) =>
-            (line.Lesson, line.IsPractice, line.Content.GetType(), line.Content.ToWrittenText());
+        // All tables of a verb have the same text, so their time belongs to it.
+        static (int, bool, Type, string, string?) KeyOf(PlacedLine line) =>
+            (line.Lesson, line.IsPractice, line.Content.GetType(), line.Content.ToWrittenText(), (line.Content as Table)?.Form);
     }
 }

@@ -2,7 +2,13 @@ import { expect, test } from 'vitest';
 import { readList, replaceInList } from '@/admin/list/readList';
 
 const FIRST = { lesson: 1, isPractice: false };
-const read = (text: string) => readList(text, FIRST, 2);
+const PICTURES = [
+  { id: 'w-kate', lt: 'katė' },
+  { id: 'w-suo', lt: 'šuo' },
+  { id: 'w-lapas', lt: 'lapas' },
+  { id: '2w-lapas', lt: 'lapas' },
+];
+const read = (text: string) => readList(text, FIRST, 2, PICTURES);
 const linesOf = (text: string) => read(text).map(({ line, why }) => line ?? why);
 
 test('a list has words, sentences and ending drills, each with what belongs to it', () => {
@@ -28,7 +34,7 @@ Mėgstu duoną. = I like bread.
       ...{ number: 4, text: 'Turiu {brolis:acc}. = I have a brother.', place: FIRST },
       line: {
         ...{ kind: 'frame', frame: 'Turiu {brolis:acc}.', en: 'I have a brother.' },
-        ...{ rule: 'turėti', avoid: ['dat', 'ins'] },
+        ...{ rule: 'turėti', avoid: ['dat', 'ins'], syllables: null },
       },
     },
     {
@@ -37,6 +43,31 @@ Mėgstu duoną. = I like bread.
         ...{ kind: 'phrase', lt: 'Mėgstu duoną.', en: 'I like bread.' },
         ...{ alternatives: ['Aš mėgstu duoną, taip.', 'Duoną mėgstu.'], decoys: ['pieną', 'sūris'] },
       },
+    },
+  ]);
+});
+
+test('what goes under a line can make it a table, a pair, a number, or an ending with its stress', () => {
+  const list = `gerti = to drink
+  time: Used to
+[Šunį] mato katė. = The cat [sees] the dog.
+  whom: šuo
+  who: Katė
+Pusė keturių. = Half past three.
+  shows: 3:30
+penkiolika = fifteen
+  shows: 15
+Negeriu {kava:gen}. = I don’t drink coffee.
+  rule: negerti
+  syllables: ka-VOS`;
+  expect(linesOf(list)).toEqual([
+    { kind: 'table', lt: 'gerti', en: 'to drink', form: 'frq' },
+    { kind: 'pair', lt: '[Šunį] mato katė.', en: 'The cat [sees] the dog.', who: 'w-kate', whom: 'w-suo' },
+    { kind: 'number', lt: 'Pusė keturių.', en: 'Half past three.', shows: '3:30' },
+    { kind: 'number', lt: 'penkiolika', en: 'fifteen', shows: '15' },
+    {
+      ...{ kind: 'frame', frame: 'Negeriu {kava:gen}.', en: 'I don’t drink coffee.' },
+      ...{ rule: 'negerti', avoid: [], syllables: 'ka-VOS' },
     },
   ]);
 });
@@ -67,6 +98,22 @@ test.each([
   ['Turiu {brolis}. = I have a brother.\nrule: turėti', 'Its gap has to look like this: {brolis:acc}.'],
   ['Turiu {brolis:acc}. = I have a brother.', 'It needs one rule under it, such as “rule: turėti”.'],
   ['Practice 1\nlabas = hello', 'Only phrases go into Practice. They end with “.”, “?” or “!”.'],
+  ['labas = hello\nsyllables: LA-bas\nsyllables: la-BAS', 'It has “syllables:” twice.'],
+  ['gerti = to drink\ntime: now', 'A table can have these times: present, past, future, used to, would.'],
+  ['Labas. = Hello.\nshows: 5\nalso: Sveiki.', 'A price, a time or a number can’t have “also:”.'],
+  ['Practice 1\nPenki. = Five.\nshows: 5', 'Only phrases go into Practice. They end with “.”, “?” or “!”.'],
+  [
+    '[Šunį] mato katė. = The cat [sees] the dog.\nwho: katė',
+    'It needs “who:” and “whom:” under it, such as “who: katė”.',
+  ],
+  [
+    '[Šunį] mato lapė. = The fox [sees] the dog.\nwho: lapė\nwhom: šuo',
+    'The course has no word “lapė” with a picture.',
+  ],
+  [
+    '[Lapą] mato katė. = The cat [sees] the leaf.\nwho: katė\nwhom: lapas',
+    'The course has “lapas” twice. Add this one with “Add a line”.',
+  ],
   [`${'a'.repeat(201)} = long`, 'It’s longer than 200 letters.'],
   ['Labas. = Hello.\nwrong tiles: '.concat('ne,'.repeat(21)), 'It has more than 20 answers or wrong tiles.'],
 ])('what can’t be read says why: %s', (list, why) => {
