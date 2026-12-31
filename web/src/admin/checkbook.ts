@@ -20,6 +20,8 @@ export type LineState = {
 
 export type Snapshot = {
   stateOf(line: AdminLine): LineState;
+  /** What counts for a recording, also for one that no line plays. */
+  soundOf(hash: string): SavedCheck | undefined;
   /** The line that this person checked last, also on another device. */
   lastLineId: string | null;
   /** How many the server doesn't have yet, after trying. */
@@ -104,6 +106,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
         const isWrong = text?.isRight === false || sound?.isRight === false;
         return { text, sound, isWrong, isLeft: !isWrong && (!text || (!!line.recording && !sound)) };
       },
+      soundOf: (hash) => counting.get(keyOf('sound', hash, '')),
       lastLineId: valid.find(({ isMine }) => isMine)?.lineId ?? null,
       waiting: hasFailed ? room.list().size : 0,
     };
@@ -175,6 +178,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
       void sendAll();
     },
     send: sendAll,
+    load,
   };
 }
 

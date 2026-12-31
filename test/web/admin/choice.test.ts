@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { chosen, goOnAfter, readChoice } from '@/admin/choice';
-import { line, silent, topics } from './lines';
+import { line, saved, silent, topics } from './lines';
 
 const letters = line('a', 'Ačiū', 'Thank you', 'raides');
 const present = line('b', 'Tai yra dovana.', 'This is a present.');
@@ -8,22 +8,28 @@ const question = silent(line('c', 'Kada tavo gimtadienis?', 'When is your birthd
 const rain = line('d', 'Lyja.', 'It’s raining.', 'orai');
 const course = { topics, lines: [letters, present, question, rain] };
 
-const stateOf = ({ id }: { id: string }) => ({ isWrong: id === 'b', isLeft: id === 'a' || id === 'c' });
+const wrong = saved('1', 'b', 'sound', { isRight: false });
+const stateOf = ({ id }: { id: string }) => ({
+  sound: id === 'b' ? wrong : undefined,
+  isWrong: id === 'b',
+  isLeft: id === 'a' || id === 'c',
+});
 const ids = (choice: Parameters<typeof chosen>[1]) => chosen(course, choice, { stateOf }).map(({ id }) => id);
 
 test('an address gives a choice, and nonsense is left out', () => {
-  expect(readChoice({ topic: 'raides', level: 1, show: 'wrong', words: 7 })).toEqual({
+  expect(readChoice({ topic: 'raides', level: 1, show: 'sound', words: 7 })).toEqual({
     topic: 'raides',
-    show: 'wrong',
+    show: 'sound',
     words: '7',
   });
   expect(readChoice({ level: 2, show: 'left', words: '' })).toEqual({ level: 2 });
   expect(readChoice({ level: 'two', topic: 3, show: 'other', words: {} })).toEqual({});
 });
 
-test('what is left, wrong, without sound, or everything', () => {
+test('what is left, sounds wrong, is without sound, or everything', () => {
   expect(ids({})).toEqual(['a', 'c']);
-  expect(ids({ show: 'wrong' })).toEqual(['b']);
+  expect(ids({ show: 'sound' })).toEqual(['b']);
+  expect(ids({ show: 'text' })).toEqual([]);
   expect(ids({ show: 'silent' })).toEqual(['c']);
   expect(ids({ show: 'all' })).toEqual(['a', 'b', 'c', 'd']);
 });

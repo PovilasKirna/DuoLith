@@ -23,7 +23,7 @@ import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
 import { useTimeZone } from '@/account/useTimeZone';
 import { WelcomeLinks } from '@/account/WelcomeLinks';
-import { AdminGate, CheckData, CheckPage, LinesPage } from '@/admin/AdminGate';
+import { AdminGate, CheckData, CheckPage, LinesPage, SoundPage } from '@/admin/AdminGate';
 import { readChoice } from '@/admin/choice';
 import { toLastPlace } from '@/admin/lastPlace';
 import { hasStarted } from '@/engine/progress';
@@ -408,6 +408,12 @@ const checkOneRoute = createRoute({ getParentRoute: () => checkRoute, path: '/',
 
 const checkListRoute = createRoute({ getParentRoute: () => checkRoute, path: '/list', component: LinesPage });
 
+const soundRoute = createRoute({
+  getParentRoute: () => checkRoute,
+  path: '/sound/$lineId',
+  component: SoundPage,
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   shellRoute.addChildren([learnRoute, topicRoute, practiseRoute, wordsRoute, settingsRoute]),
@@ -422,7 +428,10 @@ const routeTree = rootRoute.addChildren([
   notificationsRoute,
   twoStepRoute,
   switchOffRoute,
-  adminRoute.addChildren([adminHomeRoute, checkRoute.addChildren([checkOneRoute, checkListRoute])]),
+  adminRoute.addChildren([
+    adminHomeRoute,
+    checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
+  ]),
 ]);
 
 type Options = { load: CourseLoader; history?: RouterHistory };

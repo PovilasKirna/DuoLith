@@ -2,8 +2,16 @@ import type { AdminLine, AdminTopic } from '@/api/admin';
 import { fold } from '@/engine/text';
 import type { Snapshot } from './checkbook';
 
-const SHOWN = ['left', 'wrong', 'silent', 'all'] as const;
+const SHOWN = ['left', 'text', 'sound', 'silent', 'all'] as const;
 export type Shown = (typeof SHOWN)[number];
+
+export const SHOWN_NAMES: Record<Shown, string> = {
+  left: 'Not checked yet',
+  text: 'Text wrong',
+  sound: 'Sounds wrong',
+  silent: 'Without sound',
+  all: 'All of them',
+};
 
 /** Which lines, as it stands in the address. The list and listening use the same, so one leads to the other. */
 export type Choice = {
@@ -42,8 +50,9 @@ export function chosen(course: Course, choice: Choice, { stateOf }: Pick<Snapsho
   const isShown = (line: AdminLine) => {
     if (choice.show === 'all') return true;
     if (choice.show === 'silent') return !line.recording;
-    const { isWrong, isLeft } = stateOf(line);
-    return choice.show === 'wrong' ? isWrong : isLeft;
+    const state = stateOf(line);
+    if (choice.show === 'text' || choice.show === 'sound') return state[choice.show]?.isRight === false;
+    return state.isLeft;
   };
   const hasWords = ({ lt, en }: AdminLine) => {
     const words = fold(`${lt} ${en}`).split(' ');
