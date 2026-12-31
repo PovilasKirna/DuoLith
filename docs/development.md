@@ -146,7 +146,7 @@ Every night a job at GitHub, `back-to-git.yml`, asks the live site for its cours
 At first, the course comes from git, and nothing can be corrected on the live site. This changes it, once and for good:
 
 1. Run the job `back-to-git.yml` by hand on the Actions page. It has to end with "That was only to try it out" and without an error, so the course can be copied back.
-2. Check out the commit that is live, and run [`edit-in-panel`](#the-api) with the `DATABASE_URL` of the live site. Neon shows that address, Vercel doesn't. Make sure that it isn't the test site's: `select max(number) from course.releases` gives the live version of the right one, as `/api/course/releases` does. The command refuses when the live version isn't the same as the files, so no correction in git gets lost.
+2. Check out the commit that is live, and run [`edit-in-panel`](#the-api) with the `DATABASE_URL` of the live site. Neon shows that address, Vercel doesn't. Make sure that it isn't the test site's: `select max(number) from course.releases` gives the last of the `versions` that `/api/course/releases` of the live site lists. When the test site lists the same last one, go by the names in Neon. The command refuses when the live version isn't the same as the files, so no correction in git gets lost.
 
 After that, don't edit `course/` in git for the live site: the next copy writes over it. Lines that aren't ready are only in the database then, because the copy has what learners get.
 
