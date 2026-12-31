@@ -463,6 +463,23 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await press(page, 'Problems');
   await expect(page.getByText('1 line', { exact: true })).toBeVisible();
   await inspect(page, 'lines with a problem');
+
+  const written = {
+    kind: 'phrase',
+    lt: 'Man patinka sūris.',
+    en: 'I like cheese.',
+    alternatives: [],
+    decoys: [],
+  };
+  await page.route('**/api/admin/lines/preview', (route) =>
+    route.fulfill({ json: { finished: { id: 'new-line', ...written }, problems: [] } }),
+  );
+  await press(page, 'All');
+  await page.getByRole('link', { name: 'Add a line' }).click();
+  await page.getByRole('textbox', { name: 'Lithuanian' }).fill(written.lt);
+  await page.getByRole('textbox', { name: 'English' }).fill(written.en);
+  await expect(page.getByRole('button', { name: 'Meaning' })).toBeVisible();
+  await inspect(page, 'a new line');
 });
 
 test('correcting a line in the admin panel', async ({ page }) => {

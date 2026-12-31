@@ -39,6 +39,7 @@ import {
   HistoryPage,
   LinePage,
   LinesPage,
+  NewLinePage,
   PeoplePage,
   SoundPage,
 } from '@/admin/AdminGate';
@@ -480,6 +481,8 @@ const lineRoute = createRoute({
   component: LinePage,
 });
 
+const newLineRoute = createRoute({ getParentRoute: () => courseRoute, path: '/add', component: NewLinePage });
+
 const checkRoute = createRoute({
   getParentRoute: () => linesRoute,
   path: '/check',
@@ -523,7 +526,7 @@ const routeTree = rootRoute.addChildren([
   adminRoute.addChildren([
     adminHomeRoute,
     linesRoute.addChildren([
-      courseRoute.addChildren([courseHomeRoute, lineRoute]),
+      courseRoute.addChildren([courseHomeRoute, lineRoute, newLineRoute]),
       checkRoute.addChildren([checkOneRoute, checkListRoute, soundRoute]),
     ]),
     peopleRoute,

@@ -146,6 +146,12 @@ export const changeLine = (id: string, version: number, line: WrittenLine, isHel
     }),
   );
 
+export type NewLine = Schema<'NewLineRequest'>;
+
+/** The answer has the id of the line. */
+export const addLine = (line: NewLine) =>
+  askAboutLine(api.POST('/api/admin/lines', { body: line, signal: timeout() }));
+
 /** Out of the course, or back into it. */
 export function takeOutLine(id: string, version: number, isOut: boolean) {
   const options = { params: { path: { id }, query: { version } }, signal: timeout() };

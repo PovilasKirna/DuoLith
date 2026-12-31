@@ -1,6 +1,14 @@
 import { Outlet } from '@tanstack/react-router';
 import { createContext, useContext, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
-import { type AdminLine, type AdminTopic, PanelClosed, readChecks, readLines, saveChecks } from '@/api/admin';
+import {
+  type AdminLine,
+  type AdminTopic,
+  type LineToEdit,
+  PanelClosed,
+  readChecks,
+  readLines,
+  saveChecks,
+} from '@/api/admin';
 import { browserStorage } from '@/engine/progress-store';
 import { normalise } from '@/engine/text';
 import { ErrorPage } from '@/pages/ErrorPage';
@@ -12,7 +20,7 @@ import { createWaitingRoom } from './waiting';
 
 const SEND_AGAIN_MS = 30_000;
 
-type Course = { lines: AdminLine[]; topics: AdminTopic[] };
+type Course = { lines: AdminLine[]; topics: AdminTopic[]; editing: LineToEdit['editing'] };
 type Loaded = Course & {
   book: Checkbook;
   /** Reads the lines and what was said about them again, after another recording was chosen. */

@@ -6,6 +6,7 @@ import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
 import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { Select } from '@/ui/Select';
 import { Toggle } from '@/ui/Toggle';
@@ -186,19 +187,29 @@ function TopicLines({ topic, lines }: { topic: AdminTopic; lines: AdminLine[] })
   };
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h2 lang="lt" className="text-2xl leading-tight font-bold">
-          {topic.name}
-        </h2>
-        <p className="text-muted">
-          {/[.?!…]$/.test(topic.translation) ? topic.translation : `${topic.translation}.`}
-          {topic.grammar && ` Teaches: ${topic.grammar}.`}
-        </p>
-        {topic.problems.map((problem) => (
-          <p key={problem} className="font-semibold text-wrong-ink">
-            This stops the next release: {problem}.
+      <div className="flex items-start justify-between gap-x-6 gap-y-4 max-lg:flex-col">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 lang="lt" className="text-2xl leading-tight font-bold">
+            {topic.name}
+          </h2>
+          <p className="text-muted">
+            {/[.?!…]$/.test(topic.translation) ? topic.translation : `${topic.translation}.`}
+            {topic.grammar && ` Teaches: ${topic.grammar}.`}
           </p>
-        ))}
+          {topic.problems.map((problem) => (
+            <p key={problem} className="font-semibold text-wrong-ink">
+              This stops the next release: {problem}.
+            </p>
+          ))}
+        </div>
+        {topic.lessons.length > 0 && (
+          <Button asChild size="side">
+            <Link to="/admin/course/add" search={{ topic: topic.id }}>
+              <Icon name="plus" size={20} weight={3} />
+              Add a line
+            </Link>
+          </Button>
+        )}
       </div>
       {parts.map((part) => (
         <LinesTable key={part.name} {...part} detail={detail(part.lines)} />

@@ -8,11 +8,13 @@ const PAUSE_MS = 400;
 
 type Seen = { key: string; preview: LinePreview | null };
 
+type Saved = Pick<LineToEdit, 'id' | 'written' | 'finished' | 'problems'>;
+
 /**
  * What the grammar rules and the dictionary make of the text on the screen.
  * @param words Goes up when the dictionary has learned a word, so that it's asked again.
  */
-export function usePreview(line: LineToEdit, written: WrittenLine, words: number) {
+export function usePreview(line: Saved, written: WrittenLine, words: number) {
   const { close } = useAdmin();
   const [seen, setSeen] = useState<Seen | null>(null);
   const needsAnswer = isFilledIn(written) && !isSame(written, line.written);
