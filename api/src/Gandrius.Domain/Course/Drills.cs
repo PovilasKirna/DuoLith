@@ -6,11 +6,16 @@ namespace Gandrius.Domain.Course;
 public sealed record DrillOption(string Text, string? Name);
 
 /// <summary>A drill with everything filled in. The answer stands in square brackets: "Kava be cukr[aus]."</summary>
+/// <param name="Syllables">
+/// Of the word with the answer, like those of a <see cref="Word"/>. For a form that's written like another one, but said
+/// differently: "ka-VOS" is of coffee, and "KA-vos" are coffees.
+/// </param>
 public sealed partial record WrittenDrill(
     string Text,
     string Translation,
     IReadOnlyList<DrillOption> Options,
-    string Tip) : LineContent(Translation)
+    string Tip,
+    string? Syllables = null) : LineContent(Translation)
 {
     public override IEnumerable<string> Lithuanian => [Text.Replace("[", "").Replace("]", "")];
 
@@ -34,10 +39,25 @@ public sealed partial record WrittenDrill(
         {
             yield return "repeated option";
         }
+
+        var asked = AskedWord().Match(Text).Value.Replace("[", "").Replace("]", "");
+        if (Syllables is not null && asked.Any(char.IsWhiteSpace))
+        {
+            yield return "has syllables, so its gap can't be longer than one word";
+            yield break;
+        }
+
+        foreach (var problem in Course.Syllables.FindProblems(Syllables, asked))
+        {
+            yield return problem;
+        }
     }
 
     [GeneratedRegex(@"^[^\[\]]*\[(?<answer>[^\[\]]+)\][^\[\]]*$")]
     private static partial Regex Gap();
+
+    [GeneratedRegex(@"[\p{L}\p{M}]*\[[^\[\]]+\][\p{L}\p{M}]*")]
+    private static partial Regex AskedWord();
 }
 
 /// <summary>
@@ -45,11 +65,13 @@ public sealed partial record WrittenDrill(
 /// </summary>
 /// <param name="Rule">Why the form is needed, such as the preposition "be".</param>
 /// <param name="Avoid">Cases that can't be wrong options, because they would also be right here.</param>
+/// <param name="Syllables">As in a <see cref="WrittenDrill"/>.</param>
 public sealed record FramedDrill(
     string Frame,
     string Translation,
     string Rule,
-    IReadOnlyList<string> Avoid) : LineContent(Translation)
+    IReadOnlyList<string> Avoid,
+    string? Syllables = null) : LineContent(Translation)
 {
     // There is nothing to read until the grammar rules have filled the gap.
     public override IEnumerable<string> Lithuanian => [];

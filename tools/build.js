@@ -322,11 +322,20 @@ for (const mod of course.Modules) {
       });
     for (const d of s.Drills)
       try {
+        const said = d.Syllables && { sy: d.Syllables };
         if (d.Frame) {
           generated++;
-          push({ id: d.Id, k: 'd', en: d.Translation, ...drill(d) });
+          push({ id: d.Id, k: 'd', en: d.Translation, ...drill(d), ...said });
         } else
-          push({ id: d.Id, k: 'd', lt: d.Phrase, en: d.Translation, opts: d.Options.join(', '), tip: d.Tip });
+          push({
+            id: d.Id,
+            k: 'd',
+            lt: d.Phrase,
+            en: d.Translation,
+            opts: d.Options.join(', '),
+            tip: d.Tip,
+            ...said,
+          });
       } catch (e) {
         errs.push(`${S.Id}/${d.Id}: ${e.message}`);
       }

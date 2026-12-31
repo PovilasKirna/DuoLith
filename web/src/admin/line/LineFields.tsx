@@ -88,13 +88,20 @@ export function LineFields({ line, onChange, isFixed }: Props) {
         </Field>
       )}
       {line.kind === 'pair' && <PairFields line={line} onChange={onChange} isFixed={isFixed} />}
-      {line.kind === 'word' && (
-        <Field id={`${id}-syllables`} label="Syllables, with the louder one in capitals">
+      {(line.kind === 'word' || line.kind === 'drill' || line.kind === 'frame') && (
+        <Field
+          id={`${id}-syllables`}
+          label={
+            line.kind === 'word'
+              ? 'Syllables, with the louder one in capitals'
+              : 'Syllables of the word with the gap, if another form is written the same: ka-VOS'
+          }
+        >
           <Input
             id={`${id}-syllables`}
             lang="lt"
             autoComplete="off"
-            placeholder="ka-VA"
+            placeholder={line.kind === 'word' ? 'ka-VA' : 'Nothing'}
             maxLength={MAX_LENGTH}
             readOnly={isFixed}
             value={line.syllables ?? ''}

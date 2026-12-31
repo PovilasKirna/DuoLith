@@ -40,12 +40,14 @@ public static class LineDifference
             WrittenDrill drill => new()
             {
                 [LineField.Lithuanian] = drill.Text,
+                [LineField.Syllables] = drill.Syllables ?? "",
                 [LineField.Options] = string.Join(", ", drill.Options.Select(InWords)),
                 [LineField.Tip] = drill.Tip,
             },
             FramedDrill drill => new()
             {
                 [LineField.Lithuanian] = drill.Frame,
+                [LineField.Syllables] = drill.Syllables ?? "",
                 [LineField.Rule] = drill.Rule,
                 [LineField.Avoid] = string.Join(", ", drill.Avoid),
             },
@@ -107,7 +109,7 @@ public enum LineField
     Lithuanian,
     English,
 
-    /// <summary>Of a word, with the louder one in capitals.</summary>
+    /// <summary>Of a word, or of the one that a drill asks for. The louder one is in capitals.</summary>
     Syllables,
 
     /// <summary>Other right answers.</summary>

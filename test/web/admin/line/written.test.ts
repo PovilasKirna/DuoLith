@@ -25,6 +25,12 @@ test('a word next to a Lithuanian letter is another word', () => {
   expect(replaceWord(line, 'sis', 'šis')).toEqual({ ...line, lt: 'žąsis šis' });
 });
 
+test('syllables that were typed and taken out again change nothing', () => {
+  const word: WrittenLine = { kind: 'word', lt: 'kava', en: 'coffee' };
+  expect(isSame({ ...word, syllables: null }, word)).toBe(true);
+  expect(isSame({ ...word, syllables: 'ka-VA' }, word)).toBe(false);
+});
+
 test('the order of the fields doesn’t matter', () => {
   const { en, ...rest } = PHRASE;
   expect(isSame({ en, ...rest }, PHRASE)).toBe(true);

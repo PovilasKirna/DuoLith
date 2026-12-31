@@ -105,13 +105,21 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
 
 const drillEntry = (Id, { kind, translation: Translation, ...drill }) =>
   kind === 'frame'
-    ? leaveOutEmpty({ Id, Frame: drill.frame, Translation, Rule: drill.rule, Avoid: drill.avoid })
+    ? leaveOutEmpty({
+        Id,
+        Frame: drill.frame,
+        Translation,
+        Rule: drill.rule,
+        Avoid: drill.avoid,
+        ...(drill.syllables && { Syllables: drill.syllables }),
+      })
     : {
         Id,
         Phrase: drill.text,
         Translation,
         Options: drill.options.map(({ text, name }) => (name === null ? text : `${text} = ${name}`)),
         Tip: drill.tip,
+        ...(drill.syllables && { Syllables: drill.syllables }),
       };
 
 const leaveOutEmpty = (entry) =>

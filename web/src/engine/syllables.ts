@@ -2,7 +2,7 @@ import type { Word } from '@/types';
 import { type Random, shuffle } from './random';
 
 /** The syllables with the capitals that the word has: "Lie", "tu", "va". */
-export function syllablesOf({ lt, syllables }: Word): string[] {
+export function syllablesOf({ lt, syllables }: Pick<Word, 'lt' | 'syllables'>): string[] {
   const text = lt.normalize();
   let from = 0;
   // An app from before words had syllables can have saved the course without them.

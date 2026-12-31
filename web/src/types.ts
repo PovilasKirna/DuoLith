@@ -5,9 +5,11 @@ export type ItemId = string;
 type ItemBase = { id: ItemId; lt: string; en: string };
 export type Word = ItemBase & {
   kind: 'word';
-  /** `louder` is the place of the one that's said louder. Null until somebody has checked it. */
-  syllables: { parts: string[]; louder: number } | null;
+  /** Null until somebody has checked them. */
+  syllables: Syllables | null;
 };
+/** How a word is said. `louder` is the place of the part that's said louder. */
+export type Syllables = { parts: string[]; louder: number };
 export type Phrase = ItemBase & { kind: 'phrase'; alternatives: string[]; decoys: string[] };
 /** `lt` holds the answer in square brackets: "Kava be cukr[aus]." */
 export type Drill = ItemBase & {
@@ -18,6 +20,8 @@ export type Drill = ItemBase & {
   form: DrillForm | null;
   /** Why that form is needed, such as "be", "tool" or "1sg". */
   use: string | null;
+  /** Of the word with the answer, when only the louder part tells it from another form. */
+  syllables: Syllables | null;
 };
 export type DrillForm =
   | 'nominative'

@@ -68,9 +68,9 @@ public static partial class CourseFiles
 
     private static LineContent ToDrill(TopicFile.DrillEntry drill, string path) => drill switch
     {
-        { Frame: { } frame, Rule: { } rule } => new FramedDrill(frame, drill.Translation, rule, drill.Avoid),
+        { Frame: { } frame, Rule: { } rule } => new FramedDrill(frame, drill.Translation, rule, drill.Avoid, drill.Syllables),
         { Phrase: { } text, Tip: { } tip } =>
-            new WrittenDrill(text, drill.Translation, [.. drill.Options.Select(ToOption)], tip),
+            new WrittenDrill(text, drill.Translation, [.. drill.Options.Select(ToOption)], tip, drill.Syllables),
         _ => throw new InvalidDataException($"{path}: {drill.Id} needs Frame and Rule, or Phrase, Options and Tip"),
     };
 

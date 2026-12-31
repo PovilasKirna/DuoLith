@@ -113,7 +113,14 @@ internal sealed record Phrase(
 /// Why the form is needed: a word such as "be", a meaning such as "tool", or the person of a verb, such as "1sg".
 /// </param>
 internal sealed record Drill(
-    string Id, string Lt, string En, IReadOnlyList<DrillOption> Options, string Tip, DrillForm? Form, string? Use) : Item(Id, Lt, En);
+    string Id,
+    string Lt,
+    string En,
+    IReadOnlyList<DrillOption> Options,
+    string Tip,
+    DrillForm? Form,
+    string? Use,
+    Syllables? Syllables) : Item(Id, Lt, En);
 
 /// <param name="Name">The form it is, such as "genitive", or null for a letter.</param>
 internal sealed record DrillOption(string Text, string? Name);

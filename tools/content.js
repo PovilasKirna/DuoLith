@@ -18,7 +18,8 @@ const TIMES = { prs: 'present', pst: 'past', fut: 'future', frq: 'habit', cnd: '
 
 const items = ITEMS.map((i) => {
   const base = { id: i.id, lt: i.lt, en: i.en };
-  if (i.k === 'w') return { kind: 'word', ...base, syllables: i.sy ? syllablesOf(i.sy) : null };
+  const syllables = i.sy ? syllablesOf(i.sy) : null;
+  if (i.k === 'w') return { kind: 'word', ...base, syllables };
   if (i.k === 'p')
     return {
       kind: 'phrase',
@@ -46,7 +47,7 @@ const items = ITEMS.map((i) => {
     .map((s) => s.split('=').map((x) => x.trim()))
     .filter((a) => a[0])
     .map(([text, name]) => ({ text, name: name || null }));
-  return { kind: 'drill', ...base, options, tip: i.tip };
+  return { kind: 'drill', ...base, options, tip: i.tip, syllables };
 });
 const drills = new Set(
   items.filter(({ kind }) => ['drill', 'table', 'pair', 'number'].includes(kind)).map(({ id }) => id),

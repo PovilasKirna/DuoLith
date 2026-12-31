@@ -23,6 +23,16 @@ public sealed class LineDifferenceTests
             [new FieldChange(LineField.Syllables, null, "ka-VA")],
             LineDifference.Between(new Word("kava", "coffee"), new Word("kava", "coffee", "ka-VA")));
 
+    [Fact]
+    public void TheSyllablesOfADrillCountToo()
+    {
+        var framed = new FramedDrill("Be {kava:gen}.", "Without coffee.", "be", []);
+
+        FieldChange[] expected = [new(LineField.Syllables, null, "ka-VOS")];
+        Assert.Equal(expected, LineDifference.Between(framed, framed with { Syllables = "ka-VOS" }));
+        Assert.Equal(expected, LineDifference.Between(Drill(), Drill() with { Syllables = "ka-VOS" }));
+    }
+
     private static WrittenDrill Drill(params DrillOption[] options) => new("Nam[o].", "Of the house.", options, "Genitive.");
 
     [Fact]

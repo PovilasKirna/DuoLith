@@ -225,6 +225,16 @@ New words:
   Translation: coffee
 ```
 
+An ending drill can have them too, for the word with the gap. That's for a form that's written like another one, but said differently: *ka-VOS* is "of coffee", and *KA-vos* are "coffees". The notes of the topic show those lines together.
+
+```yaml
+- Id: 5d-negeriu-kava
+  Frame: Negeriu {kava:gen}.
+  Translation: I don’t drink coffee.
+  Rule: negerti
+  Syllables: ka-VOS
+```
+
 ## The film and images
 
 The pictures in `docs/media/` are drawn from the boards on the "Marketing" page of the [design canvas](design/canvas/README.md). The icons come from two drawings that are changed by hand: `web/public/icon.svg` for the browser tab, with only the head, and `docs/media/icon.svg` for a phone's home screen. If the logo changes, change these too. To make the pictures and PNGs again (needs ffmpeg):

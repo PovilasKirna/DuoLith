@@ -27,6 +27,14 @@ public sealed class GrammarRulesAdapterTests
         Assert.DoesNotContain("accusative", Expand(frame with { Avoid = ["acc"] })!.Options.Select(option => option.Name));
     }
 
+    [Fact]
+    public void KeepsTheSyllables()
+    {
+        var frame = new FramedDrill("Pyragas be {kava:gen}.", "A cake without coffee.", "be", [], "ka-VOS");
+
+        Assert.Equal("ka-VOS", Expand(frame)!.Syllables);
+    }
+
     [Theory]
     [InlineData("Kava be cukraus.", "be", "gen", "bad frame")]
     [InlineData("Kava be {cukrus:acc}.", "be", "gen", "be takes the gen, the frame says acc")]
