@@ -17,7 +17,7 @@ public sealed class CourseFilesTests : IDisposable
         Write("course/course.yaml", "Course: { Name: Test }\nModules: [level-1]");
         Write("course/sources.yaml", "kz: { Title: A programme }");
         Write("course/level-1/module.yaml", "Module: { Name: Level 1, Translation: First words }\nSkills: [maistas.yaml]");
-        Write("rules/lexicon.yaml", "Verbs: { gerti: [geria, gėrė] }\nGender: { dėdė: m }\nChecked by hand: [katytė]");
+        Write("rules/lexicon.yaml", "Verbs: { gerti: [geria, gėrė] }\nGender: { dėdė: m }\nAdjectives: [senas]\nChecked by hand: [katytė]");
         WriteTopic("kz1.7", "- { Id: d-kava, Phrase: 'kav[a]', Translation: coffee, Options: [a = nominative, ą], Tip: A tip. }");
     }
 
@@ -35,6 +35,7 @@ public sealed class CourseFilesTests : IDisposable
         Assert.Equal([new DrillOption("a", "nominative"), new DrillOption("ą", null)], drill.Options);
         Assert.Equal([new PrincipalParts("gerti", "geria", "gėrė")], course.Lexicon.Verbs);
         Assert.Equal(Gender.Masculine, course.Lexicon.Genders["dėdė"]);
+        Assert.Equal(["senas"], course.Lexicon.Adjectives);
         Assert.Equal(["katytė"], course.Lexicon.CheckedByHand);
     }
 
@@ -88,6 +89,7 @@ public sealed class CourseFilesTests : IDisposable
             [(LessonKind.New, 180), (LessonKind.Variations, 180), (LessonKind.Reminder, 84), (LessonKind.Review, 85)],
             steps.CountBy(step => step.Kind).Select(count => (count.Key, count.Value)).Order());
         Assert.Equal((529, 1198), (steps.Count, steps.Sum(step => step.Parts)));
+        Assert.All(course.Lines.Where(line => line.Content is Word), line => Assert.NotEmpty(line.Word!.Forms));
     }
 
     private void WriteTopic(string source, string drills, string practice = "") => Write(

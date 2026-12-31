@@ -85,7 +85,8 @@ public static partial class CourseFiles
                 "f" => Gender.Feminine,
                 _ => throw new InvalidDataException($"{path}: {noun.Key} needs the gender m or f"),
             }),
-            file.CheckedByHand);
+            file.CheckedByHand,
+            file.Adjectives);
     }
 
     // "kz1.3" is year 1, section 3 of programme "kz"; "p5.2" is section 2 of programme "p5".
