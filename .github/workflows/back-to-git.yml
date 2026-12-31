@@ -37,18 +37,22 @@ jobs:
           node tools/back-to-git.js "$RUNNER_TEMP/api/Gandrius.Api.dll"
       - name: Open a pull request, or bring the open one up to date
         run: |
+          open=$(gh pr list --head "$BRANCH" --base dev --state open --json number --jq '.[].number')
           if git diff --quiet origin/dev HEAD; then
             echo "Git has everything."
+            # What an open one offers was taken back on the live site.
+            [ -z "$open" ] || gh pr close "$open" --comment "Git has everything that the live site has."
             exit
           fi
-          if git fetch --depth 1 origin "$BRANCH" && git diff --quiet FETCH_HEAD HEAD -- course rules; then
+          # All files, so that the checks also run again after a change in dev.
+          if git fetch --depth 1 origin "$BRANCH" && git diff --quiet FETCH_HEAD HEAD; then
             echo "The branch has it already."
           else
             git push --force origin "HEAD:refs/heads/$BRANCH"
             # A push by this job starts no checks by itself.
             gh workflow run ci.yml --ref "$BRANCH"
           fi
-          if [ -z "$(gh pr list --head "$BRANCH" --base dev --state open --json number --jq '.[].number')" ]; then
+          if [ -z "$open" ]; then
             gh pr create --head "$BRANCH" --base dev --title "Copy the course from the admin panel" --body \
           "What the live site has and git doesn't: one commit for each version of the course, and one for the recordings. The API has read each version again and found the same course.
 

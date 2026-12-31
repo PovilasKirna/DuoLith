@@ -175,7 +175,7 @@ Three are outside `/api/admin`, for everyone, and only for reading:
 | Endpoint | Does |
 | --- | --- |
 | `GET /api/recordings` | For each text the recording it has now, with everything in `course/recordings.yaml`. Learners and the backup use it |
-| `GET /api/course/releases` | The numbers of the releases that have a source, in order, which one is live, and whether the course is edited in the panel. For the backup |
+| `GET /api/course/releases` | The numbers of the releases that have a source, in order, which one is live, and which one was the last from git. For the backup |
 | `GET /api/course/releases/{number}/source` | What a release was made from: the lines as they're written, and the dictionary. Without lines that were held back, notes or names. For the backup |
 
 ## What happens when

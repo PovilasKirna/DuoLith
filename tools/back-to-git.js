@@ -39,41 +39,43 @@ function commit(message) {
   console.log(`Committed: ${message}`);
 }
 
+/** One commit for each version that git doesn't have, and one more when an earlier version is live again. */
+async function copyVersions({ versions, live, lastFromGit }, before) {
+  // Up to that one, git has them already, as the commits that they were made from.
+  let newest = before?.Newest ?? lastFromGit;
+  for (const version of versions.filter((version) => version > newest)) {
+    await copy(version);
+    newest = version;
+    files.writeVersion('.', { Newest: newest, Live: version });
+    commit(`Copy version ${version} of the course from the admin panel`);
+  }
+  if (files.readVersion('.')?.Live !== live) {
+    await copy(live);
+    files.writeVersion('.', { Newest: newest, Live: live });
+    commit(`Copy version ${live} of the course again, because it is the live one`);
+  }
+}
+
+async function tryOut(live) {
+  await copy(live);
+  console.log(git('diff', '--stat', '--', ...COPIED) || 'It is the same as here.');
+  git('restore', '--', ...COPIED);
+  git('clean', '--quiet', '--force', '--', ...COPIED);
+  console.log('That was only to try it out, because the course still comes from git.');
+}
+
 async function main() {
   if (!api) throw new Error('Needs the API: node tools/back-to-git.js <Gandrius.Api.dll> [address]');
   if (hasChanged())
     throw new Error('course/ or rules/ has changes that no commit has. This would write over them.');
+
   const before = files.readVersion('.');
   const releases = await ask('course/releases', { orNull: before === null });
-  if (releases === null) {
+  if (releases === null)
     console.log(`${site} can't say yet which versions it has. It can after the next release.`);
-    return;
-  }
-
-  const { versions, live, isEditedInPanel } = releases;
-  if (isEditedInPanel) {
-    // The versions from before the panel are in git already, as the commits that they were made from.
-    const missing = before ? versions.filter((version) => version > before.Newest) : [live];
-    const newest = Math.max(before?.Newest ?? live, ...missing);
-    for (const version of missing) {
-      await copy(version);
-      files.writeVersion('.', { Newest: version, Live: version });
-      commit(`Copy version ${version} of the course from the admin panel`);
-    }
-    if (files.readVersion('.').Live !== live) {
-      await copy(live);
-      files.writeVersion('.', { Newest: newest, Live: live });
-      commit(`Copy version ${live} of the course again, because it is the live one`);
-    }
-  } else if (versions.includes(live)) {
-    await copy(live);
-    console.log(git('diff', '--stat', '--', ...COPIED) || 'It is the same as here.');
-    git('restore', '--', ...COPIED);
-    git('clean', '--quiet', '--force', '--', ...COPIED);
-    console.log('That was only to try it out, because the course still comes from git.');
-  } else {
-    console.log('The live version is older than its source, so there is nothing to try out yet.');
-  }
+  else if (releases.lastFromGit !== null) await copyVersions(releases, before);
+  else if (releases.versions.includes(releases.live)) await tryOut(releases.live);
+  else console.log('The live version is older than its source, so there is nothing to try out yet.');
 
   files.addRecordings('.', await ask('recordings'));
   commit('Copy which recording each text has from the live site');
