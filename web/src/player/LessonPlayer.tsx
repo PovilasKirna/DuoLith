@@ -11,7 +11,7 @@ import { Button } from '@/ui/Button';
 import { ScrollArea } from '@/ui/ScrollArea';
 import { AnswerFeedback, PausedFeedback } from './Feedback';
 import { KeyHint } from './KeyHint';
-import { ReportDialog } from './ReportDialog';
+import { canReport, ReportDialog } from './ReportDialog';
 import { StepLabel } from './StepLabel';
 import { TopBar } from './TopBar';
 
@@ -202,7 +202,7 @@ function StepScreen({
               />
             )}
           </ScrollArea>
-          {verdict && !paused && answerId !== undefined && step.type !== 'match' && (
+          {verdict && !paused && answerId !== undefined && step.type !== 'match' && canReport() && (
             <ReportDialog
               itemId={step.itemId}
               exercise={attemptOf(step, null).exercise}

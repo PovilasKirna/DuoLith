@@ -23,10 +23,17 @@ type Props = {
   answerId: string | null;
 };
 
+/** Browsers have random ids only with https, so not on the address of a computer on the same network. */
+export const canReport = () => crypto.randomUUID !== undefined;
+
+type State = 'asking' | 'sending' | 'failed' | 'tooMany' | 'sent';
+
 /** For a learner who thinks that the course is wrong, not they. The lesson stays as it is. */
 export function ReportDialog(props: Props) {
+  // Kept while the dialog is closed, so that trying again later sends the same report.
+  const [report, setReport] = useState(newReport);
   return (
-    <Dialog>
+    <Dialog onOpenChange={(isOpen) => isOpen && report.state === 'sent' && setReport(newReport())}>
       <DialogTrigger asChild>
         <Button
           variant="ghost"
@@ -41,18 +48,21 @@ export function ReportDialog(props: Props) {
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <Question {...props} />
+        <Question {...props} {...report} onChange={(change) => setReport((now) => ({ ...now, ...change }))} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function Question({ itemId, exercise, verdict, answerId }: Props) {
+type Started = { id: string; problem: Report['problem'] | null; state: State };
+
+const newReport = (): Started => ({ id: crypto.randomUUID(), problem: null, state: 'asking' });
+
+type QuestionProps = Props & Started & { onChange: (change: Partial<Started>) => void };
+
+function Question({ itemId, exercise, verdict, answerId, id, problem, state, onChange }: QuestionProps) {
   const send = useSendReport();
   const canHear = useSound().canHear(itemId);
-  const [id] = useState(() => crypto.randomUUID());
-  const [problem, setProblem] = useState<Report['problem'] | null>(null);
-  const [state, setState] = useState<'asking' | 'sending' | 'failed' | 'sent'>('asking');
   const problems: [Report['problem'], string][] = [
     ...(verdict.ok ? [] : [['Answer', 'My answer should be right'] as [Report['problem'], string]]),
     ...(canHear ? [['Sound', 'The sound is wrong'] as [Report['problem'], string]] : []),
@@ -62,12 +72,12 @@ function Question({ itemId, exercise, verdict, answerId }: Props) {
 
   async function submit() {
     if (!problem) return;
-    setState('sending');
+    onChange({ state: 'sending' });
     try {
-      await send({ id, itemId, exercise, problem, answerId });
-      setState('sent');
+      const isTaken = await send({ id, itemId, exercise, problem, answerId });
+      onChange({ state: isTaken ? 'sent' : 'tooMany' });
     } catch {
-      setState('failed');
+      onChange({ state: 'failed' });
     }
   }
 
@@ -97,7 +107,7 @@ function Question({ itemId, exercise, verdict, answerId }: Props) {
             state={problem === name ? 'picked' : 'open'}
             // The first try can have arrived, and the server keeps what that said.
             disabled={state !== 'asking' && problem !== name}
-            onClick={() => setProblem(name)}
+            onClick={() => onChange({ problem: name })}
           >
             {text}
           </Choice>
@@ -107,9 +117,12 @@ function Question({ itemId, exercise, verdict, answerId }: Props) {
         We see this line and what you answered, but not who you are.
       </DialogDescription>
       {state === 'failed' && <Problem>That didn’t work. Please try again.</Problem>}
+      {state === 'tooMany' && (
+        <Problem>Too many mistakes were reported from your network. Please try again in an hour.</Problem>
+      )}
       <Buttons>
         <Button disabled={!problem || state === 'sending'} onClick={submit}>
-          {state === 'failed' ? 'Try again' : 'Send'}
+          {state === 'failed' || state === 'tooMany' ? 'Try again' : 'Send'}
         </Button>
       </Buttons>
     </>

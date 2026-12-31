@@ -9,5 +9,7 @@ export const reportsOn =
       body: { ...report, lineId: itemId, courseVersion },
       signal: timeout(),
     });
+    if (response.status === 429) return false;
     if (!response.ok) throw new Error(`Sending a report: ${response.status}`);
+    return true;
   };

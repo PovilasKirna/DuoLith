@@ -287,8 +287,8 @@ export type Services = {
   account: AccountService | null;
   /** With the key and the kind from the link in an email. Throws without a connection. */
   switchEmailOff(key: string, kind: string): Promise<void>;
-  /** Throws without a connection. */
-  sendReport(report: Report): Promise<void>;
+  /** False when there were too many from this address in the last hour. Throws without a connection. */
+  sendReport(report: Report): Promise<boolean>;
 };
 
 const ServicesContext = createContext<Services | null>(null);

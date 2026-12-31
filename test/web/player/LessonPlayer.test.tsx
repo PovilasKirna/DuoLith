@@ -185,7 +185,7 @@ test('a repeat is labelled, and practice shows no hearts', () => {
 });
 
 test('a wrong answer can be reported, and the lesson waits', async () => {
-  const sendReport = vi.fn(async (_: Report) => {});
+  const sendReport = vi.fn(async (_: Report) => true);
   const { onContinue } = show(typing, { answerId: 'an-answer' }, { sendReport });
   await keyboard('Labai{Enter}');
   await click(button('Report a mistake'));
@@ -208,7 +208,7 @@ test('a wrong answer can be reported, and the lesson waits', async () => {
 });
 
 test('a report that didn’t arrive is sent again as the same one', async () => {
-  const sendReport = vi.fn(async (_: Report) => {});
+  const sendReport = vi.fn(async (_: Report) => true);
   sendReport.mockRejectedValueOnce(new Error('No connection'));
   show(letter, { answerId: null }, { sendReport });
   await keyboard('1{Enter}');
@@ -218,6 +218,9 @@ test('a report that didn’t arrive is sent again as the same one', async () => 
   expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.');
   // It can have arrived, so what it says can't change any more.
   expect(button('The English has a mistake')).toBeDisabled();
+  // Closing the dialog doesn't make it another report.
+  await keyboard('{Escape}');
+  await click(button('Report a mistake'));
   await click(button('Try again'));
   expect(screen.getByRole('dialog', { name: 'Thank you' })).toBeInTheDocument();
   const [first, second] = sendReport.mock.calls;
@@ -228,7 +231,7 @@ test.each<[Step, string]>([
   [{ type: 'tapHear', itemId: 'g-labas', tiles: ['labas', 'namas'] }, 'tap-hear'],
   [{ ...typing, heard: true } as Step, 'dictation'],
 ])('a report names the exercise as a saved answer does', async (step, exercise) => {
-  const sendReport = vi.fn(async (_: Report) => {});
+  const sendReport = vi.fn(async (_: Report) => true);
   show(step, { answerId: null }, { sendReport });
   if (step.type === 'tapHear') await click(button('labas'));
   else await userEvent.type(screen.getByLabelText('Your answer'), 'labas');
@@ -246,6 +249,37 @@ test('only what can be wrong is offered', async () => {
   expect(button('The Lithuanian has a mistake')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'The sound is wrong' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'My answer should be right' })).toBeNull();
+});
+
+test('after too many reports they are asked to wait', async () => {
+  show(letter, { answerId: null }, { sendReport: vi.fn(async () => false) });
+  await keyboard('1{Enter}');
+  await click(button('Report a mistake'));
+  await click(button('The Lithuanian has a mistake'));
+  await click(button('Send'));
+  expect(screen.getByRole('alert')).toHaveTextContent('Please try again in an hour.');
+});
+
+test('after a report, another one about the same line can be sent', async () => {
+  const sendReport = vi.fn(async (_: Report) => true);
+  show(letter, { answerId: null }, { sendReport });
+  await keyboard('1{Enter}');
+  for (const problem of ['The Lithuanian has a mistake', 'The English has a mistake']) {
+    await click(button('Report a mistake'));
+    await click(button(problem));
+    await click(button('Send'));
+    await click(button('Go on'));
+  }
+  const [first, second] = sendReport.mock.calls.map(([report]) => report.id);
+  expect(first).not.toBe(second);
+});
+
+test('without https there are no random ids, so nothing can be reported', async () => {
+  vi.stubGlobal('crypto', {});
+  show(letter, { answerId: null });
+  await keyboard('1{Enter}');
+  expect(screen.queryByRole('button', { name: 'Report a mistake' })).toBeNull();
+  vi.unstubAllGlobals();
 });
 
 test('nothing can be reported in the placement test', async () => {

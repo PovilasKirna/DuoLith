@@ -49,7 +49,7 @@ function App({ router, store, sound, account, switchEmailOff }: AppProps) {
         judge,
         account,
         switchEmailOff,
-        sendReport: async () => {},
+        sendReport: async () => true,
         progress: useProgressStore(store),
       }}
     >

@@ -15,14 +15,19 @@ afterEach(() => vi.unstubAllGlobals());
 test('a report says which version of the course was on the screen', async () => {
   const fetch = vi.fn(async (_: Request) => new Response(null, { status: 204 }));
   vi.stubGlobal('fetch', fetch);
-  await reportsOn(7)(report);
+  expect(await reportsOn(7)(report)).toBe(true);
   const [request] = fetch.mock.calls[0] as [Request];
   expect(new URL(request.url).pathname).toBe('/api/reports');
   const { itemId, ...rest } = report;
   expect(await request.json()).toEqual({ ...rest, lineId: itemId, courseVersion: 7 });
 });
 
-test.each([400, 429, 503])('a %i is an error, so that they can try again', async (status) => {
+test('too many from one address is not an error of the connection', async () => {
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 429 }));
+  expect(await reportsOn(7)(report)).toBe(false);
+});
+
+test.each([400, 503])('a %i is an error, so that they can try again', async (status) => {
   vi.stubGlobal('fetch', async () => new Response(null, { status }));
   await expect(reportsOn(7)(report)).rejects.toThrow(`Sending a report: ${status}`);
 });
