@@ -122,7 +122,9 @@ internal abstract record WrittenLine(string En)
     protected static string Tidy(string text) => text.Trim().Normalize();
 
     /// <summary>A text that nobody has to write, or nothing.</summary>
-    protected static IEnumerable<string> IfWritten(string? text) => string.IsNullOrWhiteSpace(text) ? [] : [Tidy(text)];
+    protected static IEnumerable<string> IfWritten(string? text) => string.IsNullOrWhiteSpace(text) ? [] : [text];
+
+    protected static string? TidyIfWritten(string? text) => IfWritten(text).Select(Tidy).SingleOrDefault();
 }
 
 /// <param name="Syllables">With the louder one in capitals: "šy-KREP-šis". Null or empty when nobody has said it yet.</param>
@@ -131,7 +133,7 @@ internal sealed record WrittenWord(string Lt, string En, string? Syllables = nul
     protected override IEnumerable<string> Texts => [Lt, .. IfWritten(Syllables)];
 
     protected override LineContent ToContent() =>
-        new Domain.Course.Word(Tidy(Lt), Tidy(En), IfWritten(Syllables).SingleOrDefault());
+        new Domain.Course.Word(Tidy(Lt), Tidy(En), TidyIfWritten(Syllables));
 }
 
 internal sealed record WrittenPhrase(
@@ -161,7 +163,7 @@ internal sealed record HandDrill(
         Tidy(En),
         [.. Options.Select(option => new Domain.Course.DrillOption(Tidy(option.Text), option.Name))],
         Tidy(Tip),
-        IfWritten(Syllables).SingleOrDefault());
+        TidyIfWritten(Syllables));
 }
 
 /// <param name="Frame">Names a word and a form: "Kava be {cukrus:gen}."</param>
@@ -175,7 +177,7 @@ internal sealed record FrameDrill(
     protected override IEnumerable<IReadOnlyCollection<object?>> Lists => [Avoid];
 
     protected override LineContent ToContent() => new FramedDrill(
-        Tidy(Frame), Tidy(En), Tidy(Rule), Avoid, IfWritten(Syllables).SingleOrDefault());
+        Tidy(Frame), Tidy(En), Tidy(Rule), Avoid, TidyIfWritten(Syllables));
 }
 
 /// <param name="Lt">The verb as a dictionary has it: "gerti".</param>

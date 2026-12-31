@@ -34,6 +34,10 @@ export function Syllables({ word }: { word: Said }) {
 
 type Said = Pick<Word, 'lt' | 'syllables'>;
 
+/** Also filled for someone whose device picks the colours, which takes other fillings away. */
+const LOUDER =
+  'bg-ink text-ground forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none';
+
 export function LouderPart({ word }: { word: Said }) {
   const parts = syllablesOf(word);
   const louder = word.syllables?.louder ?? 0;
@@ -44,7 +48,7 @@ export function LouderPart({ word }: { word: Said }) {
           <span
             // biome-ignore lint/suspicious/noArrayIndexKey: the same part can come twice, and they never move
             key={i}
-            className={cn('rounded-lg px-2.5 py-0.5', i === louder ? 'bg-ink text-ground' : 'bg-soft')}
+            className={cn('rounded-lg px-2.5 py-0.5', i === louder ? LOUDER : 'bg-soft')}
           >
             {part}
           </span>

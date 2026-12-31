@@ -40,7 +40,14 @@ public sealed partial record WrittenDrill(
             yield return "repeated option";
         }
 
-        foreach (var problem in Course.Syllables.FindProblems(Syllables, AskedWord().Match(Text).Value.Replace("[", "").Replace("]", "")))
+        var asked = AskedWord().Match(Text).Value.Replace("[", "").Replace("]", "");
+        if (Syllables is not null && asked.Any(char.IsWhiteSpace))
+        {
+            yield return "has syllables, so its gap can't be longer than one word";
+            yield break;
+        }
+
+        foreach (var problem in Course.Syllables.FindProblems(Syllables, asked))
         {
             yield return problem;
         }

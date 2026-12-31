@@ -1592,6 +1592,14 @@ test('a table to fill in, and in the notes, and who sees whom', async ({ page, i
   await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Same letters, another stress' })).toBeVisible();
   await inspect(page, 'notes with a table');
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  const fillingOf = (part: string) =>
+    page
+      .locator('[aria-hidden=true] > span', { hasText: new RegExp(`^${part}$`) })
+      .first()
+      .evaluate((one) => getComputedStyle(one).backgroundColor);
+  expect(await fillingOf('pie')).not.toBe(await fillingOf('nu'));
 });
 
 test('a price and a time', async ({ page }) => {

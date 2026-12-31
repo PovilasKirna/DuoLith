@@ -156,6 +156,16 @@ public sealed class LineEndpointsTests(ReleasedCourse released) : IClassFixture<
     }
 
     [PostgresFact]
+    public async Task SpacesAroundSyllablesCountAsLetters()
+    {
+        var editor = await _panel!.NewMemberAsync(Role.Editor);
+        using var answer = await editor.Browser.PostAsJsonAsync(
+            "/api/admin/lines/preview",
+            new { id = "1x-new", line = new { kind = "word", lt = "kava", en = "coffee", syllables = "ka-VA".PadRight(201) } });
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task ANullInAListIsRefused()
     {
         var editor = await _panel!.NewMemberAsync(Role.Editor);

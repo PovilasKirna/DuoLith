@@ -14,6 +14,15 @@ public sealed class DrillSyllablesTests
     public void FindsThoseOfAnotherWord() =>
         Assert.Equal(["its syllables make negeriu"], Drill("Negeriu kav[os].", "NE-ge-riu").FindProblems());
 
-    private static WrittenDrill Drill(string text, string syllables) =>
-        new(text, "", [new("os", null), new("Ka", null), new("s", null)], "", syllables);
+    [Fact]
+    public void AreOfOneWordOnly()
+    {
+        Assert.Equal(
+            ["has syllables, so its gap can't be longer than one word"],
+            Drill("Geriu [šaltą kavą].", "ŠAL-tą ka-vą").FindProblems());
+        Assert.Empty(Drill("Geriu [šaltą kavą].", null).FindProblems());
+    }
+
+    private static WrittenDrill Drill(string text, string? syllables) =>
+        new(text, "", [new("os", null), new("Ka", null), new("s", null), new("šaltą kavą", null)], "", syllables);
 }

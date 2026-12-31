@@ -10,9 +10,13 @@ export const MOST_TEXTS = 20;
 /** The Lithuanian as it's written, which has a gap when it's a drill. */
 export const lithuanianOf = (line: WrittenLine) => (line.kind === 'frame' ? line.frame : line.lt);
 
-/** The server puts the fields in an order of its own. */
+/** The server puts the fields in an order of its own. One without a value is the same as one that isn't there. */
 const inOrder = (line: WrittenLine) =>
-  JSON.stringify(Object.entries(line).sort(([a], [b]) => (a < b ? -1 : 1)));
+  JSON.stringify(
+    Object.entries(line)
+      .filter(([, value]) => value !== null)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
 export const isSame = (one: WrittenLine, other: WrittenLine) => inOrder(one) === inOrder(other);
 
 /** The server takes no line with something empty in it. */
