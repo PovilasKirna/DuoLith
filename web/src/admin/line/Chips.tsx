@@ -17,19 +17,20 @@ type Props = {
 /** A few Lithuanian texts, to take away or add to. */
 export function Chips({ label, detail, items, onChange, isFixed, maxLength, most }: Props) {
   const id = useId();
-  const [typed, setTyped] = useState<string | null>(null);
+  /** While someone types one more. It's in the list from the first letter, so it's kept like the other fields. */
+  const [typing, setTyping] = useState<{ others: string[]; text: string } | null>(null);
   const add = useRef<HTMLButtonElement>(null);
 
-  function put(isDone: boolean) {
-    const text = typed?.trim();
-    if (text && !items.includes(text)) onChange([...items, text]);
-    setTyped(isDone || items.length + 1 >= most ? null : '');
+  function type(others: string[], text: string) {
+    const trimmed = text.trim();
+    setTyping({ others, text });
+    onChange(trimmed && !others.includes(trimmed) ? [...others, trimmed] : others);
   }
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5" aria-describedby={detail && `${id}-detail`}>
       <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
       <div className="flex flex-wrap items-center gap-2">
-        {items.map((item) => (
+        {(typing?.others ?? items).map((item) => (
           <span
             key={item}
             className="flex min-h-11.5 max-w-full items-center rounded-xl border-2 border-line pl-3.5 leading-snug"
@@ -42,6 +43,7 @@ export function Chips({ label, detail, items, onChange, isFixed, maxLength, most
                 variant="ghost"
                 size="icon"
                 onClick={() => {
+                  setTyping(null);
                   onChange(items.filter((one) => one !== item));
                   add.current?.focus();
                 }}
@@ -54,12 +56,12 @@ export function Chips({ label, detail, items, onChange, isFixed, maxLength, most
             )}
           </span>
         ))}
-        {typed !== null && (
+        {typing && (
           <form
             className="min-w-40 flex-1"
             onSubmit={(event) => {
               event.preventDefault();
-              put(!typed.trim());
+              setTyping(typing.text.trim() && items.length < most ? { others: items, text: '' } : null);
             }}
           >
             <Input
@@ -70,20 +72,19 @@ export function Chips({ label, detail, items, onChange, isFixed, maxLength, most
               autoCapitalize="off"
               enterKeyHint="done"
               maxLength={maxLength}
-              value={typed}
-              onChange={({ target }) => setTyped(target.value)}
-              // Someone who goes on to Save doesn't lose what's in the field.
-              onBlur={() => put(true)}
+              value={typing.text}
+              onChange={({ target }) => type(typing.others, target.value)}
+              onBlur={() => setTyping(null)}
             />
           </form>
         )}
-        {!isFixed && typed === null && items.length < most && (
+        {!isFixed && !typing && items.length < most && (
           <Button
             ref={add}
             variant="link"
             size="sm"
             aria-label={`Add to ${label.toLowerCase()}`}
-            onClick={() => setTyped('')}
+            onClick={() => type(items, '')}
           >
             <Icon name="plus" size={18} weight={3} />
             Add

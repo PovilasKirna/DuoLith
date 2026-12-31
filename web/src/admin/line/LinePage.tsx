@@ -137,6 +137,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
         <LineHistory
           events={line.history}
           isFixed={isFixed}
+          isBusy={isBusy}
           onBringBack={(before) => {
             editing.write(before);
             setLooking(false);
@@ -147,10 +148,17 @@ function Editor({ line, listed, written, topics, editing }: Props) {
       {conflict && (
         <LineConflict
           mine={written}
-          theirs={conflict}
+          theirs={conflict.line}
+          again={
+            conflict.action.kind === 'save'
+              ? 'Save mine instead'
+              : conflict.action.isOut
+                ? 'Take it out anyway'
+                : 'Bring it back anyway'
+          }
           isBusy={isBusy}
           onTheirs={editing.takeTheirs}
-          onMine={() => editing.save(line.isHeld, conflict.version)}
+          onAgain={editing.insist}
           onClose={editing.leaveConflict}
         />
       )}

@@ -30,7 +30,7 @@ type Answer = { status?: number; json?: unknown };
 const server = {
   line: lineWith(),
   onPreview: (written: WrittenLine): LinePreview => ({ finished: asItem(written), problems: [] }),
-  onChange: (_: Call): Answer => ({ status: 500 }),
+  onChange: (_: Call): Answer | Promise<Answer> => ({ status: 500 }),
 };
 let calls: Call[] = [];
 
@@ -67,7 +67,7 @@ async function open({ wide = true, rights = ['check-lines', 'edit-course'] } = {
     if (pathname === '/api/admin/lines/preview') return Response.json(server.onPreview(call.body.line));
     if (request.method === 'GET')
       return Response.json(reads[pathname] ?? null, { status: reads[pathname] ? 200 : 404 });
-    const { status = 200, json } = server.onChange(call);
+    const { status = 200, json } = await server.onChange(call);
     return status === 204 ? new Response(null, { status }) : Response.json(json ?? {}, { status });
   });
   const page = await renderAt('/admin/course/line/ledus', { wide, account: fakeAccount(null).service });
@@ -204,6 +204,87 @@ test('when someone else was first, both texts are there to choose from', async (
   expect(await screen.findByText(/^Saved\./)).toBeInTheDocument();
   expect(saves().map(({ body }) => (body as { version: number }).version)).toEqual([7, 9]);
   expect(field('English')).toHaveValue(mine.en);
+});
+
+/** Someone else saved version 9 first, and what's asked for that version works. */
+const jonasWasFirst = ({ body, path }: Call): Answer => {
+  const asked = (body as { version?: number } | null)?.version ?? Number(/version=(\d+)/.exec(path)?.[1]);
+  return asked === 9
+    ? { json: lineWith({ version: 10 }) }
+    : { status: 409, json: { isEditingOff: false, line: lineWith({ version: 9 }) } };
+};
+
+test('doing it anyway asks for the same thing again', async () => {
+  server.onChange = jonasWasFirst;
+  await open();
+  await press('Not ready yet');
+  await userEvent.click(await screen.findByRole('button', { name: 'Save mine instead' }));
+  await screen.findByText(/^Saved\./);
+  expect(saves().map(({ body }) => (body as { isHeld: boolean }).isHeld)).toEqual([true, true]);
+});
+
+test('taking out a line that someone else changed can still be done', async () => {
+  server.onChange = jonasWasFirst;
+  await open();
+  await press('Take it out of the course');
+  await userEvent.click(await screen.findByRole('button', { name: 'Take it out anyway' }));
+  await screen.findByText(/^It’s out of the course\./);
+  expect(saves().map(({ method, path }) => `${method} ${path}`)).toEqual([
+    'DELETE /api/admin/lines/ledus?version=7',
+    'DELETE /api/admin/lines/ledus?version=9',
+  ]);
+});
+
+test('taking out a line doesn’t hide that an older text is on the screen', async () => {
+  await open();
+  await rewrite('English', 'I love ice cream.');
+  cleanup();
+  calls = [];
+  server.line = lineWith({ version: 8 }, { ...WRITTEN, lt: 'Aš labai mėgstu ledus.' });
+  server.onChange = ({ method }) => ({ json: lineWith({ isOut: method === 'DELETE', version: 9 }) });
+  await open();
+  await press('Take it out of the course');
+  await screen.findByText('This line is out of the course.');
+  await press('Save');
+  expect(saves()[1]?.body).toMatchObject({ version: 7 });
+});
+
+test('an older text can’t come back while the line is being saved', async () => {
+  server.line = lineWith({
+    history: [
+      {
+        ...{ kind: 'changed', at: '2026-12-01T10:00:00Z', by: 'Jonas', before: WRITTEN },
+        changes: [{ field: 'english', before: 'x', after: WRITTEN.en }],
+      },
+    ],
+  });
+  let finish = (_: Answer) => {};
+  server.onChange = () => new Promise<Answer>((done) => (finish = done));
+  await open();
+  await press('Not ready yet');
+  await press('History of this line');
+  expect(screen.getByRole('button', { name: 'Use the text from before' })).toBeDisabled();
+  finish({ json: server.line });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Use the text from before' })).toBeEnabled());
+});
+
+test('the browser asks before a tab with something unsaved closes', async () => {
+  await open();
+  const isStopped = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  expect(isStopped()).toBe(false);
+  await rewrite('English', 'I love ice cream.');
+  expect(isStopped()).toBe(true);
+  await press('Go back to the saved text');
+  expect(isStopped()).toBe(false);
+});
+
+test('a new answer is kept from its first letter', async () => {
+  await open();
+  await press('Add to wrong tiles');
+  await userEvent.type(field('Wrong tiles: one more'), 'noriu');
+  cleanup();
+  await open();
+  expect(screen.getByRole('button', { name: 'Take away noriu' })).toBeInTheDocument();
 });
 
 test('going on with the other text leaves nothing unsaved', async () => {
