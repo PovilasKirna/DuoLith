@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
-import type { Services } from '@/app/services';
+import type { Report, Services } from '@/app/services';
 import { judge } from '@/engine/judge';
 import { withoutListening } from '@/engine/steps';
 import { LessonPlayer, type LessonPlayerProps } from '@/player/LessonPlayer';
@@ -182,4 +182,57 @@ test('a repeat is labelled, and practice shows no hearts', () => {
   expect(screen.getByText('One you missed')).toBeInTheDocument();
   expect(screen.queryByText('New word')).toBeNull();
   expect(screen.queryByText(/hearts? left/)).toBeNull();
+});
+
+test('a wrong answer can be reported, and the lesson waits', async () => {
+  const sendReport = vi.fn(async (_: Report) => {});
+  const { onContinue } = show(typing, { answerId: 'an-answer' }, { sendReport });
+  await keyboard('Labai{Enter}');
+  await click(button('Report a mistake'));
+  expect(screen.getByRole('dialog', { name: 'What’s wrong?' })).toBeInTheDocument();
+  expect(button('Send')).toBeDisabled();
+  await click(button('My answer should be right'));
+  await click(button('Send'));
+  expect(sendReport).toHaveBeenCalledExactlyOnceWith({
+    id: expect.any(String),
+    itemId: 'g-labas',
+    exercise: 'typing',
+    problem: 'Answer',
+    answerId: 'an-answer',
+  });
+  expect(screen.getByRole('dialog', { name: 'Thank you' })).toBeInTheDocument();
+  await click(button('Go on'));
+  expect(onContinue).not.toHaveBeenCalled();
+  await waitFor(() => expect(button('Report a mistake')).toHaveFocus());
+});
+
+test('a report that didn’t arrive is sent again as the same one', async () => {
+  const sendReport = vi.fn(async (_: Report) => {});
+  sendReport.mockRejectedValueOnce(new Error('No connection'));
+  show(letter, { answerId: null }, { sendReport });
+  await keyboard('1{Enter}');
+  await click(button('Report a mistake'));
+  await click(button('The sound is wrong'));
+  await click(button('Send'));
+  expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.');
+  await click(button('Try again'));
+  expect(screen.getByRole('dialog', { name: 'Thank you' })).toBeInTheDocument();
+  const [first, second] = sendReport.mock.calls;
+  expect(second).toEqual(first);
+});
+
+test('only what can be wrong is offered', async () => {
+  show(letter, { answerId: null }, { sound: { ...fakeSound(), canHear: () => false } });
+  await keyboard('2{Enter}');
+  await click(button('Report a mistake'));
+  expect(button('The Lithuanian has a mistake')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'The sound is wrong' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'My answer should be right' })).toBeNull();
+});
+
+test('nothing can be reported in the placement test', async () => {
+  show(letter);
+  await keyboard('1{Enter}');
+  expect(button('Continue')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Report a mistake' })).toBeNull();
 });

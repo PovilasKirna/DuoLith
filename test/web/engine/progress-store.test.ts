@@ -106,12 +106,12 @@ test('a started step and gold are there after a reload, and progress from before
 test('the server hears which lesson of the step it was, and where each answer was given', () => {
   const outbox = createOutbox(localStorage);
   const store = createProgressStore({ course, outbox }).getSnapshot();
-  store.recordAnswer({ ...answered('w-kate', true), lessonId: 'raides-1' }, 'new');
+  const id = store.recordAnswer({ ...answered('w-kate', true), lessonId: 'raides-1' }, 'new');
   store.finishLesson({ ...result(), play: { part: 3, parts: 3, isHard: true } });
   store.finishLesson({ ...result('practice'), kind: 'practice' });
 
   const [answer, lesson, practice] = [...outbox.oldest(3).values()];
-  expect(answer).toMatchObject({ kind: 'answer', lessonId: 'raides-1' });
+  expect(answer).toMatchObject({ kind: 'answer', id, lessonId: 'raides-1' });
   expect(lesson).toMatchObject({ lessonId: 'raides-1', part: 3, parts: 3, isHard: true });
   expect(practice).toMatchObject({ lessonId: 'practice', isHard: false });
   expect(practice).not.toHaveProperty('part');

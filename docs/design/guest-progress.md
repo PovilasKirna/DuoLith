@@ -103,7 +103,7 @@ To see which lines are too hard, or marked too strictly, it isn't enough to know
 - The server takes any name for a kind of exercise. An answer mustn't get lost because the browser has a newer kind.
 - Answers from before this have no exercise and no text.
 
-Six views make it readable. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
+Seven views make it readable. Open the SQL editor of the database in Neon, and pick the branch of the live or the test site:
 
 | Query | Shows |
 | --- | --- |
@@ -112,6 +112,7 @@ Six views make it readable. Open the SQL editor of the database in Neon, and pic
 | `SELECT * FROM insights.weeks` | Each week's learners, how many are new or came back from the week before, lessons finished, and how often a first try was right |
 | `SELECT * FROM insights.line_weeks WHERE line = 'p-skanu'` | One line week by week, to see if changing it helped |
 | `SELECT * FROM insights.answers ORDER BY answered_at DESC` | Every answer, the newest first |
+| `SELECT * FROM insights.reports` | The mistakes that learners report: the line, what they say is wrong, and what they had answered, the newest first |
 | `SELECT * FROM insights.emails` | [How each email does](reminders.md#how-each-email-does), week by week: sent, opened the app, codes used, and lessons after a reminder |
 
 ## Endpoints

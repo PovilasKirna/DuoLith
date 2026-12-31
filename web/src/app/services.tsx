@@ -92,8 +92,14 @@ export interface ProgressStore {
   isOpen(lesson: Lesson, topic: Topic): boolean;
   dueItems: ItemId[];
   weakItems: ItemId[];
-  /** A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. */
-  recordAnswer(answer: GivenAnswer & { repeat?: boolean; lessonId?: string }, kind: LessonKind): void;
+  /**
+   * A missed `repeat` costs a heart like any other, but repeats don't change how well the item is known. Returns the id
+   * that the answer has on the server, or null when it isn't sent there.
+   */
+  recordAnswer(
+    answer: GivenAnswer & { repeat?: boolean; lessonId?: string },
+    kind: LessonKind,
+  ): string | null;
   /** For seeing what people try. It costs no heart and isn’t practice. */
   recordPlacementAnswer(answer: GivenAnswer): void;
   finishLesson(result: LessonResult): LessonReward;
@@ -261,6 +267,17 @@ export interface AccountService {
   answer(add: boolean): Promise<void>;
 }
 
+/** Someone says that a line has a mistake. */
+export type Report = {
+  /** The same when it's sent again, so that it counts once. */
+  id: string;
+  itemId: ItemId;
+  exercise: string;
+  problem: 'Answer' | 'Sound' | 'Lithuanian' | 'English';
+  /** From `recordAnswer`. */
+  answerId: string | null;
+};
+
 export type Services = {
   course: Course;
   sound: Sound;
@@ -270,6 +287,8 @@ export type Services = {
   account: AccountService | null;
   /** With the key and the kind from the link in an email. Throws without a connection. */
   switchEmailOff(key: string, kind: string): Promise<void>;
+  /** Throws without a connection. */
+  sendReport(report: Report): Promise<void>;
 };
 
 const ServicesContext = createContext<Services | null>(null);
@@ -288,4 +307,5 @@ export const useSound = () => useServices().sound;
 export const useProgress = () => useServices().progress;
 export const useJudge = () => useServices().judge;
 export const useAccountService = () => useServices().account;
+export const useSendReport = () => useServices().sendReport;
 export const useSwitchEmailOff = () => useServices().switchEmailOff;

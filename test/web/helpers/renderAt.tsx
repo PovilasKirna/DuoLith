@@ -43,7 +43,15 @@ type AppProps = {
 function App({ router, store, sound, account, switchEmailOff }: AppProps) {
   return (
     <ServicesProvider
-      services={{ course, sound, judge, account, switchEmailOff, progress: useProgressStore(store) }}
+      services={{
+        course,
+        sound,
+        judge,
+        account,
+        switchEmailOff,
+        sendReport: async () => {},
+        progress: useProgressStore(store),
+      }}
     >
       <RouterProvider router={router} />
     </ServicesProvider>

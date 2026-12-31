@@ -38,6 +38,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says that a line has a mistake. It doesn't note who said it. Sending it again changes nothing. */
+    post: operations['SaveReport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/course': {
     parameters: {
       query?: never;
@@ -997,6 +1014,8 @@ export interface components {
     /** @enum {unknown} */
     RecordingWay: 'alone' | 'list' | 'words-before' | 'sentence';
     /** @enum {unknown} */
+    ReportedProblem: 'Answer' | 'Sound' | 'Lithuanian' | 'English';
+    /** @enum {unknown} */
     Right:
       | 'check-lines'
       | 'make-recordings'
@@ -1162,6 +1181,22 @@ export interface components {
         [key: string]: string;
       };
     };
+    SentReport: {
+      /** Format: uuid */
+      id: string;
+      lineId: string;
+      /** @description The kind of exercise, as in an answer. */
+      exercise: string;
+      /** @description What's wrong: their answer should be right, or a mistake in the sound or in one of the texts. */
+      problem: components['schemas']['ReportedProblem'];
+      /** Format: int32 */
+      courseVersion: number;
+      /**
+       * Format: uuid
+       * @description The id of the event with the answer it's about.
+       */
+      answerId?: null | string;
+    };
     SentSecondStep: {
       /** @description Six digits from the authenticator app, or a recovery code. Spaces and dashes don’t matter. */
       code: string;
@@ -1266,6 +1301,55 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  SaveReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SentReport'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
     };
   };
