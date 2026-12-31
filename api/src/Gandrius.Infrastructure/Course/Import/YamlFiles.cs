@@ -45,6 +45,8 @@ internal sealed class TopicFile
 
     public List<TableEntry> Tables { get; init; } = [];
 
+    public List<PairEntry> Pairs { get; init; } = [];
+
     public List<List<string>> Lessons { get; init; } = [];
 
     /// <summary>For each lesson, the phrases that are only there to practise what it teaches.</summary>
@@ -96,6 +98,15 @@ internal sealed class TopicFile
         public required string Word { get; init; }
 
         public required string Form { get; init; }
+    }
+
+    internal sealed class PairEntry : LineEntry
+    {
+        public required string Phrase { get; init; }
+
+        public required string Who { get; init; }
+
+        public required string Whom { get; init; }
     }
 
     /// <summary>Either Frame and Rule, or Phrase, Options and Tip.</summary>

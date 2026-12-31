@@ -13,6 +13,9 @@ const NAMES: Record<FieldChange['field'], string> = {
   tip: 'Tip',
   form: 'Time',
   forms: 'Forms',
+  who: 'Who does it',
+  whom: 'Whom it’s done to',
+  swapped: 'The other way round',
   ready: 'Ready for the next release',
 };
 

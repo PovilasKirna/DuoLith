@@ -85,6 +85,13 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
       Translation: translation,
       Form: form,
     })),
+    Pairs: all(['pair'], (Id, { text, translation, who, whom }) => ({
+      Id,
+      Phrase: text,
+      Translation: translation,
+      Who: who,
+      Whom: whom,
+    })),
     Lessons: lessons,
     Practice: practice,
   });

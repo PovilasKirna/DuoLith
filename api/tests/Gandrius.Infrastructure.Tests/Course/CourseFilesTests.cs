@@ -96,6 +96,17 @@ public sealed class CourseFilesTests : IDisposable
         Assert.Equal(["coffee", "as it was"], ReleaseSource.OfFiles(course, live).Lines.Select(line => line.Content).Cast<Word>().Select(word => word.Translation));
     }
 
+    [Fact]
+    public void APairCanWaitToo()
+    {
+        WriteTopic(
+            "kz1.7",
+            "[]",
+            "Pairs: [{ Id: r-kate-suni, Phrase: Katė mato šunį., Translation: The cat sees the dog., Who: katė, Whom: šuo, Not ready: true }]");
+
+        Assert.True(CourseFiles.Read(_folder.FullName).Lines.Single(line => line.Id == "r-kate-suni").IsHeld);
+    }
+
     // The same numbers as tools/build.js prints.
     [Fact]
     public void ReadsTheWholeRealCourse()

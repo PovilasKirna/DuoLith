@@ -93,6 +93,7 @@ internal sealed record CaseForms(
 [JsonDerivedType(typeof(Phrase), "phrase")]
 [JsonDerivedType(typeof(Drill), "drill")]
 [JsonDerivedType(typeof(Table), "table")]
+[JsonDerivedType(typeof(Pair), "pair")]
 internal abstract record Item(string Id, string Lt, string En);
 
 /// <param name="Syllables">Null until somebody has said which one is louder.</param>
@@ -122,6 +123,22 @@ internal sealed record DrillOption(string Text, string? Name);
 /// <param name="Decoys">Other forms of the verb, for wrong tiles.</param>
 internal sealed record Table(
     string Id, string Lt, string En, DrillForm Form, IReadOnlyList<string> Forms, IReadOnlyList<string> Decoys) : Item(Id, Lt, En);
+
+/// <param name="Swapped">The wrong answer, the other way round: "The dog sees the cat."</param>
+/// <param name="Question">"Who sees whom?"</param>
+/// <param name="Who">The word whose picture does it. It can be from another lesson, and only its picture is needed.</param>
+/// <param name="Whom">The word for the other picture.</param>
+/// <param name="Form">The case that says whom.</param>
+internal sealed record Pair(
+    string Id,
+    string Lt,
+    string En,
+    string Swapped,
+    string Question,
+    string Who,
+    string Whom,
+    string Tip,
+    DrillForm Form) : Item(Id, Lt, En);
 
 /// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
 /// <param name="Live">Null before the first release.</param>

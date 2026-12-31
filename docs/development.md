@@ -168,6 +168,19 @@ Tables:
 
 It can only come after its verb and a drill of its time, or in the same New step.
 
+A pair says who does something to whom, for two pictures. The one it's done to stands in brackets, and so does the English verb. `Who` and `Whom` are words that have a picture. It has to be one of each, because the picture shows one, and the wrong answer uses the same English verb. The wrong answer and the tip are made from these:
+
+```yaml
+Pairs:
+- Id: 4r-suni-mato-kate
+  Phrase: '[Šunį] mato katė.'
+  Translation: The cat [sees] the dog.
+  Who: w-kate
+  Whom: w-suo
+```
+
+It can only come after its words and a drill of the accusative. Choose a sentence that could be the other way round as well, or people don't have to look at the ending.
+
 `Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
 
 ```yaml

@@ -87,6 +87,22 @@ public sealed class LineEndpointsTests(ReleasedCourse released) : IClassFixture<
     }
 
     [PostgresFact]
+    public async Task APairGetsItsWrongAnswer()
+    {
+        var editor = await _panel!.NewMemberAsync(Role.Editor);
+
+        var good = await PreviewAsync(
+            editor, new { kind = "pair", lt = "[Šunį] mato katė.", en = "The cat [sees] the dog.", who = "w-kate", whom = "w-suo" });
+        var bad = await PreviewAsync(
+            editor, new { kind = "pair", lt = "Šunį mato katė.", en = "The cat [sees] the dog.", who = "w-kate", whom = "w-suo" });
+
+        var pair = good.GetProperty("finished");
+        Assert.Equal(("Šunį mato katė.", "The dog sees the cat."), (Text(pair, "lt"), Text(pair, "swapped")));
+        Assert.Equal("accusative", Text(pair, "form"));
+        Assert.Equal(JsonValueKind.Null, bad.GetProperty("finished").ValueKind);
+    }
+
+    [PostgresFact]
     public async Task ATableIsFilledInFromItsVerbAndTime()
     {
         var editor = await _panel!.NewMemberAsync(Role.Editor);

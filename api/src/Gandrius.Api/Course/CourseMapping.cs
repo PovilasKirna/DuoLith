@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Gandrius.Domain.Course;
+using Gandrius.Domain.Grammar.Drills;
 
 namespace Gandrius.Api.Course;
 
@@ -84,6 +85,8 @@ internal static class CourseMapping
             line.Aim?.Form,
             line.Aim?.Use),
         FilledTable table => new Table(line.Id, table.Text, table.Translation, table.Form, table.Forms, table.Decoys),
+        FinishedPair pair => new Pair(
+            line.Id, pair.Text, pair.Translation, pair.Swapped, pair.Question, pair.Who, pair.Whom, pair.Tip, DrillForm.Accusative),
         _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
     };
 }

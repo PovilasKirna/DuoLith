@@ -16,7 +16,7 @@ type Way = keyof typeof WAYS;
 export function TryLine({ item }: { item: LinePreview['finished'] }) {
   const [way, setWay] = useState<Way>('tiles');
   const [turn, setTurn] = useState(0);
-  if (item?.kind === 'drill' || item?.kind === 'table') return null;
+  if (item && item.kind !== 'word' && item.kind !== 'phrase') return null;
   // A word has no tiles to put in order.
   const shown = item?.kind === 'word' ? 'typing' : way;
   return (

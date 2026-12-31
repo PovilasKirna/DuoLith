@@ -11,8 +11,15 @@ public sealed class CourseJsonTests
     [Fact]
     public void ReadsBackEverySortOfLine()
     {
-        LineContent[] tables = [new Table("gerti", "to drink", "prs"), new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu"], ["gerk"])];
-        foreach (var content in SmallCourse.Create().Lines.Select(line => line.Content).Concat(tables))
+        var pair = new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo");
+        LineContent[] others =
+        [
+            new Table("gerti", "to drink", "prs"),
+            new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu"], ["gerk"]),
+            pair,
+            pair.Finish(),
+        ];
+        foreach (var content in SmallCourse.Create().Lines.Select(line => line.Content).Concat(others))
         {
             var json = CourseJson.Write(content);
             var read = CourseJson.Read<LineContent>(json);

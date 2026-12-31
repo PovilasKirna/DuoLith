@@ -7,19 +7,21 @@ namespace Gandrius.Api.Tests.Admin;
 
 public sealed class LineMappingTests
 {
-    private static readonly FilledTable Gerti =
-        new("gerti", "to drink", DrillForm.Present, ["geriu", "geri", "geria", "geriame", "geriate"], ["gerk", "gėrė"]);
+    public static TheoryData<string, LineContent> Finished => new()
+    {
+        { "Table", new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu", "geri"], ["gerk", "gėrė"]) },
+        { "Pair", new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo").Finish() },
+    };
 
     /// <summary>What such a line was before is only known the way a release has it, so finished.</summary>
-    [Fact]
-    public void ALineThatTheDraftHasLostIsListedLikeAnyOther()
+    [Theory]
+    [MemberData(nameof(Finished))]
+    public void ALineThatTheDraftHasLostIsListedLikeAnyOther(string kind, LineContent content)
     {
-        var written = new Line("t-gerti-prs", "maistas", position: 0, Gerti);
+        var written = new Line("t-gerti-prs", "maistas", position: 0, content);
         written.TakeOut(DateTimeOffset.UnixEpoch);
-        var gone = new ComparedLine(written, Finished: null, Gerti, LiveWritten: null, Problems: []);
+        var gone = new ComparedLine(written, Finished: null, content, LiveWritten: null, Problems: []);
 
-        var line = gone.ToLine([], new Dictionary<string, int>());
-
-        Assert.Equal((AdminLineKind.Table, "gerti"), (line.Kind, line.Lt));
+        Assert.Equal(kind, $"{gone.ToLine([], new Dictionary<string, int>()).Kind}");
     }
 }

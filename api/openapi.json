@@ -3879,7 +3879,8 @@
           "word",
           "phrase",
           "drill",
-          "table"
+          "table",
+          "pair"
         ]
       },
       "AdminLines": {
@@ -4988,6 +4989,9 @@
           },
           {
             "$ref": "#/components/schemas/ItemTable"
+          },
+          {
+            "$ref": "#/components/schemas/ItemPair"
           }
         ],
         "discriminator": {
@@ -4996,7 +5000,8 @@
             "word": "#/components/schemas/ItemWord",
             "phrase": "#/components/schemas/ItemPhrase",
             "drill": "#/components/schemas/ItemDrill",
-            "table": "#/components/schemas/ItemTable"
+            "table": "#/components/schemas/ItemTable",
+            "pair": "#/components/schemas/ItemPair"
           }
         }
       },
@@ -5042,6 +5047,55 @@
               "null",
               "string"
             ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemPair": {
+        "required": [
+          "swapped",
+          "question",
+          "who",
+          "whom",
+          "tip",
+          "form",
+          "id",
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "pair"
+            ],
+            "type": "string"
+          },
+          "swapped": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "whom": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/DrillForm"
           },
           "id": {
             "type": "string"
@@ -5424,6 +5478,9 @@
           "tip",
           "form",
           "forms",
+          "who",
+          "whom",
+          "swapped",
           "ready"
         ]
       },
@@ -7196,6 +7253,9 @@
           },
           {
             "$ref": "#/components/schemas/WrittenLineWrittenTable"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenPair"
           }
         ],
         "discriminator": {
@@ -7205,7 +7265,8 @@
             "phrase": "#/components/schemas/WrittenLineWrittenPhrase",
             "drill": "#/components/schemas/WrittenLineHandDrill",
             "frame": "#/components/schemas/WrittenLineFrameDrill",
-            "table": "#/components/schemas/WrittenLineWrittenTable"
+            "table": "#/components/schemas/WrittenLineWrittenTable",
+            "pair": "#/components/schemas/WrittenLineWrittenPair"
           }
         }
       },
@@ -7266,6 +7327,35 @@
             }
           },
           "tip": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenPair": {
+        "required": [
+          "lt",
+          "who",
+          "whom",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "pair"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "whom": {
             "type": "string"
           },
           "en": {

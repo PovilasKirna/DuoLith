@@ -161,6 +161,26 @@ test('the syllables of a word go under it', () => {
   assert.equal(text(TOPIC), LETTERS.replace('Word: šuo\n', 'Word: šuo\n    Syllables: ŠUO\n'));
 });
 
+test('a pair goes into a list of its own, and the brackets stay', () => {
+  const content = {
+    kind: 'pair',
+    text: '[Šunį] mato katė.',
+    translation: 'The cat [sees] the dog.',
+    ...{ who: 'w-kate', whom: 'w-suo' },
+  };
+  files.writeCourse(root, { ...SOURCE, lines: [...SOURCE.lines, { id: 'r-1', topicId: 'raides', content }] });
+  assert.equal(
+    text(TOPIC),
+    `${LETTERS}Pairs:
+  - Id: r-1
+    Phrase: '[Šunį] mato katė.'
+    Translation: The cat [sees] the dog.
+    Who: w-kate
+    Whom: w-suo
+`,
+  );
+});
+
 test('a table goes into a list of its own', () => {
   const table = { kind: 'table', text: 'būti', translation: 'to be', form: 'prs' };
   files.writeCourse(root, {
