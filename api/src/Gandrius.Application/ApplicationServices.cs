@@ -1,5 +1,6 @@
 using Gandrius.Application.Accounts;
 using Gandrius.Application.Admin;
+using Gandrius.Application.Answers;
 using Gandrius.Application.Course;
 using Gandrius.Application.Progress;
 using Gandrius.Application.Recordings;
@@ -21,7 +22,9 @@ public static class ApplicationServices
             .AddScoped<ImportCourse>()
             .AddScoped<ReviewRelease>()
             .AddScoped<ReleaseCourse>()
+            .AddScoped<ReleaseLiveAgain>()
             .AddScoped<MakeReleaseLive>()
+            .AddScoped<ReviewAnswers>()
             .AddScoped<ImportRecordings>()
             .AddScoped<MakeRecording>()
             .AddScoped<SaveEvents>()

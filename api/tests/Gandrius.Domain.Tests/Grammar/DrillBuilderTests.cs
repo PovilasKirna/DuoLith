@@ -39,8 +39,12 @@ public class DrillBuilderTests
     [InlineData("genitive", DrillForm.Genitive)]
     [InlineData("accusative plural", DrillForm.Accusative)]
     [InlineData("calling form", DrillForm.Vocative)]
+    [InlineData("feminine accusative", DrillForm.Accusative)]
     [InlineData("used to", DrillForm.Habit)]
+    [InlineData("command to one friend", DrillForm.Command)]
+    [InlineData("command to several people", DrillForm.Command)]
     [InlineData("feminine", null)]
+    [InlineData("masculine plural", null)]
     [InlineData("dictionary form", null)]
     public void KnowsAFormByItsName(string name, DrillForm? form) => Assert.Equal(form, DrillForms.Named(name));
 

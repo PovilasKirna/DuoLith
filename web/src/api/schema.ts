@@ -728,6 +728,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/answers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Answers that were marked as wrong but came from at least 3 people, and what was decided about earlier ones. Never who gave them. */
+    get: operations['GetWrongAnswers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/answers/decisions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Says whether an answer is right. A right one goes into the draft, and learners get it with the next release. */
+    post: operations['DecideAnswer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/changes': {
     parameters: {
       query?: never;
@@ -1053,6 +1087,24 @@ export interface components {
       practice: string[][];
       problems: string[];
     };
+    AnswerConflict: {
+      isEditingOff: boolean;
+    };
+    AnsweredLine: {
+      id: string;
+      /** Format: uint32 */
+      version: number;
+      lt: string;
+      en: string;
+      topic: string;
+      /** Format: int32 */
+      level: number;
+    };
+    AnswersResponse: {
+      toDecide: components['schemas']['WrongAnswerResponse'][];
+      decided: components['schemas']['DecidedAnswerResponse'][];
+      editing: components['schemas']['EditingState'];
+    };
     AuthenticatorResponse: {
       /** @description For an app that can’t scan the picture, in base32. */
       secret: string;
@@ -1179,6 +1231,21 @@ export interface components {
       /** Format: int32 */
       credits: number;
     };
+    DecidedAnswerResponse: {
+      line: components['schemas']['AnsweredLine'];
+      given: string;
+      isAccepted: boolean;
+      by: null | string;
+      /** Format: date-time */
+      at: string;
+    };
+    DecisionRequest: {
+      lineId: string;
+      /** Format: uint32 */
+      version: number;
+      given: string;
+      isAccepted: boolean;
+    };
     /** @enum {unknown} */
     DrillForm:
       | 'nominative'
@@ -1193,8 +1260,7 @@ export interface components {
       | 'future'
       | 'habit'
       | 'command'
-      | 'would'
-      | null;
+      | 'would';
     DrillOption: {
       text: string;
       name: null | string;
@@ -1555,7 +1621,7 @@ export interface components {
       isSpoken: boolean;
     };
     /** @enum {unknown} */
-    RecordingProblem: 'no-credits' | 'refused' | 'no-answer' | 'not-cut' | 'not-saved' | null;
+    RecordingProblem: 'no-credits' | 'refused' | 'no-answer' | 'not-cut' | 'not-saved';
     RecordingRequest: {
       /**
        * Format: uuid
@@ -1700,6 +1766,8 @@ export interface components {
       exercise?: null | string;
       given?: null | string;
       lessonId?: null | string;
+      /** Format: int32 */
+      courseVersion?: null | number;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -1742,6 +1810,8 @@ export interface components {
       isRight: boolean;
       exercise: string;
       given?: null | string;
+      /** Format: int32 */
+      courseVersion?: null | number;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -1924,6 +1994,13 @@ export interface components {
       kind: 'word';
       lt: string;
       en: string;
+    };
+    WrongAnswerResponse: {
+      line: components['schemas']['AnsweredLine'];
+      given: string;
+      exercises: string[];
+      /** Format: int32 */
+      people: number;
     };
   };
   responses: never;
@@ -4041,6 +4118,100 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetWrongAnswers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnswersResponse'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  DecideAnswer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecisionRequest'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnswerConflict'];
         };
       };
     };

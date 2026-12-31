@@ -40,19 +40,26 @@ public static class DrillForms
         _ => null,
     };
 
-    /// <summary>From what learners see it called: "genitive plural".</summary>
+    /// <summary>From what learners see it called: "genitive plural", "feminine accusative" or "command to one friend".</summary>
     public static DrillForm? Named(string name)
     {
+        var ofAnyGender = Enum.GetValues<Gender>().Aggregate(name, (rest, gender) => WithoutStart(rest, $"{Wording.Name(gender)} "));
         foreach (var grammaticalCase in Enum.GetValues<GrammaticalCase>())
         {
-            if (Enum.GetValues<GrammaticalNumber>().Any(number => Wording.Describe(grammaticalCase, number) == name))
+            if (Enum.GetValues<GrammaticalNumber>().Any(number => Wording.Describe(grammaticalCase, number) == ofAnyGender))
             {
                 return Of(grammaticalCase);
             }
         }
 
-        return Enum.GetValues<Tense>().Where(tense => Wording.Name(tense) == name).Select(tense => (DrillForm?)Of(tense)).FirstOrDefault();
+        return Enum.GetValues<Tense>()
+            .Where(tense => name == Wording.Name(tense) || name.StartsWith($"{Wording.Name(tense)} to ", StringComparison.Ordinal))
+            .Select(tense => (DrillForm?)Of(tense))
+            .FirstOrDefault();
     }
+
+    private static string WithoutStart(string text, string start) =>
+        text.StartsWith(start, StringComparison.Ordinal) ? text[start.Length..] : text;
 
     private static DrillForm Of(GrammaticalCase grammaticalCase) => grammaticalCase switch
     {

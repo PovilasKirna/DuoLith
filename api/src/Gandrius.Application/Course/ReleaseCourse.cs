@@ -5,23 +5,26 @@ namespace Gandrius.Application.Course;
 /// <summary>Turns the draft into the next live version of the course, if nothing is wrong with it.</summary>
 public sealed class ReleaseCourse(ReviewRelease review, IReleaseStore releases)
 {
-    private const int MostTries = 3;
-
     /// <summary>For a command or a deployment: whatever the draft says.</summary>
-    public async Task<ReleaseResult> ExecuteAsync(CancellationToken cancellationToken)
-    {
-        ReleaseResult result = new CourseNotAsSeen();
-        for (var tries = 0; result is CourseNotAsSeen && tries < MostTries; tries++)
-        {
-            result = await ReleaseAsync(seen: null, note: null, by: null, cancellationToken);
-        }
-
-        return result;
-    }
+    public Task<ReleaseResult> ExecuteAsync(CancellationToken cancellationToken) =>
+        AgainWhenChangedAsync(() => ReleaseAsync(seen: null, note: null, by: null, cancellationToken));
 
     /// <param name="seen">What <see cref="NextRelease.Seen"/> was on the screen, so that nothing goes out that nobody has seen.</param>
     public Task<ReleaseResult> ExecuteAsync(string seen, string? note, Guid by, CancellationToken cancellationToken) =>
         ReleaseAsync(seen, note, by, cancellationToken);
+
+    /// <summary>For something that doesn't mind what others changed in the meantime: it starts again from there.</summary>
+    internal static async Task<ReleaseResult> AgainWhenChangedAsync(Func<Task<ReleaseResult>> release)
+    {
+        const int mostTries = 3;
+        var result = await release();
+        for (var tries = 1; result is CourseNotAsSeen && tries < mostTries; tries++)
+        {
+            result = await release();
+        }
+
+        return result;
+    }
 
     private async Task<ReleaseResult> ReleaseAsync(string? seen, string? note, Guid? by, CancellationToken cancellationToken)
     {

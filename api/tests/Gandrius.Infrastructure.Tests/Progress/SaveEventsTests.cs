@@ -75,15 +75,16 @@ public sealed class SaveEventsTests : ProgressTest
         {
             Attempt = new Attempt("typing", "kawa"),
             LessonId = "maistas-p1",
+            CourseVersion = 1,
         };
         await SaveAsync(learner, typed, Answered("w-suo"));
 
         await SaveAsync(learner, Answered("w-kava", at: Now.AddDays(-1)) with { Attempt = new Attempt("match", null) });
 
         Assert.Equal(
-            "match:- -, typing:kawa maistas-p1, -:- -",
+            "match:- - -, typing:kawa maistas-p1 1, -:- - -",
             await Database.QueryAsync<string>(
-                "SELECT string_agg(coalesce(exercise, '-') || ':' || coalesce(given, '-') || ' ' || coalesce(lesson_id, '-'), ', ' ORDER BY answered_at, position) FROM progress.answers"));
+                "SELECT string_agg(coalesce(exercise, '-') || ':' || coalesce(given, '-') || ' ' || coalesce(lesson_id, '-') || ' ' || coalesce(course_version::text, '-'), ', ' ORDER BY answered_at, position) FROM progress.answers"));
     }
 
     [PostgresFact]

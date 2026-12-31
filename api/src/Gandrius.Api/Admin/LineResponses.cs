@@ -92,15 +92,13 @@ internal sealed record LinePreview(Item? Finished, IReadOnlyList<LineProblem> Pr
 internal abstract record WrittenLine(string En)
 {
     public const string Limits = "A line has text on both sides, at most 200 letters in each, and at most 20 answers or tiles.";
-    private const int MostLetters = 200;
-    private const int MostTexts = 20;
 
     /// <summary>False when something is empty or much too long. What it says can still be wrong.</summary>
     public bool TryRead([NotNullWhen(true)] out LineContent? content)
     {
         var texts = Texts.Append(En).ToList();
-        content = texts.All(text => !string.IsNullOrWhiteSpace(text) && text.Length <= MostLetters && !text.Contains('\0', StringComparison.Ordinal))
-            && Lists.All(list => list.Count <= MostTexts)
+        content = texts.All(text => !string.IsNullOrWhiteSpace(text) && text.Length <= LineLimits.MostLetters && !text.Contains('\0', StringComparison.Ordinal))
+            && Lists.All(list => list.Count <= LineLimits.MostTexts)
             ? ToContent()
             : null;
         return content is not null;

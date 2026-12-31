@@ -36,8 +36,8 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
       <Part title="While you learn">
         <List>
           <li>
-            Your answers: the line, the step it was in, what you picked or typed, whether it was right, and
-            when
+            Your answers: the line, the step and the version of the course it was in, what you picked or
+            typed, whether it was right, and when
           </li>
           <li>
             The lessons you finished, what turned to gold, your XP, your hearts, and when each word comes back
@@ -132,7 +132,8 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
         <p>
           To have everything erased for good, write to us. We do it within a month. Only a scrambled form of
           your browser’s key stays, so that an old browser can’t bring anything back. Mistakes you reported
-          stay too, without what you answered.
+          stay too, without what you answered. So does a wrong answer that at least three people gave, once
+          we’ve decided whether it’s right, but not who gave it.
         </p>
         {learner && isGuest && (
           <p>

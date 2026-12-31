@@ -32,6 +32,7 @@ internal abstract record SentEvent(Guid Id, DateTimeOffset At)
 /// <param name="Exercise">The kind of exercise. Missing in events from before this was saved.</param>
 /// <param name="Given">What the learner answered, at most 200 letters.</param>
 /// <param name="LessonId">The step that it was in, or the kind of practice. Missing in events from before this was saved.</param>
+/// <param name="CourseVersion">The version on the screen. Missing in events from before this was saved.</param>
 internal sealed record SentAnswer(
     Guid Id,
     DateTimeOffset At,
@@ -41,7 +42,8 @@ internal sealed record SentAnswer(
     bool IsRepeat,
     string? Exercise = null,
     string? Given = null,
-    string? LessonId = null) : SentEvent(Id, At)
+    string? LessonId = null,
+    int? CourseVersion = null) : SentEvent(Id, At)
 {
     public override ProgressEvent ToEvent() => new ItemAnswered(
         Id,
@@ -49,17 +51,25 @@ internal sealed record SentAnswer(
 
         // Text without an exercise is refused, not dropped, because this event is never taken again.
         Exercise is null && Given is null ? null : new Attempt(Exercise ?? "", Given),
-        LessonId);
+        LessonId,
+        CourseVersion);
 }
 
 /// <summary>An answer in the placement test. It changes no progress.</summary>
 /// <param name="Exercise">The kind of exercise.</param>
 /// <param name="Given">What the learner answered, at most 200 letters.</param>
+/// <param name="CourseVersion">The version on the screen. Missing in events from before this was saved.</param>
 internal sealed record SentPlacementAnswer(
-    Guid Id, DateTimeOffset At, string ItemId, bool IsRight, string Exercise, string? Given = null) : SentEvent(Id, At)
+    Guid Id,
+    DateTimeOffset At,
+    string ItemId,
+    bool IsRight,
+    string Exercise,
+    string? Given = null,
+    int? CourseVersion = null) : SentEvent(Id, At)
 {
     public override ProgressEvent ToEvent() =>
-        new PlacementAnswered(Id, ItemId, IsRight, new Attempt(Exercise, Given), At);
+        new PlacementAnswered(Id, ItemId, IsRight, new Attempt(Exercise, Given), At, CourseVersion);
 }
 
 /// <param name="LessonId">For practice, the kind of practice.</param>

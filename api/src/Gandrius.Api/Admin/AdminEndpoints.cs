@@ -26,6 +26,7 @@ internal static class AdminEndpoints
         admin.MapChecks();
         admin.MapLines();
         admin.MapEdits();
+        admin.MapAnswers();
         admin.MapReleases();
         admin.MapSounds();
         admin.MapPeople();

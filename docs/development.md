@@ -105,6 +105,7 @@ dotnet run --project src/Gandrius.Api -- release     # checks the draft and make
 dotnet run --project src/Gandrius.Api -- deploy ..   # those four together, while other deployments wait
 dotnet run --project src/Gandrius.Api -- compare .. source.json # whether course/ and rules/ are the same as a version
 dotnet run --project src/Gandrius.Api -- make-live 3 # goes back to an earlier version
+dotnet run --project src/Gandrius.Api -- edit-in-panel ..   # from now on the course is edited in the admin panel, for good
 dotnet run --project src/Gandrius.Api -- find ona@example.com  # the learners with this address
 dotnet run --project src/Gandrius.Api -- erase <learner id>    # removes one for good, only when they ask for it
 dotnet run --project src/Gandrius.Api -- make-admin <learner id> <name>  # lets them into the admin panel
@@ -129,9 +130,18 @@ Mail apps load the pictures and the font from `web/public/email/`. The storks ar
 
 Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge commit is a release. Vercel deploys only these two branches, each with a database of its own: `main` is the live site and `dev` the test site.
 
-Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course, so git decides what is live until there is a course editor. It also uploads the recordings that the store doesn't have, and gives each new text its recording. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
+Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course. Once the course is [edited in the panel](#from-git-to-the-panel), it isn't imported any more: the live version is released again, so that new grammar rules reach it. The script also uploads the recordings that the store doesn't have, and gives each new text its recording. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
 
 Every night a job at GitHub, `back-to-git.yml`, asks the live site for its course and for the recording of each text. What git doesn't have goes into `course/` and `rules/`, in a pull request. Until lines are corrected in the panel, only recordings can differ, and the job tries out whether the course can be written and read again. It can be started by hand on the Actions page. GitHub has to allow it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".
+
+### From git to the panel
+
+At first, the course comes from git, and nothing can be corrected on the live site. This changes it, once and for good:
+
+1. Run the job `back-to-git.yml` by hand on the Actions page. It has to end with "That was only to try it out" and without an error, so the course can be copied back.
+2. Check out the commit that is live, and run `edit-in-panel ..` with the `DATABASE_URL` of the live site. It refuses when the live version isn't the same as the files, so no correction in git gets lost.
+
+After that, don't edit `course/` in git for the live site: the next copy writes over it.
 
 To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 

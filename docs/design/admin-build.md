@@ -137,9 +137,9 @@ In `course`, which has the draft and the releases:
 | `release_activations` | Gets who did it: whoever released a version, or went back to one |
 | `line_changes` | New: line and release, for each line that isn't the same as in the version numbered before it. The insights count from there |
 | `source` | New, one row: whether the course comes from git or from the panel |
-| `answer_decisions` | New: line, exercise, the answer, accepted or wrong, who and when |
+| `answer_decisions` | New: line, the answer, accepted or wrong, who and when. Not the exercise, because another right answer counts in all of them |
 
-`progress.answers` gets `course_version`, empty for everything before it. It says which text an answer was given to.
+`progress.answers` and `placement_answers` get `course_version`, empty for everything before it. It says which text an answer was given to.
 
 **Two people on one line.** Each line that the page loads comes with its version (Postgres has one for each row, `xmin`). Saving sends it back. If it's another one by then, the answer is a 409 with the line as it is now, and the page shows both.
 
@@ -163,8 +163,9 @@ All under `/api/admin`, never cached, and only from this site.
 | `POST /words` | "This word is right" | `EditCourse` |
 | `GET /changes` | What the next release changes, and what stops it | `EditCourse` |
 | `GET /releases`, `POST /releases`, `POST /releases/{number}/live` | The versions, a new one, and going back. A new one names the draft that was on the screen, so nothing goes out that nobody saw | `EditCourse` to read, `Release` for the others |
-| `GET /insights`, `GET /answers` | From the views in `insights`. With fewer than ten answers there's no percentage | `SeeInsights` |
-| `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong | `DecideAnswers` |
+| `GET /insights` | From the views in `insights`. With fewer than ten answers there's no percentage | `SeeInsights` |
+| `GET /answers` | Wrong answers that at least three people gave to a sentence as it is now, by typing it or with tiles. Also what was decided about earlier ones | `SeeInsights` |
+| `POST /answers/decisions` | Accept it, which adds it to the line in the draft, or it's wrong. The draft says whether an answer is right: one that was accepted and later taken out of the line comes back, and one that the line has can't be wrong. Deciding on a line that has changed since the list was read is a 409 | `DecideAnswers` |
 | `GET /people`, `PUT /people/{account}`, `DELETE /people/{account}` | Who has a role, giving one and taking it | `ManagePeople` |
 | `POST /people/find` | An account by its whole address. The address is in the body, so it doesn't end up in a log | `ManagePeople` |
 | `POST /people/{account}/sign-out` | Gives the learner a new stamp, which ends every cookie | `ManagePeople` |
@@ -205,8 +206,8 @@ The rest is in [the course editor](course-editor.md#when-things-go-wrong).
 
 Decided in [record 22](../adr/0022-the-panel-is-the-source.md):
 
-- **`source` decides, not a setting at Vercel.** As long as it says git, each deployment imports the course as today. On the live site, a command changes it to the panel, once. From then on, `import` refuses. A setting could get lost, and the next deployment would then wipe out every correction.
-- **A deployment releases again** from the `release_sources` of the live version, never from the draft. So new grammar rules reach the drills, and nothing half done goes out.
+- **`source` decides, not a setting at Vercel.** As long as it says git, each deployment imports the course as today. On the live site, a command changes it to the panel, once, and only when the live version is the same as the files in git. From then on, `import` refuses. A setting could get lost, and the next deployment would then wipe out every correction.
+- **A deployment releases again** from the `release_sources` of the live version, never from the draft. So new grammar rules reach the drills, and nothing half done goes out. A version from before sources were kept stays as it was made.
 - **Editing on the live site is off** until then. The API answers with a 409 and the page says why. On the test site it's on, and says that the next deployment replaces everything.
 - **Back to git:** a job at GitHub asks once a day which releases git doesn't have yet. It writes `course/` and `rules/lexicon.yaml` for each of them, in order, one commit for each, and opens a pull request. So a release that was live for an hour is there too. After going back to an earlier version, one more commit makes the files the same as what is live. It compares the list of recordings every time, also without a new release, because choosing a recording doesn't make one. The course is public anyway, so this needs no key. As long as the course comes from git, the job only tries out whether the live version can be written and read again.
 - **The backup comes before the change.** The live site only changes to the panel once the job has written its version and read the same course from the files.
