@@ -75,6 +75,18 @@ public static class LineDifference
                 [LineField.Swapped] = pair.Swapped,
                 [LineField.Tip] = pair.Tip,
             },
+            Number number => new()
+            {
+                [LineField.Lithuanian] = number.Text,
+                [LineField.Shows] = number.Shows,
+            },
+            FinishedNumber number => new()
+            {
+                [LineField.Lithuanian] = number.Text,
+                [LineField.Shows] = number.Shows,
+                [LineField.Decoys] = string.Join(", ", number.Decoys),
+                [LineField.Tip] = number.Tip ?? "",
+            },
             _ => [],
         };
         if (content is not null)
@@ -120,6 +132,9 @@ public enum LineField
 
     /// <summary>The wrong answer of a finished pair.</summary>
     Swapped,
+
+    /// <summary>What a number means, in digits.</summary>
+    Shows,
 
     /// <summary>Whether the next release may have it.</summary>
     Ready,

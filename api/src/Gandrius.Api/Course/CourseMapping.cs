@@ -87,6 +87,8 @@ internal static class CourseMapping
         FilledTable table => new Table(line.Id, table.Text, table.Translation, table.Form, table.Forms, table.Decoys),
         FinishedPair pair => new Pair(
             line.Id, pair.Text, pair.Translation, pair.Swapped, pair.Question, pair.Who, pair.Whom, pair.Tip, DrillForm.Accusative),
+        FinishedNumber number => new Number(
+            line.Id, number.Text, number.Translation, number.Shows, number.Decoys, number.Question, number.Tip),
         _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
     };
 }

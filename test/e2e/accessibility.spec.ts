@@ -591,8 +591,9 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   const forms = ['geriu', 'geri', 'geria', 'geriame', 'geriate'];
   const table = { kind: 'table', lt: 'gerti', en: 'to drink', form: 'present', forms, decoys: ['gerk'] };
   const pair = suniMatoKate;
+  const number = puseKeturiu;
   await page.route('**/api/admin/lines/preview', (route) => {
-    const line = { table, pair }[route.request().postDataJSON().line.kind as string] ?? written;
+    const line = { table, pair, number }[route.request().postDataJSON().line.kind as string] ?? written;
     return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
   });
   await page.getByRole('link', { name: 'Add a line' }).click();
@@ -617,6 +618,13 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await page.getByRole('combobox', { name: 'Whom it’s done to' }).selectOption('šuo (dog)');
   await expect(page.getByText('Wrong: The dog sees the cat.')).toBeVisible();
   await inspect(page, 'a new pair');
+
+  await press(page, 'Price, time or number');
+  await page.getByRole('textbox', { name: 'Lithuanian' }).fill(puseKeturiu.lt);
+  await page.getByRole('textbox', { name: 'English' }).fill(puseKeturiu.en);
+  await page.getByRole('textbox', { name: /^In digits/ }).fill(puseKeturiu.shows);
+  await expect(page.getByRole('heading', { name: puseKeturiu.question })).toBeVisible();
+  await inspect(page, 'a new number');
 });
 
 test('releases in the admin panel', async ({ page }) => {
@@ -1465,14 +1473,28 @@ const suniMatoKate = {
   form: 'accusative',
 };
 
-// Nobody has written a table yet, so the course gets one here, in place of a drill.
-test('a table to fill in, and in the notes', async ({ page, isMobile }) => {
+const puseKeturiu = {
+  kind: 'number',
+  id: 'n-puse',
+  lt: 'Pusė keturių.',
+  en: 'Half past three.',
+  shows: '3:30',
+  decoys: ['4:30', '4:00', '3:00'],
+  question: 'What time is it?',
+  tip: 'It says that half of the fourth hour has gone.',
+};
+
+// Nobody has written lines like these yet, so the course gets them here, in place of two drills.
+test('a table to fill in, and in the notes, and who sees whom', async ({ page, isMobile }) => {
   await page.route(/\/api\/course/, async (route) => {
     const answer = await route.fetch();
-    const text = (await answer.text()).replaceAll('"d-cukraus"', '"t-gerti"');
+    const text = (await answer.text())
+      .replaceAll('"d-cukraus"', '"t-gerti"')
+      .replaceAll('"d-maiselio"', '"r-suni"');
     const swapped = JSON.parse(text, (_, each) => {
       if (each?.id === 'parduotuve-1') return { ...each, itemIds: [gerti.id] };
-      return each?.id === gerti.id ? gerti : each;
+      if (each?.id === 'parduotuve-2') return { ...each, itemIds: [suniMatoKate.id] };
+      return [gerti, suniMatoKate].find(({ id }) => id === each?.id) ?? each;
     });
     await route.fulfill({ response: answer, json: swapped });
   });
@@ -1484,6 +1506,14 @@ test('a table to fill in, and in the notes', async ({ page, isMobile }) => {
   await inspect(page, 'fill in the table, full');
   await press(page, 'Check');
   if (isMobile) await inspect(page, 'fill in the table, answered');
+
+  await page.goto('/lesson/parduotuve-2');
+  await expect(page.getByRole('heading', { name: 'Who sees whom?' })).toBeVisible();
+  await inspect(page, 'who sees whom');
+  await press(page, 'The dog sees the cat.');
+  await press(page, 'Check');
+  await inspect(page, 'who sees whom, answered');
+
   await page.goto('/topic/parduotuve');
   await expect(page.getByRole('heading', { name: 'gerti, to drink' })).toBeVisible();
   await inspect(page, 'notes with a table');

@@ -16,6 +16,7 @@ const NAMES: Record<FieldChange['field'], string> = {
   who: 'Who does it',
   whom: 'Whom it’s done to',
   swapped: 'The other way round',
+  shows: 'In digits',
   ready: 'Ready for the next release',
   name: 'Name',
   grammar: 'What it teaches',

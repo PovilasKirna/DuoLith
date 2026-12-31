@@ -7,7 +7,7 @@ import {
   useProgress,
   type WordNotes,
 } from '@/app/services';
-import { markDrill, markMeaning, markPicture, splitDrill } from '@/engine/judge';
+import { markDrill, markMeaning, markPair, markPicture, splitDrill } from '@/engine/judge';
 import { dayOf } from '@/engine/progress';
 import type { Drill, DrillForm, Item, ItemId } from '@/types';
 import { Line, Section } from './WordParts';
@@ -80,6 +80,8 @@ function answerOf({ exercise, given }: Mistake, item: Item, course: Course): Ans
       lang: 'lt',
       why: markDrill(item, given).note,
     };
+  if (item.kind === 'pair' && exercise === 'pair')
+    return { how: 'picked', text: given, lang: 'en', why: markPair(item, given).note };
   if (exercise === 'table') return { how: 'picked', text: given, lang: 'lt' };
   return { how: 'wrote', text: given, lang: exercise === 'meaning' ? 'en' : 'lt' };
 }

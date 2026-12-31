@@ -36,6 +36,10 @@ const items = ITEMS.map((i) => {
     if (bare) throw Error(`${i.id}: ${bare} has no picture`);
     return { kind: 'pair', ...base, swapped, question, who, whom, tip, form: 'accusative' };
   }
+  if (i.k === 'n') {
+    const { shows, decoys, question, tip } = i;
+    return { kind: 'number', ...base, shows, decoys, question, tip };
+  }
   // A form's name can hold a comma ("jis, ji and jie form"), so named options are cut only before the next name.
   const options = i.opts
     .split(i.opts.includes('=') ? /,(?=[^,]*=)/ : ',')
@@ -45,7 +49,7 @@ const items = ITEMS.map((i) => {
   return { kind: 'drill', ...base, options, tip: i.tip };
 });
 const drills = new Set(
-  items.filter(({ kind }) => ['drill', 'table', 'pair'].includes(kind)).map(({ id }) => id),
+  items.filter(({ kind }) => ['drill', 'table', 'pair', 'number'].includes(kind)).map(({ id }) => id),
 );
 const written = BOOKS.flatMap((b, n) => b.t.filter((t) => t.ls).map((t) => ({ ...t, level: n + 1 })));
 const steps = stepsOf(

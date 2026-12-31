@@ -63,6 +63,7 @@ public static partial class CourseFiles
         .. file.Drills.Select(drill => ((TopicFile.LineEntry)drill, ToDrill(drill, path))),
         .. file.Tables.Select(table => ((TopicFile.LineEntry)table, (LineContent)new Table(table.Word, table.Translation, table.Form))),
         .. file.Pairs.Select(pair => ((TopicFile.LineEntry)pair, (LineContent)new Pair(pair.Phrase, pair.Translation, pair.Who, pair.Whom))),
+        .. file.Numbers.Select(number => ((TopicFile.LineEntry)number, (LineContent)new Number(number.Phrase, number.Translation, number.Shows))),
     ];
 
     private static LineContent ToDrill(TopicFile.DrillEntry drill, string path) => drill switch

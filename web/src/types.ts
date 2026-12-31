@@ -41,8 +41,21 @@ export type Table = ItemBase & {
   /** Forms of the same verb that have no place in the table. */
   decoys: string[];
 };
+/** Who does something to whom. Only an ending says which. */
+export type Pair = ItemBase & {
+  kind: 'pair';
+  /** The wrong answer, the other way round. */
+  swapped: string;
+  /** Such as "Who sees whom?" */
+  question: string;
+  /** Words with a picture. They can be from another lesson. */
+  who: ItemId;
+  whom: ItemId;
+  tip: string;
+  form: DrillForm;
+};
 export type DrillOption = { text: string; name: string | null };
-export type Item = Word | Phrase | Drill | Table;
+export type Item = Word | Phrase | Drill | Table | Pair;
 
 export type Topic = {
   id: string;
@@ -96,6 +109,8 @@ export type Step =
   | { type: 'ending'; itemId: ItemId; options: string[] }
   /** `gaps` are the places of the forms that are missing, from the top. */
   | { type: 'table'; itemId: ItemId; gaps: number[]; tiles: string[] }
+  /** `options` are what it says and the other way round, mixed. */
+  | { type: 'pair'; itemId: ItemId; options: string[] }
   | { type: 'match'; itemIds: ItemId[] }
   /** Only in practice. They say themselves whether they knew the word. */
   | { type: 'card'; itemId: ItemId };

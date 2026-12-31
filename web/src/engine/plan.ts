@@ -1,7 +1,7 @@
 import type { Course, StepProgress } from '@/app/services';
 import type { ItemId, Lesson, Play } from '@/types';
 import { type Random, shuffle } from './random';
-import { isTraining } from './tables';
+import { isTraining } from './training';
 
 /* Which lines come in which lesson of a step. What is asked about them is in steps.ts. */
 

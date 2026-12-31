@@ -11,6 +11,7 @@ public sealed class LineMappingTests
     {
         { "Table", new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu", "geri"], ["gerk", "gėrė"]) },
         { "Pair", new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo").Finish() },
+        { "Number", new Number("Pusė keturių.", "Half past three.", "3:30").Finish() },
     };
 
     /// <summary>What such a line was before is only known the way a release has it, so finished.</summary>

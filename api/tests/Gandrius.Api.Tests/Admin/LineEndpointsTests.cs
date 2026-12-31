@@ -103,6 +103,20 @@ public sealed class LineEndpointsTests(ReleasedCourse released) : IClassFixture<
     }
 
     [PostgresFact]
+    public async Task ANumberGetsOthersToChooseFrom()
+    {
+        var editor = await _panel!.NewMemberAsync(Role.Editor);
+
+        var good = await PreviewAsync(editor, new { kind = "number", lt = "Trys.", en = "Three.", shows = "3" });
+        var bad = await PreviewAsync(editor, new { kind = "number", lt = "Trys.", en = "Three.", shows = "three" });
+
+        var number = good.GetProperty("finished");
+        Assert.Equal(["13", "30", "33"], number.GetProperty("decoys").EnumerateArray().Select(each => each.GetString()));
+        Assert.Equal("Which number is it?", Text(number, "question"));
+        Assert.Equal(JsonValueKind.Null, bad.GetProperty("finished").ValueKind);
+    }
+
+    [PostgresFact]
     public async Task ATableIsFilledInFromItsVerbAndTime()
     {
         var editor = await _panel!.NewMemberAsync(Role.Editor);

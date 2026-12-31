@@ -8,7 +8,9 @@ export function KeyHint({ step }: { step: Step }) {
   const count = optionCount(step);
   return (
     <p className="hidden flex-1 text-center text-base text-muted md:pointer-fine:block">
-      {count ? `Press 1 to ${Math.min(count, 9)} to choose, Enter to check` : 'Press Enter to check'}
+      {count
+        ? `Press 1 ${count === 2 ? 'or' : 'to'} ${Math.min(count, 9)} to choose, Enter to check`
+        : 'Press Enter to check'}
     </p>
   );
 }
