@@ -34,6 +34,11 @@ test('a word opens from My words, and shows its forms and sentences', async () =
   expect(await screen.findByRole('heading', { name: 'My words' })).toBeInTheDocument();
 });
 
+test('the bars stay full, however long it can wait', async () => {
+  await renderAt('/words/w-kate', { progress: { items: { 'w-kate': { strength: 9, dueAt: 1 } } } });
+  expect(await screen.findByRole('img', { name: 'Strength 5 of 5' })).toBeInTheDocument();
+});
+
 test('how strong it is and when it comes back', async () => {
   await renderAt('/words/w-kate', { progress: known(96), load });
   expect(await screen.findByRole('img', { name: 'Strength 3 of 5' })).toBeInTheDocument();

@@ -192,9 +192,10 @@ describe('damaged storage', () => {
   });
 });
 
-test('keeps a strength that a later version saved', () => {
+test('keeps the highest strength, and nothing above it', () => {
   const items = { 'w-kate': { strength: 9, dueAt: NOW } };
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...blankProgress(), items }));
+  const saved = { ...items, 'w-suo': { strength: 10, dueAt: NOW } };
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...blankProgress(), items: saved }));
   expect(open().getSnapshot().progress.items).toEqual(items);
 });
 
