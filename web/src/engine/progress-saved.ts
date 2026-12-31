@@ -20,11 +20,20 @@ function heartsFrom(value: unknown) {
   return isCount ? Math.min(MAX_HEARTS, value) : MAX_HEARTS;
 }
 
+/** This version goes up to 5. A later one can have saved more, and an earlier one can be open next to it. */
+const HIGHEST_LATER = 9;
+
 function itemsFrom(value: unknown, strengthKey: string, dueKey: string): Progress['items'] {
   const items: Progress['items'] = {};
   for (const [id, saved] of Object.entries(fields(value))) {
     const { [strengthKey]: strength, [dueKey]: due } = fields(saved);
-    if (typeof strength !== 'number' || !Number.isInteger(strength) || strength < 0 || strength > 5) continue;
+    if (
+      typeof strength !== 'number' ||
+      !Number.isInteger(strength) ||
+      strength < 0 ||
+      strength > HIGHEST_LATER
+    )
+      continue;
     items[id] = { strength, dueAt: positive(due) ? due : 0 };
   }
   return items;

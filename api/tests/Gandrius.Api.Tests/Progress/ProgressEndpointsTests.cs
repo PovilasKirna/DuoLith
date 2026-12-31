@@ -344,7 +344,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
         { "\"2026-12-28\": 15", "\"yesterday\": 15" },
         { """{ "strength": 2, "dueAt": "2026-12-30T10:00:00Z" }""", "null" },
         { "\"strength\": 2,", "" },
-        { "\"strength\": 2", "\"strength\": 9" },
+        { "\"strength\": 2", "\"strength\": 10" },
         { "\"progress\"", "\"other\"" },
     };
 

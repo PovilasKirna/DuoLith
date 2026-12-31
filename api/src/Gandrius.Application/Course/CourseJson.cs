@@ -19,7 +19,7 @@ public static class CourseJson
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, LeaveOutComputed, LeaveOutEmptyPractice } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, ReadLaterKinds, LeaveOutComputed, LeaveOutEmptyPractice } },
     };
 
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
@@ -36,6 +36,7 @@ public static class CourseJson
             type.PolymorphismOptions = new JsonPolymorphismOptions
             {
                 TypeDiscriminatorPropertyName = "kind",
+                IgnoreUnrecognizedTypeDiscriminators = true,
                 DerivedTypes =
                 {
                     new JsonDerivedType(typeof(Word), "word"),
@@ -47,11 +48,28 @@ public static class CourseJson
         }
     }
 
+    /// <summary>
+    /// The course is released while the version before still answers, so that one can meet a kind it doesn't know. It reads
+    /// such a line as a <see cref="LaterLine"/>, but can't write one: that would lose what's in it.
+    /// </summary>
+    private static void ReadLaterKinds(JsonTypeInfo type)
+    {
+        if (type.Type == typeof(LineContent))
+        {
+            type.CreateObject = () => new LaterLine();
+        }
+    }
+
     private static void LeaveOutComputed(JsonTypeInfo type)
     {
         if (type.Type.IsAssignableTo(typeof(LineContent)) && type.Kind == JsonTypeInfoKind.Object)
         {
             type.Properties.Remove(type.Properties.Single(property => property.Name == "lithuanian"));
+        }
+
+        if (type.Type == typeof(ReleasedCourse))
+        {
+            type.Properties.Remove(type.Properties.Single(property => property.Name == "isWhole"));
         }
     }
 

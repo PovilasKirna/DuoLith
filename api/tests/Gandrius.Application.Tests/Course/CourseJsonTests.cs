@@ -42,6 +42,42 @@ public sealed class CourseJsonTests
     }
 
     [Fact]
+    public void ACourseIsWrittenWithoutWhatIsWorkedOut() =>
+        Assert.Equal("""{"levels":[],"lines":[]}""", CourseJson.Write(new ReleasedCourse([], [])));
+
+    // The version before this one still answers while a new course is released, and after going back to it.
+    [Fact]
+    public void LeavesOutKindsOfLinesThatOnlyALaterVersionKnows()
+    {
+        const string Json = """
+            {
+              "levels": [{ "number": 1, "name": "One", "topics": [
+                { "id": "maistas", "name": "Maistas", "translation": "Food", "grammar": "", "lessons": [["t-1"], ["w-1", "t-1", "t-2", "t-3", "t-4", "t-5", "t-6"]], "practice": [[], ["t-1"]] }
+              ] }],
+              "lines": [
+                { "id": "w-1", "content": { "kind": "word", "text": "kava", "translation": "coffee" } },
+                TABLES
+              ]
+            }
+            """;
+        var tables = Enumerable.Range(1, 6).Select(n =>
+            $$"""{ "id": "t-{{n}}", "content": { "kind": "table", "word": "kava", "forms": { "nom": "kava" }, "translation": "coffee" } }""");
+
+        var course = CourseJson.Read<ReleasedCourse>(Json.Replace("TABLES", string.Join(", ", tables), StringComparison.Ordinal));
+
+        Assert.Equal(["w-1"], course.Lines.Select(line => line.Id));
+        var steps = course.LessonsOf(course.FindTopic("maistas")!).ToList();
+        // The first step and both to practise had nothing else. The second is still the second, and as long as it was.
+        Assert.Equal([("maistas-2", 4), ("maistas-r", 1)], steps.Select(step => (step.Id, step.Parts)));
+        Assert.All(steps, step => Assert.Equal(["w-1"], step.LineIds));
+    }
+
+    [Fact]
+    public void NeverWritesAKindItDoesNotKnow() =>
+        Assert.Throws<NotSupportedException>(() => CourseJson.Write(
+            CourseJson.Read<LineContent>("""{"kind":"table","translation":"coffee"}""")));
+
+    [Fact]
     public void RefusesALineWithAPartMissing() =>
         Assert.Throws<JsonException>(() => CourseJson.Read<LineContent>("""{"kind":"word","text":"katė"}"""));
 }

@@ -3,6 +3,7 @@ import art from '@/content/art.json';
 import type { Drill, Item, ItemId, Lesson, Phrase, Play, Step, Word } from '@/types';
 import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
+import { strengthOf } from './progress';
 import { type Random, shuffle } from './random';
 import { englishTiles, lithuanianTiles, lithuanianWords } from './tiles';
 
@@ -36,7 +37,7 @@ export function stepContext(
     course,
     canHear: (id) => sound.canHear(id) && !sound.saysMore(id),
     listeningPaused: (progress.progress.noListeningUntil ?? 0) > now,
-    strengthOf: (id) => progress.progress.items[id]?.strength ?? null,
+    strengthOf: (id) => strengthOf(progress.progress.items, id),
     dueItems: progress.dueItems,
     drawing: (id) => drawings[id],
     random,

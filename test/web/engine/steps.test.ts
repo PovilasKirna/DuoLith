@@ -1,9 +1,10 @@
 // @vitest-environment node
 
 import { allLessons, contextWith, course, playsOf, seeded } from '@test/helpers/engine';
+import { fakeProgress, fakeSound } from '@test/helpers/fakes';
 import { describe, expect, test } from 'vitest';
 import { splitDrill } from '@/engine/judge';
-import { apart, buildSteps, withoutListening } from '@/engine/steps';
+import { apart, buildSteps, stepContext, withoutListening } from '@/engine/steps';
 import type { Lesson, Play, Step, StepType } from '@/types';
 
 const lesson = (id: string) => course.lesson(id) as Lesson;
@@ -162,4 +163,11 @@ test('listening steps turn into reading and writing with the same options', () =
     itemId: 'a',
     heard: false,
   });
+});
+
+test('a line that a later version knows better doesn’t come after the ones at the top of this one', () => {
+  const items = { 'w-kate': { strength: 9, dueAt: 0 }, 'w-suo': { strength: 5, dueAt: 0 } };
+  const progress = fakeProgress({ items });
+  const { strengthOf } = stepContext({ course, sound: fakeSound(), progress });
+  expect([strengthOf('w-kate'), strengthOf('w-suo'), strengthOf('w-zuvis')]).toEqual([5, 5, null]);
 });
