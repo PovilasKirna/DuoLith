@@ -762,6 +762,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/insights/first-tries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How often the first try is right for each line, in all kinds of exercise together. A line with fewer than 10 first tries isn't there. */
+    get: operations['GetFirstTries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/changes': {
     parameters: {
       query?: never;
@@ -1279,6 +1296,11 @@ export interface components {
     };
     FindRequest: {
       address: string;
+    };
+    FirstTriesResponse: {
+      id: string;
+      /** Format: int32 */
+      percentRight: number;
     };
     FoundPersonResponse: {
       /** Format: uuid */
@@ -4184,6 +4206,44 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetFirstTries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FirstTriesResponse'][];
         };
       };
       /** @description Forbidden */

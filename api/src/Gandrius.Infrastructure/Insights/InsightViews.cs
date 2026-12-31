@@ -56,4 +56,14 @@ internal sealed class InsightViews(GandriusDbContext database) : IInsights
             ORDER BY first_tries_right::numeric / first_tries, first_tries DESC, line, exercise
             """).ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<FirstTries>> CountFirstTriesAsync(int fewestTries, CancellationToken cancellationToken) =>
+        await database.Database.SqlQuery<FirstTries>(
+            $"""
+            SELECT line AS line_id, count(*)::int AS count, (count(*) FILTER (WHERE is_right))::int AS right
+            FROM insights.current_answers
+            WHERE NOT is_repeat
+            GROUP BY line
+            HAVING count(*) >= {fewestTries}
+            """).ToListAsync(cancellationToken);
 }

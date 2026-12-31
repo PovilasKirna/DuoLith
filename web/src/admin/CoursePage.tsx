@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useDeferredValue, useId, useState } from 'react';
-import type { AdminLine, AdminTopic, HardLine } from '@/api/admin';
+import { type AdminLine, type AdminTopic, type FirstTries, readFirstTries } from '@/api/admin';
 import { levelColour } from '@/layout/levelColour';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
@@ -22,7 +22,7 @@ import {
   readCourseSearch,
 } from './courseSearch';
 import { Field } from './Field';
-import { useFirstTries } from './insights/useFirstTries';
+import { useInsight } from './insights/useInsight';
 
 const AT_ONCE = 100;
 const count = (lines: number) => (lines === 1 ? '1 line' : `${lines.toLocaleString('en-GB')} lines`);
@@ -33,7 +33,7 @@ export function CoursePage() {
   const search = readCourseSearch(useSearch({ strict: false }));
   const navigate = useNavigate();
   const wide = useIsWide();
-  const tries = useFirstTries();
+  const tries = useInsight(readFirstTries);
   useTitle('Course');
   const topic = topics.find(({ id }) => id === search.topic) ?? topics[0];
   if (!topic)
@@ -183,7 +183,7 @@ function TopicLines({
 }: {
   topic: AdminTopic;
   lines: AdminLine[];
-  tries: HardLine[] | null;
+  tries: FirstTries[] | null;
 }) {
   const { topics } = useCheck();
   const parts = partsOf(topic, lines);
@@ -229,7 +229,7 @@ function TopicLines({
   );
 }
 
-function Found({ search, tries }: { search: CourseSearch; tries: HardLine[] | null }) {
+function Found({ search, tries }: { search: CourseSearch; tries: FirstTries[] | null }) {
   const { everyLine, topics, said } = useCheck();
   const [shown, setShown] = useState(AT_ONCE);
   // Typing stays quick, also while many lines are drawn again.

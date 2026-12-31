@@ -156,6 +156,13 @@ async function openAccount(page: Page) {
   await page.route('**/api/account/passkeys', (route) =>
     route.fulfill({ json: [{ id: 'AQ', name: 'Safari on an iPhone', createdAt: '2026-12-30T10:00:00Z' }] }),
   );
+  // The menu of the admin panel asks for these. A test about them answers itself, which then counts.
+  await page.route('**/api/admin/changes', (route) =>
+    route.fulfill({ json: { live: null, seen: null, isSame: true, lines: [], newWords: [], problems: [] } }),
+  );
+  await page.route('**/api/admin/answers', (route) =>
+    route.fulfill({ json: { toDecide: [], decided: [], editing: 'on' } }),
+  );
   await page.goto('/privacy');
   await page.evaluate((id) => {
     const saved = JSON.parse(localStorage.getItem('gandrius-progress') ?? '{"version":1}');
@@ -461,13 +468,8 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
       ],
     }),
   );
-  await page.route('**/api/admin/insights/lines', (route) =>
-    route.fulfill({
-      json: [
-        { id: 'l2', exercise: 'typing', firstTries: 62, percentRight: 57, mistake: 'Aš mėgstu ledai.' },
-        { id: 'l2', exercise: 'meaning', firstTries: 40, percentRight: 93, mistake: null },
-      ],
-    }),
+  await page.route('**/api/admin/insights/first-tries', (route) =>
+    route.fulfill({ json: [{ id: 'l2', percentRight: 62 }] }),
   );
   await page.goto('/admin/course');
   await expect(page.getByRole('heading', { name: 'Lesson 2' })).toBeVisible();

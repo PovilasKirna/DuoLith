@@ -35,6 +35,9 @@ public sealed class InsightEndpointsTests(ReleasedCourse released) : IClassFixtu
             (line.GetProperty("lt").GetString(), line.GetProperty("exercise").GetString(),
                 line.GetProperty("firstTries").GetInt32(), line.GetProperty("percentRight").GetInt32()));
 
+        var together = Assert.Single((await ona.Browser.GetFromJsonAsync<JsonElement[]>("/api/admin/insights/first-tries"))!);
+        Assert.Equal(("1p-kur-knyga", 45), (together.GetProperty("id").GetString(), together.GetProperty("percentRight").GetInt32()));
+
         using var refused = await ona.Browser.GetAsync("/api/admin/insights/lines?weeks=-1");
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
     }
