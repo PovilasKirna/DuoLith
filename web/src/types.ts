@@ -143,7 +143,7 @@ export type Progress = {
   dailyGoal: number;
   hearts: number;
   nextHeartAt: number | null;
-  /** Strength 0 to 5, and when the item is due again. A later version can have saved up to 9, which counts as 5. */
+  /** Strength 0 to 9, and when the item is due again. */
   items: Record<ItemId, { strength: number; dueAt: number }>;
   soundEffects: boolean;
   haptics: boolean;

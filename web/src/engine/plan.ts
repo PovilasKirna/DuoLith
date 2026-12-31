@@ -18,7 +18,7 @@ export type Plan = {
 
 type PlanContext = {
   course: Course;
-  /** Strength 0 to 5, or null for a line that the learner has never met. */
+  /** Strength 0 to 9, or null for a line that the learner has never met. */
   strengthOf(id: ItemId): number | null;
   /** Lines to repeat, the one that has waited longest first. */
   dueItems: ItemId[];
