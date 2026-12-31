@@ -1638,6 +1638,8 @@ export interface components {
       exercise?: null | string;
       given?: null | string;
       lessonId?: null | string;
+      /** Format: int32 */
+      courseVersion?: null | number;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -1680,6 +1682,8 @@ export interface components {
       isRight: boolean;
       exercise: string;
       given?: null | string;
+      /** Format: int32 */
+      courseVersion?: null | number;
       /** Format: uuid */
       id: string;
       /** Format: date-time */

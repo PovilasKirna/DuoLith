@@ -44,7 +44,13 @@ async function start(): Promise<Loaded> {
   const [{ version, course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
   const storage = browserStorage();
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
-  const store = createProgressStore({ course, storage, outbox, onStageEnd: () => void sync?.send() });
+  const store = createProgressStore({
+    course,
+    courseVersion: version,
+    storage,
+    outbox,
+    onStageEnd: () => void sync?.send(),
+  });
   const sync =
     outbox &&
     startSync({ store, outbox, aside: createOutbox(storage as Storage, ASIDE), server: progressServer });

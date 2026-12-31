@@ -5787,6 +5787,13 @@
               "string"
             ]
           },
+          "courseVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -5917,6 +5924,13 @@
               "null",
               "string"
             ]
+          },
+          "courseVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "id": {
             "type": "string",

@@ -45,6 +45,8 @@ export type ProgressSource = {
 
 type Options = {
   course: Course;
+  /** Its number, so that the server knows which text was answered. */
+  courseVersion?: number;
   storage?: Storage | null;
   /** Gets everything that the server has to know. Without one, progress stays in the browser. */
   outbox?: Outbox | undefined;
@@ -79,12 +81,14 @@ function read(storage: Storage | null, key: string): string | null {
 
 export function createProgressStore({
   course,
+  courseVersion,
   storage = browserStorage(),
   outbox,
   onStageEnd,
   clock = Date.now,
 }: Options): ProgressSource {
   const listeners = new Set<() => void>();
+  const version = courseVersion && { courseVersion };
   const rewards = new WeakMap<LessonResult, LessonReward>();
 
   const actions = {
@@ -108,13 +112,14 @@ export function createProgressStore({
           isRepeat: repeat,
           ...(lessonId && { lessonId }),
           ...attempt,
+          ...version,
         }),
       );
     },
     recordPlacementAnswer: ({ itemId, ok, attempt }: GivenAnswer) =>
       change(
         (current) => current,
-        () => ({ kind: 'placement', itemId, isRight: ok, ...attempt }),
+        () => ({ kind: 'placement', itemId, isRight: ok, ...attempt, ...version }),
       ),
     /** The same result gives the same reward, so a page that renders twice can't count a lesson twice. */
     finishLesson(result: LessonResult): LessonReward {
