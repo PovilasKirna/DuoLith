@@ -13,7 +13,7 @@ const words = (s) =>
     .trim();
 const list = readRecordings('.'),
   before = Object.keys(list).length;
-for (const voice of ['alice', 'george', 'jessica', 'will'])
+for (const voice of ['rima', 'alice', 'george', 'jessica', 'will'])
   for (const { n, text, list: isFromList, pair } of Object.values(
     JSON.parse(fs.readFileSync(`voice/${voice}/index.json`)),
   )) {

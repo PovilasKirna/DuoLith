@@ -2,7 +2,7 @@
 import json,subprocess,re,os,sys
 from concurrent.futures import ThreadPoolExecutor as T
 R=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'voice/');L=[]
-for w in ['alice','george','jessica','will']:
+for w in ['rima','alice','george','jessica','will']:
     p=R+w+'/index.json'
     if os.path.exists(p):
         for x in json.load(open(p)).values(): L.append((w,x['text'],f"{R}{w}/{x['n']:04d}.mp3"))
@@ -16,7 +16,7 @@ def a(l):
     return l+(d,lead,tail,max(gaps,default=0),float(re.search(r'mean_volume: (-?[\d.]+)',o)[1]))
 rows=list(T(4).map(a,L));import statistics as S
 r=[(x,(x[3]-x[4]-x[5])/len(x[1])) for x in rows];med=S.median(v for _,v in r);print(len(rows),'clips, median',round(med*1000),'ms per letter')
-for w in ['alice','george','jessica','will']:
+for w in ['rima','alice','george','jessica','will']:
     q=[x for x in rows if x[0]==w];print(w,len(q),'mean volume',round(S.mean(x[7] for x in q),1),'dB, from',min(x[7] for x in q),'to',max(x[7] for x in q))
 for x,v in r:
     speech=x[3]-x[4]-x[5];exp=.28+.062*len(x[1]);why=[]
