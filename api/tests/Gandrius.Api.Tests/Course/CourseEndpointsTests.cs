@@ -48,7 +48,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
 
         AssertJson("""{ "versions": [1], "live": 1, "lastFromGit": null }""", releases);
         Assert.Equal("application/json", answer.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(CourseJson.Write(ReleaseSource.Of(CourseFiles.Read(RealCourse.Root))), source);
+        Assert.Equal(CourseJson.Write(ReleaseSource.OfFiles(CourseFiles.Read(RealCourse.Root), live: null)), source);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/course/releases/2/source")).StatusCode);
     }
 

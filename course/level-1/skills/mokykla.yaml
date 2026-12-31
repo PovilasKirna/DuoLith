@@ -34,6 +34,72 @@ Phrases:
     Decoys:
       - mokykla
       - į
+  - Id: 1p-mokytoja-yra-klaseje
+    Phrase: Mokytoja yra klasėje.
+    Translation: The teacher is in the classroom.
+    Alternative versions:
+      - Mokytoja klasėje.
+    Not ready: true
+  - Id: 1p-ar-cia-tavo-mokykla
+    Phrase: Ar čia tavo mokykla?
+    Translation: Is this your school?
+    Alternative versions:
+      - Ar tai tavo mokykla?
+    Not ready: true
+  - Id: 1p-cia-mano-mokytoja
+    Phrase: Čia mano mokytoja.
+    Translation: This is my teacher.
+    Alternative versions:
+      - Tai mano mokytoja.
+    Not ready: true
+  - Id: 1p-mano-brolis-yra-mokykloje
+    Phrase: Mano brolis yra mokykloje.
+    Translation: My brother is at school.
+    Alternative versions:
+      - Mano brolis mokykloje.
+    Not ready: true
+  - Id: 1p-ar-mokytoja-klaseje
+    Phrase: Ar mokytoja klasėje?
+    Translation: Is the teacher in the classroom?
+    Alternative versions:
+      - Ar mokytoja yra klasėje?
+    Not ready: true
+  - Id: 1p-piestukas-yra-ant-stalo
+    Phrase: Pieštukas yra ant stalo.
+    Translation: The pencil is on the table.
+    Alternative versions:
+      - Pieštukas ant stalo.
+    Not ready: true
+  - Id: 1p-kur-mano-piestukas
+    Phrase: Kur mano pieštukas?
+    Translation: Where is my pencil?
+    Alternative versions:
+      - Kur yra mano pieštukas?
+    Not ready: true
+  - Id: 1p-mokytoja-yra-bibliotekoje
+    Phrase: Mokytoja yra bibliotekoje.
+    Translation: The teacher is in the library.
+    Alternative versions:
+      - Mokytoja bibliotekoje.
+    Not ready: true
+  - Id: 1p-knyga-yra-bibliotekoje
+    Phrase: Knyga yra bibliotekoje.
+    Translation: The book is in the library.
+    Alternative versions:
+      - Knyga bibliotekoje.
+    Not ready: true
+  - Id: 1p-kur-yra-biblioteka
+    Phrase: Kur yra biblioteka?
+    Translation: Where is the library?
+    Alternative versions:
+      - Kur biblioteka?
+    Not ready: true
+  - Id: 1p-kur-mano-mokykla
+    Phrase: Kur mano mokykla?
+    Translation: Where is my school?
+    Alternative versions:
+      - Kur yra mano mokykla?
+    Not ready: true
 Drills:
   - Id: 1d-i-klase
     Frame: Einu į {klasė:acc}.
@@ -62,3 +128,15 @@ Lessons:
     - 1p-biblioteka
     - 1d-i-biblioteka
     - 1d-mokykloje
+Practice:
+  - - 1p-mokytoja-yra-klaseje
+    - 1p-ar-cia-tavo-mokykla
+    - 1p-cia-mano-mokytoja
+    - 1p-ar-mokytoja-klaseje
+    - 1p-kur-mano-mokykla
+  - - 1p-piestukas-yra-ant-stalo
+    - 1p-kur-mano-piestukas
+    - 1p-mokytoja-yra-bibliotekoje
+    - 1p-knyga-yra-bibliotekoje
+    - 1p-kur-yra-biblioteka
+    - 1p-mano-brolis-yra-mokykloje

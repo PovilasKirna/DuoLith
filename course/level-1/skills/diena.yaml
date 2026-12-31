@@ -43,6 +43,93 @@ Phrases:
     Decoys:
       - kur
       - vakaras
+  - Id: 1p-ar-siandien-pirmadienis
+    Phrase: Ar šiandien pirmadienis?
+    Translation: Is today Monday?
+    Alternative versions:
+      - Ar šiandien yra pirmadienis?
+    Not ready: true
+  - Id: 1p-po-mokyklos-einu-namo
+    Phrase: Po mokyklos einu namo.
+    Translation: After school I go home.
+    Alternative versions:
+      - Po mokyklos aš einu namo.
+      - Einu namo po mokyklos.
+    Not ready: true
+  - Id: 1p-vakare-as-namie
+    Phrase: Vakare aš namie.
+    Translation: In the evening I am at home.
+    Alternative versions:
+      - Vakare aš esu namie.
+      - Vakare esu namie.
+      - Vakare aš namuose.
+    Not ready: true
+  - Id: 1p-ka-veiki-siandien
+    Phrase: Ką veiki šiandien?
+    Translation: What are you doing today?
+    Alternative versions:
+      - Ką tu veiki šiandien?
+      - Ką šiandien veiki?
+    Not ready: true
+  - Id: 1p-po-mokyklos-einu-i
+    Phrase: Po mokyklos einu į biblioteką.
+    Translation: After school I go to the library.
+    Alternative versions:
+      - Po mokyklos aš einu į biblioteką.
+      - Einu į biblioteką po mokyklos.
+    Not ready: true
+  - Id: 1p-siandien-sestadienis
+    Phrase: Šiandien šeštadienis.
+    Translation: Today is Saturday.
+    Alternative versions:
+      - Šiandien yra šeštadienis.
+    Not ready: true
+  - Id: 1p-kada-vakariene
+    Phrase: Kada vakarienė?
+    Translation: When is dinner?
+    Alternative versions:
+      - Kada bus vakarienė?
+    Not ready: true
+  - Id: 1p-po-pamoku-zaidziu
+    Phrase: Po pamokų žaidžiu.
+    Translation: After lessons I play.
+    Alternative versions:
+      - Po pamokų aš žaidžiu.
+      - Žaidžiu po pamokų.
+    Not ready: true
+  - Id: 1p-po-vakarienes-zaidziu
+    Phrase: Po vakarienės žaidžiu.
+    Translation: After dinner I play.
+    Alternative versions:
+      - Po vakarienės aš žaidžiu.
+      - Žaidžiu po vakarienės.
+    Not ready: true
+  - Id: 1p-siandien-einu-i-mokykla
+    Phrase: Šiandien einu į mokyklą.
+    Translation: Today I am going to school.
+    Alternative versions:
+      - Šiandien aš einu į mokyklą.
+      - Aš šiandien einu į mokyklą.
+      - Einu šiandien į mokyklą.
+    Not ready: true
+  - Id: 1p-siandien-as-namie
+    Phrase: Šiandien aš namie.
+    Translation: Today I am at home.
+    Alternative versions:
+      - Šiandien aš esu namie.
+      - Šiandien esu namie.
+      - Aš šiandien namie.
+      - Šiandien aš namuose.
+    Not ready: true
+  - Id: 1p-ar-tu-siandien-namie
+    Phrase: Ar tu šiandien namie?
+    Translation: Are you at home today?
+    Alternative versions:
+      - Ar šiandien tu namie?
+      - Ar tu šiandien esi namie?
+      - Ar šiandien esi namie?
+      - Ar tu šiandien namuose?
+    Not ready: true
 Drills:
   - Id: 1d-po-pamoku
     Frame: Po {pamoka:gen.pl} einu namo.
@@ -67,3 +154,16 @@ Lessons:
     - 1p-kada-pietus
     - 1d-pries-vakariene
     - 1d-po-mokyklos
+Practice:
+  - - 1p-ar-siandien-pirmadienis
+    - 1p-vakare-as-namie
+    - 1p-ka-veiki-siandien
+    - 1p-siandien-as-namie
+    - 1p-ar-tu-siandien-namie
+  - - 1p-siandien-sestadienis
+    - 1p-kada-vakariene
+    - 1p-po-pamoku-zaidziu
+    - 1p-po-vakarienes-zaidziu
+    - 1p-siandien-einu-i-mokykla
+    - 1p-po-mokyklos-einu-namo
+    - 1p-po-mokyklos-einu-i

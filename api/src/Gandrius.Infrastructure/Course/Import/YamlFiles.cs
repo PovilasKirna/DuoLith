@@ -45,6 +45,8 @@ internal sealed class TopicFile
 
     public List<TableEntry> Tables { get; init; } = [];
 
+    public List<PairEntry> Pairs { get; init; } = [];
+
     public List<List<string>> Lessons { get; init; } = [];
 
     /// <summary>For each lesson, the phrases that are only there to practise what it teaches.</summary>
@@ -63,24 +65,27 @@ internal sealed class TopicFile
         public required string Source { get; init; }
     }
 
-    internal sealed class WordEntry
+    internal abstract class LineEntry
     {
         public required string Id { get; init; }
 
+        public required string Translation { get; init; }
+
+        /// <summary>It waits in the panel, and releases leave it out until this is gone.</summary>
+        [YamlMember(Alias = "Not ready")]
+        public bool IsHeld { get; init; }
+    }
+
+    internal sealed class WordEntry : LineEntry
+    {
         public required string Word { get; init; }
 
         public string? Syllables { get; init; }
-
-        public required string Translation { get; init; }
     }
 
-    internal sealed class PhraseEntry
+    internal sealed class PhraseEntry : LineEntry
     {
-        public required string Id { get; init; }
-
         public required string Phrase { get; init; }
-
-        public required string Translation { get; init; }
 
         [YamlMember(Alias = "Alternative versions")]
         public List<string> Alternatives { get; init; } = [];
@@ -88,24 +93,25 @@ internal sealed class TopicFile
         public List<string> Decoys { get; init; } = [];
     }
 
-    internal sealed class TableEntry
+    internal sealed class TableEntry : LineEntry
     {
-        public required string Id { get; init; }
-
         public required string Word { get; init; }
-
-        public required string Translation { get; init; }
 
         public required string Form { get; init; }
     }
 
-    /// <summary>Either Frame and Rule, or Phrase, Options and Tip.</summary>
-    internal sealed class DrillEntry
+    internal sealed class PairEntry : LineEntry
     {
-        public required string Id { get; init; }
+        public required string Phrase { get; init; }
 
-        public required string Translation { get; init; }
+        public required string Who { get; init; }
 
+        public required string Whom { get; init; }
+    }
+
+    /// <summary>Either Frame and Rule, or Phrase, Options and Tip.</summary>
+    internal sealed class DrillEntry : LineEntry
+    {
         public string? Frame { get; init; }
 
         public string? Rule { get; init; }

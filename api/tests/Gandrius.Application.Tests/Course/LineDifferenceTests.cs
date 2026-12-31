@@ -41,4 +41,18 @@ public sealed class LineDifferenceTests
             [new FieldChange(LineField.Decoys, "gerk, gėrė", "gerk, geria"), new FieldChange(LineField.Forms, "geriu, geri", "gėriau, gėrei")],
             LineDifference.Between(now, past));
     }
+
+    [Fact]
+    public void NamesThePicturesOfAPair()
+    {
+        var pair = new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo");
+
+        Assert.Equal([new FieldChange(LineField.Whom, "w-suo", "w-arklys")], LineDifference.Between(pair, pair with { Whom = "w-arklys" }));
+        Assert.Equal(
+            [
+                new FieldChange(LineField.English, "The cat sees the dog.", "The cat hears the dog."),
+                new FieldChange(LineField.Swapped, "The dog sees the cat.", "The dog hears the cat."),
+            ],
+            LineDifference.Between(pair.Finish(), (pair with { Translation = "The cat [hears] the dog." }).Finish()));
+    }
 }

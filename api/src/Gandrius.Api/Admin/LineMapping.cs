@@ -73,6 +73,7 @@ internal static class LineMapping
                 Domain.Course.Phrase => AdminLineKind.Phrase,
                 WrittenDrill or FramedDrill => AdminLineKind.Drill,
                 Domain.Course.Table or FilledTable => AdminLineKind.Table,
+                Domain.Course.Pair or FinishedPair => AdminLineKind.Pair,
                 _ => throw NotKnown(content),
             },
             text,
@@ -104,6 +105,7 @@ internal static class LineMapping
             drill.Tip),
         FramedDrill drill => new FrameDrill(drill.Frame, drill.Translation, drill.Rule, drill.Avoid),
         Domain.Course.Table table => new WrittenTable(table.Text, table.Translation, table.Form),
+        Domain.Course.Pair pair => new WrittenPair(pair.Text, pair.Translation, pair.Who, pair.Whom),
         _ => throw NotKnown(content),
     };
 

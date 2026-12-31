@@ -23,6 +23,9 @@ public sealed record ReleaseSource(
         [.. draft.Lines.Select(line => new SourceLine(line.Id, line.TopicId, line.Content))],
         draft.Lexicon);
 
+    /// <summary>What the files in git would be released as. Their lines that aren't ready stay as they are live, or away.</summary>
+    public static ReleaseSource OfFiles(CourseDraft files, ReleaseSource? live) => Of(ForRelease(files, live: null, live));
+
     /// <summary>What the next release would be made from. A line that waits is in it as learners have it now.</summary>
     /// <param name="liveSource">Null when the live release is older than this.</param>
     public static CourseDraft ForRelease(CourseDraft draft, Release? live, ReleaseSource? liveSource) => draft.ForRelease(

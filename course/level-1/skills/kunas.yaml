@@ -50,6 +50,98 @@ Phrases:
     Decoys:
       - žalia
       - akis
+  - Id: 1p-kede-raudona
+    Phrase: Kėdė raudona.
+    Translation: The chair is red.
+    Alternative versions:
+      - Kėdė yra raudona.
+    Not ready: true
+  - Id: 1p-knyga-geltona
+    Phrase: Knyga geltona.
+    Translation: The book is yellow.
+    Alternative versions:
+      - Knyga yra geltona.
+    Not ready: true
+  - Id: 1p-obuolys-geltonas
+    Phrase: Obuolys geltonas.
+    Translation: The apple is yellow.
+    Alternative versions:
+      - Obuolys yra geltonas.
+    Not ready: true
+  - Id: 1p-mano-kede-geltona
+    Phrase: Mano kėdė geltona.
+    Translation: My chair is yellow.
+    Alternative versions:
+      - Mano kėdė yra geltona.
+    Not ready: true
+  - Id: 1p-tavo-knyga-raudona
+    Phrase: Tavo knyga raudona.
+    Translation: Your book is red.
+    Alternative versions:
+      - Tavo knyga yra raudona.
+    Not ready: true
+  - Id: 1p-mano-akys-melynos
+    Phrase: Mano akys mėlynos.
+    Translation: My eyes are blue.
+    Alternative versions:
+      - Mano akys yra mėlynos.
+    Not ready: true
+  - Id: 1p-tavo-akys-rudos
+    Phrase: Tavo akys rudos.
+    Translation: Your eyes are brown.
+    Alternative versions:
+      - Tavo akys yra rudos.
+    Not ready: true
+  - Id: 1p-obuolys-zalias
+    Phrase: Obuolys žalias.
+    Translation: The apple is green.
+    Alternative versions:
+      - Obuolys yra žalias.
+    Not ready: true
+  - Id: 1p-mano-megstamiausia-spalva-yra
+    Phrase: Mano mėgstamiausia spalva yra mėlyna.
+    Translation: My favourite colour is blue.
+    Alternative versions:
+      - Mano mėgstamiausia spalva mėlyna.
+      - Mano mėgstama spalva yra mėlyna.
+      - Mano mėgstamiausia spalva – mėlyna.
+    Not ready: true
+  - Id: 1p-ar-tavo-kate-ruda
+    Phrase: Ar tavo katė ruda?
+    Translation: Is your cat brown?
+    Alternative versions:
+      - Ar tavo katė yra ruda?
+    Not ready: true
+  - Id: 1p-mano-plaukai-ilgi
+    Phrase: Mano plaukai ilgi.
+    Translation: My hair is long.
+    Alternative versions:
+      - Mano plaukai yra ilgi.
+    Not ready: true
+  - Id: 1p-ar-tavo-akys-zalios
+    Phrase: Ar tavo akys žalios?
+    Translation: Are your eyes green?
+    Alternative versions:
+      - Ar tavo akys yra žalios?
+    Not ready: true
+  - Id: 1p-tavo-plaukai-trumpi
+    Phrase: Tavo plaukai trumpi.
+    Translation: Your hair is short.
+    Alternative versions:
+      - Tavo plaukai yra trumpi.
+    Not ready: true
+  - Id: 1p-ar-tavo-plaukai-ilgi
+    Phrase: Ar tavo plaukai ilgi?
+    Translation: Is your hair long?
+    Alternative versions:
+      - Ar tavo plaukai yra ilgi?
+    Not ready: true
+  - Id: 1p-mano-plaukai-rudi
+    Phrase: Mano plaukai rudi.
+    Translation: My hair is brown.
+    Alternative versions:
+      - Mano plaukai yra rudi.
+    Not ready: true
 Drills:
   - Id: 1d-melynos-akys
     Frame: '{mėlynas@akis:nom.pl} akys'
@@ -83,3 +175,19 @@ Lessons:
     - 1p-mano-akys
     - 1d-ilgi-plaukai
     - 1d-trumpi-plaukai
+Practice:
+  - - 1p-kede-raudona
+    - 1p-knyga-geltona
+    - 1p-obuolys-geltonas
+    - 1p-mano-kede-geltona
+    - 1p-tavo-knyga-raudona
+  - - 1p-mano-akys-melynos
+    - 1p-tavo-akys-rudos
+    - 1p-obuolys-zalias
+    - 1p-mano-megstamiausia-spalva-yra
+    - 1p-ar-tavo-kate-ruda
+  - - 1p-mano-plaukai-ilgi
+    - 1p-ar-tavo-akys-zalios
+    - 1p-tavo-plaukai-trumpi
+    - 1p-ar-tavo-plaukai-ilgi
+    - 1p-mano-plaukai-rudi

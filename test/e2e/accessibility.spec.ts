@@ -539,6 +539,8 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
     }),
     line('l4', 'obuolys', 'apple', { isOut: true, change: 'taken-out' }),
     line('l5', 'Ar mėgsti pieną?', 'Do you like milk?'),
+    line('w-kate', 'katė', 'cat', { topicId: 'gimtadienis', kind: 'word' }),
+    line('w-suo', 'šuo', 'dog', { topicId: 'gimtadienis', kind: 'word' }),
   ];
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({ json: { topics, lines, editing: 'on' } }),
@@ -581,8 +583,9 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   };
   const forms = ['geriu', 'geri', 'geria', 'geriame', 'geriate'];
   const table = { kind: 'table', lt: 'gerti', en: 'to drink', form: 'present', forms, decoys: ['gerk'] };
+  const pair = suniMatoKate;
   await page.route('**/api/admin/lines/preview', (route) => {
-    const line = route.request().postDataJSON().line.kind === 'table' ? table : written;
+    const line = { table, pair }[route.request().postDataJSON().line.kind as string] ?? written;
     return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
   });
   await page.getByRole('link', { name: 'Add a line' }).click();
@@ -599,6 +602,14 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await page.getByRole('textbox', { name: 'The verb' }).fill(table.lt);
   await expect(page.getByRole('row', { name: 'mes geriame' })).toBeVisible();
   await inspect(page, 'a new table');
+
+  await press(page, 'Who and whom');
+  await page.getByRole('textbox', { name: /^Lithuanian/ }).fill('[Šunį] mato katė.');
+  await page.getByRole('textbox', { name: /^English/ }).fill('The cat [sees] the dog.');
+  await page.getByRole('combobox', { name: 'Who does it' }).selectOption('katė (cat)');
+  await page.getByRole('combobox', { name: 'Whom it’s done to' }).selectOption('šuo (dog)');
+  await expect(page.getByText('Wrong: The dog sees the cat.')).toBeVisible();
+  await inspect(page, 'a new pair');
 });
 
 test('releases in the admin panel', async ({ page }) => {
@@ -1432,6 +1443,19 @@ const gerti = {
   form: 'present',
   forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'],
   decoys: ['gerk', 'gėrė'],
+};
+
+const suniMatoKate = {
+  kind: 'pair',
+  id: 'r-suni',
+  lt: 'Šunį mato katė.',
+  en: 'The cat sees the dog.',
+  swapped: 'The dog sees the cat.',
+  question: 'Who sees whom?',
+  who: 'w-kate',
+  whom: 'w-suo',
+  tip: 'The accusative, šunį, says whom. The order of the words doesn’t change that.',
+  form: 'accusative',
 };
 
 // Nobody has written a table yet, so the course gets one here, in place of a drill.

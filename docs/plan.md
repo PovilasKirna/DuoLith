@@ -25,6 +25,18 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md), in [this order](design/admin-build.md). *The first version is built.* What's left is to [edit the live course in it](development.md#from-git-to-the-panel), and to make [new topics and many lines at once](design/new-content.md) there.
 8. A [front page, and more ways to practise](design/front-and-practice.md): a page for each word, your endings, new exercises, reports, and more to learn.
 
+## A goal we keep coming back to
+
+**The course takes people [from A1 to B2](learning.md#from-the-first-word-to-b2).** It has the grammar for that, but less than a third of the words, and only short sentences. This is never one piece of work. It comes back each time we add to the course, and it starts once new content can be added in the admin panel.
+
+| | What | Done when |
+| --- | --- | --- |
+| 1 | **More words** in every level, most of all from level 3 on | Each level has as many as [its row](learning.md#from-the-first-word-to-b2) says |
+| 2 | **Longer sentences** from level 3 on | Most of them have a second part |
+| 3 | **Short talks** in levels 3 and 4, and **texts with questions** from level 5 on | Each section of those levels has one. Both need a design first |
+
+One level at a time, from level 1 up, because a word can only be used after it was taught. Each time, count the words again and update the table in [Where the course is now](learning.md#where-the-course-is-now).
+
 ## Still to check
 
 - **Vercel containers are in beta.** They run on the free plan (tested on 29 December 2026). If that changes, the image can go to Azure Container Apps.

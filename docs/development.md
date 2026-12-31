@@ -141,7 +141,7 @@ At first, the course comes from git, and nothing can be corrected on the live si
 1. Run the job `back-to-git.yml` by hand on the Actions page. It has to end with "That was only to try it out" and without an error, so the course can be copied back.
 2. Check out the commit that is live, and run `edit-in-panel ..` with the `DATABASE_URL` of the live site. It refuses when the live version isn't the same as the files, so no correction in git gets lost.
 
-After that, don't edit `course/` in git for the live site: the next copy writes over it.
+After that, don't edit `course/` in git for the live site: the next copy writes over it. Lines that aren't ready are only in the database then, because the copy has what learners get.
 
 To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
@@ -168,6 +168,19 @@ Tables:
 
 It can only come after its verb and a drill of its time, or in the same New step.
 
+A pair says who does something to whom, for two pictures. The one it's done to stands in brackets, and so does the English verb. `Who` and `Whom` are words that have a picture. It has to be one of each, because the picture shows one, and the wrong answer uses the same English verb. The wrong answer and the tip are made from these:
+
+```yaml
+Pairs:
+- Id: 4r-suni-mato-kate
+  Phrase: '[Šunį] mato katė.'
+  Translation: The cat [sees] the dog.
+  Who: w-kate
+  Whom: w-suo
+```
+
+It can only come after its words and a drill of the accusative. Choose a sentence that could be the other way round as well, or people don't have to look at the ending.
+
 `Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
 
 ```yaml
@@ -180,6 +193,15 @@ Practice:
 ```
 
 They can only use words that a New step has taught by then, in any form. A deployment stops at one that hasn't been taught, and so does `dotnet test`.
+
+A line that still has to be checked gets `Not ready: true`. It's in the admin panel, as part of the next version, but learners don't get it until that is gone. A line that they have already stays as it was:
+
+```yaml
+- Id: 1p-suo-ant-lovos
+  Phrase: Šuo yra ant lovos.
+  Translation: The dog is on the bed.
+  Not ready: true
+```
 
 Recording the lines is in [voices.md](voices.md).
 

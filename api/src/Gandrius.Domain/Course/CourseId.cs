@@ -33,6 +33,7 @@ public static partial class CourseId
             WrittenDrill drill => ("d", drill.Text.Replace("[", "").Replace("]", "")),
             FramedDrill drill => ("d", FormOfAWord().Replace(drill.Frame, "")),
             Table table => ("t", $"{table.Text} {table.Form}"),
+            Pair pair => ("r", pair.Lithuanian.First()),
             _ => throw new ArgumentException($"No id for a {content.GetType().Name}", nameof(content)),
         };
         var words = InPlainLetters(text);

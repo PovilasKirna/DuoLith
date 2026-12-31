@@ -61,17 +61,18 @@ public sealed class ReleasedCourseTests
     private static ReleasedLine Word(string id) => new(id, new Word(id, id));
 
     [Fact]
-    public void ATableIsPractisedAgainLikeADrill()
+    public void ATableAndAPairArePractisedAgainLikeADrill()
     {
-        var topic = new ReleasedTopic("maistas", "Maistas", "Food", "", [["w-1", "t-1"]], [["p-1"]]);
+        var topic = new ReleasedTopic("maistas", "Maistas", "Food", "", [["w-1", "t-1", "r-1"]], [["p-1"]]);
         var course = new ReleasedCourse(
             [new ReleasedLevel(1, "One", [topic])],
             [
                 new ReleasedLine("w-1", new Word("gerti", "to drink")),
                 new ReleasedLine("p-1", new Phrase("Geriu.", "I drink.", [], [])),
                 new ReleasedLine("t-1", new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu", "geri", "geria", "geriame", "geriate"], ["gerk"])),
+                new ReleasedLine("r-1", new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-1", "w-2").Finish()),
             ]);
 
-        Assert.Equal(["p-1", "t-1"], course.FindLesson("maistas-p1")!.LineIds);
+        Assert.Equal(["p-1", "t-1", "r-1"], course.FindLesson("maistas-p1")!.LineIds);
     }
 }

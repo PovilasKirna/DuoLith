@@ -30,6 +30,12 @@ const items = ITEMS.map((i) => {
       decoys: i.x || [],
     };
   if (i.k === 't') return { kind: 'table', ...base, form: TIMES[i.form], forms: i.forms, decoys: i.x };
+  if (i.k === 'r') {
+    const { swapped, question, who, whom, tip } = i;
+    const bare = [who, whom].find((id) => !ART[id]);
+    if (bare) throw Error(`${i.id}: ${bare} has no picture`);
+    return { kind: 'pair', ...base, swapped, question, who, whom, tip, form: 'accusative' };
+  }
   // A form's name can hold a comma ("jis, ji and jie form"), so named options are cut only before the next name.
   const options = i.opts
     .split(i.opts.includes('=') ? /,(?=[^,]*=)/ : ',')
@@ -38,7 +44,9 @@ const items = ITEMS.map((i) => {
     .map(([text, name]) => ({ text, name: name || null }));
   return { kind: 'drill', ...base, options, tip: i.tip };
 });
-const drills = new Set(items.filter(({ kind }) => kind === 'drill' || kind === 'table').map(({ id }) => id));
+const drills = new Set(
+  items.filter(({ kind }) => ['drill', 'table', 'pair'].includes(kind)).map(({ id }) => id),
+);
 const written = BOOKS.flatMap((b, n) => b.t.filter((t) => t.ls).map((t) => ({ ...t, level: n + 1 })));
 const steps = stepsOf(
   written.map(({ id, level, ls, pr }) => ({ id, level, lessons: ls, practice: pr })),

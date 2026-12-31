@@ -37,6 +37,71 @@ Phrases:
     Decoys:
       - aš
       - šeši
+  - Id: 1p-cia-tavo-dovana
+    Phrase: Čia tavo dovana.
+    Translation: This is your present.
+    Alternative versions:
+      - Tai tavo dovana.
+    Not ready: true
+  - Id: 1p-siandien-mano-gimtadienis
+    Phrase: Šiandien mano gimtadienis.
+    Translation: Today is my birthday.
+    Alternative versions:
+      - Šiandien yra mano gimtadienis.
+      - Mano gimtadienis šiandien.
+      - Šiandien mano gimimo diena.
+    Not ready: true
+  - Id: 1p-tortas-yra-ant-stalo
+    Phrase: Tortas yra ant stalo.
+    Translation: The birthday cake is on the table.
+    Alternative versions:
+      - Tortas ant stalo.
+    Not ready: true
+  - Id: 1p-ar-siandien-tavo-gimtadienis
+    Phrase: Ar šiandien tavo gimtadienis?
+    Translation: Is it your birthday today?
+    Alternative versions:
+      - Ar tavo gimtadienis šiandien?
+      - Ar šiandien yra tavo gimtadienis?
+      - Ar šiandien tavo gimimo diena?
+    Not ready: true
+  - Id: 1p-su-gimtadieniu-mama
+    Phrase: Su gimtadieniu, mama!
+    Translation: Happy birthday, mum!
+    Alternative versions:
+      - Su gimimo diena, mama!
+    Not ready: true
+  - Id: 1p-aciu-kaip-grazu
+    Phrase: Ačiū! Kaip gražu!
+    Translation: Thank you! How beautiful!
+    Not ready: true
+  - Id: 1p-siandien-geguzes-pirma
+    Phrase: Šiandien gegužės pirma.
+    Translation: Today is the first of May.
+    Alternative versions:
+      - Šiandien yra gegužės pirma.
+      - Šiandien gegužės pirmoji.
+      - Šiandien yra gegužės pirmoji.
+    Not ready: true
+  - Id: 1p-man-patinka-dovanos
+    Phrase: Man patinka dovanos.
+    Translation: I like presents.
+    Alternative versions:
+      - Aš mėgstu dovanas.
+      - Mėgstu dovanas.
+    Not ready: true
+  - Id: 1p-cia-du-obuoliai
+    Phrase: Čia du obuoliai.
+    Translation: Here are two apples.
+    Alternative versions:
+      - Čia yra du obuoliai.
+    Not ready: true
+  - Id: 1p-cia-trys-knygos
+    Phrase: Čia trys knygos.
+    Translation: Here are three books.
+    Alternative versions:
+      - Čia yra trys knygos.
+    Not ready: true
 Drills:
   - Id: 1d-trys-dovanos
     Frame: Čia trys {dovana:nom.pl}.
@@ -65,3 +130,14 @@ Lessons:
     - 1d-sausio
     - 1d-geguzes
     - 1d-du-tortai
+Practice:
+  - - 1p-cia-tavo-dovana
+    - 1p-siandien-mano-gimtadienis
+    - 1p-tortas-yra-ant-stalo
+    - 1p-ar-siandien-tavo-gimtadienis
+    - 1p-su-gimtadieniu-mama
+  - - 1p-aciu-kaip-grazu
+    - 1p-siandien-geguzes-pirma
+    - 1p-man-patinka-dovanos
+    - 1p-cia-du-obuoliai
+    - 1p-cia-trys-knygos

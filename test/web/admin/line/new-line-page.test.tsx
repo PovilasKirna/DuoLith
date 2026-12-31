@@ -1,6 +1,7 @@
+import { gerti } from '@test/helpers/engine';
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AdminLine, LinePreview, NewLine, WrittenLine } from '@/api/admin';
@@ -46,9 +47,10 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
     if (request.method === 'POST') {
       const body = await request.json();
       if (pathname.endsWith('/preview')) {
-        const made = body.line.kind === 'table' && {
-          ...{ form: 'present', forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'], decoys: ['gerk'] },
-        };
+        const made = {
+          table: { form: 'present', forms: gerti.forms, decoys: ['gerk'] },
+          pair: { swapped: 'The dog sees the cat.', question: 'Who sees whom?', tip: 'Šunį says whom.' },
+        }[body.line.kind as string];
         return answer({ finished: { id: 'new-line', ...body.line, ...made }, problems: server.problems });
       }
       server.added.push(body);
@@ -125,6 +127,34 @@ test('another kind of line keeps the words', async () => {
     ...{ lesson: 1, isPractice: false, isHeld: true },
     line: { kind: 'word', lt: 'sūris', en: 'cheese', syllables: 'SŪ-ris' },
   });
+});
+
+test('a pair needs two words with a picture', async () => {
+  const word = (id: string, lt: string, en: string) =>
+    ({ ...listed(id, lt, en, 'raides'), kind: 'word' }) as AdminLine;
+  server.lines.push(
+    word('w-suo', 'šuo', 'dog'),
+    word('w-aciu', 'ačiū', 'thank you'),
+    word('w-kate', 'katė', 'cat'),
+  );
+  await openForm();
+  await press('Who and whom');
+  await userEvent.type(field(/^Lithuanian/), '[[Šunį] mato katė.');
+  await userEvent.type(field(/^English/), 'The cat [[sees] the dog.');
+  expect(screen.getByRole('button', { name: 'Add it' })).toBeDisabled();
+  const who = screen.getByRole('combobox', { name: 'Who does it' });
+  expect(
+    within(who)
+      .getAllByRole('option')
+      .map((each) => each.textContent),
+  ).toEqual(['Choose a word', 'katė (cat)', 'šuo (dog)']);
+  await userEvent.selectOptions(who, 'katė (cat)');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Whom it’s done to' }), 'šuo (dog)');
+  expect(await screen.findByText('The dog sees the cat.')).toBeInTheDocument();
+  await press('Add it');
+  await waitFor(() => expect(server.added).toHaveLength(1));
+  const texts = { lt: '[Šunį] mato katė.', en: 'The cat [sees] the dog.' };
+  expect(server.added[0]?.line).toEqual({ kind: 'pair', ...texts, who: 'w-kate', whom: 'w-suo' });
 });
 
 test('a table needs a verb and a time, and shows the forms that the rules make', async () => {

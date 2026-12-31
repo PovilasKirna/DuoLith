@@ -21,6 +21,7 @@ export function isFilledIn(line: WrittenLine): boolean {
   // A gap without its word still has its marks.
   if (line.kind === 'frame') texts.push(line.rule, readFrame(line.frame)?.word ?? '?');
   if (line.kind === 'drill') texts.push(line.tip, ...line.options.map(({ text }) => text));
+  if (line.kind === 'pair') texts.push(line.who, line.whom);
   return texts.every((text) => text.trim());
 }
 
@@ -36,6 +37,7 @@ export function replaceWord(line: WrittenLine, wrong: string, right: string): Wr
     case 'word':
     case 'drill':
     case 'table':
+    case 'pair':
       return { ...line, lt: fix(line.lt) };
     case 'phrase':
       return {

@@ -54,8 +54,8 @@ public sealed record CourseDraft(
     }
 
     /// <summary>
-    /// Each topic has its words first, then its phrases, then its drills, then its tables, as the files in course/ do. A line that was added
-    /// in the panel comes last in its topic otherwise, and then the copy in git would be a different course.
+    /// Each topic has its words first, then its phrases, then its drills, its tables and its pairs, as the files in course/ do. A line
+    /// that was added in the panel comes last in its topic otherwise, and then the copy in git would be a different course.
     /// </summary>
     private static IEnumerable<Line> InFileOrder(IEnumerable<Line> lines) =>
         lines.GroupBy(line => line.TopicId).SelectMany(topic => topic.OrderBy(line => line.Content switch
@@ -63,6 +63,7 @@ public sealed record CourseDraft(
             Word => 0,
             Phrase => 1,
             Table => 3,
+            Pair => 4,
             _ => 2,
         }));
 

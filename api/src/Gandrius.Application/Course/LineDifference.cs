@@ -61,6 +61,20 @@ public static class LineDifference
                 [LineField.Forms] = string.Join(", ", table.Forms),
                 [LineField.Decoys] = string.Join(", ", table.Decoys),
             },
+            Pair pair => new()
+            {
+                [LineField.Lithuanian] = pair.Text,
+                [LineField.Who] = pair.Who,
+                [LineField.Whom] = pair.Whom,
+            },
+            FinishedPair pair => new()
+            {
+                [LineField.Lithuanian] = pair.Text,
+                [LineField.Who] = pair.Who,
+                [LineField.Whom] = pair.Whom,
+                [LineField.Swapped] = pair.Swapped,
+                [LineField.Tip] = pair.Tip,
+            },
             _ => [],
         };
         if (content is not null)
@@ -99,6 +113,13 @@ public enum LineField
 
     /// <summary>What stands in a finished table.</summary>
     Forms,
+
+    /// <summary>The line of the word whose picture does something in a pair.</summary>
+    Who,
+    Whom,
+
+    /// <summary>The wrong answer of a finished pair.</summary>
+    Swapped,
 
     /// <summary>Whether the next release may have it.</summary>
     Ready,
