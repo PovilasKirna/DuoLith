@@ -11,7 +11,7 @@ import {
   spoiltGold,
   startSession,
 } from '@/engine/session';
-import { buildSteps, itemsIn, stepContext } from '@/engine/steps';
+import { buildSteps, itemsIn, type PracticeWay, stepContext } from '@/engine/steps';
 import { SpeechMemory } from '@/exercises/speech';
 import { useMoment } from '@/moments/useMoment';
 import type { Attempt, Item, Lesson, Verdict } from '@/types';
@@ -22,8 +22,7 @@ type Props = {
   wrongOptions?: Item[];
   /** Asks for the long lesson without help, for gold. */
   hard?: boolean;
-  /** Phrases are typed as heard. */
-  byEar?: boolean;
+  way?: PracticeWay;
   /** Goes on with this session instead of starting one. */
   saved?: Session;
   /** Called with every new state of the session. */
@@ -41,7 +40,7 @@ export function LessonRun({
   lesson,
   wrongOptions,
   hard = false,
-  byEar = false,
+  way,
   saved,
   onChange,
   onQuit,
@@ -55,7 +54,7 @@ export function LessonRun({
   const [session, dispatch] = useReducer(sessionReducer, null, () => {
     if (saved) return saved;
     const play = nextPlay(lesson, store.stepProgress(lesson), hard);
-    const context = { ...stepContext({ course, sound, progress: store }), wrongOptions, byEar };
+    const context = { ...stepContext({ course, sound, progress: store }), wrongOptions, way };
     return startSession(lesson, play, buildSteps(lesson, play, context), hearts, Date.now());
   });
 
@@ -65,6 +64,7 @@ export function LessonRun({
   useEffect(() => dispatch({ type: 'hearts', hearts }), [hearts]);
   useEffect(() => onChange?.(session), [onChange, session]);
 
+  const current = currentStep(session);
   /** Not known any more after a refresh. */
   const [answerId, setAnswerId] = useState<string | null>(null);
   const check = (verdict: Verdict, attempt: Attempt) => {
@@ -72,8 +72,9 @@ export function LessonRun({
     for (const { itemId, ok, repeat } of checkedAnswers(sessionReducer(session, action), (id) => id in items))
       setAnswerId(store.recordAnswer({ itemId, ok, repeat, attempt, lessonId: lesson.id }, lesson.kind));
     dispatch(action);
+    // A card has said its answer already, so the next one comes right away.
+    if (current?.step.type === 'card') dispatch({ type: 'continue', now: Date.now() });
   };
-  const current = currentStep(session);
   const goldIsGone = spoiltGold(session) && !store.stepProgress(lesson).isGold;
   const goOn = () => {
     const next = () => dispatch({ type: 'continue', now: Date.now() });
@@ -90,6 +91,7 @@ export function LessonRun({
         <LessonPlayer
           step={current.step}
           position={session.index}
+          count={`${session.index + 1} of ${session.queue.length}`}
           repeat={current.repeat}
           repeatsMisses
           progress={progressShare(session)}

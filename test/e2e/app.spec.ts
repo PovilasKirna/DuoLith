@@ -243,6 +243,32 @@ test('a learner sees how the genitive is doing, and practises it', async ({ page
   await expect(page.getByText('5 of your 5 lines are strong.')).toBeVisible();
 });
 
+test('a learner turns over cards with their words, and one they didn’t know comes back', async ({ page }) => {
+  await page.addInitScript(() => {
+    const known = { strength: 2, dueAt: Date.now() + 1e8 };
+    const items = Object.fromEntries(['w-kate', 'w-suo', '1w-ranka'].map((id) => [id, known]));
+    localStorage['gandrius-progress'] ??= JSON.stringify({ version: 1, updatedAt: 1, items });
+  });
+  await page.goto('/practise');
+  await page.getByRole('link', { name: /^Cards.*3 words$/ }).click();
+  await expect(page.getByText('1 of 3')).toBeVisible();
+  const missed = await page.getByRole('heading', { level: 1 }).innerText();
+  for (const judged of ['Not yet', 'I knew it', 'I knew it']) {
+    await press(page, 'Turn it over');
+    await press(page, judged);
+  }
+  await expect(page.getByRole('heading', { name: /the one you missed/ })).toBeVisible();
+  await press(page, 'Continue');
+  // The keys do the same.
+  await expect(page.getByRole('heading', { level: 1, name: missed })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('2');
+  await expect(page.getByRole('heading', { name: 'Šaunu!' })).toBeVisible();
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await expect(page).toHaveURL('/practise');
+});
+
 test('the page of a word shows what someone answered wrong', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   const missed = page.waitForRequest((request) => !!missedWord(request));

@@ -73,6 +73,7 @@ import {
   isPracticeKind,
   type PracticeKind,
   practiceLesson,
+  practiceWay,
   wordPractice,
 } from '@/pages/practiceKinds';
 import { SettingsPage } from '@/pages/SettingsPage';
@@ -375,9 +376,7 @@ function Practice({ kind }: { kind: PracticeKind }) {
   const navigate = useNavigate();
   if (!lesson) return <Navigate to="/practise" replace />;
   const back = () => navigate({ to: '/practise', replace: true });
-  return (
-    <LessonFlow lesson={lesson} visit={visit} byEar={kind === 'listening'} onLeave={back} onDone={back} />
-  );
+  return <LessonFlow lesson={lesson} visit={visit} way={practiceWay[kind]} onLeave={back} onDone={back} />;
 }
 
 /** The practice that was open before a refresh, or a new one. */

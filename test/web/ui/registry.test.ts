@@ -43,10 +43,11 @@ test('every component is in the registry, except those with the stork or the cou
 });
 
 test('a full page is a Screen, which has its buttons where people expect them', () => {
-  // The tabs, the admin panel, the player of the lessons, the front page and the guides have a layout of their own.
+  // The tabs, the admin panel, the player of the lessons and its cards, the front page and the guides have a layout of their own.
   const others = [
     'admin/AdminFrame.tsx',
     'layout/Shell.tsx',
+    'player/CardScreen.tsx',
     'player/LessonPlayer.tsx',
     'site/FrontPage.tsx',
     'site/guides/GuidePage.tsx',

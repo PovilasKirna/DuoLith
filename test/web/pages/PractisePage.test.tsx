@@ -16,6 +16,7 @@ test('counts the lines for each kind of practice', async () => {
   const link = (name: RegExp) => screen.getByRole('link', { name });
   expect(link(/^Weak spots.*2 lines$/)).toHaveAttribute('href', '/practice/weak');
   expect(link(/^Your endings/)).toHaveAttribute('href', '/endings');
+  expect(link(/^Cards.*2 words$/)).toHaveAttribute('href', '/practice/cards');
   expect(link(/^Listening.*1 line$/)).toHaveAttribute('href', '/practice/listening');
 });
 

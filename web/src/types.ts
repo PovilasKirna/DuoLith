@@ -80,7 +80,9 @@ export type Step =
   | { type: 'typing'; itemId: ItemId; heard: boolean }
   | { type: 'letter'; itemId: ItemId; options: string[] }
   | { type: 'ending'; itemId: ItemId; options: string[] }
-  | { type: 'match'; itemIds: ItemId[] };
+  | { type: 'match'; itemIds: ItemId[] }
+  /** Only in practice. They say themselves whether they knew the word. */
+  | { type: 'card'; itemId: ItemId };
 export type StepType = Step['type'];
 export type StepOf<T extends StepType> = Extract<Step, { type: T }>;
 

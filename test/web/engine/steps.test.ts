@@ -131,7 +131,7 @@ test('practice asks up to nine lines, each of them once', () => {
 test('listening practice is typed as heard, also while listening is paused', () => {
   const itemIds = course.items.flatMap((item) => (item.kind === 'phrase' ? [item.id] : [])).slice(0, 5);
   const listening: Lesson = { ...lesson('raides-1'), kind: 'practice', itemIds };
-  const steps = buildSteps(listening, null, contextWith({ byEar: true, listeningPaused: true }));
+  const steps = buildSteps(listening, null, contextWith({ way: 'byEar', listeningPaused: true }));
   expect(steps).toHaveLength(5);
   for (const step of steps) expect(step).toMatchObject({ type: 'typing', heard: true });
 });

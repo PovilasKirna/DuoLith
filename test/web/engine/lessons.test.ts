@@ -66,6 +66,8 @@ function answer(step: Step, right: boolean): Verdict {
       const text = right ? layTiles(step.tiles, plain(item.lt)) : `${step.tiles[0]} ${step.tiles[0]}`;
       return judge.lithuanian(text, item, { strict: true, heard: step.type === 'tapHear' });
     }
+    case 'card':
+      throw new Error('Only a practice has cards');
     case 'typing':
       return judge.lithuanian(right ? plain(item.lt) : 'ne', item, { heard: step.heard });
   }

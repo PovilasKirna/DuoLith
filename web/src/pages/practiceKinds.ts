@@ -1,17 +1,23 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
 import { strengthOf } from '@/engine/progress';
 import { shuffle } from '@/engine/random';
+import type { PracticeWay } from '@/engine/steps';
 import type { DrillForm, ItemId, Lesson } from '@/types';
 
 /**
- * What the last part of /practice/... can be: lines that are due, lines missed lately, typing phrases by ear, or
- * anything learnt so far to win back a heart.
+ * What the last part of /practice/... can be: lines that are due, lines missed lately, typing phrases by ear, words on
+ * cards, or anything learnt so far to win back a heart.
  */
-export const practiceKinds = ['review', 'weak', 'listening', 'hearts'] as const;
+export const practiceKinds = ['review', 'weak', 'listening', 'cards', 'hearts'] as const;
 export type PracticeKind = (typeof practiceKinds)[number];
 
 export const isPracticeKind = (kind: string): kind is PracticeKind =>
   (practiceKinds as readonly string[]).includes(kind);
+
+export const practiceWay: Partial<Record<PracticeKind, PracticeWay>> = {
+  listening: 'byEar',
+  cards: 'onCards',
+};
 
 type Services = { course: Course; sound: Sound; store: ProgressStore };
 
@@ -21,11 +27,14 @@ export function practiceItems(kind: PracticeKind, { course, sound, store }: Serv
   if (kind === 'weak') return store.weakItems;
   return course.items
     .filter((item) => store.progress.items[item.id])
+    .filter((item) => kind !== 'cards' || item.kind === 'word')
     .filter((item) => kind !== 'listening' || (item.kind === 'phrase' && sound.canHear(item.id)))
     .map((item) => item.id);
 }
 
 const LINES = 9;
+/** A card is quicker than an exercise. */
+const CARDS = 12;
 /** With fewer, the same word would have to come twice in a row. */
 const FEWEST = 5;
 
@@ -34,8 +43,13 @@ export function practiceLesson(kind: PracticeKind, services: Services): Lesson |
   const items = practiceItems(kind, services);
   if (!items.length) return null;
   // Reviews go in the order the lines became due; for the rest, a new mix each time.
-  const itemIds = (kind === 'review' ? items : shuffle(items, Math.random)).slice(0, LINES);
-  return practiceOf(itemIds);
+  if (kind === 'review') return practiceOf(items.slice(0, LINES));
+  const mixed = shuffle(items, Math.random);
+  if (kind !== 'cards') return practiceOf(mixed.slice(0, LINES));
+  const isDue = new Set(services.store.dueItems);
+  return practiceOf(
+    [...mixed.filter((id) => isDue.has(id)), ...mixed.filter((id) => !isDue.has(id))].slice(0, CARDS),
+  );
 }
 
 /** A word with the learnt lines that say it, and a few others to go between when those are few. */

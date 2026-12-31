@@ -41,6 +41,15 @@ export function PractisePage() {
         </Link>
       </Row>
       <Kind
+        kind="cards"
+        title="Cards"
+        detail="Turn over your words"
+        lines={linesFor('cards')}
+        unit="word"
+        icon={<Icon name="cards" size={30} />}
+        colour="bg-level-2"
+      />
+      <Kind
         kind="listening"
         title="Listening"
         detail="Type what you hear"
@@ -96,17 +105,19 @@ type KindProps = {
   title: string;
   detail: string;
   lines: number;
+  /** What `lines` counts, for a screen reader. */
+  unit?: 'line' | 'word';
   icon: ReactNode;
   colour: string;
 };
 
-function Kind({ kind, title, detail, lines, icon, colour }: KindProps) {
+function Kind({ kind, title, detail, lines, unit = 'line', icon, colour }: KindProps) {
   const inside = (
     <>
       <RowIcon colour={colour}>{icon}</RowIcon>
       <RowText title={title} detail={detail} />
       <b className="text-xl">
-        {lines} <span className="sr-only">{lines === 1 ? 'line' : 'lines'}</span>
+        {lines} <span className="sr-only">{lines === 1 ? unit : `${unit}s`}</span>
       </b>
     </>
   );
