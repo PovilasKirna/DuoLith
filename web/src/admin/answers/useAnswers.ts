@@ -12,7 +12,8 @@ import { useAdmin } from '../useAdmin';
 
 const FAILED = 'That didn’t work. Try again.';
 const CHANGED = 'Someone has changed that sentence in the meantime, so nothing was saved.';
-const TOO_MUCH = 'That sentence has no room for another answer. Take one out on its own page first.';
+const TOO_MUCH =
+  'That didn’t fit. A sentence can have 20 other right answers, each with at most 200 letters.';
 const OFF = 'The course comes from the files of the project here, so nothing has changed.';
 
 /** Wrong answers that several people gave, and what an editor says about them. */

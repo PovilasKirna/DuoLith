@@ -100,13 +100,14 @@ test('nothing can be accepted while the course comes from git, but an answer can
   await open();
   expect(await screen.findAllByRole('button', { name: /^It’s wrong/ })).toHaveLength(2);
   expect(screen.queryByRole('button', { name: /^Accept it/ })).not.toBeInTheDocument();
+  expect(screen.getByText(/You can say that an answer is wrong/)).toBeInTheDocument();
 });
 
 test.each([
   { status: 409, conflict: { isEditingOff: true }, says: /comes from the files of the project here, so/ },
   { status: 409, conflict: { isEditingOff: false }, says: /changed that sentence in the meantime/ },
   { status: 404, conflict: null, says: /changed that sentence in the meantime/ },
-  { status: 400, conflict: null, says: /no room for another answer/ },
+  { status: 400, conflict: null, says: /20 other right answers, each with at most 200/ },
   { status: 500, conflict: null, says: 'That didn’t work. Try again.' },
 ])('it says why nothing was saved: $status $conflict', async ({ status, conflict, says }) => {
   await open();
