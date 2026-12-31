@@ -30,6 +30,7 @@ export function GiveRole({ people }: { people: PeopleActions }) {
     event.preventDefault();
     if (!address.trim() || isLooking) return;
     setLooking(true);
+    setFound(null);
     setNews(null);
     people.forget();
     void people.checkSignIn();
