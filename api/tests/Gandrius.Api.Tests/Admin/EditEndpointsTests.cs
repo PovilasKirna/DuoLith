@@ -33,12 +33,13 @@ public sealed class EditEndpointsTests(ReleasedCourse released) : IClassFixture<
         Assert.Equal(("šuo", "a dog"), (Text(after.GetProperty("written"), "lt"), Text(after.GetProperty("written"), "en")));
         var change = after.GetProperty("history")[0];
         Assert.Equal(("changed", "Ona", "dog"), (Text(change, "kind"), Text(change, "by"), Text(change.GetProperty("before"), "en")));
-        Assert.Equal(("english", "dog", "a dog"), FieldOf(change));
+        (string?, string?, string?)[] fields = [("english", "dog", "a dog"), ("ready", "Yes", "Not yet")];
+        Assert.Equal(fields, FieldsOf(change));
 
         var history = await ona.Browser.GetFromJsonAsync<JsonElement>("/api/admin/history?part=course&words=a dog");
         var entry = Assert.Single(history.GetProperty("entries").EnumerateArray());
         Assert.Equal(("line-changed", "šuo", "w-suo"), (Text(entry, "kind"), Text(entry, "about"), Text(entry, "lineId")));
-        Assert.Equal(("english", "dog", "a dog"), FieldOf(entry));
+        Assert.Equal(fields, FieldsOf(entry));
     }
 
     [PostgresFact]
@@ -143,9 +144,7 @@ public sealed class EditEndpointsTests(ReleasedCourse released) : IClassFixture<
 
     private static string? Text(JsonElement from, string name) => from.GetProperty(name).GetString();
 
-    private static (string?, string?, string?) FieldOf(JsonElement change)
-    {
-        var field = Assert.Single(change.GetProperty("changes").EnumerateArray());
-        return (Text(field, "field"), Text(field, "before"), Text(field, "after"));
-    }
+    private static (string?, string?, string?)[] FieldsOf(JsonElement change) =>
+        [.. change.GetProperty("changes").EnumerateArray().Select(field =>
+            (Text(field, "field"), Text(field, "before"), Text(field, "after")))];
 }
