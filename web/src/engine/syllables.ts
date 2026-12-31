@@ -3,12 +3,13 @@ import { type Random, shuffle } from './random';
 
 /** The syllables with the capitals that the word has: "Lie", "tu", "va". */
 export function syllablesOf({ lt, syllables }: Word): string[] {
+  const text = lt.normalize();
   let from = 0;
   // An app from before words had syllables can have saved the course without them.
   return (syllables?.parts ?? []).map((part) => {
     const at = from;
     from += part.length;
-    return lt.slice(at, from);
+    return text.slice(at, from);
   });
 }
 

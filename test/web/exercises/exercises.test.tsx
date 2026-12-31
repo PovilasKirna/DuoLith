@@ -67,6 +67,7 @@ test('syllables: they build the word, and nothing counts before the last place i
   expect(screen.getByRole('img', { name: 'notebook' })).toBeInTheDocument();
   for (const part of ['są', 'siu', 'vi']) await click(button(part));
   expect(mark()).toBeNull();
+  expect(screen.getByRole('group', { name: 'Your answer' })).toHaveAccessibleDescription('3 of 4 parts');
   await click(button('nys'));
   // Every place is taken, so another one doesn't fit.
   await click(button('nis'));

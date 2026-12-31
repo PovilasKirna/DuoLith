@@ -1,5 +1,6 @@
 import { course, seeded, wordItem } from '@test/helpers/engine';
 import { expect, test } from 'vitest';
+import { markSpelling } from '@/engine/judge';
 import { syllablesOf, syllableTiles } from '@/engine/syllables';
 import type { Word } from '@/types';
 
@@ -11,6 +12,12 @@ const word = (lt: string, ...parts: string[]): Word => ({
 test('the syllables keep the capital of a name', () => {
   expect(syllablesOf(word('Lietuva', 'lie', 'tu', 'va'))).toEqual(['Lie', 'tu', 'va']);
   expect(syllablesOf(wordItem('w', 'Lietuva', ''))).toEqual([]);
+});
+
+test('a word whose accents are letters of their own can be built too', () => {
+  const apart = word('sąsiuvinis'.normalize('NFD'), 'są', 'siu', 'vi', 'nis');
+  expect(syllablesOf(apart)).toEqual(['są', 'siu', 'vi', 'nis']);
+  expect(markSpelling(apart, 'sąsiuvinis').ok).toBe(true);
 });
 
 test('the wrong tiles look like the right ones, and none is one of them', () => {

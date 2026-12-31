@@ -22,7 +22,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 /** The parts of a word, with the louder one filled. The writing doesn't show it, and a learner can't guess it. */
 export function Syllables({ word }: { word: Word }) {
   const parts = syllablesOf(word);
-  const louder = word.syllables?.louder;
+  const louder = word.syllables?.louder ?? 0;
   if (parts.length < 2) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -40,7 +40,8 @@ export function Syllables({ word }: { word: Word }) {
       <p className="text-muted">
         <span aria-hidden="true">The filled part is louder.</span>
         <span className="sr-only">
-          The louder part is <span lang="lt">{parts[louder ?? 0]}</span>.
+          In parts: <span lang="lt">{parts.join(', ')}</span>. Part {louder + 1},{' '}
+          <span lang="lt">{parts[louder]}</span>, is louder.
         </span>
       </p>
     </div>

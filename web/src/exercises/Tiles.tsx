@@ -56,8 +56,17 @@ export function Tiles({ tiles, slots, lang, verdict, onChange }: Props) {
   return (
     <LayoutGroup id={group}>
       <div className="flex flex-col gap-5 short:gap-2 md:mx-auto md:w-full md:max-w-2xl">
+        {slots && (
+          <p id={`${group}-places`} className="sr-only">
+            {placed.length} of {slots} parts
+          </p>
+        )}
         <Reaction kind={outcome === 'open' ? 'none' : outcome}>
-          <fieldset aria-label="Your answer" className={slots ? inSlots : onLines}>
+          <fieldset
+            aria-label="Your answer"
+            aria-describedby={slots ? `${group}-places` : undefined}
+            className={slots ? inSlots : onLines}
+          >
             {placed.map((index) => (
               <Flying key={index} index={index}>
                 <Tile
