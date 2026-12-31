@@ -502,7 +502,7 @@ test('releases in the admin panel', async ({ page }) => {
       recording: { text: lt, hash: id.padEnd(64, '1'), voice: 'alice', way: 'alone' },
       ...{ change: 'changed', problems: [], isHeld: false, isOut: false, ...more },
     },
-    ...{ changes, by: 'Jonas' },
+    ...{ changes, by: 'Jonas', isGone: false },
   });
   const lines = [
     changed('l1', 'Aš mėgstu ledus.', {}, [

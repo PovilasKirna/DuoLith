@@ -50,17 +50,19 @@ export function ReleasesPage() {
                 action={
                   isOff
                     ? null
-                    : ({ line }) =>
-                        line.change === 'taken-out'
-                          ? { name: 'Bring it back', run: () => can.bringBack(line) }
-                          : { name: 'Wait', run: () => can.hold(line, true) }
+                    : ({ line, isGone }) =>
+                        line.change !== 'taken-out'
+                          ? { name: 'Wait', run: () => can.hold(line, true) }
+                          : isGone
+                            ? null
+                            : { name: 'Bring it back', run: () => can.bringBack(line) }
                 }
               />
             ) : (
               <p className="text-muted">
                 {changes.isSame
                   ? 'Nothing. Learners have all of it already.'
-                  : 'No lines, only how the lessons are put together.'}
+                  : 'No lines, only how the lessons or the drills are put together.'}
               </p>
             )}
           </Card>

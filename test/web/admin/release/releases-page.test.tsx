@@ -11,7 +11,7 @@ const changed = (id: string, lt: string, more: Partial<AdminLine> = {}): AdminLi
   ...{ change: 'changed', ...more },
 });
 const change = (one: AdminLine, changes: CourseChange['changes'] = []): CourseChange => ({
-  ...{ line: one, changes, by: 'Jonas' },
+  ...{ line: one, changes, by: 'Jonas', isGone: false },
 });
 const ASK = change(silent(changed('kiek', 'Kiek tai kainuoja?')), [
   { field: 'lithuanian', before: 'Kiek kainuoja?', after: 'Kiek tai kainuoja?' },
@@ -177,6 +177,12 @@ test('an admin can go back to an earlier version, after a question', async () =>
   expect(await screen.findByText('Version 13 is live.')).toBeInTheDocument();
   expect(server.sent).toEqual([{ path: '/api/admin/releases/13/live', method: 'POST', body: null }]);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('a line that the draft has lost can’t be brought back', async () => {
+  server.changes = { ...server.changes, lines: [{ ...GONE, isGone: true, by: null }] };
+  await open();
+  expect(rows()[0]).toBe('Before: Ar turite kortelę? Taken outPhrase in Maistas');
 });
 
 test('of many versions, only the last ones and the live one are there at first', async () => {

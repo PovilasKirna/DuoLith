@@ -9,7 +9,7 @@ import { KINDS } from '../words';
 type Props = {
   changes: CourseChange[];
   /** What can be done about each of them, or null when nothing can. */
-  action: ((change: CourseChange) => { name: string; run: () => void }) | null;
+  action: ((change: CourseChange) => { name: string; run: () => void } | null) | null;
   isBusy: boolean;
 };
 
