@@ -75,10 +75,12 @@ public sealed record ComparedLine(
 
     private bool IsWrittenTheSame => LiveWritten is null || CourseJson.Write(LiveWritten) == CourseJson.Write(Written.Content);
 
-    /// <summary>What learners have now, and what they get. When that's the same, what editors wrote.</summary>
+    /// <summary>
+    /// What learners have now, and what they get. When that's the same, or the rules can't finish it, what editors wrote.
+    /// </summary>
     public IReadOnlyList<FieldChange> Differences =>
         Change != LineChange.Changed ? []
-        : LooksTheSame ? LineDifference.Between(LiveWritten, Written.Content)
+        : LooksTheSame || Finished is null ? LineDifference.Between(LiveWritten ?? Live, Written.Content)
         : LineDifference.Between(Live, Finished);
 
     public LineChange Change =>

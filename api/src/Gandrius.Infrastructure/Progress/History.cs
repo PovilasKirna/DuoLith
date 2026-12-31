@@ -30,6 +30,8 @@ internal sealed class History(
             .OrderBy(row => row.GuestId != null).ThenBy(row => row.ImportedAt).ToListAsync(cancellationToken);
         var answers = await database.Answers.AsNoTracking()
             .Where(row => row.LearnerId == learner.Id).ToListAsync(cancellationToken);
+        var knownChanges = await database.KnownChanges.AsNoTracking()
+            .Where(row => row.LearnerId == learner.Id).ToListAsync(cancellationToken);
         var settings = await database.SettingsChanges.AsNoTracking()
             .Where(row => row.LearnerId == learner.Id).ToListAsync(cancellationToken);
 
@@ -47,6 +49,7 @@ internal sealed class History(
 
         var rows = answers.Select(row => (row.Position, row.GuestId, Event: (ProgressEvent)row.ToEvent()))
             .Concat(lessons.Select(row => (row.Position, row.GuestId, Event: (ProgressEvent)row.ToEvent())))
+            .Concat(knownChanges.Select(row => (row.Position, row.GuestId, Event: (ProgressEvent)row.ToEvent())))
             .Concat(settings.Select(row => (row.Position, GuestId: (Guid?)null, Event: (ProgressEvent)row.ToEvent())))
             .OrderBy(row => row.Position)
             .ToList();

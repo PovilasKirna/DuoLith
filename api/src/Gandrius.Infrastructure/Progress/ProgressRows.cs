@@ -62,6 +62,19 @@ internal sealed record StoredLesson(
         EventId, new FinishedLesson(LessonId, IsPractice, Mistakes, FinishedAt, Day, Part, Parts, IsHard));
 }
 
+/// <summary>"I know this", or taking it back.</summary>
+internal sealed record StoredKnownChange(
+    Guid LearnerId,
+    Guid EventId,
+    int Position,
+    string ItemId,
+    bool IsKnown,
+    DateTimeOffset ChangedAt,
+    Guid? GuestId = null)
+{
+    public KnownChanged ToEvent() => new(EventId, new KnownChange(ItemId, IsKnown, ChangedAt));
+}
+
 internal sealed record StoredSettings(
     Guid LearnerId,
     Guid EventId,
@@ -113,6 +126,10 @@ internal sealed class StoredMemory(Guid learnerId, string itemId)
     public int Strength { get; set; }
 
     public DateTimeOffset DueAt { get; set; }
+
+    public DateTimeOffset? KnownAt { get; set; }
+
+    public ItemMemory ToMemory() => new(Strength, DueAt, KnownAt);
 }
 
 internal sealed class LessonDone(Guid learnerId, string lessonId)
