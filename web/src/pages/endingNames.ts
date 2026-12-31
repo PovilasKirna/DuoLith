@@ -168,7 +168,7 @@ export const useNames: Record<string, UseName> = {
   job: { en: 'What someone is or becomes' },
   likes: { en: 'What you like' },
   long: { en: 'How long it lasts' },
-  lots: { en: 'After ten to twenty, and “how many”' },
+  lots: { en: 'After “how many”, “many”, and ten, twenty or thirty' },
   many: { en: 'After two to nine' },
   ne: { en: 'Saying no' },
   object: { en: 'What you have, see or do' },

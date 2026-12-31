@@ -13,7 +13,7 @@ const items = {
   'd-pienu': saved(5),
   'b-tu': saved(3),
 };
-const progress = { items };
+const progress = { learner: crypto.randomUUID(), items };
 
 test('each case has its count, and the weakest is offered for practice', async () => {
   await renderAt('/endings', { progress });
@@ -75,6 +75,24 @@ test('on a wide screen one of them is next to the list', async () => {
   expect(screen.getByRole('link', { current: 'page', name: /Instrumental/ })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Verbs' }));
   expect(screen.getByRole('heading', { level: 2, name: 'Past' })).toBeInTheDocument();
+});
+
+test('the list goes with the address, also after Back', async () => {
+  const { path, back } = await renderAt('/endings/genitive', { progress, wide: true });
+  await userEvent.click(await screen.findByRole('button', { name: 'Verbs' }));
+  await userEvent.click(screen.getByRole('link', { name: /Past/ }));
+  expect(path()).toBe('/endings/past');
+  await back();
+  await waitFor(() => expect(path()).toBe('/endings/genitive'));
+  expect(screen.getByRole('heading', { level: 2, name: 'Genitive' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Cases' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a window that gets narrow shows what the address says', async () => {
+  const { makeNarrow } = await renderAt('/endings/genitive', { progress, wide: true });
+  await userEvent.click(await screen.findByRole('button', { name: 'Verbs' }));
+  makeNarrow();
+  expect(screen.getByRole('heading', { level: 1, name: 'Genitive' })).toBeInTheDocument();
 });
 
 test('practises the weakest lines of a case first', async () => {

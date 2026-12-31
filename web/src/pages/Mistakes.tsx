@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { type Course, type Mistake, useCourse, useFindMistakes, type WordNotes } from '@/app/services';
+import {
+  type Course,
+  type Mistake,
+  useCourse,
+  useFindMistakes,
+  useProgress,
+  type WordNotes,
+} from '@/app/services';
 import { markDrill, markMeaning, markPicture, splitDrill } from '@/engine/judge';
 import { dayOf } from '@/engine/progress';
 import type { Drill, DrillForm, Item, ItemId } from '@/types';
@@ -15,7 +22,10 @@ export function Mistakes({ title, wordId, form, forms = [], uses = [] }: Props) 
   const course = useCourse();
   const find = useFindMistakes();
   const [mistakes, setMistakes] = useState<Mistake[]>([]);
+  const { learner } = useProgress().progress;
   useEffect(() => {
+    // The server knows nothing yet about someone new, or about progress that is still on its way.
+    if (!learner) return;
     let isHere = true;
     find(form ? { form } : { wordId }).then(
       (found) => isHere && setMistakes(found),
@@ -24,7 +34,7 @@ export function Mistakes({ title, wordId, form, forms = [], uses = [] }: Props) 
     return () => {
       isHere = false;
     };
-  }, [find, wordId, form]);
+  }, [find, learner, wordId, form]);
 
   const shown = mistakes.flatMap((mistake) => {
     const item = course.items.find(({ id }) => id === mistake.itemId);

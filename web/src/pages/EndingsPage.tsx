@@ -21,7 +21,13 @@ export function EndingsPage({ form: asked }: { form?: DrillForm }) {
   const course = useCourse();
   const { items } = useProgress().progress;
   const wide = useIsWide();
-  const [ofVerbs, setOfVerbs] = useState(() => !!asked && verbForms.includes(asked));
+  const [ofVerbs, setOfVerbs] = useState(isOfVerbs(asked));
+  // Another address, also after Back, starts with the list that its form is in.
+  const [last, setLast] = useState(asked);
+  if (last !== asked) {
+    setLast(asked);
+    setOfVerbs(isOfVerbs(asked));
+  }
   const list = standings(ofVerbs ? verbForms : caseForms, course, items);
   const weakest = list.find(({ met }) => met.length);
   // After a change to the other list, the one that was asked for isn't in it any more.
@@ -32,7 +38,9 @@ export function EndingsPage({ form: asked }: { form?: DrillForm }) {
     return (
       <div className={page}>
         <Back to="/endings" label="Back to your endings" />
-        {open && <Detail key={open.form} standing={open} isPage />}
+        {standings([asked], course, items).map((standing) => (
+          <Detail key={asked} standing={standing} isPage />
+        ))}
       </div>
     );
 
@@ -78,6 +86,8 @@ export function EndingsPage({ form: asked }: { form?: DrillForm }) {
     </div>
   );
 }
+
+const isOfVerbs = (form?: DrillForm) => !!form && verbForms.includes(form);
 
 const page = 'mx-auto flex w-full max-w-[620px] flex-1 flex-col px-[20px] pt-3.5 lg:px-0 lg:pt-7';
 
