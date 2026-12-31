@@ -143,8 +143,11 @@ export type Progress = {
   dailyGoal: number;
   hearts: number;
   nextHeartAt: number | null;
-  /** Strength 0 to 9, and when the item is due again. */
-  items: Record<ItemId, { strength: number; dueAt: number }>;
+  /**
+   * Strength 0 to 9, and when the item is due again. `knownAt` is when they said that they know it. It isn't there when
+   * they didn't, or have missed it since.
+   */
+  items: Record<ItemId, { strength: number; dueAt: number; knownAt?: number }>;
   soundEffects: boolean;
   haptics: boolean;
   /** Listening exercises are skipped until this time. */

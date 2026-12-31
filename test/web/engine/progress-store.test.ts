@@ -192,6 +192,35 @@ describe('damaged storage', () => {
   });
 });
 
+test('what they know is saved, and goes to the server', () => {
+  const items = { 'w-kate': { strength: 3, dueAt: NOW } };
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...blankProgress(), items }));
+  const outbox = createOutbox(localStorage);
+  const store = createProgressStore({ course, outbox });
+
+  store.getSnapshot().setKnown('w-kate', true);
+
+  expect(open().getSnapshot().progress.items).toEqual({
+    'w-kate': { strength: 3, dueAt: NOW, knownAt: NOW },
+  });
+  expect([...outbox.oldest(9).values()]).toMatchObject([{ kind: 'known', itemId: 'w-kate', isKnown: true }]);
+  expect(store.getSnapshot().dueItems).toEqual([]);
+});
+
+test('takes over what they said they know from the server', () => {
+  const dueAt = new Date(NOW + 1000).toISOString();
+  const items = {
+    'w-kate': { strength: 2, dueAt, knownAt: new Date(NOW).toISOString() },
+    'w-suo': { strength: 2, dueAt, knownAt: null },
+  };
+  const store = open();
+  store.takeOver({ ...snapshotOf('guest'), items });
+  expect(store.getSnapshot().progress.items).toEqual({
+    'w-kate': { strength: 2, dueAt: NOW + 1000, knownAt: NOW },
+    'w-suo': { strength: 2, dueAt: NOW + 1000 },
+  });
+});
+
 test('keeps the highest strength, and nothing above it', () => {
   const items = { 'w-kate': { strength: 9, dueAt: NOW } };
   const saved = { ...items, 'w-suo': { strength: 10, dueAt: NOW } };

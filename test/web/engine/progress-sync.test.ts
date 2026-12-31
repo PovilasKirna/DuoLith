@@ -1227,7 +1227,7 @@ describe('progress from before the server kept it', () => {
       goldAt: { 'raides-1': 1.5, 'Not an id': 1 },
       xpByDay: { [TODAY]: 12.6, yesterday: 5, '2026-02-31': 5 },
       dailyGoal: 0.2,
-      items: { 'w-kate': { strength: 2, dueAt: 1.5 }, 'w-suo': { strength: 1, dueAt: 1e300 } },
+      items: { 'w-kate': { strength: 2, dueAt: 1.5 }, 'w-suo': { strength: 1, dueAt: 1e300, knownAt: 2 } },
     };
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(damaged));
     const send = vi.spyOn(online.server, 'import');
@@ -1241,7 +1241,11 @@ describe('progress from before the server kept it', () => {
       xpByDay: { [TODAY]: 13 },
       items: {
         'w-kate': { strength: 2, dueAt: '1970-01-01T00:00:00.002Z' },
-        'w-suo': { strength: 1, dueAt: '9999-12-31T00:00:00.000Z' },
+        'w-suo': {
+          strength: 1,
+          dueAt: '9999-12-31T00:00:00.000Z',
+          knownAt: '1970-01-01T00:00:00.002Z',
+        },
       },
       settings: { dailyGoal: 1, soundEffects: true, haptics: true, start: null },
     });
