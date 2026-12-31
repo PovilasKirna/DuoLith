@@ -66,6 +66,11 @@ public static class CourseJson
         {
             type.Properties.Remove(type.Properties.Single(property => property.Name == "lithuanian"));
         }
+
+        if (type.Type == typeof(ReleasedCourse))
+        {
+            type.Properties.Remove(type.Properties.Single(property => property.Name == "isWhole"));
+        }
     }
 
     /// <summary>A course without Practice sentences is written as it was before they existed, so its hash is the same.</summary>

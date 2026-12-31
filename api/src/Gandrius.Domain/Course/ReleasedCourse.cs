@@ -31,25 +31,31 @@ public sealed class ReleasedCourse
 
     public ReleasedCourse(IReadOnlyList<ReleasedLevel> levels, IReadOnlyList<ReleasedLine> lines)
     {
+        // Lines go last: the ids of the steps, and how many lessons each has, count with every line.
+        var steps = StepsOf(levels, lines);
         var later = lines.Where(line => line.Content is LaterLine).Select(line => line.Id).ToHashSet();
         IsWhole = later.Count == 0;
         if (!IsWhole)
         {
+            steps = [.. steps.Select(step => step with { LineIds = Known(step.LineIds) }).Where(step => step.LineIds.Count > 0)];
             lines = [.. lines.Where(line => !later.Contains(line.Id))];
-            levels = [.. levels.Select(level => level with { Topics = [.. level.Topics.Select(topic => Without(later, topic))] })];
+            levels = [.. levels.Select(level => level with { Topics = [.. level.Topics.Select(KnownOf)] })];
         }
 
         Levels = levels;
         Lines = lines;
         _lines = lines.ToDictionary(line => line.Id);
-        var topics = levels.SelectMany(level => level.Topics, (level, topic) => (Level: level.Number, Topic: topic)).ToList();
-        _topics = topics.ToDictionary(each => each.Topic.Id, each => each.Topic);
-        _lessons = topics
-            .SelectMany((each, i) => StepPlan.StepsOf(
-                each.Topic, each.Level, i > 0 ? topics[i - 1].Topic : null, id => _lines[id].Content is WrittenDrill))
-            .Where(lesson => lesson.LineIds.Count > 0)
-            .ToDictionary(lesson => lesson.Id);
-        _lessonsByTopic = _lessons.Values.ToLookup(lesson => lesson.TopicId);
+        _topics = levels.SelectMany(level => level.Topics).ToDictionary(topic => topic.Id);
+        _lessons = steps.ToDictionary(lesson => lesson.Id);
+        _lessonsByTopic = steps.ToLookup(lesson => lesson.TopicId);
+
+        IReadOnlyList<string> Known(IReadOnlyList<string> ids) => [.. ids.Where(id => !later.Contains(id))];
+
+        ReleasedTopic KnownOf(ReleasedTopic topic) => topic with
+        {
+            Lessons = [.. topic.Lessons.Select(Known)],
+            Practice = [.. topic.Practice.Select(Known)],
+        };
     }
 
     /// <summary>False when lines are left out that only a later version knows.</summary>
@@ -88,12 +94,14 @@ public sealed class ReleasedCourse
             .ExceptBy(lesson.LineIds, line => line.Id)
             .Take(WrongOptionCount);
 
-    /// <summary>A step stays in its place without its lines, because the ids of the steps after it count from there.</summary>
-    private static ReleasedTopic Without(HashSet<string> later, ReleasedTopic topic)
+    private static List<Lesson> StepsOf(IReadOnlyList<ReleasedLevel> levels, IReadOnlyList<ReleasedLine> lines)
     {
-        IReadOnlyList<IReadOnlyList<string>> Known(IReadOnlyList<IReadOnlyList<string>> lists) =>
-            [.. lists.Select(ids => ids.Where(id => !later.Contains(id)).ToList())];
-
-        return topic with { Lessons = Known(topic.Lessons), Practice = Known(topic.Practice) };
+        var drills = lines.Where(line => line.Content is WrittenDrill).Select(line => line.Id).ToHashSet();
+        var topics = levels.SelectMany(level => level.Topics, (level, topic) => (Level: level.Number, Topic: topic)).ToList();
+        return
+        [
+            .. topics.SelectMany((each, i) =>
+                StepPlan.StepsOf(each.Topic, each.Level, i > 0 ? topics[i - 1].Topic : null, drills.Contains)),
+        ];
     }
 }
