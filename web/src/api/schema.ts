@@ -1543,6 +1543,7 @@ export interface components {
       | 'options'
       | 'tip'
       | 'form'
+      | 'forms'
       | 'ready';
     LinePreview: {
       finished: null | components['schemas']['Item'];

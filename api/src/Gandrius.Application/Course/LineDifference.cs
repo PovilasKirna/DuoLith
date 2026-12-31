@@ -54,6 +54,13 @@ public static class LineDifference
                 [LineField.Lithuanian] = table.Text,
                 [LineField.Form] = table.Form,
             },
+            // Its forms say which time it is.
+            FilledTable table => new()
+            {
+                [LineField.Lithuanian] = table.Text,
+                [LineField.Forms] = string.Join(", ", table.Forms),
+                [LineField.Decoys] = string.Join(", ", table.Decoys),
+            },
             _ => [],
         };
         if (content is not null)
@@ -89,6 +96,9 @@ public enum LineField
 
     /// <summary>The time that a table is about, as a code.</summary>
     Form,
+
+    /// <summary>What stands in a finished table.</summary>
+    Forms,
 
     /// <summary>Whether the next release may have it.</summary>
     Ready,

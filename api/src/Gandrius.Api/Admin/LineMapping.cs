@@ -70,7 +70,7 @@ internal static class LineMapping
                 Domain.Course.Word => AdminLineKind.Word,
                 Domain.Course.Phrase => AdminLineKind.Phrase,
                 WrittenDrill or FramedDrill => AdminLineKind.Drill,
-                Domain.Course.Table => AdminLineKind.Table,
+                Domain.Course.Table or FilledTable => AdminLineKind.Table,
                 _ => throw NotKnown(content),
             },
             text,

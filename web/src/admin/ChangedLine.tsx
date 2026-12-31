@@ -12,6 +12,7 @@ const NAMES: Record<FieldChange['field'], string> = {
   options: 'Choices',
   tip: 'Tip',
   form: 'Time',
+  forms: 'Forms',
   ready: 'Ready for the next release',
 };
 
@@ -21,6 +22,7 @@ const IN_LITHUANIAN: FieldChange['field'][] = [
   'alternatives',
   'decoys',
   'options',
+  'forms',
 ];
 
 /** The time of a table is saved as a code. */

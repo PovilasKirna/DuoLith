@@ -1,5 +1,6 @@
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
+using DrillForm = Gandrius.Domain.Grammar.Drills.DrillForm;
 
 namespace Gandrius.Application.Tests.Course;
 
@@ -29,4 +30,15 @@ public sealed class LineDifferenceTests
         Assert.Equal(
             [new FieldChange(LineField.Form, "prs", "pst")],
             LineDifference.Between(new Table("gerti", "to drink", "prs"), new Table("gerti", "to drink", "pst")));
+
+    [Fact]
+    public void NamesTheFormsOfAFinishedTable()
+    {
+        var now = new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu", "geri"], ["gerk", "gėrė"]);
+        var past = now with { Form = DrillForm.Past, Forms = ["gėriau", "gėrei"], Decoys = ["gerk", "geria"] };
+
+        Assert.Equal(
+            [new FieldChange(LineField.Decoys, "gerk, gėrė", "gerk, geria"), new FieldChange(LineField.Forms, "geriu, geri", "gėriau, gėrei")],
+            LineDifference.Between(now, past));
+    }
 }
