@@ -54,6 +54,7 @@ public static partial class CourseFiles
             phrase.Id,
             (LineContent)new Phrase(phrase.Phrase, phrase.Translation, phrase.Alternatives, phrase.Decoys))),
         .. file.Drills.Select(drill => (drill.Id, ToDrill(drill, path))),
+        .. file.Tables.Select(table => (table.Id, (LineContent)new Table(table.Word, table.Translation, table.Form))),
     ];
 
     private static LineContent ToDrill(TopicFile.DrillEntry drill, string path) => drill switch

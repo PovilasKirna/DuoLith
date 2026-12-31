@@ -161,6 +161,23 @@ test('the syllables of a word go under it', () => {
   assert.equal(text(TOPIC), LETTERS.replace('Word: šuo\n', 'Word: šuo\n    Syllables: ŠUO\n'));
 });
 
+test('a table goes into a list of its own', () => {
+  const table = { kind: 'table', text: 'būti', translation: 'to be', form: 'prs' };
+  files.writeCourse(root, {
+    ...SOURCE,
+    lines: [...SOURCE.lines, { id: 't-buti', topicId: 'raides', content: table }],
+  });
+  assert.equal(
+    text(TOPIC),
+    `${LETTERS}Tables:
+  - Id: t-buti
+    Word: būti
+    Translation: to be
+    Form: prs
+`,
+  );
+});
+
 test('a word that was allowed goes to the end, and away again, and the comments stay', () => {
   const lexicon = { ...SOURCE.lexicon, checkedByHand: ['katytė', 'Rima'] };
   files.writeCourse(root, { ...SOURCE, lexicon });

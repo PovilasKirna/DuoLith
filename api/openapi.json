@@ -3878,7 +3878,8 @@
         "enum": [
           "word",
           "phrase",
-          "drill"
+          "drill",
+          "table"
         ]
       },
       "AdminLines": {
@@ -4984,6 +4985,9 @@
           },
           {
             "$ref": "#/components/schemas/ItemDrill"
+          },
+          {
+            "$ref": "#/components/schemas/ItemTable"
           }
         ],
         "discriminator": {
@@ -4991,7 +4995,8 @@
           "mapping": {
             "word": "#/components/schemas/ItemWord",
             "phrase": "#/components/schemas/ItemPhrase",
-            "drill": "#/components/schemas/ItemDrill"
+            "drill": "#/components/schemas/ItemDrill",
+            "table": "#/components/schemas/ItemTable"
           }
         }
       },
@@ -5109,6 +5114,49 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "ItemTable": {
+        "required": [
+          "form",
+          "forms",
+          "decoys",
+          "id",
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "table"
+            ],
+            "type": "string"
+          },
+          "form": {
+            "$ref": "#/components/schemas/DrillForm"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decoys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
           }
         }
       },
@@ -5374,6 +5422,8 @@
           "avoid",
           "options",
           "tip",
+          "form",
+          "forms",
           "ready"
         ]
       },
@@ -7143,6 +7193,9 @@
           },
           {
             "$ref": "#/components/schemas/WrittenLineFrameDrill"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenTable"
           }
         ],
         "discriminator": {
@@ -7151,7 +7204,8 @@
             "word": "#/components/schemas/WrittenLineWrittenWord",
             "phrase": "#/components/schemas/WrittenLineWrittenPhrase",
             "drill": "#/components/schemas/WrittenLineHandDrill",
-            "frame": "#/components/schemas/WrittenLineFrameDrill"
+            "frame": "#/components/schemas/WrittenLineFrameDrill",
+            "table": "#/components/schemas/WrittenLineWrittenTable"
           }
         }
       },
@@ -7248,6 +7302,31 @@
             "items": {
               "type": "string"
             }
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "WrittenLineWrittenTable": {
+        "required": [
+          "lt",
+          "form",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "table"
+            ],
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string"
           },
           "en": {
             "type": "string"

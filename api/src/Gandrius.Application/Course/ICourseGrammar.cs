@@ -13,6 +13,9 @@ public interface ICourseGrammar
     /// <param name="lineId">Decides the order of the options, so that it stays the same in every release.</param>
     DrillExpansion Expand(string lineId, FramedDrill drill, CourseLexicon lexicon);
 
+    /// <summary>Works out what stands in a table, or says why there's no such table.</summary>
+    TableExpansion Fill(Table table, CourseLexicon lexicon);
+
     /// <summary>The case or time that a drill written by hand trains, from what its answer is called. Null for anything else.</summary>
     DrillForm? FormNamed(string name);
 
@@ -41,4 +44,12 @@ public sealed record DrillExpansion(WrittenDrill? Drill, DrillAim? Aim, IReadOnl
     public static DrillExpansion Done(WrittenDrill drill, DrillAim? aim) => new(drill, aim, []);
 
     public static DrillExpansion Refused(params IReadOnlyList<string> problems) => new(null, null, problems);
+}
+
+/// <param name="Table">Null when there are problems.</param>
+public sealed record TableExpansion(FilledTable? Table, IReadOnlyList<string> Problems)
+{
+    public static TableExpansion Done(FilledTable table) => new(table, []);
+
+    public static TableExpansion Refused(string problem) => new(null, [problem]);
 }

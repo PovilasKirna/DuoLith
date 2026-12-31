@@ -10,6 +10,7 @@ public sealed class CourseIdTests
         { new Phrase("Kur yra stotis?", "Where is the station?", [], []), "4p-kur-yra-stotis" },
         { new WrittenDrill("Mėgstu sūr[į].", "I like cheese.", [], ""), "4d-megstu-suri" },
         { new FramedDrill("Nemėgstu {pienas:gen}.", "I don’t like milk.", "nemėgti", []), "4d-nemegstu-pienas" },
+        { new Table("gerti", "to drink", "prs"), "4t-gerti-prs" },
         { new Word("…", "…"), "4w" },
     };
 

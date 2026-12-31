@@ -14,6 +14,8 @@ vm.createContext(c);
 vm.runInContext(`${read('course.js')}\n${read('art.js')}\n;globalThis.r={ITEMS,BOOKS,ART}`, c);
 const { ITEMS, BOOKS, ART } = c.r;
 
+const TIMES = { prs: 'present', pst: 'past', fut: 'future', frq: 'habit', cnd: 'would' };
+
 const items = ITEMS.map((i) => {
   const base = { id: i.id, lt: i.lt, en: i.en };
   if (i.k === 'w') return { kind: 'word', ...base, syllables: i.sy ? syllablesOf(i.sy) : null };
@@ -27,6 +29,7 @@ const items = ITEMS.map((i) => {
         .filter(Boolean),
       decoys: i.x || [],
     };
+  if (i.k === 't') return { kind: 'table', ...base, form: TIMES[i.form], forms: i.forms, decoys: i.x };
   // A form's name can hold a comma ("jis, ji and jie form"), so named options are cut only before the next name.
   const options = i.opts
     .split(i.opts.includes('=') ? /,(?=[^,]*=)/ : ',')
@@ -35,7 +38,7 @@ const items = ITEMS.map((i) => {
     .map(([text, name]) => ({ text, name: name || null }));
   return { kind: 'drill', ...base, options, tip: i.tip };
 });
-const drills = new Set(items.filter(({ kind }) => kind === 'drill').map(({ id }) => id));
+const drills = new Set(items.filter(({ kind }) => kind === 'drill' || kind === 'table').map(({ id }) => id));
 const written = BOOKS.flatMap((b, n) => b.t.filter((t) => t.ls).map((t) => ({ ...t, level: n + 1 })));
 const steps = stepsOf(
   written.map(({ id, level, ls, pr }) => ({ id, level, lessons: ls, practice: pr })),

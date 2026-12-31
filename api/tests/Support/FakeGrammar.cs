@@ -25,6 +25,12 @@ internal sealed partial class FakeGrammar(params string[] unknownWords) : ICours
             : DrillExpansion.Refused("bad frame");
     }
 
+    /// <summary>The word with a number for each person: "gerti1".</summary>
+    public TableExpansion Fill(Table table, CourseLexicon lexicon) => table.Form == "prs"
+        ? TableExpansion.Done(
+            new FilledTable(table.Text, table.Translation, DrillForm.Present, [.. Enumerable.Range(1, 5).Select(i => table.Text + i)], [table.Text + "k"]))
+        : TableExpansion.Refused("bad form");
+
     public DrillForm? FormNamed(string name) => null;
 
     public bool IsWord(string word) => !unknownWords.Contains(word);

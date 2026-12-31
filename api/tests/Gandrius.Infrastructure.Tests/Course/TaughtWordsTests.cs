@@ -69,6 +69,22 @@ public sealed class TaughtWordsTests(TaughtWordsTests.RealWords real) : IClassFi
         Assert.Equal("d-be-cukraus: be takes the gen, the frame says ins", problem.ToString());
     }
 
+    [Theory]
+    [InlineData("gerti", "prs")]
+    [InlineData("valgyti", "prs", "t-1: lesson 1 of maistas comes before the word valgyti, or before a drill of its form")]
+    [InlineData("gerti", "pst", "t-1: lesson 1 of maistas comes before the word gerti, or before a drill of its form")]
+    public void ATableAsksOnlyWhatWasTaught(string verb, string time, params string[] expected)
+    {
+        var draft = SmallCourse.Create(
+            new Line("w-gerti", "maistas", 4, new Word("gerti", "to drink")),
+            new Line("d-gerti", "maistas", 5, new FramedDrill("Mes {gerti:prs.1pl} kavą.", "We drink coffee.", "person", [])),
+            new Line("t-1", "maistas", 6, new Table(verb, "to do", time)));
+        draft = draft with { Lexicon = draft.Lexicon with { Verbs = real.Verbs } };
+        draft.Topics[0].ArrangeLessons([["w-gerti", "t-1", "d-gerti"]]);
+
+        Assert.Equal(expected, new CourseChecker(real.Grammar).Check(draft).Problems.Select(problem => problem.ToString()));
+    }
+
     public sealed class RealWords
     {
         internal GrammarRulesAdapter Grammar { get; } = new(new LithuanianDictionary());

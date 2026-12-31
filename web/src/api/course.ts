@@ -1,11 +1,11 @@
 import type { Course, CourseLoader } from '@/app/services';
 import { createCourse } from '@/engine/course';
 import type { Item, Level } from '@/types';
-import { api } from './client';
+import { api, type Schema } from './client';
 
 /* A page that is open while a new version comes online can get kinds of lines that only that one can show. */
 const KINDS: readonly string[] = ['word', 'phrase', 'drill'] satisfies Item['kind'][];
-const knownIn = (items: Item[]) => items.filter(({ kind }) => KINDS.includes(kind));
+const knownIn = (items: Schema<'Item'>[]) => items.filter((item): item is Item => KINDS.includes(item.kind));
 
 /** The levels without other lines than these, and without steps that have none left. */
 function levelsWith(items: Item[], levels: Level[]): Level[] {
@@ -45,6 +45,7 @@ const loaderFor = (version: number, course: Course): CourseLoader => ({
       content && {
         ...content,
         items: knownIn(content.items),
+        wrongOptions: knownIn(content.wrongOptions),
         lesson: course.lesson(lessonId) ?? content.lesson,
       }
     );

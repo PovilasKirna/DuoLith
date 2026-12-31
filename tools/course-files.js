@@ -79,6 +79,12 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
       }),
     ),
     Drills: all(['drill', 'frame'], drillEntry),
+    Tables: all(['table'], (Id, { text, translation, form }) => ({
+      Id,
+      Word: text,
+      Translation: translation,
+      Form: form,
+    })),
     Lessons: lessons,
     Practice: practice,
   });

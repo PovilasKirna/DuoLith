@@ -43,6 +43,8 @@ internal sealed class TopicFile
 
     public List<DrillEntry> Drills { get; init; } = [];
 
+    public List<TableEntry> Tables { get; init; } = [];
+
     public List<List<string>> Lessons { get; init; } = [];
 
     /// <summary>For each lesson, the phrases that are only there to practise what it teaches.</summary>
@@ -84,6 +86,17 @@ internal sealed class TopicFile
         public List<string> Alternatives { get; init; } = [];
 
         public List<string> Decoys { get; init; } = [];
+    }
+
+    internal sealed class TableEntry
+    {
+        public required string Id { get; init; }
+
+        public required string Word { get; init; }
+
+        public required string Translation { get; init; }
+
+        public required string Form { get; init; }
     }
 
     /// <summary>Either Frame and Rule, or Phrase, Options and Tip.</summary>

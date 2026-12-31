@@ -569,9 +569,12 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
     alternatives: [],
     decoys: [],
   };
-  await page.route('**/api/admin/lines/preview', (route) =>
-    route.fulfill({ json: { finished: { id: 'new-line', ...written }, problems: [] } }),
-  );
+  const forms = ['geriu', 'geri', 'geria', 'geriame', 'geriate'];
+  const table = { kind: 'table', lt: 'gerti', en: 'to drink', form: 'present', forms, decoys: ['gerk'] };
+  await page.route('**/api/admin/lines/preview', (route) => {
+    const line = route.request().postDataJSON().line.kind === 'table' ? table : written;
+    return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
+  });
   await press(page, 'All');
   await page.getByRole('link', { name: 'Add a line' }).click();
   await page.getByRole('textbox', { name: 'Lithuanian' }).fill(written.lt);
@@ -582,6 +585,11 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await press(page, 'Word');
   await page.getByRole('textbox', { name: /^Syllables/ }).fill('SŪ-ris');
   await inspect(page, 'a new word');
+
+  await press(page, 'Table of a verb');
+  await page.getByRole('textbox', { name: 'The verb' }).fill(table.lt);
+  await expect(page.getByRole('row', { name: 'mes geriame' })).toBeVisible();
+  await inspect(page, 'a new table');
 });
 
 test('releases in the admin panel', async ({ page }) => {

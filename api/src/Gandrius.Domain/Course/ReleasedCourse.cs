@@ -17,9 +17,9 @@ public sealed record ReleasedTopic(
     public IReadOnlyList<IReadOnlyList<string>> Practice { get; init; } = Practice ?? [];
 }
 
-/// <param name="Content">Never a frame: a release holds the finished drills.</param>
+/// <param name="Content">Never a frame or an empty table: a release holds the finished ones.</param>
 /// <param name="Word">What its page shows, for a word. Older releases have none.</param>
-/// <param name="Aim">For a drill of a case or a time. Older releases have none.</param>
+/// <param name="Aim">For a drill or a table of a case or a time. Older releases have none.</param>
 public sealed record ReleasedLine(string Id, LineContent Content, WordDetails? Word = null, DrillAim? Aim = null);
 
 /// <summary>A finished course, ready to serve. Lines are in the order of the course files.</summary>
@@ -102,7 +102,7 @@ public sealed class ReleasedCourse
 
     private static List<Lesson> StepsOf(IReadOnlyList<ReleasedLevel> levels, IReadOnlyList<ReleasedLine> lines)
     {
-        var drills = lines.Where(line => line.Content is WrittenDrill).Select(line => line.Id).ToHashSet();
+        var drills = lines.Where(line => line.Content is WrittenDrill or FilledTable).Select(line => line.Id).ToHashSet();
         var topics = levels.SelectMany(level => level.Topics, (level, topic) => (Level: level.Number, Topic: topic)).ToList();
         return
         [

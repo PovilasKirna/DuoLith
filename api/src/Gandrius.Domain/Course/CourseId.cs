@@ -32,6 +32,7 @@ public static partial class CourseId
             Phrase phrase => ("p", phrase.Text),
             WrittenDrill drill => ("d", drill.Text.Replace("[", "").Replace("]", "")),
             FramedDrill drill => ("d", FormOfAWord().Replace(drill.Frame, "")),
+            Table table => ("t", $"{table.Text} {table.Form}"),
             _ => throw new ArgumentException($"No id for a {content.GetType().Name}", nameof(content)),
         };
         var plain = string.Concat(text.ToLowerInvariant().Normalize(NormalizationForm.FormD)

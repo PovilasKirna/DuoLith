@@ -7,6 +7,7 @@ export const KINDS: Record<AdminLine['kind'], string> = {
   word: 'Word',
   phrase: 'Phrase',
   drill: 'Ending drill',
+  table: 'Table',
 };
 
 /** The kinds of exercise, as an editor would call them. */

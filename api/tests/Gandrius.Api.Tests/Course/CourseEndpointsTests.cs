@@ -214,7 +214,7 @@ public sealed class CourseEndpointsTests(ReleasedCourse released) : IClassFixtur
                 { "id": "raides", "name": "", "translation": "", "grammar": "", "lessons": [["w-suo", "t-suo"]] }] }],
               "lines": [
                 { "id": "w-suo", "content": { "kind": "word", "text": "šuo", "translation": "dog" } },
-                { "id": "t-suo", "content": { "kind": "table", "text": "šuo", "translation": "dog" } }]
+                { "id": "t-suo", "content": { "kind": "later", "text": "šuo", "translation": "dog" } }]
             }')
             """);
 

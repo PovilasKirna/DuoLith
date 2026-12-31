@@ -67,7 +67,7 @@ Today a line that someone knows well comes back every 16 days, for ever. With 1,
 
 | Exercise | Trains | Comes from |
 | --- | --- | --- |
-| Fill in the table | All forms of one word side by side | A new kind of line, `Tables`: a word, and its case or time. The rules fill it in |
+| Fill in the table | All forms of one word side by side | A new kind of line, `Tables`: a verb and a time. The rules fill it in. Not for nouns yet: in one case a noun only has two forms, which is too few for a table |
 | Who sees whom? | That the ending says who does it, not the order of the words | A new kind, `Pairs`: a sentence and its two pictures. The wrong answer is the same two, swapped |
 | How much is it? | Numbers and money by ear | A new kind, `Numbers`: what is said, and the price. The wrong ones sound alike: 5, 15, 50, 55 |
 | What time is it? | Times by ear, above all *pusė*, which counts towards the next hour | `Numbers` too, with a time |

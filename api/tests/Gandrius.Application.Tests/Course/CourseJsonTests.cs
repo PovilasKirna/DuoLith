@@ -11,12 +11,13 @@ public sealed class CourseJsonTests
     [Fact]
     public void ReadsBackEverySortOfLine()
     {
-        foreach (var line in SmallCourse.Create().Lines)
+        LineContent[] tables = [new Table("gerti", "to drink", "prs"), new FilledTable("gerti", "to drink", DrillForm.Present, ["geriu"], ["gerk"])];
+        foreach (var content in SmallCourse.Create().Lines.Select(line => line.Content).Concat(tables))
         {
-            var json = CourseJson.Write(line.Content);
+            var json = CourseJson.Write(content);
             var read = CourseJson.Read<LineContent>(json);
 
-            Assert.IsType(line.Content.GetType(), read);
+            Assert.IsType(content.GetType(), read);
             Assert.Equal(json, CourseJson.Write(read));
         }
     }
@@ -84,7 +85,7 @@ public sealed class CourseJsonTests
             }
             """;
         var tables = Enumerable.Range(1, 6).Select(n =>
-            $$"""{ "id": "t-{{n}}", "content": { "kind": "table", "word": "kava", "forms": { "nom": "kava" }, "translation": "coffee" } }""");
+            $$"""{ "id": "t-{{n}}", "content": { "kind": "later", "word": "kava", "translation": "coffee" } }""");
 
         var course = CourseJson.Read<ReleasedCourse>(Json.Replace("TABLES", string.Join(", ", tables), StringComparison.Ordinal));
 
@@ -98,7 +99,7 @@ public sealed class CourseJsonTests
     [Fact]
     public void NeverWritesAKindItDoesNotKnow() =>
         Assert.Throws<NotSupportedException>(() => CourseJson.Write(
-            CourseJson.Read<LineContent>("""{"kind":"table","translation":"coffee"}""")));
+            CourseJson.Read<LineContent>("""{"kind":"later","translation":"coffee"}""")));
 
     [Fact]
     public void RefusesALineWithAPartMissing() =>
