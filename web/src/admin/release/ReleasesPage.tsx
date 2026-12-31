@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { CourseChange } from '@/api/admin';
 import { useTitle } from '@/layout/useTitle';
 import { ErrorPage } from '@/pages/ErrorPage';
@@ -16,12 +17,13 @@ import { useReleases } from './useReleases';
 export function ReleasesPage() {
   const { me } = useAdmin();
   const { loaded, load, isBusy, problem, news, ...can } = useReleases();
+  const [note, setNote] = useState('');
   useTitle('Releases');
   if (!loaded) return <LoadingPage as="div" />;
   if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => void load()} />;
 
   const { changes, releases } = loaded;
-  const { live, editing } = changes;
+  const { live, editing, newWords } = changes;
   const next = (releases[0]?.number ?? 0) + 1;
   // Taking a line out doesn't wait, whether its text is ready or not.
   const waits = ({ line }: CourseChange) => line.isHeld && line.change !== 'taken-out';
@@ -60,9 +62,13 @@ export function ReleasesPage() {
               />
             ) : (
               <p className="text-muted">
-                {changes.isSame
-                  ? 'Nothing. Learners have all of it already.'
-                  : 'No lines, only how the lessons or the drills are put together.'}
+                {changes.isSame ? 'Nothing. Learners have all of it already.' : 'No line that learners see.'}
+              </p>
+            )}
+            {newWords.length > 0 && (
+              <p className="pt-3 wrap-anywhere">
+                {newWords.length === 1 ? 'A word' : 'Words'} for the dictionary:{' '}
+                <b lang="lt">{newWords.join(', ')}</b>
               </p>
             )}
           </Card>
@@ -80,7 +86,15 @@ export function ReleasesPage() {
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:min-w-72 lg:flex-1">
-          <ReleaseCard number={next} changes={changes} going={going} isBusy={isBusy} release={can.release} />
+          <ReleaseCard
+            number={next}
+            changes={changes}
+            going={going}
+            isBusy={isBusy}
+            note={note}
+            setNote={setNote}
+            release={can.release}
+          />
           <EarlierVersions
             releases={releases}
             live={live?.number}

@@ -31,6 +31,11 @@ internal sealed class InMemoryReleaseStore : IReleaseStore
     public Task<ReleaseSource?> FindSourceAsync(int number, CancellationToken cancellationToken) =>
         Task.FromResult(_sources.ElementAtOrDefault(number - 1));
 
+    public Task<string?> FindSourceTextAsync(int number, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<int?> FindLastFromGitAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
     public Task<IReadOnlyList<int>> ListSourcesAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
@@ -45,13 +50,13 @@ internal sealed class InMemoryReleaseStore : IReleaseStore
             return new CourseUnchanged(live.Number);
         }
 
-        _releases.Add(new Release(_releases.Count + 1, release.At, release.ContentHash, release.Course));
+        _releases.Add(new Release(_releases.Count + 1, DateTimeOffset.UnixEpoch, release.ContentHash, release.Course));
         _sources.Add(release.Source);
         _live = _releases.Count;
         return new CourseReleased(_releases.Count);
     }
 
-    public Task<bool> MakeLiveAsync(int number, Guid? by, DateTimeOffset at, CancellationToken cancellationToken)
+    public Task<bool> MakeLiveAsync(int number, Guid? by, CancellationToken cancellationToken)
     {
         var exists = number > 0 && number <= _releases.Count;
         _live = exists ? number : _live;

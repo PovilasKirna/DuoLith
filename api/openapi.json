@@ -346,7 +346,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/JsonElement"
                 }
               }
             }
@@ -3837,6 +3837,7 @@
       "CourseChange": {
         "required": [
           "line",
+          "live",
           "changes",
           "by",
           "isGone"
@@ -3845,6 +3846,12 @@
         "properties": {
           "line": {
             "$ref": "#/components/schemas/AdminLine"
+          },
+          "live": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "changes": {
             "type": "array",
@@ -3869,6 +3876,7 @@
           "seen",
           "isSame",
           "lines",
+          "newWords",
           "problems",
           "editing"
         ],
@@ -3897,6 +3905,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseChange"
+            }
+          },
+          "newWords": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "problems": {
@@ -3952,7 +3966,7 @@
         "required": [
           "versions",
           "live",
-          "isEditedInPanel"
+          "lastFromGit"
         ],
         "type": "object",
         "properties": {
@@ -3970,8 +3984,12 @@
             ],
             "format": "int32"
           },
-          "isEditedInPanel": {
-            "type": "boolean"
+          "lastFromGit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

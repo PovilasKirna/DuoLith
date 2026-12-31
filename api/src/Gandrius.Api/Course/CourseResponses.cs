@@ -107,5 +107,5 @@ internal sealed record DrillOption(string Text, string? Name);
 
 /// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
 /// <param name="Live">Null before the first release.</param>
-/// <param name="IsEditedInPanel">False while the course still comes from git.</param>
-internal sealed record CourseReleases(IReadOnlyList<int> Versions, int? Live, bool IsEditedInPanel);
+/// <param name="LastFromGit">Later ones were made in the admin panel. Null while the course still comes from git.</param>
+internal sealed record CourseReleases(IReadOnlyList<int> Versions, int? Live, int? LastFromGit);

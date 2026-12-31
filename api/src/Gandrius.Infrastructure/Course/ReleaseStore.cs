@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gandrius.Infrastructure.Course;
 
-internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cache) : IReleaseStore
+internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cache, TimeProvider clock) : IReleaseStore
 {
     // Any number will do, as long as nothing else in this database locks it.
     private const long ReleaseLock = 7_201_002;
@@ -36,6 +36,19 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
     public async Task<ReleaseSource?> FindSourceAsync(int number, CancellationToken cancellationToken) =>
         (await database.ReleaseSources.AsNoTracking()
             .SingleOrDefaultAsync(row => row.ReleaseNumber == number, cancellationToken))?.Source;
+
+    public Task<string?> FindSourceTextAsync(int number, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<string?>(
+            $"SELECT content::text AS \"Value\" FROM course.release_sources WHERE release_number = {number}")
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<int?> FindLastFromGitAsync(CancellationToken cancellationToken) => (
+        from source in database.CourseSources
+        where source.Source == CourseSource.Panel
+        from activation in database.Activations
+        where activation.ActivatedAt <= source.Since
+        orderby activation.Id descending
+        select (int?)activation.ReleaseNumber).FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<int>> ListSourcesAsync(CancellationToken cancellationToken) =>
         await database.ReleaseSources.Select(row => row.ReleaseNumber).Order().ToListAsync(cancellationToken);
@@ -76,15 +89,17 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
                     await CourseDraftStore.ReadAsync(database, cancellation),
                     live is null ? null : await FindAsync(live.Number, cancellation),
                     liveSource);
-                if (!made.Source.IsSameAs(ReleaseSource.Of(next)))
+                if (live?.Number != made.InsteadOf || !made.Source.IsSameAs(ReleaseSource.Of(next)))
                 {
                     return new CourseNotAsSeen();
                 }
 
                 var last = await database.Releases.MaxAsync(release => (int?)release.Number, cancellation) ?? 0;
-                var release = new Release(last + 1, made.At, made.ContentHash, made.Course);
+                // Asked for now, because this can have waited for someone else. Their time has to be the earlier one.
+                var at = clock.GetUtcNow();
+                var release = new Release(last + 1, at, made.ContentHash, made.Course);
                 database.Add(release);
-                database.Add(new ReleaseActivation(release.Number, made.At, made.By));
+                database.Add(new ReleaseActivation(release.Number, at, made.By));
                 database.Add(new StoredReleaseSource(release.Number, made.Source, made.Note));
                 database.AddRange(ChangedIn(made.Course, (await FindAsync(last, cancellation))?.Course)
                     .Select(id => new StoredLineChange(id, release.Number)));
@@ -93,7 +108,7 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
             },
             cancellationToken);
 
-    public Task<bool> MakeLiveAsync(int number, Guid? by, DateTimeOffset at, CancellationToken cancellationToken) =>
+    public Task<bool> MakeLiveAsync(int number, Guid? by, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             ReleaseLock,
             async cancellation =>
@@ -109,7 +124,7 @@ internal sealed class ReleaseStore(GandriusDbContext database, ReleaseCache cach
                     return false;
                 }
 
-                database.Add(new ReleaseActivation(number, at, by));
+                database.Add(new ReleaseActivation(number, clock.GetUtcNow(), by));
                 await database.SaveChangesAsync(cancellation);
                 return true;
             },

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import type { CourseChange, CourseChanges } from '@/api/admin';
 import { Button } from '@/ui/Button';
 import { Card, CardTitle } from '@/ui/Card';
@@ -17,14 +17,16 @@ type Props = {
   /** Only what goes out. */
   going: CourseChange[];
   isBusy: boolean;
+  /** Kept by the page, because this goes away when the changes can't be loaded again. */
+  note: string;
+  setNote: (note: string) => void;
   release: (seen: string, note: string) => Promise<boolean>;
 };
 
 /** What stops the next version, and the button that makes it. */
-export function ReleaseCard({ number, changes, going, isBusy, release }: Props) {
+export function ReleaseCard({ number, changes, going, isBusy, note, setNote, release }: Props) {
   const id = useId();
   const { me } = useAdmin();
-  const [note, setNote] = useState('');
   const { seen, isSame, editing } = changes;
   const silent = going.filter(({ line }) => line.change !== 'taken-out' && !line.recording).length;
   const mayRelease = me.rights.includes('release');
@@ -70,10 +72,11 @@ export function ReleaseCard({ number, changes, going, isBusy, release }: Props) 
 }
 
 function Problems({ problems }: { problems: CourseChanges['problems'] }) {
-  const { everyLine } = useCheck();
+  const { topics } = useCheck();
   const [first] = problems;
   if (!first) return null;
-  const isLine = everyLine.some(({ id }) => id === first.id);
+  // Not looked up in the lines, because someone can have added one since they were loaded.
+  const isTopic = topics.some(({ id }) => id === first.id);
   const link = 'font-normal underline';
   const words = problems.length === 1 ? 'See it' : 'See the first one';
   return (
@@ -81,12 +84,12 @@ function Problems({ problems }: { problems: CourseChanges['problems'] }) {
       <Icon name="warning" size={22} />
       <span>
         {problems.length === 1 ? 'One problem' : `${problems.length} problems`} first.{' '}
-        {isLine ? (
-          <Link to="/admin/course/line/$lineId" params={{ lineId: first.id }} className={link}>
+        {isTopic ? (
+          <Link to="/admin/course" search={{ topic: first.id }} className={link}>
             {words}
           </Link>
         ) : (
-          <Link to="/admin/course" search={{ topic: first.id }} className={link}>
+          <Link to="/admin/course/line/$lineId" params={{ lineId: first.id }} className={link}>
             {words}
           </Link>
         )}

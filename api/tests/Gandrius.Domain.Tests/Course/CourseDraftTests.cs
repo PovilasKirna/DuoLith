@@ -47,13 +47,15 @@ public sealed class CourseDraftTests
                 new Line("p-1", "a", 0, new Phrase("a", "a", [], [])),
                 new Line("w-1", "a", 1, new Word("a", "a")),
                 new Line("w-2", "a", 2, new Word("a", "a")),
+                new Line("w-held", "a", 3, new Phrase("a", "a", [], [])),
                 new Line("w-3", "b", 0, new Word("a", "a")),
             ],
         };
+        draft.Lines[3].Hold(true);
 
-        var release = draft.ForRelease(new Dictionary<string, LineContent>());
+        var release = draft.ForRelease(new Dictionary<string, LineContent> { ["w-held"] = new Word("a", "a") });
 
-        Assert.Equal(["w-1", "w-2", "p-1", "w-3"], release.Lines.Select(line => line.Id));
+        Assert.Equal(["w-1", "w-2", "w-held", "p-1", "w-3"], release.Lines.Select(line => line.Id));
     }
 
     [Fact]

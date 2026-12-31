@@ -146,12 +146,13 @@ public sealed class ReleaseStoreTests : DatabaseTest
         await RewriteAsync("w-kava", NewCoffee);
         var next = await RunAsync<ReviewRelease, NextRelease>(review => review.ExecuteAsync(default));
         var made = new NewRelease(
-            next.Check.Course!, next.ContentHash!, next.Source, Note: null, By: null, DateTimeOffset.UtcNow);
+            next.Check.Course!, next.ContentHash!, next.Source, InsteadOf: 1, Note: null, By: null);
         await RewriteAsync("w-kava", new Word("kava", "some coffee"));
 
         Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(made));
 
         await RewriteAsync("w-kava", NewCoffee);
+        Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(made with { InsteadOf = 7 }));
         Assert.Equal(new CourseReleased(2), await ReleaseAsync(made));
         Assert.Equal(new CourseUnchanged(2), await ReleaseAsync(made));
     }
@@ -181,6 +182,23 @@ public sealed class ReleaseStoreTests : DatabaseTest
 
         Assert.Equal("w-suo", await Database.QueryAsync<string>(
             "SELECT string_agg(line_id, ',') FROM course.line_changes WHERE release_number = 2"));
+    }
+
+    [PostgresFact]
+    public async Task TheLastVersionFromGitIsTheOneThatWasLiveWhenThePanelTookOver()
+    {
+        await ReleaseAsync();
+        Assert.Null(await FindLastFromGitAsync());
+
+        await Database.QueryAsync<int>(
+            "WITH now_panel AS (UPDATE course.source SET name = 'Panel', since = clock_timestamp()) SELECT 1");
+        await RewriteAsync("w-kava", NewCoffee);
+        await ReleaseAsync();
+
+        Assert.Equal(1, await FindLastFromGitAsync());
+
+        Task<int?> FindLastFromGitAsync() =>
+            RunAsync<IReleaseStore, int?>(releases => releases.FindLastFromGitAsync(default));
     }
 
     [PostgresFact]
