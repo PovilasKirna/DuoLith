@@ -5,6 +5,7 @@ export { CheckData } from './CheckData';
 export { CheckPage } from './CheckPage';
 export { CoursePage } from './CoursePage';
 export { HistoryPage } from './HistoryPage';
+export { InsightsPage } from './insights/InsightsPage';
 export { LinesPage } from './LinesPage';
 export { LinePage } from './line/LinePage';
 export { NewLinePage } from './line/NewLinePage';

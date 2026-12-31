@@ -231,3 +231,15 @@ export async function decideAnswer(
   await ask(Promise.resolve(answer));
   return 'saved';
 }
+
+/** One week of all learners together. It begins on a Monday. */
+export type Week = Schema<'WeekResponse'>;
+/** One line in one kind of exercise, with how often the first try was right. */
+export type HardLine = Schema<'HardLineResponse'>;
+
+/** The last eight weeks and the one that isn't over yet, the oldest first. */
+export const readWeeks = () => ask(api.GET('/api/admin/insights/weeks', { signal: timeout() }));
+
+/** @param weeks How many full weeks count, next to this one. Without it, everything counts. */
+export const readHardLines = (weeks?: number) =>
+  ask(api.GET('/api/admin/insights/lines', { params: { query: { weeks } }, signal: timeout() }));

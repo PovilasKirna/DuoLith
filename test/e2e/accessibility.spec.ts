@@ -608,6 +608,54 @@ test('answers in the admin panel', async ({ page }) => {
   await inspect(page, 'accepted answers');
 });
 
+test('insights in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({
+      json: {
+        ...{ learner: LEARNER, name: 'Ona', role: 'admin' },
+        rights: ['check-lines', 'edit-course', 'decide-answers', 'see-insights'],
+      },
+    }),
+  );
+  const learners = [18, 22, 21, 29, 34, 31, 42, 47, 12];
+  await page.route('**/api/admin/insights/weeks', (route) =>
+    route.fulfill({
+      json: learners.map((count, at) => ({
+        monday: new Date(Date.UTC(2026, 10, 2 + 7 * at)).toISOString().slice(0, 10),
+        ...{ learners: count, newLearners: 12, backFromLastWeek: 24, lessonsFinished: 186 },
+        percentRight: at === 2 ? null : 60 + at,
+      })),
+    }),
+  );
+  const line = (
+    id: string,
+    lt: string,
+    en: string,
+    exercise: string,
+    percentRight: number,
+    mistake?: string,
+  ) => ({
+    ...{ id, lt, en, exercise, percentRight, mistake: mistake ?? null },
+    ...{ topic: 'Ką aš mėgstu valgyti?', level: 1, firstTries: 62 },
+  });
+  await page.route('**/api/admin/insights/lines*', (route) =>
+    route.fulfill({
+      json: [
+        line('g-pieno', 'Nemėgstu pieno.', 'I don’t like milk.', 'ending', 8, 'ą'),
+        line('p-pienas', 'Ar mėgsti pieną?', 'Do you like milk?', 'typing', 57, 'Ar tau patinka pienas?'),
+        line('p-ledus', 'Aš mėgstu ledus.', 'I like ice cream.', 'meaning', 100),
+      ],
+    }),
+  );
+  await page.goto('/admin/insights');
+  await expect(page.getByRole('link', { name: 'Nemėgstu pieno.' })).toBeVisible();
+  await inspect(page, 'insights');
+  await page.getByRole('button', { name: 'Numbers: Learners each week' }).click();
+  await inspect(page, 'the numbers of a chart');
+});
+
 test('correcting a line in the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

@@ -38,6 +38,7 @@ import {
   CheckPage,
   CoursePage,
   HistoryPage,
+  InsightsPage,
   LinePage,
   LinesPage,
   NewLinePage,
@@ -48,6 +49,7 @@ import {
 import { readChoice } from '@/admin/choice';
 import { readCourseSearch } from '@/admin/courseSearch';
 import { readHistorySearch } from '@/admin/historySearch';
+import { readInsightsSearch } from '@/admin/insights/insightsSearch';
 import { toLastPlace } from '@/admin/lastPlace';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
@@ -511,6 +513,13 @@ const answersRoute = createRoute({
   component: AnswersPage,
 });
 
+const insightsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/insights',
+  validateSearch: readInsightsSearch,
+  component: InsightsPage,
+});
+
 const peopleRoute = createRoute({ getParentRoute: () => adminRoute, path: '/people', component: PeoplePage });
 
 const historyRoute = createRoute({
@@ -549,6 +558,7 @@ const routeTree = rootRoute.addChildren([
       releasesRoute,
     ]),
     answersRoute,
+    insightsRoute,
     peopleRoute,
     historyRoute,
   ]),

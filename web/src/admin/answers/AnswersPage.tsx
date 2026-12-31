@@ -11,7 +11,7 @@ import { Toggle } from '@/ui/Toggle';
 import { AdminHeader } from '../AdminFrame';
 import { Messages, Notice } from '../line/LineLayout';
 import { useAdmin } from '../useAdmin';
-import { whenWas } from '../words';
+import { EXERCISES, whenWas } from '../words';
 import { useAnswers } from './useAnswers';
 
 type Part = 'to-decide' | 'accepted' | 'wrong';
@@ -21,7 +21,6 @@ const EMPTY: Record<Part, string> = {
   accepted: 'No answer was accepted yet.',
   wrong: 'Nothing here yet.',
 };
-const EXERCISES: Record<string, string> = { typing: 'Typing', sentence: 'Tiles' };
 
 /** Answers that were marked as wrong although they may be right. */
 export function AnswersPage() {
