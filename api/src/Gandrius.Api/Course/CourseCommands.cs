@@ -135,7 +135,7 @@ internal static class CourseCommands
 
     private static async Task<int> MakeLiveAsync(IServiceProvider services, int number, TextWriter output)
     {
-        if (!await services.GetRequiredService<MakeReleaseLive>().ExecuteAsync(number, CancellationToken.None))
+        if (!await services.GetRequiredService<MakeReleaseLive>().ExecuteAsync(number, by: null, CancellationToken.None))
         {
             return await FailAsync(output, $"There is no version {number}.");
         }

@@ -643,6 +643,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/changes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the next release changes, and what stops it. */
+    get: operations['GetChanges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/releases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every version of the course, with the newest first. */
+    get: operations['GetReleases'];
+    put?: never;
+    /** Makes the next version from the draft. Learners get it the next time they open the app. */
+    post: operations['ReleaseCourse'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/admin/recordings': {
     parameters: {
       query?: never;
@@ -743,6 +778,23 @@ export interface paths {
     put?: never;
     /** Says that a word is right, although the dictionary doesn't have it. */
     post: operations['AllowWord'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/releases/{number}/live': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Makes an earlier version live again. The draft stays as it is. */
+    post: operations['GoBackToRelease'];
     delete?: never;
     options?: never;
     head?: never;
@@ -988,6 +1040,19 @@ export interface components {
      * @enum {unknown}
      */
     CodeResult: 'signed-in' | 'second-step' | 'no-account' | 'wrong' | 'ended';
+    CourseChange: {
+      line: components['schemas']['AdminLine'];
+      changes: components['schemas']['FieldChange'][];
+      by: null | string;
+    };
+    CourseChanges: {
+      live: null | components['schemas']['LiveVersion'];
+      seen: null | string;
+      isSame: boolean;
+      lines: components['schemas']['CourseChange'][];
+      problems: components['schemas']['ReleaseProblem'][];
+      editing: components['schemas']['EditingState'];
+    };
     CourseItems: {
       /** Format: int32 */
       version: number;
@@ -1082,6 +1147,7 @@ export interface components {
       lines?: null | number;
       /** Format: int32 */
       release?: null | number;
+      note?: null | string;
     };
     /** @enum {unknown} */
     HistoryKind:
@@ -1095,7 +1161,8 @@ export interface components {
       | 'line-brought-back'
       | 'word-allowed'
       | 'lines-checked'
-      | 'release-made-live';
+      | 'release-made-live'
+      | 'went-back-to-release';
     HistoryPage: {
       entries: components['schemas']['HistoryEntry'][];
       /** Format: date-time */
@@ -1228,6 +1295,12 @@ export interface components {
       /** Format: int32 */
       lesson: number;
       isPractice: boolean;
+    };
+    LiveVersion: {
+      /** Format: int32 */
+      number: number;
+      /** Format: date-time */
+      since: string;
     };
     MemberResponse: {
       /** Format: uuid */
@@ -1376,6 +1449,33 @@ export interface components {
     };
     /** @enum {unknown} */
     RecordingWay: 'alone' | 'list' | 'words-before' | 'sentence';
+    ReleaseConflict: {
+      isEditingOff: boolean;
+    };
+    ReleaseDone: {
+      /** Format: int32 */
+      number: number;
+    };
+    ReleaseProblem: {
+      id: string;
+      message: string;
+    };
+    ReleaseRequest: {
+      seen: string;
+      /** @description What's new, for the others in the panel. */
+      note: null | string;
+    };
+    ReleaseSummary: {
+      /** Format: int32 */
+      number: number;
+      /** Format: date-time */
+      releasedAt: string;
+      by: null | string;
+      isByServer: boolean;
+      note: null | string;
+      /** Format: int32 */
+      changedLines: null | number;
+    };
     /** @enum {unknown} */
     ReportedProblem: 'Answer' | 'Sound' | 'Lithuanian' | 'English';
     /** @enum {unknown} */
@@ -3606,6 +3706,142 @@ export interface operations {
       };
     };
   };
+  GetChanges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CourseChanges'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetReleases: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseSummary'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReleaseCourse: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReleaseRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseDone'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseConflict'];
+        };
+      };
+    };
+  };
   GetRecordingsOf: {
     parameters: {
       query: {
@@ -3944,6 +4180,53 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LineConflict'];
+        };
+      };
+    };
+  };
+  GoBackToRelease: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        number: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseDone'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReleaseConflict'];
         };
       };
     };

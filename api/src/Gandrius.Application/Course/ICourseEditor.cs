@@ -24,6 +24,9 @@ public interface ICourseEditor
 
     /// <summary>What was done to a line, with the newest first.</summary>
     Task<IReadOnlyList<LineEvent>> ListEventsAsync(string lineId, CancellationToken cancellationToken);
+
+    /// <summary>For each line that someone has changed, the name of whoever did it last.</summary>
+    Task<IReadOnlyDictionary<string, string>> FindLastEditorsAsync(CancellationToken cancellationToken);
 }
 
 /// <param name="Version">The one that was on the screen.</param>

@@ -130,19 +130,65 @@ public sealed class ReleaseCourseTests
         await ReleaseAsync(draft);
         var goBack = new MakeReleaseLive(_releases, TimeProvider.System);
 
-        Assert.True(await goBack.ExecuteAsync(1, default));
+        Assert.True(await goBack.ExecuteAsync(1, by: null, default));
         Assert.Equal(1, (await _releases.FindLiveAsync(default))!.Number);
         Assert.NotNull(await _releases.FindAsync(2, default));
 
         // The draft still differs from what is live now, so releasing it again is a new version.
         Assert.Equal(new CourseReleased(3), await ReleaseAsync(draft));
-        Assert.False(await goBack.ExecuteAsync(9, default));
+        Assert.False(await goBack.ExecuteAsync(9, by: null, default));
+    }
+
+    [Fact]
+    public async Task NothingGoesOutThatNobodyHasSeen()
+    {
+        var draft = SmallCourse.Create();
+        var seen = (await Review(draft).ExecuteAsync(default)).ContentHash!;
+        draft.Lines[0].Rewrite(new Word("kava", "a coffee"));
+
+        Assert.Equal(new CourseNotAsSeen(), await ReleaseAsync(draft, seen));
+        seen = (await Review(draft).ExecuteAsync(default)).ContentHash!;
+        Assert.Equal(new CourseReleased(1), await ReleaseAsync(draft, seen));
+
+        // The answer got lost, so it's asked again.
+        Assert.Equal(new CourseUnchanged(1), await ReleaseAsync(draft, seen));
+    }
+
+    [Fact]
+    public async Task ADrillThatWaitsKeepsItsRule()
+    {
+        var draft = SmallCourse.Create();
+        await ReleaseAsync(draft);
+        var drill = draft.Lines.First(line => line.Content is FramedDrill);
+        var before = drill.Content;
+        drill.Rewrite(new FramedDrill("Kava be {medus:gen}.", "Coffee without honey.", "be", []));
+        drill.Hold(isHeld: true);
+        draft.Lines[0].Rewrite(new Word("kava", "a coffee"));
+
+        Assert.Equal(new CourseReleased(2), await ReleaseAsync(draft));
+
+        var source = await _releases.FindSourceAsync(2, default);
+        Assert.Equal(CourseJson.Write(before), CourseJson.Write(source!.Lines.Single(line => line.Id == drill.Id).Content));
+    }
+
+    [Fact]
+    public async Task TheSameVersionCanBeMadeAgainFromItsSource()
+    {
+        await ReleaseAsync(SmallCourse.Create());
+        var source = CourseJson.Read<ReleaseSource>(CourseJson.Write((await _releases.FindSourceAsync(1, default))!));
+
+        Assert.Equal(new CourseUnchanged(1), await ReleaseAsync(source.ToDraft()));
     }
 
     private static Line Sentence(string id, string text) =>
         new(id, "maistas", 9, new Phrase(text, "", ["Something else."], []));
 
+    private ReviewRelease Review(CourseDraft draft, ICourseGrammar? grammar = null) =>
+        new(new InMemoryDraftStore(draft), _releases, new CourseChecker(grammar ?? new FakeGrammar()));
+
     private Task<ReleaseResult> ReleaseAsync(CourseDraft draft, ICourseGrammar? grammar = null) =>
-        new ReleaseCourse(new InMemoryDraftStore(draft), _releases, new CourseChecker(grammar ?? new FakeGrammar()), TimeProvider.System)
-            .ExecuteAsync(default);
+        new ReleaseCourse(Review(draft, grammar), _releases, TimeProvider.System).ExecuteAsync(default);
+
+    private Task<ReleaseResult> ReleaseAsync(CourseDraft draft, string seen) =>
+        new ReleaseCourse(Review(draft), _releases, TimeProvider.System).ExecuteAsync(seen, "More words", Guid.NewGuid(), default);
 }

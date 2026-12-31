@@ -133,8 +133,9 @@ In `course`, which has the draft and the releases:
 | `spoken` | New: which recording a text has now. Choosing another one changes this row, and is in the history |
 | `recording_orders` | New, one row for each press of the button: its id, the text, the voice, the way, what the voice reads, who, when, the credits, and the recording or what went wrong. It's written down before anything is paid. One without either after two minutes counts as lost |
 | `lines` | `is_held` for "not ready yet", and `removed_at` for a line that was taken out |
-| `release_sources` | New: for each release, the draft it was made from, with the dictionary, the note, and who released it. `releases` stays as it is |
-| `line_changes` | New: line and release, for each line that a release changed. The insights count from there |
+| `release_sources` | New: for each release, the draft it was made from, with the dictionary, and the note. `releases` stays as it is |
+| `release_activations` | Gets who did it: whoever released a version, or went back to one |
+| `line_changes` | New: line and release, for each line that isn't the same as in the version numbered before it. The insights count from there |
 | `source` | New, one row: whether the course comes from git or from the panel |
 | `answer_decisions` | New: line, exercise, the answer, accepted or wrong, who and when |
 

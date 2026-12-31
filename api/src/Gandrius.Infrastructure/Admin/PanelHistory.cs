@@ -47,7 +47,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
 
             if (part is null or HistoryPart.Releases && search.Length == 0)
             {
-                entries.AddRange(await ReadReleasesAsync(from, limit, cancellationToken));
+                entries.AddRange(await ReadReleasesAsync(from, limit, names, cancellationToken));
             }
 
             limit = from;
@@ -183,14 +183,30 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
     }
 
     private async Task<IEnumerable<HistoryEntry>> ReadReleasesAsync(
-        DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
-        (await database.Activations.AsNoTracking()
-            .Where(row => row.ActivatedAt >= from && row.ActivatedAt < before)
-            .OrderByDescending(row => row.Id)
-            .ToListAsync(cancellationToken))
-        .Select(row => new HistoryEntry(HistoryKind.ReleaseMadeLive, row.ActivatedAt, By: null, IsByServer: true)
+        DateTimeOffset start, DateTimeOffset end, IReadOnlyDictionary<Guid, string> names, CancellationToken cancellationToken) =>
+        (await (
+            from activation in database.Activations
+            where activation.ActivatedAt >= start && activation.ActivatedAt < end
+            join each in database.ReleaseSources on activation.ReleaseNumber equals each.ReleaseNumber into sources
+            from source in sources.DefaultIfEmpty()
+            orderby activation.Id descending
+            select new
+            {
+                activation.ReleaseNumber,
+                At = activation.ActivatedAt,
+                By = activation.ActivatedBy,
+                Note = source == null ? null : source.Note,
+                IsFirst = !database.Activations.Any(row =>
+                    row.ReleaseNumber == activation.ReleaseNumber && row.Id < activation.Id),
+            }).ToListAsync(cancellationToken))
+        .Select(row => new HistoryEntry(
+            row.IsFirst ? HistoryKind.ReleaseMadeLive : HistoryKind.WentBackToRelease,
+            row.At,
+            row.By is { } by ? names.GetValueOrDefault(by) : null,
+            IsByServer: row.By is null)
         {
             Release = row.ReleaseNumber,
+            Note = row.IsFirst ? row.Note : null,
         });
 
     private IQueryable<StoredCheck> LastingChecks() => database.Checks.AsNoTracking().Where(check =>

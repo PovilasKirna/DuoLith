@@ -12,7 +12,7 @@ internal static class EditEndpoints
     /// <summary>Changes to the draft. Learners get them with the next release.</summary>
     public static void MapEdits(this IEndpointRouteBuilder admin)
     {
-        var edits = admin.MapGroup("").AddEndpointFilter(RefuseWhenOffAsync);
+        var edits = admin.MapGroup("").RefuseWhenOff(new LineConflict(IsEditingOff: true, Line: null));
         edits.MapPost("/lines", AddLineAsync)
             .Needs(Right.EditCourse)
             .WithName("AddLine")
@@ -35,16 +35,6 @@ internal static class EditEndpoints
             .WithName("AllowWord")
             .WithSummary("Says that a word is right, although the dictionary doesn't have it.")
             .Produces<LineConflict>(StatusCodes.Status409Conflict);
-    }
-
-    private static async ValueTask<object?> RefuseWhenOffAsync(
-        EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        var request = context.HttpContext;
-        var editing = request.RequestServices.GetRequiredService<CourseEditing>();
-        return await editing.FindStateAsync(request.RequestAborted) == EditingState.Off
-            ? TypedResults.Conflict(new LineConflict(IsEditingOff: true, Line: null))
-            : await next(context);
     }
 
     private static async Task<Results<Ok<LineResponse>, NotFound, ProblemHttpResult>> AddLineAsync(

@@ -53,6 +53,9 @@ public sealed record HistoryEntry(
     public int? Lines { get; init; }
 
     public int? Release { get; init; }
+
+    /// <summary>What someone said about a release.</summary>
+    public string? Note { get; init; }
 }
 
 public enum HistoryKind
@@ -72,4 +75,7 @@ public enum HistoryKind
     /// <summary>All that someone checked in one topic on one day.</summary>
     LinesChecked,
     ReleaseMadeLive,
+
+    /// <summary>A version that had been live before.</summary>
+    WentBackToRelease,
 }

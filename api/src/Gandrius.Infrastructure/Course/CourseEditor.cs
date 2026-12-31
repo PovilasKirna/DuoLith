@@ -122,6 +122,16 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
         ];
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> FindLastEditorsAsync(CancellationToken cancellationToken) =>
+        await (
+            from change in database.Changes.AsNoTracking()
+            where StoredChange.LineKinds.Contains(change.Kind)
+                && !database.Changes.Any(later =>
+                    later.Subject == change.Subject && later.Id > change.Id && StoredChange.LineKinds.Contains(later.Kind))
+            join member in database.Members on change.By equals member.LearnerId
+            select new { change.Subject, member.Name })
+            .ToDictionaryAsync(row => row.Subject, row => row.Name, cancellationToken);
+
     private Task<EditResult> EditAsync(
         LineEdit edit, ChangeKind kind, Action<Line> change, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
