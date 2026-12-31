@@ -45,9 +45,9 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                 entries.AddRange(await ReadChecksAsync(from, limit, zone, names, course, search, cancellationToken));
             }
 
-            if (part is null or HistoryPart.Releases && search.Length == 0)
+            if (part is null or HistoryPart.Releases)
             {
-                entries.AddRange(await ReadReleasesAsync(from, limit, cancellationToken));
+                entries.AddRange(await ReadReleasesAsync(from, limit, names, search, cancellationToken));
             }
 
             limit = from;
@@ -183,15 +183,36 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
     }
 
     private async Task<IEnumerable<HistoryEntry>> ReadReleasesAsync(
-        DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
-        (await database.Activations.AsNoTracking()
-            .Where(row => row.ActivatedAt >= from && row.ActivatedAt < before)
-            .OrderByDescending(row => row.Id)
-            .ToListAsync(cancellationToken))
-        .Select(row => new HistoryEntry(HistoryKind.ReleaseMadeLive, row.ActivatedAt, By: null, IsByServer: true)
+        DateTimeOffset start,
+        DateTimeOffset end,
+        Dictionary<Guid, string> names,
+        string[] search,
+        CancellationToken cancellationToken) =>
+        (await (
+            from activation in database.Activations
+            where activation.ActivatedAt >= start && activation.ActivatedAt < end
+            join each in database.ReleaseSources on activation.ReleaseNumber equals each.ReleaseNumber into sources
+            from source in sources.DefaultIfEmpty()
+            orderby activation.Id descending
+            select new
+            {
+                activation.ReleaseNumber,
+                At = activation.ActivatedAt,
+                By = activation.ActivatedBy,
+                Note = source == null ? null : source.Note,
+                IsFirst = !database.Activations.Any(row =>
+                    row.ReleaseNumber == activation.ReleaseNumber && row.Id < activation.Id),
+            }).ToListAsync(cancellationToken))
+        .Select(row => new HistoryEntry(
+            row.IsFirst ? HistoryKind.ReleaseMadeLive : HistoryKind.WentBackToRelease,
+            row.At,
+            row.By is { } by ? names.GetValueOrDefault(by) : null,
+            IsByServer: row.By is null)
         {
             Release = row.ReleaseNumber,
-        });
+            Note = row.IsFirst ? row.Note : null,
+        })
+        .Where(entry => Matches(search, entry.By, entry.Note));
 
     private IQueryable<StoredCheck> LastingChecks() => database.Checks.AsNoTracking().Where(check =>
         !database.ChecksTakenBack.Any(undone => undone.CheckId == check.Id && undone.By == check.By));

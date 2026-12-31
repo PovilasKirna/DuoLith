@@ -143,7 +143,7 @@ function Day({ entries }: { entries: HistoryEntry[] }) {
 const LEFT = 'Someone who left';
 
 function inWords({ kind, by, isByServer, roleAfter, lines, release }: HistoryEntry) {
-  const who = by ?? (isByServer ? (release ? 'A deployment' : 'A command') : LEFT);
+  const who = by ?? (isByServer ? (kind === 'release-made-live' ? 'A deployment' : 'A command') : LEFT);
   const words: Record<HistoryEntry['kind'], string> = {
     'role-given': `Made someone an ${roleAfter}`,
     'role-taken': 'Took a role away',
@@ -156,13 +156,14 @@ function inWords({ kind, by, isByServer, roleAfter, lines, release }: HistoryEnt
     'word-allowed': 'Said that a word is right',
     'lines-checked': lines === 1 ? 'Checked a line' : `Checked ${lines} lines`,
     'release-made-live': `Released version ${release}`,
+    'went-back-to-release': `Went back to version ${release}`,
   };
   return { by: who, what: words[kind] };
 }
 
 function Changed({ entry }: { entry: HistoryEntry }): ReactNode {
-  const { kind, about, lineId, changes, recordingBefore, recordingAfter } = entry;
-  if (kind === 'release-made-live') return null;
+  const { kind, about, lineId, changes, note, recordingBefore, recordingAfter } = entry;
+  if (kind === 'release-made-live' || kind === 'went-back-to-release') return note;
   if (kind === 'lines-checked') return <span lang="lt">{about ?? 'Lines that are gone'}</span>;
   if (lineId) return <ChangedLine text={about ?? lineId} changes={changes ?? []} />;
   if (kind === 'word-allowed') return <span lang="lt">{about}</span>;

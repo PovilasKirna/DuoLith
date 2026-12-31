@@ -99,6 +99,16 @@ test('on a phone, each column still has its heading', async () => {
   expect(screen.getByRole('cell')).toHaveTextContent('Ona: signed someone out everywhereLina');
 });
 
+test('a release says who made it and what is new, and going back says so', async () => {
+  const entries = [
+    entry('went-back-to-release', { by: null, isByServer: true, release: 14 }),
+    entry('release-made-live', { release: 15, note: 'Better English' }),
+  ];
+  await open({ '': { entries, before: null } });
+  expect(screen.getByRole('row', { name: /A command Went back to version 14/ })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /Ona Released version 15 Better English/ })).toBeInTheDocument();
+});
+
 test('a changed line shows what was changed in it', async () => {
   const about = 'Nemėgstu {pienas:gen}.';
   const entries = [

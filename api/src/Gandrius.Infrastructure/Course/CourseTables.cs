@@ -17,6 +17,8 @@ internal sealed class CourseTables :
     IEntityTypeConfiguration<DraftLexicon>,
     IEntityTypeConfiguration<Release>,
     IEntityTypeConfiguration<ReleaseActivation>,
+    IEntityTypeConfiguration<StoredReleaseSource>,
+    IEntityTypeConfiguration<StoredLineChange>,
     IEntityTypeConfiguration<StoredSource>
 {
     private const string Schema = "course";
@@ -80,6 +82,26 @@ internal sealed class CourseTables :
         builder.ToTable("release_activations", Schema);
         builder.HasOne<Release>().WithMany().HasForeignKey(activation => activation.ReleaseNumber)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<StoredReleaseSource> builder)
+    {
+        builder.ToTable("release_sources", Schema);
+        builder.HasKey(row => row.ReleaseNumber);
+        builder.Property(row => row.ReleaseNumber).ValueGeneratedNever();
+        builder.HasOne<Release>().WithOne().HasForeignKey<StoredReleaseSource>(row => row.ReleaseNumber)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(row => row.Note).HasMaxLength(200);
+
+        // Unlike jsonb, json keeps the order of the words.
+        StoreAsJson(builder.Property(row => row.Source), "json").HasColumnName("content");
+    }
+
+    public void Configure(EntityTypeBuilder<StoredLineChange> builder)
+    {
+        builder.ToTable("line_changes", Schema);
+        builder.HasKey(row => new { row.LineId, row.ReleaseNumber });
+        builder.HasOne<Release>().WithMany().HasForeignKey(row => row.ReleaseNumber).OnDelete(DeleteBehavior.Restrict);
     }
 
     public void Configure(EntityTypeBuilder<StoredSource> builder)

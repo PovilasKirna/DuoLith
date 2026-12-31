@@ -55,8 +55,8 @@ internal static class LineMapping
     public static LineProblem ToResponse(this CourseProblem problem, ICourseGrammar grammar) => new(
         problem.Message, problem.UnknownWord, problem.UnknownWord is { } word ? [.. grammar.SimilarTo(word)] : []);
 
-    private static AdminLine ToLine(
-        ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
+    public static AdminLine ToLine(
+        this ComparedLine line, Dictionary<string, Recording> spoken, IReadOnlyDictionary<string, int> newOnes)
     {
         var content = line.Written.Content;
         var text = line.Finished?.Lithuanian.First()

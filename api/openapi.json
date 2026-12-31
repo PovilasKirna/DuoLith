@@ -2361,6 +2361,160 @@
         }
       }
     },
+    "/api/admin/changes": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What the next release changes, and what stops it.",
+        "operationId": "GetChanges",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseChanges"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/releases": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Every version of the course, with the newest first.",
+        "operationId": "GetReleases",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReleaseSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes the next version from the draft. Learners get it the next time they open the app.",
+        "operationId": "ReleaseCourse",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseDone"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseConflict"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/recordings": {
       "get": {
         "tags": [
@@ -2777,6 +2931,61 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LineConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/releases/{number}/live": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes an earlier version live again. The draft stays as it is.",
+        "operationId": "GoBackToRelease",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseDone"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseConflict"
                 }
               }
             }
@@ -3569,6 +3778,96 @@
         ],
         "description": "With “second-step”, the account also wants a code from an authenticator app. With “no-account”, the code is right and still works. With “ended”, only a new code helps: this one is too old, was used, had too many wrong tries, was replaced, or belongs to another browser."
       },
+      "CourseChange": {
+        "required": [
+          "line",
+          "live",
+          "changes",
+          "by",
+          "isGone"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/AdminLine"
+          },
+          "live": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            }
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isGone": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CourseChanges": {
+        "required": [
+          "live",
+          "seen",
+          "isSame",
+          "lines",
+          "newWords",
+          "problems",
+          "editing"
+        ],
+        "type": "object",
+        "properties": {
+          "live": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveVersion"
+              }
+            ]
+          },
+          "seen": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isSame": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseChange"
+            }
+          },
+          "newWords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseProblem"
+            }
+          },
+          "editing": {
+            "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
       "CourseItems": {
         "required": [
           "version",
@@ -3955,6 +4254,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3970,7 +4275,8 @@
           "line-brought-back",
           "word-allowed",
           "lines-checked",
-          "release-made-live"
+          "release-made-live",
+          "went-back-to-release"
         ]
       },
       "HistoryPage": {
@@ -4511,6 +4817,23 @@
           }
         }
       },
+      "LiveVersion": {
+        "required": [
+          "number",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "MemberResponse": {
         "required": [
           "learner",
@@ -4975,6 +5298,106 @@
           "words-before",
           "sentence"
         ]
+      },
+      "ReleaseConflict": {
+        "required": [
+          "isEditingOff"
+        ],
+        "type": "object",
+        "properties": {
+          "isEditingOff": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReleaseDone": {
+        "required": [
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReleaseProblem": {
+        "required": [
+          "id",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseRequest": {
+        "required": [
+          "seen",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "seen": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What's new, for the others in the panel."
+          }
+        }
+      },
+      "ReleaseSummary": {
+        "required": [
+          "number",
+          "releasedAt",
+          "by",
+          "isByServer",
+          "note",
+          "changedLines"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "releasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isByServer": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changedLines": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "ReportedProblem": {
         "enum": [

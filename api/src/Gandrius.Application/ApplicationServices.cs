@@ -19,6 +19,7 @@ public static class ApplicationServices
             .AddScoped<CompareDraft>()
             .AddScoped<PreviewLine>()
             .AddScoped<ImportCourse>()
+            .AddScoped<ReviewRelease>()
             .AddScoped<ReleaseCourse>()
             .AddScoped<MakeReleaseLive>()
             .AddScoped<ImportRecordings>()

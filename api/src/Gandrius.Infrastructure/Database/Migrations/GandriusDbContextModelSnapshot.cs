@@ -538,6 +538,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("activated_at");
 
+                    b.Property<Guid?>("ActivatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activated_by");
+
                     b.Property<int>("ReleaseNumber")
                         .HasColumnType("integer")
                         .HasColumnName("release_number");
@@ -549,6 +553,47 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_release_activations_release_number");
 
                     b.ToTable("release_activations", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredLineChange", b =>
+                {
+                    b.Property<string>("LineId")
+                        .HasColumnType("text")
+                        .HasColumnName("line_id");
+
+                    b.Property<int>("ReleaseNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("release_number");
+
+                    b.HasKey("LineId", "ReleaseNumber")
+                        .HasName("pk_line_changes");
+
+                    b.HasIndex("ReleaseNumber")
+                        .HasDatabaseName("ix_line_changes_release_number");
+
+                    b.ToTable("line_changes", "course");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredReleaseSource", b =>
+                {
+                    b.Property<int>("ReleaseNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("release_number");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("json")
+                        .HasColumnName("content");
+
+                    b.HasKey("ReleaseNumber")
+                        .HasName("pk_release_sources");
+
+                    b.ToTable("release_sources", "course");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredSource", b =>
@@ -1480,6 +1525,26 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_release_activations_releases_release_number");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredLineChange", b =>
+                {
+                    b.HasOne("Gandrius.Domain.Course.Release", null)
+                        .WithMany()
+                        .HasForeignKey("ReleaseNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_line_changes_releases_release_number");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Course.StoredReleaseSource", b =>
+                {
+                    b.HasOne("Gandrius.Domain.Course.Release", null)
+                        .WithOne()
+                        .HasForeignKey("Gandrius.Infrastructure.Course.StoredReleaseSource", "ReleaseNumber")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_sources_releases_release_number");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Progress.DailyXp", b =>

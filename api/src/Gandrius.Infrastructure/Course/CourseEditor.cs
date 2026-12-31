@@ -122,6 +122,19 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
         ];
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> FindLastEditorsAsync(CancellationToken cancellationToken) =>
+        (await (
+            from change in database.Changes.AsNoTracking()
+            where StoredChange.LineKinds.Contains(change.Kind)
+                && !database.Changes.Any(later =>
+                    later.Subject == change.Subject && later.Id > change.Id && StoredChange.LineKinds.Contains(later.Kind))
+            join member in database.Members on change.By equals member.LearnerId
+            join line in database.Lines on change.Subject equals line.Id
+            select new { Line = line, change.After, member.Name }).ToListAsync(cancellationToken))
+        // An import can have put something else in its place since then, and that isn't their text.
+        .Where(row => LineState.Read(row.After)?.ToJson() == LineState.Of(row.Line).ToJson())
+        .ToDictionary(row => row.Line.Id, row => row.Name);
+
     private Task<EditResult> EditAsync(
         LineEdit edit, ChangeKind kind, Action<Line> change, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(

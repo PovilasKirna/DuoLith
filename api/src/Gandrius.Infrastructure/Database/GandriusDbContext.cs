@@ -34,6 +34,10 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
 
     public DbSet<ReleaseActivation> Activations => Set<ReleaseActivation>();
 
+    public DbSet<StoredReleaseSource> ReleaseSources => Set<StoredReleaseSource>();
+
+    public DbSet<StoredLineChange> LineChanges => Set<StoredLineChange>();
+
     public DbSet<StoredSource> CourseSources => Set<StoredSource>();
 
     public DbSet<StoredRecording> Recordings => Set<StoredRecording>();
@@ -163,10 +167,14 @@ internal sealed class GandriusDbContext(DbContextOptions<GandriusDbContext> opti
         InTransactionAsync(
             async cancellation =>
             {
-                await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellation);
+                await LockAsync(lockKey, cancellation);
                 return await work(cancellation);
             },
             cancellationToken);
+
+    /// <summary>For a transaction that needs one more lock. Everyone has to take them in the order of their numbers.</summary>
+    public Task LockAsync(long lockKey, CancellationToken cancellationToken) =>
+        Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({lockKey})", cancellationToken);
 
     /// <summary>The ids of everything the learner did. Each counts once, also when it comes back as another kind.</summary>
     public IQueryable<Guid> EventIdsOf(Guid learnerId) =>

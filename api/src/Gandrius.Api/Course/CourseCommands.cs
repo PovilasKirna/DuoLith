@@ -128,6 +128,8 @@ internal static class CourseCommands
                 return 0;
             case CourseRefused refused:
                 return await FailAsync(output, [.. refused.Problems, "Nothing was released."]);
+            case CourseNotAsSeen:
+                return await FailAsync(output, "The draft changed at the same time. Nothing was released.");
             default:
                 throw new InvalidOperationException("Unknown release result");
         }
@@ -135,7 +137,7 @@ internal static class CourseCommands
 
     private static async Task<int> MakeLiveAsync(IServiceProvider services, int number, TextWriter output)
     {
-        if (!await services.GetRequiredService<MakeReleaseLive>().ExecuteAsync(number, CancellationToken.None))
+        if (!await services.GetRequiredService<MakeReleaseLive>().ExecuteAsync(number, by: null, CancellationToken.None))
         {
             return await FailAsync(output, $"There is no version {number}.");
         }
