@@ -35,6 +35,14 @@ test('it gives up at some point, without saying that nothing was made', async ()
   expect(await makeRecording(order, options)).toBeNull();
 });
 
+test('once it’s stopped, it only waits for one that the server knows', async () => {
+  const isStopped = () => true;
+  const unknown = server(new TypeError('Failed to fetch'), done);
+  expect(await makeRecording(order, { ...unknown, isStopped })).toBeNull();
+  expect(unknown.send).toHaveBeenCalledTimes(1);
+  expect(await makeRecording(order, { ...server(notYet, done), isStopped })).toBe(done);
+});
+
 test.each([new PanelClosed('sign-in'), new NotAccepted('400')])(
   'asking again doesn’t help: %s',
   async (error) => {

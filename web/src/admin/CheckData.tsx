@@ -7,6 +7,7 @@ import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { type Checkbook, createCheckbook, type Snapshot } from './checkbook';
 import { useAdmin } from './useAdmin';
+import { type Many, useMany } from './useMany';
 import { createWaitingRoom } from './waiting';
 
 const SEND_AGAIN_MS = 30_000;
@@ -18,6 +19,7 @@ type Loaded = Course & {
   reload: () => Promise<void>;
   /** A recording was made. All lines with the same words have one more to choose from. */
   noteNew: (line: AdminLine) => void;
+  many: Many;
 };
 const CheckContext = createContext<Loaded | null>(null);
 
@@ -59,6 +61,14 @@ export function CheckData() {
     };
   }, [book]);
 
+  const noteNew = (made: AdminLine) => {
+    const isSame = ({ lt }: AdminLine) => normalise(lt) === normalise(made.lt);
+    const more = (line: AdminLine) =>
+      isSame(line) ? { ...line, newRecordings: line.newRecordings + 1 } : line;
+    setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: now.lines.map(more) } : now));
+  };
+  const many = useMany({ onMade: noteNew, onClosed: close });
+
   if (!loaded) return <LoadingPage as="div" />;
   if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => location.reload()} />;
 
@@ -67,14 +77,8 @@ export function CheckData() {
     loaded.book.load(saved);
     setLoaded({ ...course, book: loaded.book });
   };
-  const noteNew = (made: AdminLine) => {
-    const isSame = ({ lt }: AdminLine) => normalise(lt) === normalise(made.lt);
-    const more = (line: AdminLine) =>
-      isSame(line) ? { ...line, newRecordings: line.newRecordings + 1 } : line;
-    setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: now.lines.map(more) } : now));
-  };
   return (
-    <CheckContext value={{ ...loaded, reload, noteNew }}>
+    <CheckContext value={{ ...loaded, reload, noteNew, many }}>
       <Outlet />
     </CheckContext>
   );

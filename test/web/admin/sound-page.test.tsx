@@ -55,7 +55,10 @@ async function open({ rights, canMake = true, made, sound, wide = true }: Option
     sound,
     account: fakeAccount(null).service,
   });
-  if (!rights) await userEvent.click(await screen.findByRole('link', { name: 'Make one for tortas' }));
+  if (!rights)
+    await userEvent.click(
+      await screen.findByRole('link', { name: `${wide ? 'Open' : 'Make one'} the recordings of tortas` }),
+    );
   return { ...page, orders, chosen };
 }
 
@@ -153,7 +156,7 @@ test('without the key nothing can be made, and the page says so', async () => {
 test('someone who may only check doesn’t get there', async () => {
   const { go } = await open({ rights: ['check-lines'] });
   expect(await screen.findByRole('row', { name: /tortas/ })).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /Make one/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /the recordings of/ })).not.toBeInTheDocument();
   await go('/admin/check/sound/t');
   expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
 });
