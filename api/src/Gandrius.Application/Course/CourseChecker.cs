@@ -62,7 +62,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         var texts = lines.Select(line => (line.Id, Texts: line.Content.Lithuanian)).Concat(
             from line in draft.Lines
             where !finished.Contains(line.Id)
-            select (line.Id, Texts: (IEnumerable<string>)[FormToFill().Replace(((FramedDrill)line.Content).Frame, "")]));
+            select (line.Id, Texts: (IEnumerable<string>)[FormToFill().Replace(((FramedDrill)line.Content).Frame.Normalize(), "")]));
         return
             from line in texts
             from word in line.Texts.SelectMany(WordsIn).Distinct()
@@ -74,6 +74,15 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
     private IEnumerable<CourseProblem> FindUntaughtWords(CourseDraft draft, IEnumerable<ReleasedLine> lines)
     {
         var textOf = lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.Content.Lithuanian.First());
+        // A drill that the rules can't finish is a problem already. It still teaches its words.
+        foreach (var line in draft.Lines)
+        {
+            if (line.Content is FramedDrill framed)
+            {
+                textOf.TryAdd(line.Id, FormToFill().Replace(framed.Frame.Normalize(), "${word}"));
+            }
+        }
+
         IEnumerable<string> WordsOf(string lineId) => WordsIn(textOf.GetValueOrDefault(lineId, "").ToLowerInvariant());
 
         var taught = new TaughtWords(grammar, draft.Lexicon.Verbs);
@@ -108,7 +117,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         return [.. draft.Levels.Select(level => new ReleasedLevel(level.Number, level.Name, [.. topics[level.Number]]))];
     }
 
-    [GeneratedRegex(@"\{[^}]*\}")]
+    [GeneratedRegex(@"\{\^?(?<word>[^:}@]*)[^}]*\}")]
     private static partial Regex FormToFill();
 
     [GeneratedRegex(@"\p{L}+")]
