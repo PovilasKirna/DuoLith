@@ -84,24 +84,6 @@ public sealed class CourseDraftStoreTests : DatabaseTest
     private Task<CourseDraft> LoadAsync() =>
         RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
 
-    [PostgresFact]
-    public async Task NothingReplacesADraftThatIsEditedInThePanel()
-    {
-        await ReplaceAsync(SmallCourse.Create());
-        await StopImportsAsync();
-        var since = await Database.QueryAsync<DateTime>("SELECT since FROM course.source");
-
-        Assert.Null(await ReplaceAsync(SmallCourse.Create(new Line("w-new", "maistas", 4, new Word("nauja", "new")))));
-
-        var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
-        Assert.DoesNotContain(draft.Lines, line => line.Id == "w-new");
-        await StopImportsAsync();
-        Assert.Equal(since, await Database.QueryAsync<DateTime>("SELECT since FROM course.source"));
-
-        Task StopImportsAsync() =>
-            RunAsync<ICourseDraftStore>(drafts => drafts.StopImportsAsync(DateTimeOffset.UtcNow, default));
-    }
-
     private Task<DraftChanges?> ReplaceAsync(CourseDraft course) =>
         RunAsync<ICourseDraftStore, DraftChanges?>(drafts => drafts.ReplaceAsync(course, default));
 

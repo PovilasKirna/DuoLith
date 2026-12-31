@@ -169,7 +169,11 @@ internal static class CourseCommands
         try
         {
             var inGit = ReleaseSource.Of(CourseFiles.Read(folder));
-            if (!await services.GetRequiredService<EditInPanel>().ExecuteAsync(inGit, CancellationToken.None))
+            // After a deployment that has begun, because that one would still release the draft.
+            var isDone = await services.GetRequiredService<DeploymentTurn>().RunAsync(
+                () => services.GetRequiredService<IReleaseStore>().EditInPanelAsync(inGit, CancellationToken.None),
+                CancellationToken.None);
+            if (!isDone)
             {
                 return await FailAsync(output, $"The live version isn't the same as the course in {folder}. Nothing has changed.");
             }

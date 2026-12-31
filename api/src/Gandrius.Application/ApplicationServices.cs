@@ -24,7 +24,6 @@ public static class ApplicationServices
             .AddScoped<ReleaseCourse>()
             .AddScoped<ReleaseLiveAgain>()
             .AddScoped<MakeReleaseLive>()
-            .AddScoped<EditInPanel>()
             .AddScoped<ReviewAnswers>()
             .AddScoped<ImportRecordings>()
             .AddScoped<MakeRecording>()
