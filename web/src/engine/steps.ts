@@ -1,11 +1,12 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
 import art from '@/content/art.json';
-import type { Drill, Item, ItemId, Lesson, Phrase, Play, Step, Word } from '@/types';
+import type { Drill, Item, ItemId, Lesson, Phrase, Play, Step, Table, Word } from '@/types';
 import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
 import { strengthOf } from './progress';
 import { type Random, shuffle } from './random';
 import { syllablesOf, syllableTiles } from './syllables';
+import { tableGaps } from './tables';
 import { englishTiles, lithuanianTiles, lithuanianWords } from './tiles';
 
 /**
@@ -165,6 +166,12 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
       ? { type: 'letter', itemId: drill.id, options: letterOptions(drill, random) }
       : { type: 'ending', itemId: drill.id, options: mix(drill.options.map((option) => option.text)) };
 
+  const tableStep = (table: Table): Step => ({
+    type: 'table',
+    itemId: table.id,
+    ...tableGaps(table, random),
+  });
+
   const phraseSteps: Record<Help, (phrase: Phrase) => Step[]> = {
     meet: (phrase) => [
       meaningStep(phrase),
@@ -187,6 +194,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
   /** How to ask for a line: the first time, the second time, and so on. Every other phrase begins with the last. */
   const waysToAsk = (item: Item, position: number): Step[] => {
     if (item.kind === 'drill') return [drillStep(item), drillStep(item)];
+    if (item.kind === 'table') return [tableStep(item), tableStep(item)];
     if (item.kind === 'phrase') {
       if (byEar) return [typingStep(item, true)];
       const ways = phraseSteps[help](item);

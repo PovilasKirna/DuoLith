@@ -40,6 +40,6 @@ test('a missing lesson is an error, not data', async () => {
 
 test('the API and the app agree on what a line is', () => {
   // Checked by `npm run typecheck`.
-  expectTypeOf<Exclude<Schema<'Item'>, { kind: 'table' }>>().toExtend<Item>();
+  expectTypeOf<Schema<'Item'>>().toExtend<Item>();
   expectTypeOf<Item>().toExtend<Schema<'Item'>>();
 });

@@ -4,7 +4,7 @@ import { createCourse } from '@/engine/course';
 import type { Random } from '@/engine/random';
 import type { StepContext } from '@/engine/steps';
 import { findTopic } from '@/layout/coursePath';
-import type { CourseData, Drill, ItemId, Lesson, Phrase, Play, Word } from '@/types';
+import type { CourseData, Drill, ItemId, Lesson, Phrase, Play, Table, Word } from '@/types';
 
 /** What a drill trains comes from the rules in C#, and the file doesn't have it. These are the ones that tests ask about. */
 const trains: Record<ItemId, Pick<Drill, 'form' | 'use'>> = {
@@ -107,6 +107,17 @@ export const drillItem = (lt: string, options: Drill['options'], tip = 'Tip.'): 
   form: null,
   use: null,
 });
+
+/** Nobody has written a table yet, so the tests bring their own. */
+export const gerti: Table = {
+  kind: 'table',
+  id: '4t-gerti-prs',
+  lt: 'gerti',
+  en: 'to drink',
+  form: 'present',
+  forms: ['geriu', 'geri', 'geria', 'geriame', 'geriate'],
+  decoys: ['gerk', 'gėrė'],
+};
 
 export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({
   itemId,

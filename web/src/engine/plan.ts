@@ -1,6 +1,7 @@
 import type { Course, StepProgress } from '@/app/services';
 import type { ItemId, Lesson, Play } from '@/types';
 import { type Random, shuffle } from './random';
+import { isTraining } from './tables';
 
 /* Which lines come in which lesson of a step. What is asked about them is in steps.ts. */
 
@@ -71,7 +72,7 @@ export function planLesson(
     0,
     section.findIndex(({ id }) => id === lesson.id),
   );
-  const isDrill = (id: ItemId) => course.item(id).kind === 'drill';
+  const isDrill = (id: ItemId) => isTraining(course.item(id));
   const some = (ids: ItemId[], count: number) => shuffle(ids, random).slice(0, count);
   /** What they haven't met, then what they find hard. So every line comes once before any comes again. */
   const mostNeeded = (ids: ItemId[]) => {

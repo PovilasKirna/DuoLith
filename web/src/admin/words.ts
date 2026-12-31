@@ -22,6 +22,7 @@ export const EXERCISES: Record<string, string> = {
   dictation: 'Typing by ear',
   letter: 'Letter',
   ending: 'Ending',
+  table: 'Table',
   match: 'Pairs',
 };
 

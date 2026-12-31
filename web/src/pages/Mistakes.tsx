@@ -80,6 +80,7 @@ function answerOf({ exercise, given }: Mistake, item: Item, course: Course): Ans
       lang: 'lt',
       why: markDrill(item, given).note,
     };
+  if (exercise === 'table') return { how: 'picked', text: given, lang: 'lt' };
   return { how: 'wrote', text: given, lang: exercise === 'meaning' ? 'en' : 'lt' };
 }
 

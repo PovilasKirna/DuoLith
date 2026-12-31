@@ -6,8 +6,9 @@ import { judge, markDrill, markMeaning, markPicture, markSpelling, splitDrill } 
 import { currentStep, progressShare, sessionReducer, startSession } from '@/engine/session';
 import { buildSteps, type StepContext } from '@/engine/steps';
 import { syllablesOf } from '@/engine/syllables';
+import { markTable } from '@/engine/tables';
 import { normalise, plain, wordsOf } from '@/engine/text';
-import type { Drill, Item, Lesson, Play, Step, StepType, Verdict, Word } from '@/types';
+import type { Drill, Item, Lesson, Play, Step, StepType, Table, Verdict, Word } from '@/types';
 
 /* Plays every lesson of every step as a learner would, using only what each step puts on the screen. */
 
@@ -70,6 +71,14 @@ function answer(step: Step, right: boolean): Verdict {
     case 'tapHear': {
       const text = right ? layTiles(step.tiles, plain(item.lt)) : `${step.tiles[0]} ${step.tiles[0]}`;
       return judge.lithuanian(text, item, { strict: true, heard: step.type === 'tapHear' });
+    }
+    case 'table': {
+      const table = item as Table;
+      return markTable(
+        table,
+        step.gaps,
+        right ? step.gaps.map((at) => table.forms[at] ?? '') : step.tiles.toReversed(),
+      );
     }
     case 'card':
       throw new Error('Only a practice has cards');

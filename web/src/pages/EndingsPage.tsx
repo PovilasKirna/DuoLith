@@ -7,7 +7,7 @@ import { count } from '@/layout/count';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
-import type { Drill, DrillForm } from '@/types';
+import type { DrillForm } from '@/types';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
@@ -260,5 +260,5 @@ function Use({ standing }: { standing: UseStanding }) {
 }
 
 /** One of their own lines says best what is meant. */
-const shortest = (drills: Drill[]) =>
+const shortest = (drills: Standing['met']) =>
   drills.map(({ lt }) => plain(lt)).reduce((a, b) => (b.length < a.length ? b : a));

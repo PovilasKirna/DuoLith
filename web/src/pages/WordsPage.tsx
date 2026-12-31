@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { strengthOf } from '@/engine/progress';
+import { isTraining } from '@/engine/tables';
 import { fold } from '@/engine/text';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
@@ -26,7 +27,7 @@ export function WordsPage() {
   const learnt = useMemo(
     () =>
       course.items
-        .filter((item): item is Word | Phrase => item.kind !== 'drill' && !!progress.items[item.id])
+        .filter((item): item is Word | Phrase => !isTraining(item) && !!progress.items[item.id])
         .map((item) => ({
           item,
           strength: strengthOf(progress.items, item.id) ?? 0,

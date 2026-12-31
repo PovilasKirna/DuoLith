@@ -108,6 +108,8 @@ const closed = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verdict }) {
+  // Its note says what belongs in the gaps.
+  if (step.type === 'table') return null;
   const lt = plain(item.lt);
   if (step.type === 'ending')
     return (

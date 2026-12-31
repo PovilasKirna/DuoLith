@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { type TopicNotes, useCourse, useProgress } from '@/app/services';
 import { splitDrill } from '@/engine/judge';
+import { PERSONS, stemOf, whenOf } from '@/engine/tables';
 import { plain } from '@/engine/text';
 import { currentLesson, findTopic, placeOf } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
-import type { Drill, Phrase } from '@/types';
+import type { Drill, Phrase, Table } from '@/types';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
@@ -19,6 +20,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
   const course = useCourse();
   const phrases = items.filter((item): item is Phrase => item.kind === 'phrase');
   const tips = groupTips(items.filter((item): item is Drill => item.kind === 'drill'));
+  const tables = items.filter((item) => item.kind === 'table');
   const next = currentLesson(topic.lessons, stepProgress);
   const lesson = next ?? topic.lessons.at(-1);
   const level = findTopic(course, topic.id)?.level;
@@ -55,7 +57,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
             ))}
           </section>
         )}
-        {tips.length > 0 && (
+        {tips.length + tables.length > 0 && (
           <section className="flex flex-col gap-4">
             <div>
               <h2 className="text-xl font-bold">Grammar</h2>
@@ -63,6 +65,9 @@ export function TopicPage({ topic, items }: TopicNotes) {
             </div>
             {tips.map((group) => (
               <TipCard key={group.heading} group={group} />
+            ))}
+            {tables.map((table) => (
+              <TableCard key={table.id} table={table} />
             ))}
           </section>
         )}
@@ -129,6 +134,44 @@ function TipCard({ group }: { group: TipGroup }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function TableCard({ table }: { table: Table }) {
+  const stem = stemOf(table.forms);
+  return (
+    <section className="flex flex-col gap-4 wrap-anywhere rounded-3xl bg-(--level-tint) px-[18px] py-[22px]">
+      <h3 className="text-xl leading-tight font-bold">
+        <span lang="lt">{table.lt}</span>, {table.en}
+      </h3>
+      <div className="overflow-hidden rounded-2xl border-2 border-(--level-line)">
+        <table className="w-full border-collapse text-left text-lg">
+          <thead>
+            <tr className="text-sm text-muted">
+              <th scope="col" className="w-[30%] px-3 py-2">
+                Who
+              </th>
+              <th scope="col" className="px-3 py-2">
+                {whenOf(table)}
+              </th>
+            </tr>
+          </thead>
+          <tbody lang="lt" className="bg-panel">
+            {table.forms.map((form, at) => (
+              <tr key={PERSONS[at]} className="border-t-2 border-(--level-line)">
+                <th scope="row" className="px-3 py-2.5 font-medium whitespace-nowrap">
+                  {PERSONS[at]}
+                </th>
+                <td className="px-3 py-2.5 font-semibold">
+                  {stem}
+                  <span className="text-(--level-ink)">{form.slice(stem.length)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

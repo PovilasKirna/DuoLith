@@ -1,9 +1,10 @@
-import { course } from '@test/helpers/engine';
+import { course, gerti } from '@test/helpers/engine';
 import { fakeSound, renderWith } from '@test/helpers/fakes';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { Services } from '@/app/services';
+import { createCourse } from '@/engine/course';
 import { judge } from '@/engine/judge';
 import { Exercise, type ExerciseType } from '@/exercises/Exercise';
 import type { Reply, StepOf } from '@/types';
@@ -77,6 +78,52 @@ test('syllables: they build the word, and nothing counts before the last place i
   expect(mark()).toBeNull();
   await click(button('nis'));
   expect(mark()?.ok).toBe(true);
+});
+
+describe('table', () => {
+  const step: Step = {
+    type: 'table',
+    itemId: gerti.id,
+    gaps: [1, 3, 4],
+    tiles: ['geriate', 'gerk', 'geri', 'geriame'],
+  };
+  const start = () => show(step, { course: createCourse({ levels: [], items: [gerti] }) });
+  const cells = () => screen.getAllByRole('cell').map((cell) => cell.textContent);
+
+  test('a tile goes into the first empty place, and a tap takes it out again', async () => {
+    const { mark, given, button } = start();
+    expect(screen.getByRole('columnheader', { name: 'Now' })).toBeInTheDocument();
+    expect(cells()).toEqual(['geriu', 'Empty', 'geria', 'Empty', 'Empty']);
+    for (const form of ['geri', 'gerk', 'geriate']) await click(button(form));
+    expect(cells()).toEqual(['geriu', 'geri', 'geria', 'gerk', 'geriate']);
+    // Every place is taken, so another one doesn't fit.
+    await click(button('geriame'));
+    expect(given()).toBe('geri, gerk, geriate');
+    expect(mark()).toMatchObject({ ok: false, note: 'tu ends in -i, mes in -iame and jūs in -iate.' });
+    await click(button('mes gerk'));
+    expect(mark()).toBeNull();
+    await click(button('geriame'));
+    expect(mark()?.ok).toBe(true);
+  });
+
+  test('the number keys put a tile in and take it out', async () => {
+    const { given } = start();
+    await userEvent.keyboard('314');
+    expect(cells()).toEqual(['geriu', 'geri', 'geria', 'geriate', 'geriame']);
+    await userEvent.keyboard('1');
+    expect(given()).toBeNull();
+    expect(cells()).toEqual(['geriu', 'geri', 'geria', 'Empty', 'geriame']);
+  });
+
+  test('from the keyboard, the focus goes on to the next tile, and back with the one that is taken out', async () => {
+    const { button } = start();
+    button('geriate').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(button('gerk')).toHaveFocus();
+    button('tu geriate').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(button('geriate')).toHaveFocus();
+  });
 });
 
 test('letter: the slow speaker plays it slowly', async () => {
