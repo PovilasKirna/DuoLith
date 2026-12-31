@@ -71,6 +71,7 @@ public abstract class ProgressTest : DatabaseTest
             VALUES ('{learner}', gen_random_uuid(), 3, 'w-kate', false, now(), 'typing', 'kate');
         INSERT INTO progress.finished_lessons
             VALUES ('{learner}', gen_random_uuid(), 1, 'raides-1', false, 1, 0, 15, now(), '2026-12-29');
+        INSERT INTO progress.known_changes VALUES ('{learner}', gen_random_uuid(), 4, 'w-kate', true, now());
         INSERT INTO progress.settings_changes VALUES ('{learner}', gen_random_uuid(), 2, 30, true, true, null, null, now());
         INSERT INTO progress.imports VALUES ('{learner}', gen_random_uuid(), '{BlankImport}', now());
         INSERT INTO progress.lessons_done VALUES ('{learner}', 'raides-1', 2);
@@ -110,6 +111,9 @@ public abstract class ProgressTest : DatabaseTest
 
     protected static ItemAnswered Answered(string item, bool isRight = true, DateTimeOffset? at = null) =>
         new(Guid.NewGuid(), new Answer(item, isRight, IsPractice: false, IsRepeat: false, at ?? Now));
+
+    protected static KnownChanged Known(string item, bool isKnown = true, DateTimeOffset? at = null) =>
+        new(Guid.NewGuid(), new KnownChange(item, isKnown, at ?? Now));
 
     protected static LessonFinished Finished(string lesson, DateTimeOffset? at = null, DateOnly? day = null) => new(
         Guid.NewGuid(),
@@ -156,8 +160,9 @@ public abstract class ProgressTest : DatabaseTest
             at = at.AddMilliseconds(random.Next(1, 60 * 60_000));
             var isPractice = random.Next(4) == 0;
             int? part = isPractice || random.Next(3) == 0 ? null : random.Next(1, 4); // Some are from an older browser.
-            yield return random.Next(5) == 0
-                ? new LessonFinished(Guid.NewGuid(), new FinishedLesson(
+            yield return random.Next(10) switch
+            {
+                0 or 1 => new LessonFinished(Guid.NewGuid(), new FinishedLesson(
                     isPractice ? "practice" : random.GetItems(lessons, 1)[0],
                     isPractice,
                     random.Next(3),
@@ -165,9 +170,11 @@ public abstract class ProgressTest : DatabaseTest
                     DateOnly.FromDateTime(at.UtcDateTime.AddHours(2)),
                     part,
                     part is null ? null : 3,
-                    IsHard: part == 3 && random.Next(2) == 0))
-                : new ItemAnswered(Guid.NewGuid(), new Answer(
-                    $"w-{random.Next(40)}", random.Next(3) > 0, isPractice, random.Next(5) == 0, at));
+                    IsHard: part == 3 && random.Next(2) == 0)),
+                2 => Known($"w-{random.Next(40)}", isKnown: random.Next(4) > 0, at),
+                _ => new ItemAnswered(Guid.NewGuid(), new Answer(
+                    $"w-{random.Next(40)}", random.Next(3) > 0, isPractice, random.Next(5) == 0, at)),
+            };
         }
     }
 

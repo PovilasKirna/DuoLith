@@ -32,6 +32,9 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     private const string FirstLesson =
         """{ "kind": "lesson", "id": "ID", "lessonId": "seima-1", "isPractice": false, "mistakes": 1, "at": "2026-12-29T22:46:00Z", "day": "2026-12-30", "part": 1, "parts": 3 }""";
 
+    private const string Known =
+        """{ "kind": "known", "id": "ID", "itemId": "w-kate", "isKnown": true, "at": "2026-12-29T22:48:00Z" }""";
+
     private const string Settings =
         """{ "kind": "settings", "id": "ID", "at": "2026-12-29T22:50:00Z", "settings": { "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 } } }""";
 
@@ -65,7 +68,7 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
     [PostgresFact]
     public async Task TheFirstEventsMakeAGuestWhoIsKnownFromThenOn()
     {
-        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(HardLesson), New(FirstLesson), New(Settings));
+        using var response = await SendAsync(_browser, NewKey(), New(Lesson), New(Answer), New(HardLesson), New(FirstLesson), New(Known), New(Settings));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
@@ -79,7 +82,11 @@ public sealed class ProgressEndpointsTests(ReleasedCourse released) : IClassFixt
               "learner": "ID", "revision": 1, "hearts": 4, "nextHeartAt": "2026-12-29T23:10:00+00:00",
               "lessonsDone": { "raides-1": 1, "labas-r": 1 }, "partsDone": { "seima-1": 1 },
               "goldAt": { "labas-r": "2026-12-29T22:45:00+00:00" }, "xpByDay": { "2026-12-30": 50 },
-              "items": { "w-kate": { "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00" } },
+              "items": {
+                "w-kate": {
+                  "strength": 0, "dueAt": "2026-12-29T22:40:00+00:00", "knownAt": "2026-12-29T22:48:00+00:00"
+                }
+              },
               "settings": {
                 "dailyGoal": 30, "soundEffects": false, "haptics": true, "start": { "reason": "family", "level": 2 }
               }

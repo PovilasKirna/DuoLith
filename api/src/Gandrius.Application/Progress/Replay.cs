@@ -31,6 +31,9 @@ public static class Replay
                         lesson, courseOf(finished), keepsHearts: knownLater?.Invoke(next) is not null);
                     xp.Add(next.Id, reward.Xp);
                     break;
+                case KnownChanged { Change: var change }:
+                    progress = progress.After(change, knownLater?.Invoke(next));
+                    break;
                 case SettingsChanged { Settings: var changed }:
                     settings = changed;
                     break;

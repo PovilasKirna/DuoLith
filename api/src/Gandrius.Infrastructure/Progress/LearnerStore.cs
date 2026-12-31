@@ -207,6 +207,8 @@ internal sealed class LearnerStore(GandriusDbContext database, IReleaseStore rel
                     lesson.Part,
                     lesson.Parts,
                     lesson.IsHard),
+                KnownChanged { Change: var known } => new StoredKnownChange(
+                    learner.Id, next.Id, position, known.ItemId, known.IsKnown, known.At),
                 SettingsChanged { Settings: var settings } change => new StoredSettings(
                     learner.Id,
                     next.Id,

@@ -31,8 +31,7 @@ internal sealed record LearnerState(
             LessonsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Times),
             DailyXp.ToImmutableDictionary(row => row.Key, row => row.Value.Xp),
             new Hearts(Learner.Hearts, Learner.NextHeartAt),
-            Memories.ToImmutableDictionary(
-                row => row.Key, row => new ItemMemory(row.Value.Strength, row.Value.DueAt)),
+            Memories.ToImmutableDictionary(row => row.Key, row => row.Value.ToMemory()),
             PartsDone.ToImmutableDictionary(row => row.Key, row => row.Value.Finished),
             LessonsDone.Where(row => row.Value.GoldAt is not null)
                 .ToImmutableDictionary(row => row.Key, row => row.Value.GoldAt!.Value)),
@@ -68,7 +67,7 @@ internal sealed record LearnerState(
         foreach (var (id, memory) in progress.Items)
         {
             var row = RowFor(Memories, id, () => new StoredMemory(Learner.Id, id));
-            (row.Strength, row.DueAt) = memory;
+            (row.Strength, row.DueAt, row.KnownAt) = memory;
         }
 
         TRow RowFor<TKey, TRow>(Dictionary<TKey, TRow> rows, TKey key, Func<TRow> create)

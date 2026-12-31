@@ -25,8 +25,12 @@ internal sealed record ProgressSnapshot(
 
 /// <summary>A struct, so that the JSON reader refuses null for it inside a dictionary too.</summary>
 /// <param name="Strength">0 to 5. Up to 9 when a later version wrote it, which counts as 5.</param>
+/// <param name="KnownAt">When the learner said that they know it. Missing when they didn't, or missed it since.</param>
 [method: JsonConstructor]
-internal readonly record struct ItemStrength(int Strength, DateTimeOffset DueAt);
+internal readonly record struct ItemStrength(
+    int Strength,
+    DateTimeOffset DueAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? KnownAt = null);
 
 internal static class ProgressMapping
 {
@@ -40,7 +44,7 @@ internal static class ProgressMapping
         saved.Progress.GoldAt,
         saved.Progress.XpByDay,
         saved.Progress.Items.ToDictionary(
-            item => item.Key, item => new ItemStrength(item.Value.Strength, item.Value.DueAt)),
+            item => item.Key, item => new ItemStrength(item.Value.Strength, item.Value.DueAt, item.Value.KnownAt)),
         saved.Settings.ToResponse());
 
     private static Settings ToResponse(this LearnerSettings settings) => new(
