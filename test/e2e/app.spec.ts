@@ -495,6 +495,27 @@ test('every address works when opened directly', async ({ page }) => {
   }
 });
 
+test('the way back from a page to read is beside the text, and above it on a phone', async ({
+  page,
+  isMobile,
+}) => {
+  for (const path of ['/privacy', '/terms']) {
+    await page.goto(path);
+    const back = page.getByRole('button', { name: 'Back' });
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toBeVisible();
+    const [button, words] = [await back.boundingBox(), await title.boundingBox()];
+    if (!button || !words) throw new Error('Nothing to measure');
+    if (isMobile) expect(button.y + button.height).toBeLessThanOrEqual(words.y);
+    else {
+      expect(button.x + button.width).toBeLessThanOrEqual(words.x);
+      await expect(back.getByText('Back')).toBeVisible();
+      await page.getByRole('heading', { name: 'Who we are' }).scrollIntoViewIfNeeded();
+      await expect(back).toBeInViewport();
+    }
+  }
+});
+
 test('the page behind the level menu stays still, and scrolls again on the chosen level', async ({
   page,
   isMobile,
