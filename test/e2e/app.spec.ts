@@ -550,6 +550,23 @@ test('the way back from a page to read is beside the text, and above it on a pho
   }
 });
 
+test('on a home screen, every page belongs to the app', async ({ page }) => {
+  const browser = await page.context().newCDPSession(page);
+  for (const path of ['/', '/guides/cases', '/learn/1', '/settings']) {
+    await page.goto(path);
+    const { data, errors } = await browser.send('Page.getAppManifest');
+    expect(errors, path).toEqual([]);
+    const { scope, start_url, display, icons } = JSON.parse(data ?? '{}');
+    expect({ scope, start_url, display }, path).toEqual({
+      scope: '/',
+      start_url: '/',
+      display: 'standalone',
+    });
+    for (const { src } of icons)
+      expect((await page.request.get(src)).headers()['content-type'], src).toBe('image/png');
+  }
+});
+
 /** What scrolls on a phone. */
 const scroller = (page: Page) => page.locator('[data-scroll-restoration-id=page]');
 

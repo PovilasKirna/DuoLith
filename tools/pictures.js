@@ -26,6 +26,8 @@ const boards = {
 const icons = {
   'web/public/icon-32.png': { from: 'web/public/icon.svg', size: 32 },
   'web/public/apple-touch-icon.png': { from: 'docs/media/icon.svg', size: 180, isSquare: true },
+  'web/public/icon-192.png': { from: 'docs/media/icon.svg', size: 192 },
+  'web/public/icon-512.png': { from: 'docs/media/icon.svg', size: 512 },
 };
 
 const font = (set, range = '') => {
