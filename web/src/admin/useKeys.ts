@@ -6,7 +6,7 @@ const FAILED = 'That didn’t work. Try again.';
 
 /** The keys for Claude, and what an admin can do with them. */
 export function useKeys() {
-  const { close } = useAdmin();
+  const { me, close } = useAdmin();
   const [loaded, setLoaded] = useState<Key[] | 'failed' | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | 'sign-in-again' | null>(null);
@@ -46,7 +46,7 @@ export function useKeys() {
 
     /** @returns The key itself, which nobody can read again. Or null, with the reason in `problem`. */
     async make(name: string): Promise<string | null> {
-      const made = await run(() => makeKey(name.trim()));
+      const made = await run(() => makeKey(me.learner, name.trim()));
       if (made === 'sign-in-again') setProblem(made);
       if (!made || made === 'sign-in-again') return null;
       // Not by loading the list again. If that failed, the page would show an error in the place of the key.

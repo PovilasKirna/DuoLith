@@ -126,9 +126,12 @@ async function askAboutRole(
 
 export const readKeys = () => ask(api.GET('/api/admin/keys', { signal: timeout() }));
 
-/** Being an admin isn't enough for this, so the panel stays open when the last sign-in is too long ago. */
-export async function makeKey(name: string): Promise<Schema<'NewKeyResponse'> | 'sign-in-again'> {
-  const answer = await api.POST('/api/admin/keys', { body: { name }, signal: timeout() });
+/**
+ * Being an admin isn't enough for this, so the panel stays open when the last sign-in is too long ago.
+ * @param by Whose key it is, which has to be whoever is signed in.
+ */
+export async function makeKey(by: string, name: string): Promise<Schema<'NewKeyResponse'> | 'sign-in-again'> {
+  const answer = await api.POST('/api/admin/keys', { body: { by, name }, signal: timeout() });
   return answer.response.status === 403 ? 'sign-in-again' : ask(Promise.resolve(answer));
 }
 

@@ -1812,6 +1812,11 @@ export interface components {
       rights: components['schemas']['Right'][];
     };
     NewKeyRequest: {
+      /**
+       * Format: uuid
+       * @description Whose it will be. Another tab can have signed in someone else since, and a 409 says so.
+       */
+      by: string;
       /** @description What its owner calls it. */
       name: string;
     };
@@ -5843,6 +5848,15 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

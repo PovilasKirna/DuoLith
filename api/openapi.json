@@ -4150,6 +4150,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -6468,10 +6478,16 @@
       },
       "NewKeyRequest": {
         "required": [
+          "by",
           "name"
         ],
         "type": "object",
         "properties": {
+          "by": {
+            "type": "string",
+            "description": "Whose it will be. Another tab can have signed in someone else since, and a 409 says so.",
+            "format": "uuid"
+          },
           "name": {
             "type": "string",
             "description": "What its owner calls it."

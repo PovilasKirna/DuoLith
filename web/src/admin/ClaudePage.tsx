@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { CopyButton } from '@/account/CopyButton';
 import type { Key } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
@@ -109,6 +110,7 @@ function MakeKey({ keys, isEnding }: { keys: KeyActions; isEnding: boolean }) {
   const wide = useIsWide();
   const [name, setName] = useState('');
   const [secret, setSecret] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const { isBusy, problem } = keys;
 
   async function make(event: FormEvent) {
@@ -120,10 +122,18 @@ function MakeKey({ keys, isEnding }: { keys: KeyActions; isEnding: boolean }) {
     setName('');
   }
 
-  if (secret) return <NewKey secret={secret} onDone={() => setSecret(null)} />;
+  function forget() {
+    flushSync(() => setSecret(null));
+    // The button that was pressed is gone.
+    heading.current?.focus();
+  }
+
+  if (secret) return <NewKey secret={secret} onDone={forget} />;
   return (
     <Card>
-      <CardTitle>Make a key</CardTitle>
+      <CardTitle tabIndex={-1} ref={heading} className="outline-none">
+        Make a key
+      </CardTitle>
       <p className="text-muted">
         With a key, Claude can make topics, and add and correct lines. It does that in your name. It can’t
         release anything, and it can’t say that a line is right. A key ends after 90 days.

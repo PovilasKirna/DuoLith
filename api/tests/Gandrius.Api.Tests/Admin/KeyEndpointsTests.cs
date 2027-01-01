@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Gandrius.Api.Tests.Course;
 using Gandrius.Application.Admin;
+using Gandrius.Application.Progress;
 using Gandrius.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -107,6 +108,51 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     }
 
     [PostgresFact]
+    public async Task AKeyEndsAlsoWhenTheRoleChangesWereAskedForBeforeItWasMade()
+    {
+        var ona = await NewMemberAsync(Role.Admin, "Ona");
+        var jonas = await NewMemberAsync(Role.Admin, "Jonas");
+        var before = DateTimeOffset.UtcNow;
+        var (id, secret) = await MakeAsync(jonas);
+
+        // Both waited for another change of roles, so they're saved after the key, with a time from before it.
+        foreach (var role in (Role[])[Role.Editor, Role.Admin])
+        {
+            await using var scope = _panel!.Services.CreateAsyncScope();
+            var change = await scope.ServiceProvider.GetRequiredService<IPeopleStore>().GiveRoleAsync(
+                ona.Learner, jonas.Learner, NameOf("Jonas"), role, before, CancellationToken.None);
+            Assert.Equal(RoleOutcome.Done, change.Outcome);
+        }
+
+        await AssertIsOverAsync(ona, id, secret);
+    }
+
+    [PostgresFact]
+    public async Task WhoeverIsNoLongerAnAdminGetsNoKey()
+    {
+        var jonas = await NewMemberAsync(Role.Editor, "Jonas");
+        await using var scope = _panel!.Services.CreateAsyncScope();
+
+        // As when the role went between the look at it and the key.
+        var made = await scope.ServiceProvider.GetRequiredService<IKeyStore>().AddAsync(
+            new RememberedLearner(jonas.Learner, Guid.NewGuid()), KeyNameOf("My Claude"), ClaudeKey.Create(), DateTimeOffset.UtcNow, CancellationToken.None);
+
+        Assert.Null(made);
+        Assert.Equal(0, await CountKeysAsync(jonas));
+    }
+
+    [PostgresFact]
+    public async Task APageOfAnotherAdminMakesNoKey()
+    {
+        var ona = await NewMemberAsync(Role.Admin, "Ona");
+        var jonas = await NewMemberAsync(Role.Admin, "Jonas");
+
+        // The page is still Jonas's, but another tab has signed in Ona.
+        Assert.Equal(HttpStatusCode.Conflict, await TryToMakeAsync(ona.Browser, jonas, "My Claude"));
+        Assert.Equal((0, 0), (await CountKeysAsync(ona), await CountKeysAsync(jonas)));
+    }
+
+    [PostgresFact]
     public async Task AKeyEndsWhenItsOwnerIsSignedOutEverywhere()
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
@@ -138,11 +184,10 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
         var ona = await NewMemberAsync(Role.Admin, "Ona");
         var anHourLater = await _panel!.LaterAsync(ona, TimeSpan.FromHours(1));
 
-        Assert.Equal(HttpStatusCode.Forbidden, await TryToMakeAsync(anHourLater, "My Claude"));
+        Assert.Equal(HttpStatusCode.Forbidden, await TryToMakeAsync(anHourLater, ona, "My Claude"));
         Assert.Equal(HttpStatusCode.OK, (await anHourLater.GetAsync("/api/admin/keys")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, await TryToMakeAsync(ona.Browser, " "));
-        Assert.Equal(0, await _released.Database.QueryAsync<long>(
-            $"SELECT count(*) FROM admin.keys WHERE learner_id = '{ona.Learner}'"));
+        Assert.Equal(HttpStatusCode.BadRequest, await TryToMakeAsync(ona.Browser, ona, " "));
+        Assert.Equal(0, await CountKeysAsync(ona));
     }
 
     [PostgresFact]
@@ -153,7 +198,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
         var jonas = await NewMemberAsync(Role.Editor, "Jonas");
 
         Assert.Equal(HttpStatusCode.Forbidden, (await jonas.Browser.GetAsync("/api/admin/keys")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, await TryToMakeAsync(jonas.Browser, "My Claude"));
+        Assert.Equal(HttpStatusCode.Forbidden, await TryToMakeAsync(jonas.Browser, jonas, "My Claude"));
         Assert.Equal(HttpStatusCode.Forbidden, (await jonas.Browser.DeleteAsync($"/api/admin/keys/{id}")).StatusCode);
         Assert.NotNull(await UseAsync(secret));
     }
@@ -179,17 +224,26 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
 
     private static async Task<(Guid Id, string Secret)> MakeAsync(Panel.Person by, string name = "My Claude")
     {
-        using var response = await by.Browser.PostAsJsonAsync("/api/admin/keys", new { name });
+        using var response = await by.Browser.PostAsJsonAsync("/api/admin/keys", new { by = by.Learner, name });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var made = await response.Content.ReadFromJsonAsync<JsonElement>();
         return (made.GetProperty("key").GetProperty("id").GetGuid(), made.GetProperty("secret").GetString()!);
     }
 
-    private static async Task<HttpStatusCode> TryToMakeAsync(HttpClient browser, string name)
+    private static async Task<HttpStatusCode> TryToMakeAsync(HttpClient browser, Panel.Person by, string name)
     {
-        using var response = await browser.PostAsJsonAsync("/api/admin/keys", new { name });
+        using var response = await browser.PostAsJsonAsync("/api/admin/keys", new { by = by.Learner, name });
         return response.StatusCode;
     }
+
+    private Task<long> CountKeysAsync(Panel.Person of) =>
+        _released.Database.QueryAsync<long>($"SELECT count(*) FROM admin.keys WHERE learner_id = '{of.Learner}'");
+
+    private static MemberName NameOf(string text) =>
+        MemberName.TryRead(text, out var name) ? name : throw new ArgumentException("Not a name", nameof(text));
+
+    private static KeyName KeyNameOf(string text) =>
+        KeyName.TryRead(text, out var name) ? name : throw new ArgumentException("Not a name", nameof(text));
 
     private static async Task GiveAsync(Panel.Person by, Panel.Person to, string role)
     {

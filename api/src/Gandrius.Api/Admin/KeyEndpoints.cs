@@ -19,7 +19,8 @@ internal static class KeyEndpoints
             .WithName("MakeKey")
             .WithSummary("Makes a key for Claude. Only this answer ever has it.")
             .WithDescription("It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         keys.MapDelete("/{id:guid}", EndKeyAsync)
             .WithName("EndKey")
             .WithSummary("Ends a key at once, also one of another admin.");
@@ -39,14 +40,16 @@ internal static class KeyEndpoints
         }
 
         var now = clock.GetUtcNow();
-        if (!await context.HasJustSignedInAsync(now) || await context.ReadLearnerAsync() is not { } owner)
+        var (owner, refusal) = await context.ReadOwnerAsync(request.By, now);
+        if (owner is null)
         {
-            return TypedResults.Problem("Sign in again first.", statusCode: StatusCodes.Status403Forbidden);
+            return refusal!;
         }
 
         var key = ClaudeKey.Create();
-        var made = await keys.AddAsync(owner, name, key, now, cancellationToken);
-        return TypedResults.Ok(new NewKeyResponse(key.ToText(), KeyResponse.From(made)));
+        return await keys.AddAsync(owner, name, key, now, cancellationToken) is { } made
+            ? TypedResults.Ok(new NewKeyResponse(key.ToText(), KeyResponse.From(made)))
+            : TypedResults.Problem("You're no longer an admin.", statusCode: StatusCodes.Status409Conflict);
     }
 
     private static async Task<NoContent> EndKeyAsync(
@@ -69,7 +72,9 @@ internal sealed record KeyResponse(
         new(key.Id, key.Name, key.Owner, key.MadeAt, key.LastUsedAt, key.EndsAt);
 }
 
-internal sealed record NewKeyRequest([property: Description("What its owner calls it.")] string Name);
+internal sealed record NewKeyRequest(
+    [property: Description("Whose it will be. Another tab can have signed in someone else since, and a 409 says so.")] Guid By,
+    [property: Description("What its owner calls it.")] string Name);
 
 internal sealed record NewKeyResponse(
     [property: Description("For the header \"Authorization: Bearer\". Nobody can read it again after this.")] string Secret,

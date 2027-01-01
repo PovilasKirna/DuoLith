@@ -12,7 +12,8 @@ public interface IKeyStore
     Task<IReadOnlyList<MadeKey>> ListAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <param name="owner">As their cookie has them. If they were signed out in the meantime, the key never works.</param>
-    Task<MadeKey> AddAsync(
+    /// <returns>Null when they no longer have a role that can have keys.</returns>
+    Task<MadeKey?> AddAsync(
         RememberedLearner owner, KeyName name, ClaudeKey key, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Does nothing when it has ended already.</summary>

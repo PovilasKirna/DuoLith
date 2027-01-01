@@ -23,25 +23,36 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
                select new MadeKey(key.Id, key.Name, member.Name, key.MadeAt, key.LastUsedAt, key.EndsAt))
             .ToListAsync(cancellationToken);
 
-    public async Task<MadeKey> AddAsync(
-        RememberedLearner owner, KeyName name, ClaudeKey key, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var at = now.ToUniversalTime();
-        var row = database.Add(new StoredKey
-        {
-            Id = Guid.CreateVersion7(at),
-            LearnerId = owner.Id,
-            Name = name.Value,
-            Hash = key.Hash,
-            Stamp = owner.Stamp,
-            MadeAt = at,
-            EndsAt = at + Lifetime,
-        }).Entity;
-        await database.SaveChangesAsync(cancellationToken);
-        var ownerName = await database.Members.Where(member => member.LearnerId == owner.Id)
-            .Select(member => member.Name).SingleAsync(cancellationToken);
-        return new MadeKey(row.Id, row.Name, ownerName, row.MadeAt, row.LastUsedAt, row.EndsAt);
-    }
+    public Task<MadeKey?> AddAsync(
+        RememberedLearner owner, KeyName name, ClaudeKey key, DateTimeOffset now, CancellationToken cancellationToken) =>
+        // A change of roles ends the keys that are there. One that is just being made would escape it.
+        database.InLockedTransactionAsync(
+            MemberStore.RolesLock,
+            async cancellation =>
+            {
+                var ownerName = await database.Members
+                    .Where(member => member.LearnerId == owner.Id && RolesWithKeys.Contains(member.Role))
+                    .Select(member => member.Name).SingleOrDefaultAsync(cancellation);
+                if (ownerName is null)
+                {
+                    return null;
+                }
+
+                var at = now.ToUniversalTime();
+                var row = database.Add(new StoredKey
+                {
+                    Id = Guid.CreateVersion7(at),
+                    LearnerId = owner.Id,
+                    Name = name.Value,
+                    Hash = key.Hash,
+                    Stamp = owner.Stamp,
+                    MadeAt = at,
+                    EndsAt = at + Lifetime,
+                }).Entity;
+                await database.SaveChangesAsync(cancellation);
+                return new MadeKey(row.Id, row.Name, ownerName, row.MadeAt, row.LastUsedAt, row.EndsAt);
+            },
+            cancellationToken);
 
     public Task EndAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -71,10 +82,7 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
         return new KeyHolder(found.Id, new Member(found.LearnerId, name, role));
     }
 
-    /// <summary>
-    /// The owner is looked at each time, as for the panel. A key from before they got their role stays ended, also when they
-    /// had the same role before.
-    /// </summary>
+    /// <summary>The owner is looked at each time, as for the panel.</summary>
     private IQueryable<StoredKey> Working(DateTimeOffset now)
     {
         var at = now.ToUniversalTime();
@@ -83,7 +91,7 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
                join learner in database.Learners on key.LearnerId equals learner.Id
                where learner.Stamp == key.Stamp
                join member in database.Members on key.LearnerId equals member.LearnerId
-               where RolesWithKeys.Contains(member.Role) && member.Since <= key.MadeAt
+               where RolesWithKeys.Contains(member.Role)
                select key;
     }
 }

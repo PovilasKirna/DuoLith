@@ -83,9 +83,10 @@ test('a new key is shown once, with where to put it', async () => {
   expect(screen.getByRole('heading', { name: 'Copy your new key now' })).toHaveFocus();
   await press('Copy the value');
   expect(await navigator.clipboard.readText()).toBe(`Bearer ${SECRET}`);
-  expect(asked).toEqual(['POST /keys {"name":"On my phone"}']);
+  expect(asked).toEqual([`POST /keys {"by":"${ONA}","name":"On my phone"}`]);
 
   await press('I have it');
+  expect(screen.getByRole('heading', { name: 'Make a key' })).toHaveFocus();
   expect(document.body).not.toHaveTextContent(SECRET);
   expect(screen.getByRole('row', { name: /^On my phone/ })).toHaveTextContent(
     'Ona, 28 DecemberNot yet28 March 2027',
@@ -98,6 +99,13 @@ test('after more than ten minutes it asks for the passkey first, and comes back 
   const dialog = await screen.findByRole('dialog', { name: 'Is it you?' });
   expect(await within(dialog).findByRole('button', { name: /passkey/i })).toBeInTheDocument();
   expect(sessionStorage.getItem('gandrius-panel-place')).toContain('/admin/claude');
+});
+
+test('when another tab has signed in someone else, the panel closes', async () => {
+  await open({ status: 409 });
+  await make();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Make a key' })).not.toBeInTheDocument());
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
 test('when making one fails, the name is still there', async () => {

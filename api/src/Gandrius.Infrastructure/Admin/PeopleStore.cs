@@ -114,6 +114,7 @@ internal sealed class PeopleStore(GandriusDbContext database, IAccountStore acco
                 {
                     (member.Role, member.Since, member.GivenBy) = (role, now.ToUniversalTime(), by);
                     database.Add(StoredChange.OfRole(now, by, learnerId, before, role));
+                    await database.EndKeysAsync(learnerId, now, cancellation);
                 }
 
                 await database.SaveChangesAsync(cancellation);
