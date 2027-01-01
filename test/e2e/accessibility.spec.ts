@@ -301,6 +301,8 @@ test('the settings of an account', async ({ page }) => {
   await expect(page.getByText('Safari on an iPhone')).toBeVisible();
   await inspect(page, 'the ways to sign in');
   await press(page, 'Add your email');
+  // It asks the server first, so the dialog can come later than the press.
+  await expect(page.getByRole('dialog', { name: 'Is it you?' })).toBeVisible();
   await inspect(page, 'signing in again');
   await press(page, 'Close');
   await expect(page.getByRole('button', { name: 'Add your email' })).toBeFocused();
