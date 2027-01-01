@@ -67,7 +67,7 @@ The answer sets a cookie, `__Host-learner`: `HttpOnly`, `Secure`, `SameSite=Lax`
 
 The container stops when nobody uses it, so the keys that protect the cookie are kept in Postgres. Otherwise every restart would log all guests out. Browsers send the cookie to every address of the app, but only the progress endpoints read or renew it. The course is the same for everyone, and shared caches keep it.
 
-Other sites run under `povilaskirna.com`, and browsers count them as the same site. The prefix `__Host-` keeps them from setting this cookie. `SameSite` doesn't stop their requests, so the API refuses every change that a page of another address asks for, and reading progress too.
+Browsers count every address under one domain as the same site. The prefix `__Host-` keeps the others from setting this cookie. `SameSite` doesn't stop their requests, so the API refuses every change that a page of another address asks for, and reading progress too.
 
 The learner has the same stamp. Signing in will give them a new one, which ends the cookies from before.
 

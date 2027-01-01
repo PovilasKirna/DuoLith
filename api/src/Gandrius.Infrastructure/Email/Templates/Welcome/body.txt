@@ -17,6 +17,6 @@ Carry on anywhere
 
 Sign in on your phone or computer.
 
-Go to your lessons https://gandrius.povilaskirna.com/?email=Welcome&link=button
+Go to your lessons https://gandrius.lt/?email=Welcome&link=button
 
-You get this email once, because you made a Gandrius account. Choose your emails https://gandrius.povilaskirna.com/settings/notifications?email=Welcome&link=footer
+You get this email once, because you made a Gandrius account. Choose your emails https://gandrius.lt/settings/notifications?email=Welcome&link=footer

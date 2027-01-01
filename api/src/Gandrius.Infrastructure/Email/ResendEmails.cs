@@ -18,7 +18,7 @@ internal sealed partial class ResendEmails(
     /// <summary>Of a key that can only send.</summary>
     public const string Key = "RESEND_API_KEY";
 
-    private const string From = "Gandrius <gandrius@povilaskirna.com>";
+    private const string From = "Gandrius <labas@gandrius.lt>";
     private const int MaxAttempts = 3;
 
     private static readonly JsonSerializerOptions Json =

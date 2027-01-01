@@ -36,7 +36,7 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.Equal("Bearer re_test", request.Headers.Authorization!.ToString());
         Assert.NotEmpty(request.Headers.UserAgent);
         var email = JsonDocument.Parse(body).RootElement;
-        Assert.Equal("Gandrius <gandrius@povilaskirna.com>", email.GetProperty("from").GetString());
+        Assert.Equal("Gandrius <labas@gandrius.lt>", email.GetProperty("from").GetString());
         Assert.Equal("ona@example.com", Assert.Single(email.GetProperty("to").EnumerateArray()).GetString());
         Assert.Equal("012345 is your Gandrius code", email.GetProperty("subject").GetString());
         Assert.Contains("012345", email.GetProperty("html").GetString(), StringComparison.Ordinal);
@@ -222,12 +222,12 @@ public sealed class ResendEmailsTests : IDisposable
         Assert.Equal("Your 7-day streak ends tonight", email.GetProperty("subject").GetString());
         var headers = email.GetProperty("headers");
         Assert.Equal(
-            "<https://gandrius.povilaskirna.com/api/emails/off/-_8/streak>", headers.GetProperty("List-Unsubscribe").GetString());
+            "<https://gandrius.lt/api/emails/off/-_8/streak>", headers.GetProperty("List-Unsubscribe").GetString());
         Assert.Equal("List-Unsubscribe=One-Click", headers.GetProperty("List-Unsubscribe-Post").GetString());
         foreach (var body in (string[])["html", "text"])
         {
             var text = email.GetProperty(body).GetString();
-            Assert.Contains("https://gandrius.povilaskirna.com/emails/off/-_8/streak", text, StringComparison.Ordinal);
+            Assert.Contains("https://gandrius.lt/emails/off/-_8/streak", text, StringComparison.Ordinal);
             Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
         }
     }
@@ -288,7 +288,7 @@ public sealed class ResendEmailsTests : IDisposable
         {
             var text = email.GetProperty(body).GetString();
             Assert.Contains(
-                "https://gandrius.povilaskirna.com/settings/notifications", text, StringComparison.Ordinal);
+                "https://gandrius.lt/settings/notifications", text, StringComparison.Ordinal);
             Assert.DoesNotContain("{{", text, StringComparison.Ordinal);
         }
     }

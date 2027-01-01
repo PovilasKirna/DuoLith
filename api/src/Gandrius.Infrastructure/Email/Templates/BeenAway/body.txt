@@ -11,8 +11,8 @@ You learnt this one:
 
 {{english}}
 
-Practise for five minutes https://gandrius.povilaskirna.com/practise?email=BeenAway&link=button
+Practise for five minutes https://gandrius.lt/practise?email=BeenAway&link=button
 
 Your progress is still here. We won’t write about this again unless you come back and take another break.
 
-You switched on emails for when you’ve been away. Switch them off https://gandrius.povilaskirna.com/emails/off/{{offKey}}/away?email=BeenAway&link=footer
+You switched on emails for when you’ve been away. Switch them off https://gandrius.lt/emails/off/{{offKey}}/away?email=BeenAway&link=footer

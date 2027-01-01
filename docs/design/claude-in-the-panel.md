@@ -63,7 +63,7 @@ So the worst that a mistake, or someone with the key, can do is make a mess of w
 - **The page shows each key:** its name, when it was made, when it was last used, and when it ends.
 - **The history says "Ona, with Claude".** Everything is done in the name of whoever made the key.
 
-The owner puts the key into Claude once, as a custom connector with the address `https://gandrius.povilaskirna.com/api/mcp` and the header `Authorization: Bearer <key>`. Then it's there on the web, on the phone and in Claude Code. It never goes into a chat, this repository or an environment variable. Everyone who shares a connector uses the same key, so it belongs in the owner's own account and not in one of a team.
+The owner puts the key into Claude once, as a custom connector with the address `https://gandrius.lt/api/mcp` and the header `Authorization: Bearer <key>`. Then it's there on the web, on the phone and in Claude Code. It never goes into a chat, this repository or an environment variable. Everyone who shares a connector uses the same key, so it belongs in the owner's own account and not in one of a team.
 
 ## How it's built
 
