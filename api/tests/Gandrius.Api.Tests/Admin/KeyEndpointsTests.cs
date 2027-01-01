@@ -128,6 +128,23 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     }
 
     [PostgresFact]
+    public async Task AKeyEndsAlsoWhenTheVersionFromBeforeKeysChangesTheRole()
+    {
+        var ona = await NewMemberAsync(Role.Admin, "Ona");
+        var jonas = await NewMemberAsync(Role.Admin, "Jonas");
+        var (id, secret) = await MakeAsync(jonas);
+
+        // It still runs during a deployment, and knows nothing of keys.
+        foreach (var role in (Role[])[Role.Editor, Role.Admin])
+        {
+            await _released.Database.ExecuteAsync(
+                $"UPDATE admin.members SET role = '{role}', since = clock_timestamp() WHERE learner_id = '{jonas.Learner}'");
+        }
+
+        await AssertIsOverAsync(ona, id, secret);
+    }
+
+    [PostgresFact]
     public async Task WhoeverIsNoLongerAnAdminGetsNoKey()
     {
         var jonas = await NewMemberAsync(Role.Editor, "Jonas");

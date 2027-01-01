@@ -108,6 +108,15 @@ test('when another tab has signed in someone else, the panel closes', async () =
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
+test('whoever is only an editor by now isn’t asked to sign in again', async () => {
+  const rights: Right[] = ['use-claude'];
+  await open({ status: 403, rights });
+  rights.pop();
+  await make();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Make a key' })).not.toBeInTheDocument());
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
 test('when making one fails, the name is still there', async () => {
   await open({ status: 503 });
   await make('My Claude');

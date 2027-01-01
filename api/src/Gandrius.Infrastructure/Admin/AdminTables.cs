@@ -40,6 +40,7 @@ internal sealed class AdminTables :
         builder.Property(key => key.Id).ValueGeneratedNever();
         builder.Property(key => key.Name).HasMaxLength(KeyName.MaxLength);
         builder.HasIndex(key => key.Hash).IsUnique();
-        builder.HasOne<StoredMember>().WithMany().HasForeignKey(key => key.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        // The version from before keys can still erase someone, and doesn't know that they have any.
+        builder.HasOne<StoredMember>().WithMany().HasForeignKey(key => key.LearnerId).OnDelete(DeleteBehavior.Cascade);
     }
 }

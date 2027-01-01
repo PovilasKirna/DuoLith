@@ -132,7 +132,10 @@ export const readKeys = () => ask(api.GET('/api/admin/keys', { signal: timeout()
  */
 export async function makeKey(by: string, name: string): Promise<Schema<'NewKeyResponse'> | 'sign-in-again'> {
   const answer = await api.POST('/api/admin/keys', { body: { by, name }, signal: timeout() });
-  return answer.response.status === 403 ? 'sign-in-again' : ask(Promise.resolve(answer));
+  if (answer.response.status !== 403) return ask(Promise.resolve(answer));
+  // It's also a 403 for someone who is only an editor now. Signing in again wouldn't help them.
+  if (!(await readMe()).rights.includes('use-claude')) throw new PanelClosed('no-role');
+  return 'sign-in-again';
 }
 
 export const endKey = (id: string) =>

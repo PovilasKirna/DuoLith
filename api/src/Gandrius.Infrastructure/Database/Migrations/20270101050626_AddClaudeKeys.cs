@@ -35,7 +35,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         principalSchema: "admin",
                         principalTable: "members",
                         principalColumn: "learner_id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(

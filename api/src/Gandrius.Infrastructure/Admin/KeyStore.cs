@@ -82,7 +82,10 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
         return new KeyHolder(found.Id, new Member(found.LearnerId, name, role));
     }
 
-    /// <summary>The owner is looked at each time, as for the panel.</summary>
+    /// <summary>
+    /// The owner is looked at each time, as for the panel. A change of their role ends the key, but during a deployment the
+    /// version from before keys still runs, and doesn't do that. So the key also has to be newer than the role.
+    /// </summary>
     private IQueryable<StoredKey> Working(DateTimeOffset now)
     {
         var at = now.ToUniversalTime();
@@ -91,7 +94,7 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
                join learner in database.Learners on key.LearnerId equals learner.Id
                where learner.Stamp == key.Stamp
                join member in database.Members on key.LearnerId equals member.LearnerId
-               where RolesWithKeys.Contains(member.Role)
+               where RolesWithKeys.Contains(member.Role) && member.Since <= key.MadeAt
                select key;
     }
 }

@@ -1610,7 +1610,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.HasOne("Gandrius.Infrastructure.Admin.StoredMember", null)
                         .WithMany()
                         .HasForeignKey("LearnerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_keys_members_learner_id");
                 });
