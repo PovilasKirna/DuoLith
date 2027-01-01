@@ -23,8 +23,8 @@ export function RoleGiven({ role, by, when }: Role) {
     >
       <Facts facts={{ By: by, When: when }} />
       <Paragraph>
-        Open Gandrius, go to your settings and then to Admin. It asks for your passkey or your authenticator
-        app.
+        Open Gandrius on a computer and choose Admin in the menu. On a phone, it’s in your settings. It asks
+        for your passkey or your authenticator app.
       </Paragraph>
     </EmailLayout>
   );

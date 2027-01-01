@@ -29,8 +29,8 @@ const ACCOUNT: Account = {
 };
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const settings = (service: AccountService) =>
-  renderAt('/settings', { done: ['raides-1'], progress: { learner: ONA }, account: service });
+const settings = (service: AccountService, { wide = false } = {}) =>
+  renderAt('/settings', { done: ['raides-1'], progress: { learner: ONA }, account: service, wide });
 
 describe('in the settings', () => {
   test('a guest can sign in, and comes back to the same page', async () => {
@@ -134,6 +134,19 @@ describe('in the settings', () => {
     expect(await screen.findByRole('link', { name: /^Admin/ })).toHaveAttribute('href', '/admin');
     cleanup();
     await settings(fakeAccount(ACCOUNT).service);
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
+  });
+
+  test('on a computer, the way to the admin panel is in the menu instead', async () => {
+    const open = (hasRole: boolean) => settings(fakeAccount({ ...ACCOUNT, hasRole }).service, { wide: true });
+    const menu = () => within(screen.getByRole('navigation', { name: 'Main' }));
+    await open(true);
+    expect(await menu().findByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Admin/ })).toHaveLength(1);
+    cleanup();
+    await open(false);
     expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
   });
