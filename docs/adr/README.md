@@ -27,6 +27,7 @@ Why things are the way they are, one decision per file. [0001](0001-record-decis
 | [0021](0021-recordings-in-a-store.md) | The recordings live in a store, outside git |
 | [0022](0022-the-panel-is-the-source.md) | The database is the source of the course, and git gets a copy |
 | [0023](0023-finished-pages.md) | The build writes the public pages as finished HTML |
+| [0024](0024-claude-has-a-key.md) | Claude works on the course with a key, and can't release |
 
 ## Template
 

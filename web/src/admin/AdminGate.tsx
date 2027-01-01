@@ -13,6 +13,7 @@ const AdminFrame = lazy(async () => ({ default: (await panel()).AdminFrame }));
 export const AnswersPage = lazy(async () => ({ default: (await panel()).AnswersPage }));
 export const CheckData = lazy(async () => ({ default: (await panel()).CheckData }));
 export const CheckPage = lazy(async () => ({ default: (await panel()).CheckPage }));
+export const ClaudePage = lazy(async () => ({ default: (await panel()).ClaudePage }));
 export const CoursePage = lazy(async () => ({ default: (await panel()).CoursePage }));
 export const LinePage = lazy(async () => ({ default: (await panel()).LinePage }));
 export const EditTopicPage = lazy(async () => ({ default: (await panel()).EditTopicPage }));

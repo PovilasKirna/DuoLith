@@ -31,6 +31,8 @@ export type RoleOutcome = Schema<'RoleOutcome'>;
 export type HistoryEntry = Schema<'HistoryEntry'>;
 export type FieldChange = Schema<'FieldChange'>;
 export type HistoryPage = Schema<'HistoryPage'>;
+/** A key for Claude, without what opens the door. */
+export type Key = Schema<'KeyResponse'>;
 export type HistoryPart = 'course' | 'releases' | 'people';
 
 /** `no-role` is also for when another tab has signed in someone else. Then it's no longer the panel of whoever opened it. */
@@ -121,6 +123,17 @@ async function askAboutRole(
   const answer = await request;
   return answer.response.status === 403 ? 'sign-in-again' : (await ask(Promise.resolve(answer))).result;
 }
+
+export const readKeys = () => ask(api.GET('/api/admin/keys', { signal: timeout() }));
+
+/** Being an admin isn't enough for this, so the panel stays open when the last sign-in is too long ago. */
+export async function makeKey(name: string): Promise<Schema<'NewKeyResponse'> | 'sign-in-again'> {
+  const answer = await api.POST('/api/admin/keys', { body: { name }, signal: timeout() });
+  return answer.response.status === 403 ? 'sign-in-again' : ask(Promise.resolve(answer));
+}
+
+export const endKey = (id: string) =>
+  ask(api.DELETE('/api/admin/keys/{id}', { params: { path: { id } }, signal: timeout() }));
 
 /** @returns Null when the draft has no such line. */
 export async function readLine(id: string): Promise<LineToEdit | null> {

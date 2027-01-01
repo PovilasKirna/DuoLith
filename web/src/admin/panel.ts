@@ -3,6 +3,7 @@ export { AdminFrame } from './AdminFrame';
 export { AnswersPage } from './answers/AnswersPage';
 export { CheckData } from './CheckData';
 export { CheckPage } from './CheckPage';
+export { ClaudePage } from './ClaudePage';
 export { CoursePage } from './CoursePage';
 export { HistoryPage } from './HistoryPage';
 export { InsightsPage } from './insights/InsightsPage';

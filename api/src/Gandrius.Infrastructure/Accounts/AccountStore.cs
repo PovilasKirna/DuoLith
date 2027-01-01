@@ -234,6 +234,7 @@ internal sealed class AccountStore(
                 await database.StepParts.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.DailyXp.Where(row => ids.Contains(row.LearnerId)).ExecuteDeleteAsync(cancellation);
                 await database.TakeRoleAsync(learnerId, by: null, now, cancellation);
+                await database.Keys.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Members.Where(row => row.LearnerId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.JoinedId == learnerId).ExecuteDeleteAsync(cancellation);
                 await database.Learners.Where(row => row.Id == learnerId).ExecuteDeleteAsync(cancellation);

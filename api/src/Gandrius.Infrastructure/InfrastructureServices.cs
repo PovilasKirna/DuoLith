@@ -103,6 +103,7 @@ public static class InfrastructureServices
         .AddScoped<IAccountStore, AccountStore>()
         .AddScoped<IMemberStore, MemberStore>()
         .AddScoped<IPeopleStore, PeopleStore>()
+        .AddScoped<IKeyStore, KeyStore>()
         .AddScoped<IPanelHistory, PanelHistory>()
         .AddScoped<SecondStepCheck>()
         .AddScoped<UsedAnswers>()

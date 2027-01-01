@@ -25,6 +25,30 @@ internal sealed class StoredMember
     public DateTimeOffset? LastHereAt { get; init; }
 }
 
+/// <summary>A key with which Claude works in someone's name.</summary>
+internal sealed class StoredKey
+{
+    public required Guid Id { get; init; }
+
+    public required Guid LearnerId { get; init; }
+
+    public required string Name { get; init; }
+
+    public required byte[] Hash { get; init; }
+
+    /// <summary>What its owner had when they made it. They get a new one when they're signed out everywhere.</summary>
+    public required Guid Stamp { get; init; }
+
+    public required DateTimeOffset MadeAt { get; init; }
+
+    public DateTimeOffset? LastUsedAt { get; init; }
+
+    public required DateTimeOffset EndsAt { get; init; }
+
+    /// <summary>When someone ended it before its time.</summary>
+    public DateTimeOffset? EndedAt { get; init; }
+}
+
 /// <summary>One row of the history. It never has a name or an address in it, so that erasing someone still erases them.</summary>
 /// <param name="By">Whose account it was, or null for a command.</param>
 /// <param name="Subject">What was changed: an account, a line, or a text.</param>
