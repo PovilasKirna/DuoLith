@@ -72,6 +72,7 @@ write('art.json', ART);
 
 // The pages that are finished before anyone opens them need little of all that, so that they load quickly.
 const recordings = yaml.load(fs.readFileSync(path.join(root, 'course/recordings.yaml'), 'utf8'));
+const textOf = (lt) => lt.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '');
 const ofKind = (kind) => items.filter((item) => item.kind === kind).length;
 const shownOn = {
   'the front page': ['d-cukraus', 'd-pienu', 'g-labas'],
@@ -113,13 +114,19 @@ write('site.json', {
   topics: levels.flatMap(({ topics }) => topics).length,
   words: ofKind('word'),
   phrases: ofKind('phrase'),
-  voices: new Set(Object.values(recordings).map(({ voice }) => voice)).size,
+  // Only those in a lesson: a line can be recorded before a lesson has it.
+  voices: new Set(
+    steps
+      .flat()
+      .flatMap(({ itemIds }) => itemIds)
+      .flatMap((id) => recordings[textOf(lineOf.get(id).lt)]?.voice ?? []),
+  ).size,
   levels: levels.map(({ number, name }) => ({ number, name })),
   lines: [...new Set([...shown, ...tables.map(({ id }) => lineOf.get(id))])],
   tables,
   // By what they say, as the API gives them.
   recordings: shown.flatMap(({ lt }) => {
-    const text = lt.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '');
+    const text = textOf(lt);
     return recordings[text] ? [{ text, hash: recordings[text].hash }] : [];
   }),
 });

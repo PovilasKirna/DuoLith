@@ -7,6 +7,7 @@
 const vm = require('node:vm'),
   fs = require('node:fs'),
   { execFile, spawnSync } = require('node:child_process'),
+  { readRecordings } = require('./course-files.js'),
   c = {};
 vm.createContext(c);
 vm.runInContext(`${fs.readFileSync('app/course.js', 'utf8')};globalThis.r=[ITEMS,BOOKS]`, c);
@@ -46,6 +47,9 @@ for (const [w] of WHO) {
   for (const x of Object.values(done[w]))
     if (!(redo && !key(x.text).includes(' ') && !x.list)) seen.add(key(x.text));
 }
+// Rima's clips and those from the admin panel are only on the course's list. That a text has one is enough to skip it.
+for (const [text, { voice }] of Object.entries(readRecordings('.')))
+  if (!WHO.some(([w]) => w === voice)) seen.add(key(text));
 const todo = [],
   met = new Set();
 let turn = 0;
