@@ -76,11 +76,13 @@ test('someone who wants no passkey isn’t asked again, and can add one in the s
 
 test('a passkey from a password manager that leaves something out works too', async ({ page }) => {
   await addDevice(page);
-  // LastPass puts itself in the browser's place, and doesn't send this.
+  // LastPass puts itself in the browser's place, and doesn't send these.
   await page.addInitScript(() => {
     const { toJSON } = PublicKeyCredential.prototype;
     PublicKeyCredential.prototype.toJSON = function () {
-      return Object.assign(toJSON.call(this), { clientExtensionResults: undefined });
+      const answer = toJSON.call(this);
+      Object.assign(answer.response, { transports: undefined });
+      return Object.assign(answer, { clientExtensionResults: undefined });
     };
   });
   await signInWithCode(page, `rasa-${crypto.randomUUID()}@example.org`);
@@ -88,6 +90,7 @@ test('a passkey from a password manager that leaves something out works too', as
   await expect(page.getByRole('heading', { name: 'Your passkey is ready' })).toBeVisible();
   await press(page, 'Continue');
   await openWays(page);
+  await expect(passkeys(page)).toHaveCount(1);
   await signOut(page);
   await page.goto('/sign-in?from=settings');
   await press(page, 'Use a passkey');

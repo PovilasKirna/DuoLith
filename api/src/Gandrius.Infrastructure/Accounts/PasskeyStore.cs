@@ -100,8 +100,9 @@ internal sealed partial class PasskeyStore(
                     return new AddedPasskey(AddPasskeyOutcome.TooMany, []);
                 }
 
-                made.Passkey.Name = name;
-                AccountStore.Check(await accounts.AddOrUpdatePasskeyAsync(account, made.Passkey));
+                var passkey = WithTransports(made.Passkey);
+                passkey.Name = name;
+                AccountStore.Check(await accounts.AddOrUpdatePasskeyAsync(account, passkey));
 
                 // Whoever removes it again doesn't have to be asked once more.
                 await store.AnswerOfferAsync(learner.Id, now, cancellation);
@@ -172,6 +173,25 @@ internal sealed partial class PasskeyStore(
                 return new RemovedKey(RemoveKeyOutcome.Removed, new RememberedLearner(row.Id, row.Stamp));
             },
             cancellationToken);
+
+    /// <summary>
+    /// LastPass doesn't say how its passkeys can be reached, such as by USB. Identity saves that as null, and then can't read
+    /// any passkey of that account again.
+    /// </summary>
+    private static UserPasskeyInfo WithTransports(UserPasskeyInfo passkey) =>
+        passkey.Transports is not null
+            ? passkey
+            : new UserPasskeyInfo(
+                passkey.CredentialId,
+                passkey.PublicKey,
+                passkey.CreatedAt,
+                passkey.SignCount,
+                transports: [],
+                passkey.IsUserVerified,
+                passkey.IsBackupEligible,
+                passkey.IsBackedUp,
+                passkey.AttestationObject,
+                passkey.ClientDataJson);
 
     /// <returns>Null when the answer is wrong.</returns>
     private async Task<ShownPasskey?> CheckAsync(PasskeyAnswer answer, Uri site)
