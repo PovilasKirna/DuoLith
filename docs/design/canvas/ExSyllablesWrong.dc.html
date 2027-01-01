@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build the word from its syllables: Wrong</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#26242b}a:hover{color:#26242b}
+:focus-visible{outline:3px solid #1272c2;outline-offset:3px}
+</style>
+</helmet>
+<div style="display: flex; overflow: hidden; background: #ffffff; box-sizing: border-box; height: 844px; flex-direction: column; color: #26242b; font-family: Lexend, 'Trebuchet MS', sans-serif; font-size: 16px; font-weight: 400; line-height: 1.5; width: 390px">
+ <header style="display: flex; position: relative; flex: none; margin: 0 auto; padding: 20px 20px 8px; gap: 14px; box-sizing: border-box; width: 100%; max-width: 1080px; align-items: center">
+  <button type="button" aria-label="Quit lesson" style="display: flex; position: relative; flex: none; margin: 0 -8px; padding: 0; border: 0; border-radius: 14px; gap: 8px; background: transparent; cursor: pointer; width: 44px; height: 44px; align-items: center; justify-content: center; color: #66636d; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.25">
+   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none; box-sizing: border-box; width: 26px; height: 26px; vertical-align: middle; fill: none"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </button>
+  <div style="position: relative; flex: 1; box-sizing: border-box"><div role="progressbar" aria-label="Lesson progress" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" style="border-radius: 8px; overflow: hidden; background: #e3e0e6; box-sizing: border-box; height: 16px"><div style="border-radius: 8px; background: #ffb81c; box-sizing: border-box; width: 45%; height: 100%; box-shadow: #ffd36b 0px 4px 0px 0px inset"></div></div></div>
+  <p style="display: flex; margin: 0; gap: 6px; box-sizing: border-box; align-items: center; font-size: 18px; font-weight: 700; line-height: 1.556"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" style="display: block; flex: none; box-sizing: border-box; width: 26px; height: 26px; vertical-align: middle"><path d="M12 21C4 15 2 11 2 7.8 2 4.5 4.5 2.5 7 2.5c2.2 0 4 1.2 5 3 1-1.8 2.8-3 5-3 2.5 0 5 2 5 5.3 0 3.2-2 7.2-10 13.2z" fill="#e5402f"/><path d="M5.5 7.5c0-1.2.8-2 1.9-2.1" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/></svg>4</p>
+ </header>
+ <main style="flex: 1; overflow: hidden; box-sizing: border-box; min-height: 0"><div style="display: flex; margin: 0 auto; padding: 12px 20px 0; gap: 12px; box-sizing: border-box; min-height: 100%; max-width: 1040px; flex-direction: column">
+   <div style="display: flex; flex: 1; box-sizing: border-box; flex-direction: column">
+    <div style="display: flex; flex: 1; gap: 20px; box-sizing: border-box; flex-direction: column">
+     <h1 style="margin: 0; box-sizing: border-box; font-size: 24px; line-height: 1.25">Build the word</h1>
+     <div style="display: flex; flex: 1; gap: 16px 36px; box-sizing: border-box; flex-wrap: wrap; align-items: center; justify-content: center">
+      <span role="img" aria-label="basketball" style="display: block; box-sizing: border-box"><svg aria-hidden="true" viewBox="0 0 120 120" style="display: block; box-sizing: border-box; width: 150px; height: 150px; vertical-align: middle"><circle cx="60" cy="62" r="50" fill="#f7913d"/><path d="M60 112c28 0 50-22 50-50 0-16-7-30-18-39 10 40-18 78-64 74 9 9 20 15 32 15z" fill="#dc7322"/><path d="M60 12v22M60 88v24M10 62h16M94 62h16M24 27c10 9 15 20 15 34M96 27c-10 9-15 20-15 34M24 97c7-6 11-12 13-19M96 97c-7-6-11-12-13-19" stroke="#8a3f0c" stroke-width="4" fill="none" stroke-linecap="round"/></svg></span>
+      <div style="box-sizing: border-box"><div style="display: flex; gap: 14px; box-sizing: border-box; flex-direction: column; align-items: flex-start">
+        <button type="button" aria-label="Listen" style="display: flex; position: relative; flex: none; padding: 0; border: 0; border-radius: 26px; gap: 8px; background: #1272c2; cursor: pointer; width: 112px; height: 108px; align-items: center; justify-content: center; box-shadow: #0c5492 0px 7px 0px 0px; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.25">
+         <span aria-hidden="true" style="display: block; position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px; border: 4px solid #1272c2; border-radius: 26px; box-sizing: border-box; opacity: 0.0110515; transform: matrix(1.4, 0, 0, 1.4, 0, 0); transform-origin: 56px 54px"></span>
+         <svg aria-hidden="true" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none; box-sizing: border-box; width: 60px; height: 60px; vertical-align: middle; fill: none"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a8 8 0 0 1 0 11"/></svg>
+        </button>
+        <button type="button" aria-label="Listen slowly" style="display: flex; position: relative; flex: none; padding: 0; border: 0; border-radius: 16px; gap: 8px; background: #1272c2; cursor: pointer; width: 56px; height: 54px; align-items: center; justify-content: center; box-shadow: #0c5492 0px 5px 0px 0px; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.25">
+         <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none; box-sizing: border-box; width: 30px; height: 30px; vertical-align: middle; fill: none"><path d="M3.5 15.5a6.8 6.8 0 0 1 13.6 0z" fill="currentColor"/><path d="M17 15.5c2.6 0 4-1.2 4-3.2 0-1.3-.8-2.1-1.9-2.1s-1.8.8-1.8 2M6.5 16v2.5M14 16v2.5M3.5 15.5H2"/></svg>
+        </button>
+       </div><div role="status" style="box-sizing: border-box; max-width: 160px; color: #66636d"></div></div>
+     </div>
+     <div style="display: flex; gap: 20px; box-sizing: border-box; flex-direction: column">
+      <div style="box-sizing: border-box"><fieldset aria-label="Your answer" style="display: grid; margin: 0; padding: 0 0 20px; border-top: 0; border-right: 0; border-bottom: 2px solid #e3e0e6; border-left: 0; gap: 8px; box-sizing: border-box; min-width: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr))">
+        <div style="display: grid; box-sizing: border-box; max-width: 100%">
+         <button type="button" lang="lt" disabled="" style="display: flex; position: relative; margin-bottom: 4px; padding: 0 16px; border: 2px solid #cf3728; border-radius: 14px; gap: 8px; background: #ffffff; min-height: 46px; max-width: 100%; align-items: center; justify-content: center; box-shadow: #cf3728 0px 4px 0px 0px; color: #26242b; font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">krep</button>
+        </div>
+        <div style="display: grid; box-sizing: border-box; max-width: 100%">
+         <button type="button" lang="lt" disabled="" style="display: flex; position: relative; margin-bottom: 4px; padding: 0 16px; border: 2px solid #cf3728; border-radius: 14px; gap: 8px; background: #ffffff; min-height: 46px; max-width: 100%; align-items: center; justify-content: center; box-shadow: #cf3728 0px 4px 0px 0px; color: #26242b; font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">šy</button>
+        </div>
+        <div style="display: grid; box-sizing: border-box; max-width: 100%">
+         <button type="button" lang="lt" disabled="" style="display: flex; position: relative; margin-bottom: 4px; padding: 0 16px; border: 2px solid #cf3728; border-radius: 14px; gap: 8px; background: #ffffff; min-height: 46px; max-width: 100%; align-items: center; justify-content: center; box-shadow: #cf3728 0px 4px 0px 0px; color: #26242b; font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">nis</button>
+        </div>
+       </fieldset></div>
+      <fieldset aria-label="Parts to use" style="display: grid; margin: 0; padding: 14px 0 8px; border: 0; gap: 14px 10px; box-sizing: border-box; min-width: 0; grid-template-columns: repeat(3, minmax(0px, 1fr))">
+       <div style="display: grid; border-radius: 14px; background: #e3e0e6; box-sizing: border-box; max-width: 100%">
+        <span aria-hidden="true" style="display: flex; position: relative; padding: 0 16px; border: 2px solid #e3e0e6; border-radius: 14px; gap: 8px; background: #ffffff; box-sizing: border-box; min-height: 50px; max-width: 100%; align-items: center; box-shadow: #d3cfd8 0px 4px 0px 0px; visibility: hidden; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">šy</span>
+       </div>
+       <div style="display: grid; border-radius: 14px; background: #e3e0e6; box-sizing: border-box; max-width: 100%">
+        <span aria-hidden="true" style="display: flex; position: relative; padding: 0 16px; border: 2px solid #e3e0e6; border-radius: 14px; gap: 8px; background: #ffffff; box-sizing: border-box; min-height: 50px; max-width: 100%; align-items: center; box-shadow: #d3cfd8 0px 4px 0px 0px; visibility: hidden; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">krep</span>
+       </div>
+       <div style="display: grid; border-radius: 14px; background: #e3e0e6; box-sizing: border-box; max-width: 100%">
+        <div style="display: grid; box-sizing: border-box; max-width: 100%">
+         <button type="button" lang="lt" disabled="" style="display: flex; position: relative; padding: 0 16px; border: 2px solid #e3e0e6; border-radius: 14px; gap: 8px; background: #ffffff; min-height: 50px; max-width: 100%; align-items: center; justify-content: center; box-shadow: #d3cfd8 0px 4px 0px 0px; color: #26242b; font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">nys</button>
+        </div>
+       </div>
+       <div style="display: grid; border-radius: 14px; background: #e3e0e6; box-sizing: border-box; max-width: 100%">
+        <span aria-hidden="true" style="display: flex; position: relative; padding: 0 16px; border: 2px solid #e3e0e6; border-radius: 14px; gap: 8px; background: #ffffff; box-sizing: border-box; min-height: 50px; max-width: 100%; align-items: center; box-shadow: #d3cfd8 0px 4px 0px 0px; visibility: hidden; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">nis</span>
+       </div>
+       <div style="display: grid; border-radius: 14px; background: #e3e0e6; box-sizing: border-box; max-width: 100%">
+        <div style="display: grid; box-sizing: border-box; max-width: 100%">
+         <button type="button" lang="lt" disabled="" style="display: flex; position: relative; padding: 0 16px; border: 2px solid #e3e0e6; border-radius: 14px; gap: 8px; background: #ffffff; min-height: 50px; max-width: 100%; align-items: center; justify-content: center; box-shadow: #d3cfd8 0px 4px 0px 0px; color: #26242b; font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">ši</button>
+        </div>
+       </div>
+       <div style="display: grid; border-radius: 14px; background: #e3e0e6; box-sizing: border-box; max-width: 100%">
+        <div style="display: grid; box-sizing: border-box; max-width: 100%">
+         <button type="button" lang="lt" disabled="" style="display: flex; position: relative; padding: 0 16px; border: 2px solid #e3e0e6; border-radius: 14px; gap: 8px; background: #ffffff; min-height: 50px; max-width: 100%; align-items: center; justify-content: center; box-shadow: #d3cfd8 0px 4px 0px 0px; color: #26242b; font-family: inherit; font-size: 20px; font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere">kre</button>
+        </div>
+       </div>
+      </fieldset>
+     </div>
+    </div>
+   </div>
+  </div></main>
+ <footer style="position: relative; flex: none; overflow: hidden; box-sizing: border-box; max-height: 590.8px"><div aria-hidden="true" style="position: absolute; top: 0px; right: 0px; bottom: 0px; left: 0px; background: #ffe3df; box-sizing: border-box"></div><div style="display: flex; position: relative; margin: 0 auto; padding: 14px 20px 26px; box-sizing: border-box; max-width: 1040px; max-height: 590.8px; flex-direction: column">
+   <div role="status" style="display: flex; position: relative; overflow: hidden; box-sizing: border-box; min-height: 0; flex-direction: column">
+    <div style="overflow: hidden; box-sizing: border-box; min-height: 0"><div role="presentation" style="box-sizing: border-box; min-width: 100%"><div style="display: flex; padding-bottom: 14px; gap: 12px; box-sizing: border-box; flex-wrap: wrap; align-items: flex-start; color: #9c2317">
+       <div style="flex: 1 1 160px; box-sizing: border-box; min-width: 0; line-height: 1.375; overflow-wrap: break-word"><p style="margin: 0; box-sizing: border-box; font-size: 20px; font-weight: 700; line-height: 1.4">Not quite</p>It’s <b lang="lt" style="box-sizing: border-box; font-weight: 700">krepšinis.</b> You’ll see it again at the end.</div>
+      </div></div></div>
+   </div>
+   <button type="button" style="display: flex; position: relative; flex: none; margin: -12px 0 6px; padding: 0; border: 0; border-radius: 14px; gap: 8px; background: transparent; cursor: pointer; min-width: 44px; min-height: 44px; align-items: center; align-self: flex-start; justify-content: center; color: #9c2317; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.25"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display: block; flex: none; box-sizing: border-box; width: 20px; height: 20px; vertical-align: middle; fill: none"><path d="M6 21V4"/><path d="M6 5h12l-3 4 3 4H6z" fill="currentColor"/></svg>Report a mistake</button>
+   <button type="button" style="display: flex; position: relative; flex: none; margin-bottom: 5px; padding: 0 24px; border: 0; border-radius: 16px; gap: 8px; background: #cf3728; cursor: pointer; width: 100%; min-height: 54px; align-items: center; justify-content: center; box-shadow: #98241a 0px 5px 0px 0px; color: #ffffff; font-family: inherit; font-size: 18px; font-weight: 700; line-height: 1.25">Continue</button>
+  </div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

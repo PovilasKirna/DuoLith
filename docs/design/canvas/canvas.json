@@ -14,6 +14,10 @@
    "name": "The app"
   },
   {
+   "id": "exercises",
+   "name": "Exercises"
+  },
+  {
    "id": "teaching",
    "name": "How it teaches"
   },
@@ -1257,6 +1261,702 @@
    "w": 390,
    "h": 844,
    "title": "Signing in, in the settings"
+  },
+  "ExPicture.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A new word",
+   "page": "exercises"
+  },
+  "ExPicturePicked.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Picked, and said out loud",
+   "page": "exercises"
+  },
+  "ExPictureRight.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExPictureWrong.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExWord.dc.html": {
+   "x": 0,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "A word without a picture",
+   "page": "exercises"
+  },
+  "ExWordRight.dc.html": {
+   "x": 470,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExWordWrong.dc.html": {
+   "x": 940,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExSyllables.dc.html": {
+   "x": 0,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "With a picture",
+   "page": "exercises"
+  },
+  "ExSyllablesWord.dc.html": {
+   "x": 470,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Without a picture",
+   "page": "exercises"
+  },
+  "ExSyllablesRight.dc.html": {
+   "x": 940,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExSyllablesWrong.dc.html": {
+   "x": 1410,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExMatch.dc.html": {
+   "x": 0,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "One pair found, and one word picked",
+   "page": "exercises"
+  },
+  "ExMatchMissed.dc.html": {
+   "x": 470,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Not a pair",
+   "page": "exercises"
+  },
+  "ExMatchDone.dc.html": {
+   "x": 940,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "All found",
+   "page": "exercises"
+  },
+  "ExCard.dc.html": {
+   "x": 0,
+   "y": 5376,
+   "w": 390,
+   "h": 844,
+   "title": "The front",
+   "page": "exercises"
+  },
+  "ExCardTurned.dc.html": {
+   "x": 470,
+   "y": 5376,
+   "w": 390,
+   "h": 844,
+   "title": "Turned over",
+   "page": "exercises"
+  },
+  "ExCardWord.dc.html": {
+   "x": 940,
+   "y": 5376,
+   "w": 390,
+   "h": 844,
+   "title": "Turned over, without a picture",
+   "page": "exercises"
+  },
+  "ExMeaning.dc.html": {
+   "x": 3500,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Half built",
+   "page": "exercises"
+  },
+  "ExMeaningRight.dc.html": {
+   "x": 3970,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExMeaningWrong.dc.html": {
+   "x": 4440,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExSentence.dc.html": {
+   "x": 3500,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Half built",
+   "page": "exercises"
+  },
+  "ExSentenceRight.dc.html": {
+   "x": 3970,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExSentenceWrong.dc.html": {
+   "x": 4440,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "The right word with the wrong ending",
+   "page": "exercises"
+  },
+  "ExTapHear.dc.html": {
+   "x": 3500,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Nothing built yet",
+   "page": "exercises"
+  },
+  "ExTapHearRight.dc.html": {
+   "x": 3970,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExTapHearWrong.dc.html": {
+   "x": 4440,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExTapHearRead.dc.html": {
+   "x": 4910,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Can’t listen now: the same sentence to read",
+   "page": "exercises"
+  },
+  "ExTyping.dc.html": {
+   "x": 3500,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "What they hear",
+   "page": "exercises"
+  },
+  "ExTypingMarks.dc.html": {
+   "x": 3970,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Right, but without the marks",
+   "page": "exercises"
+  },
+  "ExTypingWritten.dc.html": {
+   "x": 4440,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "From English",
+   "page": "exercises"
+  },
+  "ExTypingWrong.dc.html": {
+   "x": 4910,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "The right word with the wrong ending",
+   "page": "exercises"
+  },
+  "ExLetter.dc.html": {
+   "x": 3500,
+   "y": 5376,
+   "w": 390,
+   "h": 844,
+   "title": "Which letter do they hear?",
+   "page": "exercises"
+  },
+  "ExLetterRight.dc.html": {
+   "x": 3970,
+   "y": 5376,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExLetterWrong.dc.html": {
+   "x": 4440,
+   "y": 5376,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExLetterRead.dc.html": {
+   "x": 4910,
+   "y": 5376,
+   "w": 390,
+   "h": 844,
+   "title": "Can’t listen now: with the English",
+   "page": "exercises"
+  },
+  "ExEnding.dc.html": {
+   "x": 7000,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "An ending",
+   "page": "exercises"
+  },
+  "ExEndingRight.dc.html": {
+   "x": 7470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExEndingWrong.dc.html": {
+   "x": 7940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExEndingLong.dc.html": {
+   "x": 8410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Long endings, under each other",
+   "page": "exercises"
+  },
+  "ExEndingWord.dc.html": {
+   "x": 8880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A whole word",
+   "page": "exercises"
+  },
+  "ExEndingStart.dc.html": {
+   "x": 9350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "The beginning of a verb",
+   "page": "exercises"
+  },
+  "ExTable.dc.html": {
+   "x": 7000,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Three forms are missing",
+   "page": "exercises"
+  },
+  "ExTableHalf.dc.html": {
+   "x": 7470,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "One is in its place",
+   "page": "exercises"
+  },
+  "ExTableRight.dc.html": {
+   "x": 7940,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExTableWrong.dc.html": {
+   "x": 8410,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Two forms in the wrong place",
+   "page": "exercises"
+  },
+  "ExPair.dc.html": {
+   "x": 7000,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Two pictures with the same animals",
+   "page": "exercises"
+  },
+  "ExPairRight.dc.html": {
+   "x": 7470,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExPairWrong.dc.html": {
+   "x": 7940,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExPrice.dc.html": {
+   "x": 7000,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "A price",
+   "page": "exercises"
+  },
+  "ExTime.dc.html": {
+   "x": 7470,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "A time",
+   "page": "exercises"
+  },
+  "ExNumber.dc.html": {
+   "x": 7940,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "A number alone",
+   "page": "exercises"
+  },
+  "ExNumberRight.dc.html": {
+   "x": 8410,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExNumberWrong.dc.html": {
+   "x": 8880,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExNumberRead.dc.html": {
+   "x": 9350,
+   "y": 4032,
+   "w": 390,
+   "h": 844,
+   "title": "Can’t listen now: it’s written",
+   "page": "exercises"
+  },
+  "ExTalk.dc.html": {
+   "x": 10500,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "The first time, with the text. Ona is speaking",
+   "page": "exercises"
+  },
+  "ExTalkHeard.dc.html": {
+   "x": 10970,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Later, only heard",
+   "page": "exercises"
+  },
+  "ExTalkRight.dc.html": {
+   "x": 11440,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Right: the text with its English",
+   "page": "exercises"
+  },
+  "ExTalkWrong.dc.html": {
+   "x": 11910,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExReply.dc.html": {
+   "x": 10500,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "The last line is missing",
+   "page": "exercises"
+  },
+  "ExReplyPicked.dc.html": {
+   "x": 10970,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "A picked reply goes into the talk",
+   "page": "exercises"
+  },
+  "ExReplyRight.dc.html": {
+   "x": 11440,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Right",
+   "page": "exercises"
+  },
+  "ExReplyWrong.dc.html": {
+   "x": 11910,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Wrong",
+   "page": "exercises"
+  },
+  "ExReplyMiddle.dc.html": {
+   "x": 12380,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "A line in the middle: the talk stops there",
+   "page": "exercises"
+  },
+  "ExReplyRead.dc.html": {
+   "x": 12850,
+   "y": 1344,
+   "w": 390,
+   "h": 844,
+   "title": "Can’t listen now: in writing, with the line still missing",
+   "page": "exercises"
+  },
+  "ExAroundAgain.dc.html": {
+   "x": 10500,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "One they missed comes again",
+   "page": "exercises"
+  },
+  "ExAroundFive.dc.html": {
+   "x": 10970,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Five right in a row",
+   "page": "exercises"
+  },
+  "ExAroundHint.dc.html": {
+   "x": 11440,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "The phone didn’t play it by itself",
+   "page": "exercises"
+  },
+  "ExAroundPaused.dc.html": {
+   "x": 11910,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Can’t listen now: the message",
+   "page": "exercises"
+  },
+  "ExAroundGold.dc.html": {
+   "x": 12380,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "The first mistake in a lesson for gold",
+   "page": "exercises"
+  },
+  "ExAroundReport.dc.html": {
+   "x": 12850,
+   "y": 2688,
+   "w": 390,
+   "h": 844,
+   "title": "Report a mistake",
+   "page": "exercises"
+  },
+  "ExSmallTapHear.dc.html": {
+   "x": 10500,
+   "y": 4032,
+   "w": 320,
+   "h": 568,
+   "title": "Tap what you hear",
+   "page": "exercises"
+  },
+  "ExSmallTyping.dc.html": {
+   "x": 10900,
+   "y": 4032,
+   "w": 320,
+   "h": 568,
+   "title": "Type it",
+   "page": "exercises"
+  },
+  "ExSmallTable.dc.html": {
+   "x": 11300,
+   "y": 4032,
+   "w": 320,
+   "h": 568,
+   "title": "Fill in the table",
+   "page": "exercises"
+  },
+  "ExSmallPair.dc.html": {
+   "x": 11700,
+   "y": 4032,
+   "w": 320,
+   "h": 568,
+   "title": "Who does it, and to whom?",
+   "page": "exercises"
+  },
+  "ExSmallTalk.dc.html": {
+   "x": 12100,
+   "y": 4032,
+   "w": 320,
+   "h": 568,
+   "title": "A talk: the answers are further down",
+   "page": "exercises"
+  },
+  "ExSmallReply.dc.html": {
+   "x": 12500,
+   "y": 4032,
+   "w": 320,
+   "h": 568,
+   "title": "A reply, after an answer",
+   "page": "exercises"
+  },
+  "ExDarkPicture.dc.html": {
+   "x": 10500,
+   "y": 5100,
+   "w": 390,
+   "h": 844,
+   "title": "Pick the picture",
+   "page": "exercises"
+  },
+  "ExDarkEnding.dc.html": {
+   "x": 10970,
+   "y": 5100,
+   "w": 390,
+   "h": 844,
+   "title": "Pick the ending: wrong",
+   "page": "exercises"
+  },
+  "ExDarkTable.dc.html": {
+   "x": 11440,
+   "y": 5100,
+   "w": 390,
+   "h": 844,
+   "title": "Fill in the table",
+   "page": "exercises"
+  },
+  "ExDarkTalk.dc.html": {
+   "x": 11910,
+   "y": 5100,
+   "w": 390,
+   "h": 844,
+   "title": "A talk",
+   "page": "exercises"
+  },
+  "ExDarkReply.dc.html": {
+   "x": 12380,
+   "y": 5100,
+   "w": 390,
+   "h": 844,
+   "title": "A reply: right",
+   "page": "exercises"
+  },
+  "ExWidePicture.dc.html": {
+   "x": 0,
+   "y": 6720,
+   "w": 1280,
+   "h": 800,
+   "title": "Pick the picture",
+   "page": "exercises"
+  },
+  "ExWideTapHear.dc.html": {
+   "x": 1360,
+   "y": 6720,
+   "w": 1280,
+   "h": 800,
+   "title": "Tap what you hear",
+   "page": "exercises"
+  },
+  "ExWideEnding.dc.html": {
+   "x": 2720,
+   "y": 6720,
+   "w": 1280,
+   "h": 800,
+   "title": "Pick the ending: wrong",
+   "page": "exercises"
+  },
+  "ExWideTable.dc.html": {
+   "x": 4080,
+   "y": 6720,
+   "w": 1280,
+   "h": 800,
+   "title": "Fill in the table",
+   "page": "exercises"
+  },
+  "ExWideTalk.dc.html": {
+   "x": 5440,
+   "y": 6720,
+   "w": 1280,
+   "h": 800,
+   "title": "A talk",
+   "page": "exercises"
+  },
+  "ExWideReply.dc.html": {
+   "x": 6800,
+   "y": 6720,
+   "w": 1280,
+   "h": 800,
+   "title": "A reply: right",
+   "page": "exercises"
   }
  },
  "order": [
@@ -1405,7 +2105,94 @@
   "FieldsGuidesDay.dc.html",
   "FieldsGuidesDayPhone.dc.html",
   "FieldsGuidesNight.dc.html",
-  "FieldsGuidesNightPhone.dc.html"
+  "FieldsGuidesNightPhone.dc.html",
+  "ExPicture.dc.html",
+  "ExPicturePicked.dc.html",
+  "ExPictureRight.dc.html",
+  "ExPictureWrong.dc.html",
+  "ExWord.dc.html",
+  "ExWordRight.dc.html",
+  "ExWordWrong.dc.html",
+  "ExSyllables.dc.html",
+  "ExSyllablesWord.dc.html",
+  "ExSyllablesRight.dc.html",
+  "ExSyllablesWrong.dc.html",
+  "ExMatch.dc.html",
+  "ExMatchMissed.dc.html",
+  "ExMatchDone.dc.html",
+  "ExCard.dc.html",
+  "ExCardTurned.dc.html",
+  "ExCardWord.dc.html",
+  "ExMeaning.dc.html",
+  "ExMeaningRight.dc.html",
+  "ExMeaningWrong.dc.html",
+  "ExSentence.dc.html",
+  "ExSentenceRight.dc.html",
+  "ExSentenceWrong.dc.html",
+  "ExTapHear.dc.html",
+  "ExTapHearRight.dc.html",
+  "ExTapHearWrong.dc.html",
+  "ExTapHearRead.dc.html",
+  "ExTyping.dc.html",
+  "ExTypingMarks.dc.html",
+  "ExTypingWritten.dc.html",
+  "ExTypingWrong.dc.html",
+  "ExLetter.dc.html",
+  "ExLetterRight.dc.html",
+  "ExLetterWrong.dc.html",
+  "ExLetterRead.dc.html",
+  "ExEnding.dc.html",
+  "ExEndingRight.dc.html",
+  "ExEndingWrong.dc.html",
+  "ExEndingLong.dc.html",
+  "ExEndingWord.dc.html",
+  "ExEndingStart.dc.html",
+  "ExTable.dc.html",
+  "ExTableHalf.dc.html",
+  "ExTableRight.dc.html",
+  "ExTableWrong.dc.html",
+  "ExPair.dc.html",
+  "ExPairRight.dc.html",
+  "ExPairWrong.dc.html",
+  "ExPrice.dc.html",
+  "ExTime.dc.html",
+  "ExNumber.dc.html",
+  "ExNumberRight.dc.html",
+  "ExNumberWrong.dc.html",
+  "ExNumberRead.dc.html",
+  "ExTalk.dc.html",
+  "ExTalkHeard.dc.html",
+  "ExTalkRight.dc.html",
+  "ExTalkWrong.dc.html",
+  "ExReply.dc.html",
+  "ExReplyPicked.dc.html",
+  "ExReplyRight.dc.html",
+  "ExReplyWrong.dc.html",
+  "ExReplyMiddle.dc.html",
+  "ExReplyRead.dc.html",
+  "ExAroundAgain.dc.html",
+  "ExAroundFive.dc.html",
+  "ExAroundHint.dc.html",
+  "ExAroundPaused.dc.html",
+  "ExAroundGold.dc.html",
+  "ExAroundReport.dc.html",
+  "ExSmallTapHear.dc.html",
+  "ExSmallTyping.dc.html",
+  "ExSmallTable.dc.html",
+  "ExSmallPair.dc.html",
+  "ExSmallTalk.dc.html",
+  "ExSmallReply.dc.html",
+  "ExDarkPicture.dc.html",
+  "ExDarkEnding.dc.html",
+  "ExDarkTable.dc.html",
+  "ExDarkTalk.dc.html",
+  "ExDarkReply.dc.html",
+  "ExWidePicture.dc.html",
+  "ExWideTapHear.dc.html",
+  "ExWideEnding.dc.html",
+  "ExWideTable.dc.html",
+  "ExWideTalk.dc.html",
+  "ExWideReply.dc.html"
  ],
  "notes": {
   "t1": {
@@ -1635,6 +2422,187 @@
    "kind": "title1",
    "maxW": 3000,
    "page": "fields"
+  },
+  "exr1": {
+   "x": 0,
+   "y": -300,
+   "text": "Pick the picture",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "exercises"
+  },
+  "exr2": {
+   "x": 0,
+   "y": 1044,
+   "text": "Pick the meaning",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "exercises"
+  },
+  "exr3": {
+   "x": 0,
+   "y": 2388,
+   "text": "Build the word from its syllables",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "exercises"
+  },
+  "exr4": {
+   "x": 0,
+   "y": 3732,
+   "text": "Match the pairs",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "exercises"
+  },
+  "exr5": {
+   "x": 0,
+   "y": 5076,
+   "text": "Cards to turn over, only on Practise",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "exercises"
+  },
+  "exr6": {
+   "x": 3500,
+   "y": -300,
+   "text": "Say what a sentence means",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "exercises"
+  },
+  "exr7": {
+   "x": 3500,
+   "y": 1044,
+   "text": "Build the sentence in Lithuanian",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "exercises"
+  },
+  "exr8": {
+   "x": 3500,
+   "y": 2388,
+   "text": "Tap what you hear",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "exercises"
+  },
+  "exr9": {
+   "x": 3500,
+   "y": 3732,
+   "text": "Type it",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "exercises"
+  },
+  "exr10": {
+   "x": 3500,
+   "y": 5076,
+   "text": "Pick the letter",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "exercises"
+  },
+  "exr11": {
+   "x": 7000,
+   "y": -300,
+   "text": "Pick the ending",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "exercises"
+  },
+  "exr12": {
+   "x": 7000,
+   "y": 1044,
+   "text": "Fill in the table",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "exercises"
+  },
+  "exr13": {
+   "x": 7000,
+   "y": 2388,
+   "text": "Who does it, and to whom?",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "exercises"
+  },
+  "exr14": {
+   "x": 7000,
+   "y": 3732,
+   "text": "Prices, times and numbers",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "exercises"
+  },
+  "exr15": {
+   "x": 10500,
+   "y": -300,
+   "text": "New: a question about a short talk",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "exercises"
+  },
+  "exr15n": {
+   "x": 12380,
+   "y": 0,
+   "w": 380,
+   "text": "The question stands first, so they know what to listen for. The talk then plays by itself, once, and the bubble of who speaks turns blue. A tap on a bubble plays one line.\n\nThe first time they see the text. Later they only hear it. After the answer, every line shows with its English.",
+   "page": "exercises"
+  },
+  "exr16": {
+   "x": 10500,
+   "y": 1044,
+   "text": "New: what do they say next?",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "exercises"
+  },
+  "exr16n": {
+   "x": 13320,
+   "y": 1344,
+   "w": 380,
+   "text": "The talk stops before the missing line. All three replies are good Lithuanian, but only one fits. A picked reply goes into the empty bubble.\n\nIn writing, the line stays empty too, and nothing after it shows.",
+   "page": "exercises"
+  },
+  "exr17": {
+   "x": 10500,
+   "y": 2388,
+   "text": "Around every exercise",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "exercises"
+  },
+  "exr18": {
+   "x": 10500,
+   "y": 3732,
+   "text": "The smallest phone",
+   "kind": "title1",
+   "maxW": 2320,
+   "page": "exercises"
+  },
+  "exr18n": {
+   "x": 12900,
+   "y": 4032,
+   "w": 380,
+   "text": "320 by 568. What doesn’t fit is further down. After an answer, a talk scrolls by itself so that the right line is in view.",
+   "page": "exercises"
+  },
+  "exr19": {
+   "x": 10500,
+   "y": 4800,
+   "text": "Dark",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "exercises"
+  },
+  "exr20": {
+   "x": 0,
+   "y": 6420,
+   "text": "On a computer, with keys",
+   "kind": "title1",
+   "maxW": 8080,
+   "page": "exercises"
   }
  },
  "designSystems": []
