@@ -1,6 +1,6 @@
 # Claude in the admin panel
 
-Proposed, 1 January 2027. Nothing is built until the owner agrees.
+Agreed with the owner, 1 January 2027.
 
 **This does:** let Claude work on the course in the [admin panel](admin.md): make topics, add lines, correct them, and say what's wrong. The owner asks for it in a chat. It works through an MCP server, which is the way Claude uses other programs.
 
@@ -13,8 +13,8 @@ Proposed, 1 January 2027. Nothing is built until the owner agrees.
 ## From an idea to a lesson
 
 1. The owner asks Claude, for example: "Add the 25 topics from the page."
-2. Claude looks at the course as it is now, and tries each list. That saves nothing, and says what's wrong.
-3. Claude makes the topics and adds the lines. **Everything waits as "Not ready yet".**
+2. Claude looks at the course as it is now, and makes the topics. They're empty, and learners don't get them.
+3. Claude tries each list, which says what's wrong, and then adds the lines. **Everything waits as "Not ready yet".**
 4. A person goes through the lines in Check, as today.
 5. Claude can mark the checked lines as ready, and says what the next release would change.
 6. A person presses "Release".
@@ -27,7 +27,7 @@ Proposed, 1 January 2027. Nothing is built until the owner agrees.
 | `get_topic` | The lines of one topic, with their versions, problems, and whether someone checked them | |
 | `get_rules` | What an ending drill can teach | |
 | `get_next_release` | What the next release changes, and what stops it | |
-| `try_lines` | What the grammar rules and the dictionary make of a list | |
+| `try_lines` | What the grammar rules and the dictionary make of a list for a topic that's there | |
 | `add_topic` | Makes a topic | yes |
 | `change_topic` | Changes one that learners don't have yet | yes |
 | `add_lines` | Adds up to 200 lines, also drills with their own choices | yes |
@@ -101,7 +101,7 @@ The owner puts the key into Claude once, as a custom connector with the address 
 | One line of a list can't be read | None of that list is saved, and the answer says which line it is |
 | A line has a problem | It's saved and waits, as in the panel. The answer has the problem |
 | Someone changed a line in the meantime | It stays as it is. Claude gets the new text and can look again |
-| Claude corrects a line that was checked | The check was for the old text, so it has to be checked again |
+| Claude corrects a line that was checked | It has to be checked again, whatever changed. Today a check only belongs to the Lithuanian and the English, so it would still count after another tip or alternative. So a check from before Claude's last change of a line doesn't count, in the panel either |
 | The course still comes from git, as on the test site | On the live site that's over. The test site says that its next deployment replaces everything |
 | Someone gets hold of the key | They can write drafts until an admin ends it. Learners see none of it, and lines can be taken out again |
 
@@ -123,10 +123,10 @@ Step 1 also adds a [decision record](../adr/README.md) for the key, and a line i
 - **Writing to the database directly.** It goes around every check and the history.
 - **Only a script for these 25 topics.** It needs the same way in, and is of no use for the next ones.
 
-## Open questions
+## Settled
 
-1. **May Claude release, when the owner asks for it?** Proposed: no, a person presses the button. It can be added later, as a right that a key has or doesn't have.
-2. **90 days for a key?** Shorter is safer, and means copying a new one more often.
+- **Claude doesn't release, also when the owner asks for it.** A person presses the button. It can be added later, as a right that a key has or doesn't have.
+- **A key ends after 90 days.**
 
 ## Later
 
