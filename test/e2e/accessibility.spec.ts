@@ -134,6 +134,7 @@ test('the pages around lessons', async ({ page }) => {
     ['/words/3w-senas', 'senas'],
     ['/settings', 'Settings'],
     ['/privacy', 'What we save'],
+    ['/terms', 'Terms of use'],
     ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
     ['/nowhere', 'Page not found'],
   ] as const) {

@@ -81,6 +81,7 @@ import {
   wordPractice,
 } from '@/pages/practiceKinds';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { TermsPage } from '@/pages/TermsPage';
 import { TopicPage } from '@/pages/TopicPage';
 import { WordPage } from '@/pages/WordPage';
 import { WordsPage } from '@/pages/WordsPage';
@@ -479,6 +480,14 @@ const privacyRoute = createRoute({
   },
 });
 
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/terms',
+  component: function TermsPlace() {
+    return <TermsPage onBack={useBack()} />;
+  },
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-in',
@@ -662,6 +671,7 @@ const routeTree = rootRoute.addChildren([
     settingsRoute,
   ]),
   privacyRoute,
+  termsRoute,
   lessonRoute,
   practiceRoute,
   wordPracticeRoute,
