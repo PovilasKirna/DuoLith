@@ -85,7 +85,7 @@ public sealed record ComparedLine(
     public string Text => Finished?.Lithuanian.First() ?? Written.Content.ToWrittenText();
 
     /// <summary>What a check of the text names.</summary>
-    public string TextHash => CheckedText.HashOf(Text, Written.Content.Translation);
+    public string TextHash => CheckedText.HashOf(Text, Written.Content.Translation, Written.Edition);
 
     private bool LooksTheSame => Finished is not null && CourseJson.Write(Finished) == CourseJson.Write(Live);
 

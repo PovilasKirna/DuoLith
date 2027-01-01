@@ -137,7 +137,7 @@ public sealed class EditToolsTests(ReleasedCourse released) : IClassFixture<Rele
     {
         var line = await FindPhraseAsync();
         var lineId = Text(line, "id")!;
-        await CheckAsync(lineId);
+        var seen = await CheckAsync(lineId);
         Assert.Equal("right", Text(await FindAsync(lineId), "check"));
         var written = line.GetProperty("written");
 
@@ -158,6 +158,10 @@ public sealed class EditToolsTests(ReleasedCourse released) : IClassFixture<Rele
         Assert.True(changed.GetProperty("isDone").GetBoolean());
         var now = changed.GetProperty("line");
         Assert.Equal((false, null), (now.GetProperty("isReady").GetBoolean(), Text(now, "check")));
+        Assert.Equal(0, (await MarkReadyAsync("kambarys", [now])).GetProperty("ready").GetInt32());
+
+        // Someone can still have the line on their screen as it was before.
+        await CheckAsync(lineId, seen);
         Assert.Equal(0, (await MarkReadyAsync("kambarys", [now])).GetProperty("ready").GetInt32());
 
         // Saying that it's ready is a change too, and mustn't undo the check that it needs.
@@ -270,13 +274,17 @@ public sealed class EditToolsTests(ReleasedCourse released) : IClassFixture<Rele
     private async Task<JsonElement> FindAsync(string lineId) =>
         (await LinesAsync("kambarys")).Single(line => Text(line, "id") == lineId);
 
-    private async Task CheckAsync(string lineId)
+    /// <param name="seen">The hash of what was on the screen. Null for the line as it is now.</param>
+    /// <returns>The hash.</returns>
+    private async Task<string> CheckAsync(string lineId, string? seen = null)
     {
         var line = (await ReadAsync("lines")).GetProperty("lines").EnumerateArray().Single(line => Text(line, "id") == lineId);
-        var check = new { id = Guid.NewGuid(), lineId, subject = "text", hash = Text(line, "textHash"), isRight = true, at = DateTimeOffset.UtcNow };
+        var hash = seen ?? Text(line, "textHash")!;
+        var check = new { id = Guid.NewGuid(), lineId, subject = "text", hash, isRight = true, at = DateTimeOffset.UtcNow };
         using var saved = await _ona.Browser.PostAsJsonAsync(
             "/api/admin/checks", new { by = _ona.Learner, checks = new[] { check }, takenBack = Array.Empty<Guid>() });
         saved.EnsureSuccessStatusCode();
+        return hash;
     }
 
     private Task<JsonElement> ReadAsync(string what) => _ona.Browser.GetFromJsonAsync<JsonElement>($"/api/admin/{what}");

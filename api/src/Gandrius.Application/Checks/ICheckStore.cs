@@ -22,10 +22,7 @@ public interface ICheckStore
         DateTimeOffset at,
         CancellationToken cancellationToken);
 
-    /// <summary>
-    /// The last check of each person for each text and each sound, without those they took back. The newest comes first. One
-    /// of a text from before Claude last changed that line isn't there, because a tip or another answer can be new.
-    /// </summary>
+    /// <summary>The last check of each person for each text and each sound, without those they took back. The newest comes first.</summary>
     Task<IReadOnlyList<LatestCheck>> ListLatestAsync(CancellationToken cancellationToken);
 }
 

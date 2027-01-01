@@ -24,7 +24,12 @@ public sealed class Line(string id, string topicId, int position, LineContent co
     /// <summary>Another one after each change, so that nobody writes over what someone else has just saved.</summary>
     public uint Version { get; private set; }
 
+    /// <summary>Goes up when the line has to be checked again, although both sides of it may still read the same.</summary>
+    public int Edition { get; private set; }
+
     public void Rewrite(LineContent content) => Content = content;
+
+    public void AskForNewCheck() => Edition++;
 
     public void Move(string topicId, int position) => (TopicId, Position) = (topicId, position);
 

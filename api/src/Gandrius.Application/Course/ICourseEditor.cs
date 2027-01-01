@@ -11,9 +11,12 @@ public interface ICourseEditor
 {
     Task<CourseSource> FindSourceAsync(CancellationToken cancellationToken);
 
+    /// <summary>After Claude has written it, someone has to check it again, also when only a tip is new.</summary>
     Task<EditResult> RewriteAsync(LineEdit edit, LineContent content, bool isHeld, CancellationToken cancellationToken);
 
-    /// <summary>Takes a line out of the course, or brings it back to where it was.</summary>
+    /// <summary>
+    /// Takes a line out of the course, or brings it back to where it was. Claude can't take out one that learners have had.
+    /// </summary>
     Task<EditResult> TakeOutAsync(LineEdit edit, bool isOut, CancellationToken cancellationToken);
 
     /// <summary>Puts a new line at the end of a lesson, or of its Practice.</summary>
@@ -55,6 +58,9 @@ public enum EditResult
 
     /// <summary>Someone else has saved it since.</summary>
     ChangedSince,
+
+    /// <summary>A release has had it, and then only a person can do this.</summary>
+    OnlyByAPerson,
 }
 
 /// <param name="By">Their name in the panel. Null when their account was erased.</param>

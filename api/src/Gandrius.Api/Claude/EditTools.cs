@@ -50,7 +50,7 @@ internal sealed class EditTools(
 
     [McpServerTool(Name = "change_topic", Title = "Change a topic", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
     [Description(
-        "Changes the texts, the place or the number of lessons of a topic that learners don't have yet. "
+        "Changes the texts, the place or the number of lessons of a topic that learners have never had. "
         + "Nothing is done when someone has changed it since get_topic.")]
     public async Task<SavedTopic> ChangeTopicAsync(
         [Description("From get_course.")] string id,
@@ -64,19 +64,15 @@ internal sealed class EditTools(
             throw new McpException($"Nothing was done. {WrittenTopic.Limits}");
         }
 
-        if ((await compare.ExecuteAsync(cancellationToken)) is var compared
-            && compared.Draft.Topics.Any(each => each.Id == id) && compared.StateOf(id) == TopicState.Live)
-        {
-            throw new McpException("Nothing was done. Learners have this topic, so only a person can change it, in the panel.");
-        }
-
         return await topics.ChangeAsync(id, seen.ToPlan(), topic.ToPlan(), Author, clock.GetUtcNow(), cancellationToken) switch
         {
             TopicEditResult.Done => new SavedTopic(id),
             TopicEditResult.NotFound => throw CourseTools.NoTopic(id),
+            TopicEditResult.OnlyByAPerson => throw new McpException(
+                "Nothing was done. Learners have this topic or have had it, so only a person can change it, in the panel."),
             TopicEditResult.ChangedSince => throw new McpException(
                 "Nothing was done. Someone has changed the topic since, or \"seen\" isn't how it was. get_topic shows how it is now."),
-            _ => throw new McpException($"{NotPlaced} Or a lesson that would go has lines, or learners had the topic before."),
+            _ => throw new McpException($"{NotPlaced} Or a lesson that would go has lines."),
         };
     }
 
@@ -124,7 +120,7 @@ internal sealed class EditTools(
 
     [McpServerTool(Name = "take_out_line", Title = "Take out a line", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
     [Description(
-        "Takes out a line that learners don't have yet. A person can bring it back in the panel. "
+        "Takes out a line that learners have never had. A person can bring it back in the panel. "
         + "When \"isDone\" is false, someone has changed it since get_topic, and nothing was done.")]
     public async Task<ChangedLine> TakeOutLineAsync(
         [Description("From get_topic.")] string id,
@@ -132,11 +128,6 @@ internal sealed class EditTools(
         CancellationToken cancellationToken)
     {
         await RefuseWhenOffAsync(cancellationToken);
-        if ((await FindLineAsync(id, cancellationToken)).Live is not null)
-        {
-            throw new McpException("Nothing was done. Learners have this line, so only a person can take it out, in the panel.");
-        }
-
         var edit = new LineEdit(id, version, Author, clock.GetUtcNow());
         return await AnswerAsync(await editor.TakeOutAsync(edit, isOut: true, cancellationToken), id, cancellationToken);
     }
@@ -188,6 +179,8 @@ internal sealed class EditTools(
     private async Task<ChangedLine> AnswerAsync(EditResult result, string id, CancellationToken cancellationToken) => result switch
     {
         EditResult.NotFound => throw NoLine(id),
+        EditResult.OnlyByAPerson => throw new McpException(
+            "Nothing was done. Learners have this line or have had it, so only a person can take it out, in the panel."),
         _ => new ChangedLine(
             result == EditResult.Done,
             LineDetails.Of(

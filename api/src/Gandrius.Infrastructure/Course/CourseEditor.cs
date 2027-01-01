@@ -21,6 +21,11 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             ChangeKind.LineChanged,
             line =>
             {
+                if (edit.By.Key is not null && CourseJson.Write(line.Content) != CourseJson.Write(content))
+                {
+                    line.AskForNewCheck();
+                }
+
                 line.Rewrite(content);
                 line.Hold(isHeld);
             },
@@ -183,6 +188,13 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
                 if (line.Version != edit.Version)
                 {
                     return EditResult.ChangedSince;
+                }
+
+                // Nobody can release it in the meantime, because that needs the same lock.
+                if (kind == ChangeKind.LineTakenOut && edit.By.Key is not null
+                    && await database.HasReleasedLineAsync(line.Id, cancellation))
+                {
+                    return EditResult.OnlyByAPerson;
                 }
 
                 database.Add(StoredChange.OfLine(edit.At, edit.By, kind, line.Id, before, LineState.Of(line)));

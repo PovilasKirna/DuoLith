@@ -104,6 +104,21 @@ public sealed class CourseEditorTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task OnlyAPersonCanTakeOutALineThatLearnersHave()
+    {
+        // As someone sees it just before a release, which doesn't change the line.
+        var edit = await EditOfAsync("w-kava");
+        await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
+
+        Assert.Equal(EditResult.OnlyByAPerson, await TakeOutAsync(edit with { By = CourseEdits.Claude }));
+        Assert.Null((await FindAsync("w-kava")).TakenOutAt);
+        Assert.Equal(EditResult.Done, await TakeOutAsync(edit));
+
+        Task<EditResult> TakeOutAsync(LineEdit by) =>
+            RunAsync<ICourseEditor, EditResult>(editor => editor.TakeOutAsync(by, isOut: true, default));
+    }
+
+    [PostgresFact]
     public async Task ANewLineGoesToTheEndOfItsLesson()
     {
         Assert.Equal("1w-arbata", await AddAsync(new NewLine("maistas", 1, IsPractice: false, Tea, IsHeld: true)));

@@ -51,6 +51,12 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("content");
 
+                    b.Property<int>("Edition")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("edition");
+
                     b.Property<bool>("IsHeld")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
