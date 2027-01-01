@@ -6,7 +6,6 @@ import { LinesProvider } from '@/app/services';
 import data from '@/content/course.json';
 import { FrontPage } from '@/site/FrontPage';
 import { siteCourse } from '@/site/lines';
-import { pages } from '@/site/pages';
 
 function open() {
   const sound = fakeSound();
@@ -58,10 +57,15 @@ test('only the first tap is an answer', async () => {
   expect(sound.effect).toHaveBeenCalledOnce();
 });
 
-test('each guide has a card that leads to its page', () => {
+test('four guides have a card, and a button leads to all of them', () => {
   open();
-  const cards = within(screen.getByRole('region', { name: /^Free guides/ })).getAllByRole('link');
-  expect(cards.map((card) => card.getAttribute('href'))).toEqual(
-    pages.map(({ path }) => path).filter((path) => path !== '/'),
-  );
+  const links = within(screen.getByRole('region', { name: /^Free guides/ })).getAllByRole('link');
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    '/guides/cases',
+    '/guides/numbers',
+    '/guides/alphabet',
+    '/guides/greetings',
+    '/guides',
+  ]);
+  expect(links.at(-1)).toHaveAccessibleName('Find more guides');
 });

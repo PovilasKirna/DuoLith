@@ -10,7 +10,8 @@ import { levelColour } from '@/layout/levelColour';
 import { cn } from '@/lib/cn';
 import type { Drill } from '@/types';
 import { Button, Buttons } from '@/ui/Button';
-import { GuideCards, Heading, SiteFooter, SiteHeader, Sky, wide } from './SiteParts';
+import { GuideCards, Heading, SiteFooter, SiteHeader, wide } from './SiteParts';
+import { House, Sky } from './Sky';
 import { TryOne } from './TryOne';
 
 /** What visitors see first. Its links load the app, which they don't have yet. */
@@ -19,8 +20,10 @@ export function FrontPage() {
     <MotionConfig reducedMotion="user">
       <SiteHeader />
       <main>
-        <div className="relative isolate overflow-hidden bg-sky">
+        <div className="relative isolate">
           <Sky />
+          {/* Between the buttons and the exercise, where a wide window has room. */}
+          <House className="absolute bottom-33 left-[calc(50%-7.75rem)] -z-10 w-43 max-xl:hidden" />
           <div
             className={cn(
               wide,

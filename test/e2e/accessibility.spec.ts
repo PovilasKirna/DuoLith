@@ -69,8 +69,15 @@ async function inspect(page: Page, what: string, part = 'html') {
 }
 
 test('the guides', async ({ page }) => {
-  await page.goto('/#guides');
-  const cards = page.getByRole('region', { name: /^Free guides/ }).getByRole('link');
+  await page.goto('/guides');
+  await inspect(page, 'all guides');
+  const search = page.getByRole('searchbox');
+  await search.fill('ending');
+  await inspect(page, 'guides found');
+  await search.fill('weather');
+  await inspect(page, 'no guide found');
+  await press(page, 'Show all guides');
+  const cards = page.getByRole('main').getByRole('link');
   const guides = await cards.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
   expect(guides.length).toBeGreaterThan(0);
   for (const guide of guides) {

@@ -13,6 +13,12 @@ const paths = {
       <path d="M4 13l5 5L20 6" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5l5 5" />
+    </>
+  ),
   lock: (
     <>
       <rect x="5" y="11" width="14" height="9" rx="2.5" fill="currentColor" />
