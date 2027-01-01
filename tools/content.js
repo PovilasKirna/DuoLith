@@ -94,6 +94,10 @@ const shownOn = {
     'g-labas p-labadiena 2d-drauge g-kaip g-gerai g-vardas g-mano 5p-malonu-susipazinti p-geros p-pakartokite 2p-kur-parkas g-viso'.split(
       ' ',
     ),
+  'the guide to stress':
+    'w-saule 1w-piestukas 1w-mokykla w-brolis 1w-ranka 1w-galva w-kate 1w-draugas q-kate 1w-vakaras 1d-trys-dovanos 7d-ieskau-dovana-draugei 7w-vaisius 4d-vaikai-valgyti-vaisius'.split(
+      ' ',
+    ),
 };
 const lineOf = new Map(items.map((item) => [item.id, item]));
 for (const [page, ids] of Object.entries(shownOn))

@@ -396,6 +396,64 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("changes", "admin");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<byte[]>("Hash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("hash");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<DateTimeOffset>("MadeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("made_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("RoleSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("role_since");
+
+                    b.Property<Guid>("Stamp")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stamp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_keys");
+
+                    b.HasIndex("Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_keys_hash");
+
+                    b.HasIndex("LearnerId")
+                        .HasDatabaseName("ix_keys_learner_id");
+
+                    b.ToTable("keys", "admin");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredMember", b =>
                 {
                     b.Property<Guid>("LearnerId")
@@ -1546,6 +1604,16 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasForeignKey("LearnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_ended_guest_keys_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredKey", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Admin.StoredMember", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_keys_members_learner_id");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Admin.StoredMember", b =>

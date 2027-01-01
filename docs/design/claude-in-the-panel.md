@@ -58,7 +58,7 @@ So the worst that a mistake, or someone with the key, can do is make a mess of w
 - **Make one:** on a new page, "Claude", with a name such as "Claude on my laptop". It takes a strong sign-in from the last ten minutes, as giving a role does. The key is shown once.
 - **Only admins** can make one, with a right of its own.
 - **We keep only its SHA-256.** It's 32 random bytes, so nobody can guess it.
-- **It ends after 90 days,** or at once when someone ends it, when its owner loses the role, or when they're signed out everywhere.
+- **It ends after 90 days,** or at once when someone ends it, when its owner gets another role, or when they're signed out everywhere. That also happens when they remove a passkey, or change their two-step sign-in. It stays ended, also when they get the role back.
 - **It opens only `/api/mcp`.** The panel and the account don't take it, and `/api/mcp` takes no cookie.
 - **The page shows each key:** its name, when it was made, when it was last used, and when it ends.
 - **The history says "Ona, with Claude".** Everything is done in the name of whoever made the key.
@@ -77,7 +77,7 @@ The owner puts the key into Claude once, as a custom connector with the address 
 
 | | |
 | --- | --- |
-| `admin.keys` | New: whose, its name, the hash, when it was made, last used and when it ends, and when someone ended it |
+| `admin.keys` | New: whose, its name, the hash, the owner's stamp, which changes when they're signed out everywhere, since when they had their role, when it was made, last used and when it ends, and when someone ended it |
 | `admin.changes` | One more column: which key was used. Empty when a person did it |
 
 ### Endpoints

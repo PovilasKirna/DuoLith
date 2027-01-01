@@ -4,6 +4,7 @@ import { AlphabetGuide } from './guides/AlphabetGuide';
 import { CasesGuide } from './guides/CasesGuide';
 import { GreetingsGuide } from './guides/GreetingsGuide';
 import { NumbersGuide } from './guides/NumbersGuide';
+import { StressGuide } from './guides/StressGuide';
 
 type SitePage = {
   path: string;
@@ -49,6 +50,13 @@ export const pages: SitePage[] = [
     description:
       'How to say hello, how are you, thank you, please and goodbye in Lithuanian, who to say it to, and how it sounds.',
     Page: GreetingsGuide,
+  },
+  {
+    path: '/guides/stress',
+    title: 'Lithuanian stress | Gandrius',
+    description:
+      'Which part of a Lithuanian word is louder, how it moves when the ending changes, and what the accent marks in a dictionary mean.',
+    Page: StressGuide,
   },
 ];
 

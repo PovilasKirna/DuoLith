@@ -31,6 +31,7 @@ A new part needs a page, a line in the menu and a right. Signing in, rights, the
 | Release, and go back to an earlier version | | | yes |
 | See accounts, and give or take rights | | | yes |
 | See the history of everything | | history of lines | yes |
+| Make and end the keys with which [Claude works on the course](claude-in-the-panel.md) | | | yes |
 
 - **In the code each of these is a right of its own,** and a role is a list of them. So a new role, such as someone who only checks lines, or editors who may release, is a small change.
 - **The API decides.** Hiding a button is only for the looks. Each request reads the role from the database, so taking it away works at once, not when the cookie ends.

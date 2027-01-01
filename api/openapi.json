@@ -4049,6 +4049,165 @@
           }
         }
       }
+    },
+    "/api/admin/keys": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The keys for Claude that work now, of every admin. The newest first.",
+        "operationId": "GetKeys",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KeyResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes a key for Claude. Only this answer ever has it.",
+        "description": "It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.",
+        "operationId": "MakeKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/keys/{id}": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Ends a key at once, also one of another admin.",
+        "operationId": "EndKey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5787,6 +5946,46 @@
         }
       },
       "JsonElement": { },
+      "KeyResponse": {
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "madeAt",
+          "lastUsedAt",
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string",
+            "description": "The admin who made it. What Claude does with it is done in their name."
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Up to five minutes late. Null when it was never used.",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "LastMistakes": {
         "required": [
           "mistakes"
@@ -6274,6 +6473,40 @@
             "items": {
               "$ref": "#/components/schemas/Right"
             }
+          }
+        }
+      },
+      "NewKeyRequest": {
+        "required": [
+          "by",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Whose it will be. Another tab can have signed in someone else since, and a 409 says so.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "What its owner calls it."
+          }
+        }
+      },
+      "NewKeyResponse": {
+        "required": [
+          "secret",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "For the header \"Authorization: Bearer\". Nobody can read it again after this."
+          },
+          "key": {
+            "$ref": "#/components/schemas/KeyResponse"
           }
         }
       },
@@ -6862,7 +7095,8 @@
           "see-insights",
           "release",
           "manage-people",
-          "see-history"
+          "see-history",
+          "use-claude"
         ]
       },
       "Role": {

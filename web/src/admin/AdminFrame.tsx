@@ -20,7 +20,8 @@ type Place = {
     | '/admin/insights'
     | '/admin/releases'
     | '/admin/people'
-    | '/admin/history';
+    | '/admin/history'
+    | '/admin/claude';
   name: string;
   icon: IconName;
   needs: Right;
@@ -35,6 +36,7 @@ const PLACES: Place[] = [
   { to: '/admin/releases', name: 'Releases', icon: 'up', needs: 'edit-course' },
   { to: '/admin/people', name: 'People', icon: 'person', needs: 'manage-people' },
   { to: '/admin/history', name: 'History', icon: 'clock', needs: 'see-history' },
+  { to: '/admin/claude', name: 'Claude', icon: 'key', needs: 'use-claude' },
 ];
 
 /** What this person may use, and which of it is open. */

@@ -22,6 +22,9 @@ public enum Right
     ManagePeople,
 
     SeeHistory,
+
+    /// <summary>Make and end the keys with which Claude works on the course.</summary>
+    UseClaude,
 }
 
 public static class Rights

@@ -1,4 +1,4 @@
-# 24. Gandrius moves to gandrius.lt
+# 25. Gandrius moves to gandrius.lt
 
 Accepted, 1 January 2027. Replaces the address in [decision 16](0016-ways-to-sign-in.md). The ways to sign in stay.
 
