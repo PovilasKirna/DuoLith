@@ -36,6 +36,7 @@ import {
   AnswersPage,
   CheckData,
   CheckPage,
+  ClaudePage,
   CoursePage,
   EditTopicPage,
   HistoryPage,
@@ -640,6 +641,8 @@ const historyRoute = createRoute({
   component: HistoryPage,
 });
 
+const claudeRoute = createRoute({ getParentRoute: () => adminRoute, path: '/claude', component: ClaudePage });
+
 const soundRoute = createRoute({
   getParentRoute: () => checkRoute,
   path: '/sound/$lineId',
@@ -689,6 +692,7 @@ const routeTree = rootRoute.addChildren([
     insightsRoute,
     peopleRoute,
     historyRoute,
+    claudeRoute,
   ]),
 ]);
 
