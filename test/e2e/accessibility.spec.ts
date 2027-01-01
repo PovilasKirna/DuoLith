@@ -133,10 +133,6 @@ test('the pages around lessons', async ({ page }) => {
     ['/words/w-kate', 'katė'],
     ['/words/3w-senas', 'senas'],
     ['/settings', 'Settings'],
-    ['/privacy', 'What we save'],
-    ['/terms', 'Terms of use'],
-    ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
-    ['/nowhere', 'Page not found'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
@@ -151,6 +147,19 @@ test('the pages around lessons', async ({ page }) => {
   await page.getByRole('link', { name: 'Back to my words' }).click();
   await expect(page.getByText('You know it')).toBeAttached();
   await inspect(page, 'my words with one that they know');
+});
+
+test('the pages that need no lesson first', async ({ page }) => {
+  for (const [path, heading] of [
+    ['/privacy', 'What we save'],
+    ['/terms', 'Terms of use'],
+    ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
+    ['/nowhere', 'Page not found'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
+    await inspect(page, path);
+  }
   await page.goto('/emails/off/AAAA/away');
   await press(page, 'Switch them off');
   await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();
