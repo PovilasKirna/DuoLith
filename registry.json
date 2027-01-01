@@ -246,11 +246,30 @@
       "dependencies": ["class-variance-authority", "radix-ui"]
     },
     {
+      "name": "group",
+      "type": "registry:ui",
+      "title": "Group",
+      "description": "Rows that belong together, each with a raised icon, under a small title.",
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/icon",
+        "PovilasKirna/Gandrius/tap-tick"
+      ],
+      "files": [
+        {
+          "path": "web/src/ui/Group.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "dependencies": ["radix-ui"]
+    },
+    {
       "name": "switch-row",
       "type": "registry:ui",
       "title": "Switch row",
       "description": "A setting to switch on and off. All of it can be tapped.",
-      "registryDependencies": ["PovilasKirna/Gandrius/row", "PovilasKirna/Gandrius/switch"],
+      "registryDependencies": ["PovilasKirna/Gandrius/group", "PovilasKirna/Gandrius/switch"],
       "files": [
         {
           "path": "web/src/ui/SwitchRow.tsx",

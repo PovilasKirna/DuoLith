@@ -278,7 +278,6 @@ async function openAccount(page: Page) {
   }, LEARNER);
   await page.goto('/settings');
   await expect(page.getByText('ona@example.com')).toBeVisible();
-  await expect(page.getByText('Safari on an iPhone')).toBeVisible();
   return state;
 }
 
@@ -298,6 +297,9 @@ test('before signing in', async ({ page }) => {
 test('the settings of an account', async ({ page }) => {
   await openAccount(page);
   await inspect(page, 'settings of an account');
+  await page.getByRole('link', { name: /^Signing in/ }).click();
+  await expect(page.getByText('Safari on an iPhone')).toBeVisible();
+  await inspect(page, 'the ways to sign in');
   await press(page, 'Add your email');
   await inspect(page, 'signing in again');
   await press(page, 'Close');
@@ -322,7 +324,7 @@ test('the settings of an account', async ({ page }) => {
   await page.goto('/settings/email');
   await expect(page.getByLabel('Your email address')).toBeVisible();
   await inspect(page, 'adding an address');
-  await page.goto('/settings');
+  await page.goto('/settings/sign-in');
   await press(page, 'Delete account');
   await inspect(page, 'deleting an account');
   await press(page, 'Close');
@@ -334,7 +336,7 @@ test('what stays for someone with a role in the admin panel', async ({ page }) =
   const state = await openAccount(page);
   Object.assign(state.account, { hasRole: true, hasJustSignedIn: true });
   await page.route(/api\/account(\/passkeys\/AQ)?\?learner=/, (route) => route.fulfill({ status: 422 }));
-  await page.goto('/settings');
+  await page.goto('/settings/sign-in');
   await press(page, /^Remove the passkey/);
   await press(page, 'Remove it');
   await expect(page.getByRole('dialog', { name: 'This is your only key' })).toBeVisible();
@@ -1263,7 +1265,7 @@ test('signing in with two steps', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'I’ve saved them' })).not.toBeInViewport();
   if (usual) await page.setViewportSize(usual);
   state.account.hasTwoSteps = true;
-  await page.goto('/settings');
+  await page.goto('/settings/sign-in');
   await press(page, 'Switch off two-step sign-in');
   await inspect(page, 'switching off the second step');
   state.isOffline = true;

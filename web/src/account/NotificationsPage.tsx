@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { type EmailChoices, useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { Button } from '@/ui/Button';
-import { Icon, type IconName } from '@/ui/Icon';
+import { Group, GroupIcon } from '@/ui/Group';
+import type { IconName } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
 import { SwitchRow } from '@/ui/SwitchRow';
 import { StepPage } from './FormPage';
@@ -12,26 +13,26 @@ import { useEmails } from './useEmails';
 
 const TITLE = 'Notifications';
 
-const KINDS: { kind: keyof EmailChoices; title: string; detail: string; icon: IconName; colour: string }[] = [
+const KINDS: { kind: keyof EmailChoices; title: string; detail: string; name: IconName; colour: string }[] = [
   {
     kind: 'streakReminder',
     title: 'Streak reminder',
     detail: 'In the evening, before it ends',
-    icon: 'star',
+    name: 'star',
     colour: 'bg-level-1',
   },
   {
     kind: 'weeklySummary',
     title: 'Weekly summary',
     detail: 'On Mondays, if you practised',
-    icon: 'book',
+    name: 'book',
     colour: 'bg-level-2',
   },
   {
     kind: 'beenAway',
     title: 'After a break',
     detail: 'After two weeks away',
-    icon: 'home',
+    name: 'home',
     colour: 'bg-level-3',
   },
 ];
@@ -79,7 +80,7 @@ function Choices({ learner, onBack }: Props & { learner: string }) {
         onBack={onBack}
         footer={
           <Button asChild>
-            <Link to="/settings">Go to the settings</Link>
+            <Link to="/settings/sign-in">Go to the settings</Link>
           </Button>
         }
       />
@@ -95,15 +96,17 @@ function Choices({ learner, onBack }: Props & { learner: string }) {
       onBack={onBack}
     >
       <div className="flex flex-col gap-4">
-        {KINDS.map(({ kind, icon, ...row }) => (
-          <SwitchRow
-            key={kind}
-            {...row}
-            icon={<Icon name={icon} size={30} />}
-            on={emails.choices[kind]}
-            onChange={(on) => change({ [kind]: on })}
-          />
-        ))}
+        <Group title="Emails">
+          {KINDS.map(({ kind, name, colour, ...row }) => (
+            <SwitchRow
+              key={kind}
+              {...row}
+              icon={<GroupIcon name={name} colour={colour} />}
+              on={emails.choices[kind]}
+              onChange={(on) => change({ [kind]: on })}
+            />
+          ))}
+        </Group>
         {problem && <Problem>{problem}</Problem>}
       </div>
     </StepPage>

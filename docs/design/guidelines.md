@@ -104,6 +104,7 @@ From top to bottom:
 - **One outline, never two.** Something chosen already has a coloured border, so the focus makes that border thicker instead of drawing a ring around it (`ui/Choice`).
 - **No scrollbar of the system inside a page.** A menu, a dialog or a panel uses `ui/ScrollArea`, whose thin bar only shows while someone scrolls. A page that scrolls as a whole has a thin one in our colour.
 - **A setting has one place.** The daily goal opens from the XP at the top, so it isn't in the settings too.
+- **Settings stand in groups** (`ui/Group`): rows without a box, under a small title. Each has an icon that's raised like a button, in a colour of its own. What's rarely needed is one page further, behind a row with an arrow.
 
 ## Dialogs
 

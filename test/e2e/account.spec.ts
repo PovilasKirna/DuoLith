@@ -9,6 +9,15 @@ test.beforeEach(({ page }) => listen(page));
 
 const passkeys = (page: Page) => page.getByRole('button', { name: /^Remove the passkey/ });
 
+/** From the settings to the ways to sign in, and back. */
+const openWays = (page: Page) => page.getByRole('link', { name: /^Signing in/ }).click();
+
+async function signOut(page: Page) {
+  await press(page, 'Back');
+  await press(page, 'Sign out');
+  await expect(page).not.toHaveURL(/settings/);
+}
+
 async function declineTheOffer(page: Page) {
   // It's saved in the background, and loading a page would stop that.
   const saved = page.waitForResponse('**/api/account/offer?*');
@@ -25,29 +34,29 @@ test('someone adds a passkey, signs in with it, and removes it', async ({ page }
   await expect(page.getByRole('heading', { name: 'Your passkey is ready' })).toBeVisible();
   await press(page, 'Continue');
 
+  await openWays(page);
   await expect(passkeys(page)).toHaveCount(1);
   await press(page, 'Add a passkey');
   await expect(page.getByRole('alert')).toHaveText('This device already has a passkey for your account.');
 
-  await press(page, 'Sign out');
-  await expect(page).not.toHaveURL(/settings/);
+  await signOut(page);
   await page.goto('/sign-in?from=settings');
   await device.recognises(false);
   await press(page, 'Use a passkey');
   await expect(page.getByRole('alert')).toContainText('sign in another way');
   await device.recognises(true);
   await press(page, 'Use a passkey');
+  await openWays(page);
   await expect(page.getByText(address)).toBeVisible();
 
   await passkeys(page).click();
   await press(page, 'Remove it');
   await expect(passkeys(page)).toHaveCount(0);
-  await expect(page.getByRole('main')).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Signing in' })).toBeFocused();
   await expect(page.getByText(address)).toBeVisible();
 
   // The device still has it, but it doesn't open anything any more.
-  await press(page, 'Sign out');
-  await expect(page).not.toHaveURL(/settings/);
+  await signOut(page);
   await page.goto('/sign-in');
   await press(page, 'Use a passkey');
   await expect(page.getByRole('alert')).toHaveText(/doesn’t work any more/);
@@ -60,6 +69,7 @@ test('someone who wants no passkey isn’t asked again, and can add one in the s
 
   await page.goto('/signed-in?from=settings');
   await expect(page).toHaveURL(/\/settings$/);
+  await openWays(page);
   await press(page, 'Add a passkey');
   await expect(passkeys(page)).toHaveCount(1);
 });
@@ -70,7 +80,8 @@ test('a second tab that asks for a passkey takes over from the first one', async
   await addDevice(other);
   await signInWithCode(page, `ona-${crypto.randomUUID()}@example.org`);
   await declineTheOffer(page);
-  await other.goto('/settings');
+  await openWays(page);
+  await other.goto('/settings/sign-in');
   await device.answers(false);
   const asked = page.waitForResponse('**/api/account/passkeys/new?*');
   await press(page, 'Add a passkey');

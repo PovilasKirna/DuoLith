@@ -4,7 +4,7 @@ import { useProgress } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { hasHaptics } from '@/lib/haptics';
 import { Button } from '@/ui/Button';
-import { Icon } from '@/ui/Icon';
+import { Group, GroupIcon } from '@/ui/Group';
 import { SwitchRow } from '@/ui/SwitchRow';
 
 export function SettingsPage() {
@@ -12,33 +12,33 @@ export function SettingsPage() {
   const { soundEffects, haptics } = progress;
   useTitle('Settings');
   return (
-    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-4 px-[20px] pt-[26px] pb-8 lg:px-0">
+    <div className="mx-auto flex w-full max-w-[620px] flex-col gap-6 px-[20px] pt-[26px] pb-8 lg:px-0">
       <h1 className="text-3xl leading-[1.1] font-extrabold wrap-anywhere">Settings</h1>
-      <SwitchRow
-        title="Sound effects"
-        detail="Taps, right and wrong"
-        icon={<Icon name="vol" size={30} />}
-        colour="bg-level-2"
-        on={soundEffects}
-        onChange={setSoundEffects}
-      />
-      {hasHaptics() && (
+      <Group title="App">
         <SwitchRow
-          title="Vibration"
-          detail="Feel your taps"
-          icon={<Icon name="phone" size={30} />}
-          colour="bg-level-3"
-          on={haptics}
-          onChange={setHaptics}
+          icon={<GroupIcon name="vol" colour="bg-level-2" />}
+          title="Sound effects"
+          on={soundEffects}
+          onChange={setSoundEffects}
         />
-      )}
+        {hasHaptics() && (
+          <SwitchRow
+            icon={<GroupIcon name="phone" colour="bg-level-3" />}
+            title="Vibration"
+            on={haptics}
+            onChange={setHaptics}
+          />
+        )}
+      </Group>
       <AccountSettings />
-      <Button asChild variant="link">
-        <Link to="/privacy">What we save</Link>
-      </Button>
-      <Button asChild variant="link">
-        <Link to="/terms">Terms of use</Link>
-      </Button>
+      <p className="-mx-2 flex flex-wrap gap-x-7">
+        <Button asChild variant="link" size="sm">
+          <Link to="/privacy">What we save</Link>
+        </Button>
+        <Button asChild variant="link" size="sm">
+          <Link to="/terms">Terms of use</Link>
+        </Button>
+      </p>
     </div>
   );
 }
