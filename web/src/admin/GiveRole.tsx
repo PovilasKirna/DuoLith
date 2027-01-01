@@ -1,13 +1,13 @@
 import { type FormEvent, useId, useState } from 'react';
 import { type FoundPerson, findPeople, PanelClosed, type Role } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
-import { Button, Buttons } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Card, CardTitle } from '@/ui/Card';
-import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { Problem } from '@/ui/Problem';
 import { Field } from './Field';
 import { Initial } from './Initial';
+import { RoleField, WHAT } from './RoleField';
 import { useAdmin } from './useAdmin';
 import type { PeopleActions } from './usePeople';
 import { dayOf, whenWas } from './words';
@@ -101,79 +101,70 @@ function Found({ person, people, onGiven }: FoundProps) {
   const id = useId();
   const wide = useIsWide();
   const [name, setName] = useState(person.name ?? '');
+  const [role, setRole] = useState<Role>('editor');
   const { isBusy, problem } = people;
   const [address = 'No address', ...others] = person.addresses;
-  const hasKey = person.hasPasskey || person.hasTwoSteps;
-  const give = async (role: Role) => {
-    if (await people.give(person.learner, name, role)) onGiven(name.trim(), role);
-  };
-  const button = (role: Role, variant: 'default' | 'secondary') => (
-    <Button
-      variant={variant}
-      size={wide ? 'side' : undefined}
-      disabled={isBusy || !name.trim()}
-      onClick={() => give(role)}
-    >
+  const keys = [person.hasPasskey && 'a passkey', person.hasTwoSteps && 'an authenticator app'].filter(
+    Boolean,
+  );
+  const give = (
+    <Button type="submit" size={wide ? 'side' : undefined} disabled={isBusy || !name.trim()}>
       Make {ROLES[role]}
     </Button>
   );
   return (
-    <section
-      aria-label={address}
-      className="flex flex-col gap-4 rounded-2xl border-2 border-line p-4 lg:gap-5"
-    >
-      <div className="flex gap-4 max-lg:flex-col lg:items-start">
-        <div className="flex min-w-0 flex-1 gap-3.5">
-          <Initial of={person.learner} name={person.name ?? address} />
-          <div className="min-w-0 leading-snug wrap-anywhere">
-            <b className="block text-lg">{address}</b>
-            {others.map((other) => (
-              <span key={other} className="block">
-                {other}
-              </span>
-            ))}
-            <span className="block text-muted">
-              Learning since {dayOf(person.learningSince)}, last here {whenWas(person.lastSeenAt)}
+    <section aria-label={address} className="flex flex-col mt-1.5 gap-4 border-t-2 border-line pt-5 lg:gap-5">
+      <div className="flex gap-3.5">
+        <Initial of={person.learner} name={person.name ?? address} />
+        <div className="min-w-0 leading-snug wrap-anywhere">
+          <b className="block text-lg">{address}</b>
+          {others.map((other) => (
+            <span key={other} className="block">
+              {other}
             </span>
-            <span className="flex flex-wrap gap-2 pt-1.5">
-              {person.hasPasskey && <Key>Passkey</Key>}
-              {person.hasTwoSteps && <Key>Authenticator app</Key>}
-            </span>
-          </div>
+          ))}
+          <span className="block text-muted">
+            Learning since {dayOf(person.learningSince)}, last here {whenWas(person.lastSeenAt)}.
+            {keys.length > 0 && ` Has ${keys.join(' and ')}.`}
+          </span>
         </div>
-        {!person.role && hasKey && (
-          <div className="lg:w-55">
-            <Field id={`${id}-name`} label="Name that the others see">
-              <Input
-                id={`${id}-name`}
-                maxLength={MAX_NAME}
-                autoComplete="off"
-                value={name}
-                onChange={({ target }) => setName(target.value)}
-              />
-            </Field>
-          </div>
-        )}
       </div>
       {person.role ? (
         <p>
           {person.name} is {ROLES[person.role]} already. You can change that in the list below.
         </p>
-      ) : hasKey ? (
-        <>
-          {problem && problem !== 'sign-in-again' && <Problem>{problem}</Problem>}
-          {wide ? (
-            <div className="flex gap-3">
-              {button('admin', 'secondary')}
-              {button('editor', 'default')}
+      ) : keys.length ? (
+        <form
+          className="flex flex-col gap-4 lg:gap-2"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (isBusy || !name.trim()) return;
+            if (await people.give(person.learner, name, role)) onGiven(name.trim(), role);
+          }}
+        >
+          <div className="flex gap-4 max-lg:flex-col lg:items-end lg:gap-3">
+            <div className="lg:flex-1">
+              <Field id={`${id}-name`} label="Name that the others see">
+                <Input
+                  id={`${id}-name`}
+                  maxLength={MAX_NAME}
+                  autoComplete="off"
+                  value={name}
+                  onChange={({ target }) => setName(target.value)}
+                />
+              </Field>
             </div>
-          ) : (
-            <Buttons>
-              {button('admin', 'secondary')}
-              {button('editor', 'default')}
-            </Buttons>
-          )}
-        </>
+            <div className="lg:w-45">
+              <RoleField role={role} onChange={setRole} describedBy={`${id}-what`} />
+            </div>
+            {wide && give}
+          </div>
+          <p id={`${id}-what`} className="text-sm text-muted max-lg:-mt-2.5">
+            {WHAT[role]}
+          </p>
+          {problem && problem !== 'sign-in-again' && <Problem>{problem}</Problem>}
+          {!wide && give}
+        </form>
       ) : (
         <p>
           They have neither a passkey nor an authenticator app. They can add one in their settings, and then
@@ -181,14 +172,5 @@ function Found({ person, people, onGiven }: FoundProps) {
         </p>
       )}
     </section>
-  );
-}
-
-function Key({ children }: { children: string }) {
-  return (
-    <span className="flex items-center gap-1.5 rounded-lg bg-right px-2.5 py-1 text-sm font-semibold text-right-ink">
-      <Icon name="key" size={16} weight={2.8} />
-      {children}
-    </span>
   );
 }
