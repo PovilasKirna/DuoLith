@@ -38,4 +38,11 @@ export const guides = [
     tile: 'Labas',
     level: 3,
   },
+  {
+    path: '/guides/stress',
+    name: 'Stress',
+    about: 'Which part of a word is louder',
+    tile: 'à',
+    level: 4,
+  },
 ] satisfies Guide[];
