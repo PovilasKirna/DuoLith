@@ -31,6 +31,9 @@ internal sealed class FakeDevice : IDisposable
     /// <summary>Whether it says how often it was used. Those that are on several devices can't.</summary>
     public bool CountsUses { get; set; } = true;
 
+    /// <summary>Whether it says how it can be reached, such as by USB. LastPass doesn't.</summary>
+    public bool SaysHowToReachIt { get; set; } = true;
+
     public string Id => Base64Url.EncodeToString(_id);
 
     public void Dispose() => _key.Dispose();
@@ -49,12 +52,17 @@ internal sealed class FakeDevice : IDisposable
             0x67, .. "attStmt"u8, 0xA0,
             0x68, .. "authData"u8, 0x58, (byte)data.Length, .. data,
         ];
-        return Credential(new JsonObject
+        var response = new JsonObject
         {
             ["clientDataJSON"] = Base64Url.EncodeToString(BrowserSays("webauthn.create", options)),
             ["attestationObject"] = Base64Url.EncodeToString(made),
-            ["transports"] = new JsonArray("internal"),
-        });
+        };
+        if (SaysHowToReachIt)
+        {
+            response["transports"] = new JsonArray("internal");
+        }
+
+        return Credential(response);
     }
 
     /// <summary>What <c>navigator.credentials.get()</c> does.</summary>
