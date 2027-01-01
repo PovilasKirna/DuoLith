@@ -13,7 +13,7 @@ type Props = {
  * What a dialog says when the last sign-in is too long ago.
  * @param to What needs it.
  */
-export function SignInAgain({ ways, to, returnTo = '/settings' }: Props) {
+export function SignInAgain({ ways, to, returnTo = '/settings/sign-in' }: Props) {
   return (
     <>
       <DialogTitle>Is it you?</DialogTitle>

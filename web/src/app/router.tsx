@@ -27,6 +27,7 @@ import { NotificationsPage } from '@/account/NotificationsPage';
 import { pageFor, type ReturnTo, readSearch } from '@/account/returnTo';
 import { SignedInPage } from '@/account/SignedInPage';
 import { SignInPage } from '@/account/SignInPage';
+import { SigningInPage } from '@/account/SigningInPage';
 import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
 import { useAccount } from '@/account/useAccount';
@@ -514,7 +515,21 @@ const addEmailRoute = createRoute({
   path: '/settings/email',
   component: function AddEmailPlace() {
     const navigate = useNavigate();
-    return <AddEmailPage onDone={() => void navigate({ to: '/settings', replace: true })} />;
+    return <AddEmailPage onDone={() => void navigate({ to: '/settings/sign-in', replace: true })} />;
+  },
+});
+
+const signingInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/sign-in',
+  component: function SigningInPlace() {
+    const navigate = useNavigate();
+    return (
+      <>
+        <SigningInPage onBack={() => void navigate({ to: '/settings', replace: true })} />
+        <AccountDialogs />
+      </>
+    );
   },
 });
 
@@ -537,7 +552,7 @@ const twoStepRoute = createRoute({
   path: '/settings/two-step',
   component: function TwoStepPlace() {
     const navigate = useNavigate();
-    return <TwoStepPage onDone={() => void navigate({ to: '/settings', replace: true })} />;
+    return <TwoStepPage onDone={() => void navigate({ to: '/settings/sign-in', replace: true })} />;
   },
 });
 
@@ -682,6 +697,7 @@ const routeTree = rootRoute.addChildren([
   signedInRoute,
   addEmailRoute,
   notificationsRoute,
+  signingInRoute,
   twoStepRoute,
   switchOffRoute,
   adminRoute.addChildren([

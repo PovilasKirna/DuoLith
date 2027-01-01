@@ -29,8 +29,11 @@ const ACCOUNT: Account = {
 };
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const settings = (service: AccountService) =>
-  renderAt('/settings', { done: ['raides-1'], progress: { learner: ONA }, account: service });
+const settings = (service: AccountService, { wide = false } = {}) =>
+  renderAt('/settings', { done: ['raides-1'], progress: { learner: ONA }, account: service, wide });
+
+const signingIn = (service: AccountService) =>
+  renderAt('/settings/sign-in', { done: ['raides-1'], progress: { learner: ONA }, account: service });
 
 describe('in the settings', () => {
   test('a guest can sign in, and comes back to the same page', async () => {
@@ -75,6 +78,28 @@ describe('in the settings', () => {
     await waitFor(() => expect(path()).not.toBe('/settings'));
   });
 
+  test('the ways to sign in are one page further, and back leads to the settings', async () => {
+    const { path } = await settings(fakeAccount(ACCOUNT).service);
+    const link = await screen.findByRole('link', { name: /^Signing in/ });
+    expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument();
+    await userEvent.click(link);
+    expect(await screen.findByRole('heading', { name: 'Signing in' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    await press('Back');
+    await waitFor(() => expect(path()).toBe('/settings'));
+  });
+
+  test('a guest who opens the page about signing in gets to the settings', async () => {
+    const { path } = await signingIn(fakeAccount(GUEST).service);
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+    expect(path()).toBe('/settings');
+  });
+
+  test('without a connection, the page about signing in says so', async () => {
+    await signingIn(fakeAccount(null).service);
+    expect(await screen.findByText(/can’t be shown without a connection/)).toBeInTheDocument();
+  });
+
   test('nobody sees the address of someone whose progress isn’t here yet', async () => {
     const { service } = fakeAccount({ ...ACCOUNT, learner: 'someone-else' });
     await settings(service);
@@ -98,7 +123,7 @@ describe('in the settings', () => {
   test('deleting asks first, and needs a recent sign-in', async () => {
     const leave = vi.fn(async (): Promise<LeaveResult> => 'sign-in-again');
     const { service } = fakeAccount(ACCOUNT, { leave });
-    await settings(service);
+    await signingIn(service);
     await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
     expect(screen.getByRole('dialog', { name: 'Delete your account?' })).toBeInTheDocument();
     await press('Keep my account');
@@ -109,7 +134,7 @@ describe('in the settings', () => {
     expect(leave).toHaveBeenCalledExactlyOnceWith({ learner: ONA, isDeleting: true });
     const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     await userEvent.click(again.getByRole('button', { name: 'Continue with Google' }));
-    expect(service.signIn).toHaveBeenCalledWith('/signed-in?from=settings', undefined);
+    expect(service.signIn).toHaveBeenCalledWith('/signed-in?from=signing-in', undefined);
   });
 
   test('signing in again is offered in the way that this account has', async () => {
@@ -119,7 +144,7 @@ describe('in the settings', () => {
       waysToSignIn: [{ way: 'email', address: 'ona@example.com' }],
       offered: ['google', 'email'],
     };
-    await settings(fakeAccount(byEmail, { leave }).service);
+    await signingIn(fakeAccount(byEmail, { leave }).service);
     expect(await screen.findByText('Email')).toBeInTheDocument();
     await press('Delete account');
     await press('Delete account');
@@ -134,13 +159,55 @@ describe('in the settings', () => {
     expect(await screen.findByRole('link', { name: /^Admin/ })).toHaveAttribute('href', '/admin');
     cleanup();
     await settings(fakeAccount(ACCOUNT).service);
-    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
+  });
+
+  test('on a computer, the way to the admin panel is in the menu instead', async () => {
+    const open = (hasRole: boolean) => settings(fakeAccount({ ...ACCOUNT, hasRole }).service, { wide: true });
+    const menu = () => within(screen.getByRole('navigation', { name: 'Main' }));
+    await open(true);
+    expect(await menu().findByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Admin/ })).toHaveLength(1);
+    cleanup();
+    await open(false);
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
+  });
+
+  test.each<[string, () => Promise<Account>]>([
+    ['it couldn’t find out who someone is', () => Promise.reject(new Error())],
+    ['someone has just been given a role', async () => ACCOUNT],
+  ])('on a computer, the menu asks again on the next page, after %s', async (_, first) => {
+    const { service } = fakeAccount({ ...ACCOUNT, hasRole: true });
+    vi.mocked(service.read).mockImplementationOnce(first);
+    const { go } = await renderAt('/words', {
+      done: ['raides-1'],
+      progress: { learner: ONA },
+      account: service,
+      wide: true,
+    });
+    await waitFor(() => expect(service.read).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+    await go('/practise');
+    expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();
+  });
+
+  test('nobody is asked without a connection, and as soon as it’s back they are', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { service } = fakeAccount(ACCOUNT);
+    await settings(service);
+    expect(await screen.findByText(/can’t be shown without a connection/)).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+    onLine.mockRestore();
+    act(() => void dispatchEvent(new Event('online')));
+    expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
   });
 
   test('the only admin is told why they can’t delete their account', async () => {
     const leave = vi.fn(async (): Promise<LeaveResult> => 'last-admin');
-    await settings(fakeAccount({ ...ACCOUNT, hasRole: true }, { leave }).service);
+    await signingIn(fakeAccount({ ...ACCOUNT, hasRole: true }, { leave }).service);
     await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
     await press('Delete account');
     const dialog = await screen.findByRole('dialog', { name: 'You’re the only admin' });
@@ -151,7 +218,7 @@ describe('in the settings', () => {
 
   test('without a way to sign in again, deleting has to wait', async () => {
     const leave = vi.fn(async (): Promise<LeaveResult> => 'sign-in-again');
-    await settings(fakeAccount({ ...ACCOUNT, offered: [] }, { leave }).service);
+    await signingIn(fakeAccount({ ...ACCOUNT, offered: [] }, { leave }).service);
     await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
     await press('Delete account');
     expect(await screen.findByRole('dialog', { name: 'Is it you?' })).toHaveTextContent('try again later');
@@ -201,15 +268,15 @@ describe('adding another way to sign in', () => {
 
   test('Google goes to the account that is on the screen', async () => {
     const { service } = fakeAccount(byEmail);
-    await settings(service);
+    await signingIn(service);
     await userEvent.click(await screen.findByRole('button', { name: 'Add Google' }));
-    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings', ONA);
+    expect(service.signIn).toHaveBeenCalledExactlyOnceWith('/settings/sign-in', ONA);
     expect(screen.queryByRole('button', { name: 'Add your email' })).not.toBeInTheDocument();
   });
 
   test('an address gets a code, and then the settings show it', async () => {
     const { service } = fakeAccount(byGoogle);
-    const { path } = await settings(service);
+    const { path } = await signingIn(service);
     await userEvent.click(await screen.findByRole('button', { name: 'Add your email' }));
     expect(path()).toBe('/settings/email');
     await userEvent.type(await screen.findByLabelText('Your email address'), 'ona@example.org{Enter}');
@@ -223,7 +290,7 @@ describe('adding another way to sign in', () => {
       code: '012345',
       learner: ONA,
     });
-    await waitFor(() => expect(path()).toBe('/settings'));
+    await waitFor(() => expect(path()).toBe('/settings/sign-in'));
     expect(await screen.findByText('ona@example.org')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Add (Google|your email)$/ })).not.toBeInTheDocument();
     expect(service.checkCode).not.toHaveBeenCalled();
@@ -285,7 +352,7 @@ describe('adding another way to sign in', () => {
   });
 
   test('closing the question goes back to the button', async () => {
-    await settings(fakeAccount({ ...byEmail, hasJustSignedIn: false }).service);
+    await signingIn(fakeAccount({ ...byEmail, hasJustSignedIn: false }).service);
     const button = await screen.findByRole('button', { name: 'Add Google' });
     await userEvent.click(button);
     await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
@@ -294,7 +361,7 @@ describe('adding another way to sign in', () => {
 
   test('it needs a recent sign-in', async () => {
     const { service } = fakeAccount({ ...byEmail, hasJustSignedIn: false });
-    await settings(service);
+    await signingIn(service);
     await userEvent.click(await screen.findByRole('button', { name: 'Add Google' }));
     const again = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     expect(again.getByRole('link', { name: 'Continue with email' })).toBeInTheDocument();
@@ -304,7 +371,7 @@ describe('adding another way to sign in', () => {
 
   test('without a connection, the button says so and works again', async () => {
     const { service } = fakeAccount(byGoogle);
-    await settings(service);
+    await signingIn(service);
     const button = await screen.findByRole('button', { name: 'Add your email' });
     vi.mocked(service.read).mockRejectedValueOnce(new Error('No connection'));
     await userEvent.click(button);
@@ -313,7 +380,7 @@ describe('adding another way to sign in', () => {
   });
 
   test('only ways that work here are offered', async () => {
-    await settings(fakeAccount(ACCOUNT).service);
+    await signingIn(fakeAccount(ACCOUNT).service);
     await screen.findByText('ona@example.com');
     expect(screen.queryByRole('button', { name: /^Add (Google|your email)$/ })).not.toBeInTheDocument();
   });

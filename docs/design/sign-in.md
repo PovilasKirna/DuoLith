@@ -37,7 +37,7 @@ Four things change:
 
 The email is a React Email template. A command turns it into HTML that is committed, and the API fills in the code.
 
-**A passkey.** It's added by someone who is signed in, and there can be up to 20. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own. In the settings, it has the name of the browser that made it.
+**A passkey.** It's added by someone who is signed in, and there can be up to 20. The phone or computer always checks the face, finger or PIN. A passkey belongs to an address, so the live site, the test site and a local one each have their own. On the page "Signing in", it has the name of the browser that made it.
 
 Signing in with one starts with a question that is different each time, and the device signs it. Until the answer comes, the question is in an encrypted cookie, for 10 minutes at most. So the page can ask before it knows who someone is, and unanswered questions leave nothing in the database. A question that was answered is noted there until the 10 minutes are over, so that nobody can use the same cookie and answer again.
 
@@ -45,7 +45,7 @@ Signing in with one starts with a question that is different each time, and the 
 
 Who the first step has shown someone to be is in an encrypted cookie, for 10 minutes at most. Until the second step is done, nothing about the account changes, and a guest stays a guest. The secret of the app and the recovery codes are encrypted with the same keys as the cookies, so a copy of the database doesn't have them. If the certificate for those keys is ever lost, whoever uses two steps needs a passkey to get in.
 
-After the first sign-in, one page offers a passkey or a second step, or "Not now". A browser that can't use passkeys only offers the second step. It comes after the question about joining, and once for each account. Google and the emailed code always lead to `/signed-in`. It asks for the second step if there is one, and goes straight on when there is nothing to offer. Everything stays available in the settings. Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
+After the first sign-in, one page offers a passkey or a second step, or "Not now". A browser that can't use passkeys only offers the second step. It comes after the question about joining, and once for each account. Google and the emailed code always lead to `/signed-in`. It asks for the second step if there is one, and goes straight on when there is nothing to offer. Everything stays available in the settings, on a page of its own called "Signing in" (`/settings/sign-in`). Changing any of it needs a sign-in from the last 10 minutes, and so does deleting the account.
 
 ## Emails about the account
 

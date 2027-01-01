@@ -94,7 +94,7 @@ describe('signing in with a passkey', () => {
 describe('passkeys in the settings', () => {
   test('a new one is listed', async () => {
     const passkeys = vi.fn<AccountService['passkeys']>(async () => []);
-    const service = await open('/settings', ACCOUNT, { passkeys });
+    const service = await open('/settings/sign-in', ACCOUNT, { passkeys });
     await button('Add a passkey');
     passkeys.mockResolvedValue([PHONE]);
     await press('Add a passkey');
@@ -109,13 +109,13 @@ describe('passkeys in the settings', () => {
     ['ended', 'That took too long.'],
     ['too-many', 'You have 20 passkeys'],
   ])('says why none was added: %s', async (result, words) => {
-    await open('/settings', ACCOUNT, { addPasskey: async () => result });
+    await open('/settings/sign-in', ACCOUNT, { addPasskey: async () => result });
     await press('Add a passkey');
     expect(await screen.findByRole('alert')).toHaveTextContent(words);
   });
 
   test('adding one long after the sign-in asks who it is, also with a passkey', async () => {
-    const service = await open('/settings', ACCOUNT, {
+    const service = await open('/settings/sign-in', ACCOUNT, {
       addPasskey: async () => 'too-long-ago',
       passkeys: async () => [PHONE],
     });
@@ -124,13 +124,13 @@ describe('passkeys in the settings', () => {
     expect(dialog.getByText(/ten minutes to add a passkey/)).toBeInTheDocument();
     expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Use a passkey' }));
-    expect(service.open).toHaveBeenCalledExactlyOnceWith('/settings');
+    expect(service.open).toHaveBeenCalledExactlyOnceWith('/settings/sign-in');
   });
 
   test('Google isn’t enough for someone with a role, unless there’s a second step', async () => {
     const addPasskey = async () => 'too-long-ago' as const;
     const service = await open(
-      '/settings',
+      '/settings/sign-in',
       { ...ACCOUNT, hasRole: true },
       {
         addPasskey,
@@ -149,7 +149,7 @@ describe('passkeys in the settings', () => {
 
   test('the only key of someone with a role stays, and they’re told why', async () => {
     await open(
-      '/settings',
+      '/settings/sign-in',
       { ...ACCOUNT, hasRole: true },
       {
         passkeys: async () => [PHONE],
@@ -166,7 +166,7 @@ describe('passkeys in the settings', () => {
 
   test('one is removed only after a question', async () => {
     const passkeys = vi.fn<AccountService['passkeys']>(async () => [PHONE]);
-    const service = await open('/settings', ACCOUNT, { passkeys });
+    const service = await open('/settings/sign-in', ACCOUNT, { passkeys });
     await press('Remove the passkey: Safari on an iPhone');
     await press('Keep it');
     expect(service.removePasskey).not.toHaveBeenCalled();
@@ -176,11 +176,11 @@ describe('passkeys in the settings', () => {
     await press('Remove it');
     expect(service.removePasskey).toHaveBeenCalledExactlyOnceWith(ONA, 'AQ');
     await waitFor(() => expect(screen.queryByText(/Safari on an iPhone/)).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
   test('without a connection, one isn’t removed', async () => {
-    await open('/settings', ACCOUNT, {
+    await open('/settings/sign-in', ACCOUNT, {
       passkeys: async () => [PHONE],
       removePasskey: vi.fn().mockRejectedValue(new Error()),
     });
@@ -191,7 +191,7 @@ describe('passkeys in the settings', () => {
   });
 
   test('an old browser can still remove them, but not add one', async () => {
-    await open('/settings', ACCOUNT, { passkeys: async () => [PHONE], canUsePasskeys: () => false });
+    await open('/settings/sign-in', ACCOUNT, { passkeys: async () => [PHONE], canUsePasskeys: () => false });
     await button('Remove the passkey: Safari on an iPhone');
     expect(screen.queryByRole('button', { name: 'Add a passkey' })).not.toBeInTheDocument();
   });

@@ -10,9 +10,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/ui/Dialog';
+import { GroupButton, GroupIcon, GroupRow, GroupText } from '@/ui/Group';
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
-import { Row, RowIcon, RowText } from '@/ui/Row';
 import { NO_CONNECTION, useAttempt } from './FormPage';
 import { SignInAgain } from './SignInAgain';
 import { Stays } from './Stays';
@@ -39,7 +39,7 @@ type Props = {
   onSwitchOff: () => void;
 };
 
-/** In the settings: whether Google or an emailed code is enough. */
+/** On the page about signing in: whether Google or an emailed code is enough. */
 export function TwoSteps({ isOn, learner, own, onSwitchOff }: Props) {
   return isOn ? <SwitchOff {...{ learner, own, onSwitchOff }} /> : <SwitchOn own={own} />;
 }
@@ -50,10 +50,10 @@ function SwitchOn({ own }: Pick<Props, 'own'>) {
   const change = useIfJustSignedIn(() => navigate({ to: '/settings/two-step' }));
   return (
     <>
-      <Button ref={button} variant="secondary" disabled={change.isBusy} onClick={change.start}>
-        <Icon name="lock" size={24} />
+      <GroupButton ref={button} disabled={change.isBusy} onClick={change.start}>
+        <GroupIcon name="plus" />
         Add an authenticator
-      </Button>
+      </GroupButton>
       {change.problem && <Problem>{change.problem}</Problem>}
       <Dialog open={change.mustSignIn} onOpenChange={(open) => !open && change.stop()}>
         <DialogContent uninvited returnTo={button}>
@@ -88,11 +88,9 @@ function SwitchOff({ learner, own, onSwitchOff }: Omit<Props, 'isOn'>) {
     setWhy(null);
   }
   return (
-    <Row>
-      <RowIcon colour="bg-baltic">
-        <Icon name="lock" size={30} />
-      </RowIcon>
-      <RowText title="Two-step sign-in" detail="On. For new recovery codes, switch it off and on again." />
+    <GroupRow>
+      <GroupIcon name="lock" colour="bg-level-2" />
+      <GroupText title="Two-step sign-in" detail="On, with an authenticator app" />
       <Dialog onOpenChange={close}>
         <DialogTrigger asChild>
           <Button ref={button} variant="ghost" size="icon" aria-label="Switch off two-step sign-in">
@@ -113,7 +111,7 @@ function SwitchOff({ learner, own, onSwitchOff }: Omit<Props, 'isOn'>) {
               <DialogTitle>Switch off two-step sign-in?</DialogTitle>
               <DialogDescription>
                 Then Google or a code from an email is enough. Your recovery codes stop working, and every
-                other browser is signed out.
+                other browser is signed out. Switching it on again gives you new ones.
               </DialogDescription>
               <Buttons>
                 {problem && <Problem>{problem}</Problem>}
@@ -128,6 +126,6 @@ function SwitchOff({ learner, own, onSwitchOff }: Omit<Props, 'isOn'>) {
           )}
         </DialogContent>
       </Dialog>
-    </Row>
+    </GroupRow>
   );
 }
