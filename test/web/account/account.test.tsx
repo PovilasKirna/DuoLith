@@ -151,20 +151,33 @@ describe('in the settings', () => {
     expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
   });
 
-  test('on a computer, the menu asks again on the next page when it couldn’t find out who someone is', async () => {
+  test.each<[string, () => Promise<Account>]>([
+    ['it couldn’t find out who someone is', () => Promise.reject(new Error())],
+    ['someone has just been given a role', async () => ACCOUNT],
+  ])('on a computer, the menu asks again on the next page, after %s', async (_, first) => {
     const { service } = fakeAccount({ ...ACCOUNT, hasRole: true });
-    const offline = new Error();
-    vi.mocked(service.read).mockRejectedValueOnce(offline).mockRejectedValueOnce(offline);
+    vi.mocked(service.read).mockImplementationOnce(first);
     const { go } = await renderAt('/words', {
       done: ['raides-1'],
       progress: { learner: ONA },
       account: service,
       wide: true,
     });
-    await waitFor(() => expect(service.read).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(service.read).toHaveBeenCalledOnce());
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
     await go('/practise');
     expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();
+  });
+
+  test('nobody is asked without a connection, and as soon as it’s back they are', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { service } = fakeAccount(ACCOUNT);
+    await settings(service);
+    expect(await screen.findByText(/can’t be shown without a connection/)).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+    onLine.mockRestore();
+    act(() => void dispatchEvent(new Event('online')));
+    expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
   });
 
   test('the only admin is told why they can’t delete their account', async () => {
