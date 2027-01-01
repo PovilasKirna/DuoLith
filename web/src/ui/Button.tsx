@@ -31,7 +31,7 @@ export const buttonVariants = cva(
         /** Side by side: a page's buttons in the admin panel on a computer, and the numbers of pages. */
         side: 'mb-[var(--key-depth,0px)] min-h-11.5 rounded-xl px-4.5 text-base [--key-depth:4px]',
         /** For one thing on the page, next to that thing. Not under a button of the default size. */
-        sm: 'mb-[var(--key-depth,0px)] min-h-11 rounded-xl px-2 text-base font-semibold',
+        sm: 'mb-[var(--key-depth,0px)] min-h-11 min-w-11 rounded-xl px-2 text-base font-semibold',
         icon: 'size-11 rounded-xl [--key-depth:4px]',
         'icon-lg': 'h-13.5 w-14 rounded-2xl tiny:h-11.5 tiny:w-12',
         'icon-xl': 'h-27 w-28 rounded-4xl [--key-depth:7px] short:h-22 short:w-23 tiny:h-18 tiny:w-19',

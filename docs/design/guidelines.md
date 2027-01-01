@@ -39,6 +39,7 @@ The pages that the build writes as finished HTML have a layout of their own: the
 \* In a low window (`low:`), the whole page scrolls and the buttons come after the rest. That is a phone on its side, a page that is zoomed in, or very large letters.
 
 - **At the top:** a page with something to fill in or read. **In the middle:** a message with the stork (`Message`).
+- **On a page to read** (`pages/LongRead`), such as what we save, a wide window has room beside the text. There, Back is to the left of the title, with its word, and stays in view while the text scrolls. On a phone it's at the top, as everywhere.
 - **A form is the whole page** (`onSubmit`), so its button is at the bottom too. A phone's keyboard can cover that button. That's why the keyboard's own key has to do the same, and why six digits send themselves.
 
 ## Pictures
