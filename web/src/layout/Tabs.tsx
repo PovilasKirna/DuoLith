@@ -51,15 +51,15 @@ export function Tabs({ level, wide }: { level: number; wide: boolean }) {
         <Icon name="sliders" size={27} weight={2.4} />
         Settings
       </Link>
-      {wide && <AdminLink className={tab(false).className} />}
+      {wide && <AdminLink page={path} className={tab(false).className} />}
     </nav>
   );
 }
 
 /** Only for someone with a role. A phone has no room for it here, so there it's in the settings. */
-function AdminLink({ className }: { className: string }) {
+function AdminLink({ page, className }: { page: string; className: string }) {
   const { learner } = useProgress().progress;
-  const account = useAccount(!!learner);
+  const account = useAccount(!!learner, page);
   if (!account || account === 'failed' || !account.hasRole) return null;
   return (
     <Link to="/admin" className={cn(className, 'mt-auto')}>

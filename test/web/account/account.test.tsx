@@ -151,6 +151,22 @@ describe('in the settings', () => {
     expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
   });
 
+  test('on a computer, the menu asks again on the next page when it couldn’t find out who someone is', async () => {
+    const { service } = fakeAccount({ ...ACCOUNT, hasRole: true });
+    const offline = new Error();
+    vi.mocked(service.read).mockRejectedValueOnce(offline).mockRejectedValueOnce(offline);
+    const { go } = await renderAt('/words', {
+      done: ['raides-1'],
+      progress: { learner: ONA },
+      account: service,
+      wide: true,
+    });
+    await waitFor(() => expect(service.read).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+    await go('/practise');
+    expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();
+  });
+
   test('the only admin is told why they can’t delete their account', async () => {
     const leave = vi.fn(async (): Promise<LeaveResult> => 'last-admin');
     await settings(fakeAccount({ ...ACCOUNT, hasRole: true }, { leave }).service);

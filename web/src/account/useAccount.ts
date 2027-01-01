@@ -3,11 +3,16 @@ import { type Account, useAccountService, useProgress } from '@/app/services';
 
 type Found = { by: string | null; account: Account | 'failed' };
 
-/** Null while it's loading, without a server, and when it isn't wanted. */
-export function useAccount(isWanted = true): Account | 'failed' | null {
+/**
+ * Null while it's loading, without a server, and when it isn't wanted.
+ * @param page For something that stays from page to page. After a failure, it looks again on the next one.
+ */
+export function useAccount(isWanted = true, page?: string): Account | 'failed' | null {
   const service = useAccountService();
   const { learner } = useProgress().progress;
   const [found, setFound] = useState<Found | null>(null);
+  const retryOn = found?.account === 'failed' ? page : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies(retryOn): another page is a reason to look again
   useEffect(() => {
     if (!isWanted) return;
     let isCurrent = true;
@@ -28,7 +33,7 @@ export function useAccount(isWanted = true): Account | 'failed' | null {
       isCurrent = false;
       document.removeEventListener('visibilitychange', look);
     };
-  }, [service, learner, isWanted]);
+  }, [service, learner, isWanted, retryOn]);
 
   if (!found || found.by !== learner) return null;
   const { account } = found;
