@@ -32,6 +32,18 @@
   {
    "id": "admin",
    "name": "Admin panel"
+  },
+  {
+   "id": "guides",
+   "name": "Guides"
+  },
+  {
+   "id": "night",
+   "name": "Night"
+  },
+  {
+   "id": "fields",
+   "name": "Forests and fields"
   }
  ],
  "boards": {
@@ -1014,6 +1026,223 @@
    "title": "The guide to greetings",
    "is_interactive": true,
    "expand": "fill"
+  },
+  "GuidesFront.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 640,
+   "title": "End of the front page on a computer",
+   "page": "guides",
+   "expand": "fill"
+  },
+  "GuidesFrontPhone.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "End of the front page",
+   "page": "guides",
+   "expand": "fill"
+  },
+  "GuidesCovers.dc.html": {
+   "x": 0,
+   "y": 1400,
+   "w": 1280,
+   "h": 1728,
+   "title": "A: with pictures, on a computer",
+   "page": "guides",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "GuidesCoversPhone.dc.html": {
+   "x": 1360,
+   "y": 1400,
+   "w": 390,
+   "h": 3280,
+   "title": "A: with pictures",
+   "page": "guides",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "GuidesCoversSearch.dc.html": {
+   "x": 1830,
+   "y": 1400,
+   "w": 1280,
+   "h": 1410,
+   "title": "A: after a search",
+   "page": "guides",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "GuidesCoversNothing.dc.html": {
+   "x": 3190,
+   "y": 1400,
+   "w": 390,
+   "h": 900,
+   "title": "A: nothing found",
+   "page": "guides",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "GuidesCoversToday.dc.html": {
+   "x": 3660,
+   "y": 1400,
+   "w": 1280,
+   "h": 1640,
+   "title": "A: with the five guides we have",
+   "page": "guides",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "GuidesRows.dc.html": {
+   "x": 0,
+   "y": 5250,
+   "w": 1280,
+   "h": 1722,
+   "title": "B: a list, on a computer",
+   "page": "guides",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "GuidesRowsPhone.dc.html": {
+   "x": 1360,
+   "y": 5250,
+   "w": 390,
+   "h": 2070,
+   "title": "B: a list",
+   "page": "guides",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "NightFront.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 2214,
+   "title": "Front page at night, on a computer",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "night"
+  },
+  "NightFrontPhone.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 3397,
+   "title": "Front page at night",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "night"
+  },
+  "NightGuides.dc.html": {
+   "x": 1830,
+   "y": 0,
+   "w": 1280,
+   "h": 1640,
+   "title": "Guides at night, on a computer",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "night"
+  },
+  "NightGuidesPhone.dc.html": {
+   "x": 3190,
+   "y": 0,
+   "w": 390,
+   "h": 2530,
+   "title": "Guides at night",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "night"
+  },
+  "NightParts.dc.html": {
+   "x": 1830,
+   "y": 1900,
+   "w": 1280,
+   "h": 490,
+   "title": "The house, close up",
+   "expand": "fill",
+   "page": "night"
+  },
+  "FieldsDay.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 733,
+   "title": "Front page by day, on a computer",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
+  },
+  "FieldsDayPhone.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 994,
+   "title": "Front page by day",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
+  },
+  "FieldsNight.dc.html": {
+   "x": 1830,
+   "y": 0,
+   "w": 1280,
+   "h": 733,
+   "title": "Front page at night, on a computer",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
+  },
+  "FieldsNightPhone.dc.html": {
+   "x": 3190,
+   "y": 0,
+   "w": 390,
+   "h": 994,
+   "title": "Front page at night",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
+  },
+  "FieldsGuidesDay.dc.html": {
+   "x": 0,
+   "y": 1180,
+   "w": 1280,
+   "h": 418,
+   "title": "Guides by day, on a computer",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
+  },
+  "FieldsGuidesDayPhone.dc.html": {
+   "x": 1360,
+   "y": 1180,
+   "w": 390,
+   "h": 416,
+   "title": "Guides by day",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
+  },
+  "FieldsGuidesNight.dc.html": {
+   "x": 1830,
+   "y": 1180,
+   "w": 1280,
+   "h": 418,
+   "title": "Guides at night, on a computer",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
+  },
+  "FieldsGuidesNightPhone.dc.html": {
+   "x": 3190,
+   "y": 1180,
+   "w": 390,
+   "h": 416,
+   "title": "Guides at night",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "fields"
   }
  },
  "order": [
@@ -1138,7 +1367,29 @@
   "GuideAlphabet.dc.html",
   "GuideAlphabetPhone.dc.html",
   "GuideGreetings.dc.html",
-  "GuideGreetingsPhone.dc.html"
+  "GuideGreetingsPhone.dc.html",
+  "GuidesFront.dc.html",
+  "GuidesFrontPhone.dc.html",
+  "GuidesCovers.dc.html",
+  "GuidesCoversPhone.dc.html",
+  "GuidesCoversSearch.dc.html",
+  "GuidesCoversNothing.dc.html",
+  "GuidesCoversToday.dc.html",
+  "GuidesRows.dc.html",
+  "GuidesRowsPhone.dc.html",
+  "NightFront.dc.html",
+  "NightFrontPhone.dc.html",
+  "NightGuides.dc.html",
+  "NightGuidesPhone.dc.html",
+  "NightParts.dc.html",
+  "FieldsDay.dc.html",
+  "FieldsDayPhone.dc.html",
+  "FieldsNight.dc.html",
+  "FieldsNightPhone.dc.html",
+  "FieldsGuidesDay.dc.html",
+  "FieldsGuidesDayPhone.dc.html",
+  "FieldsGuidesNight.dc.html",
+  "FieldsGuidesNightPhone.dc.html"
  ],
  "notes": {
   "t1": {
@@ -1321,6 +1572,53 @@
    "text": "New exercises, and reporting a mistake",
    "kind": "title1",
    "maxW": 3680
+  },
+  "g1": {
+   "x": 0,
+   "y": -300,
+   "text": "The front page: four guides and a button",
+   "kind": "title1",
+   "maxW": 1750,
+   "page": "guides"
+  },
+  "g2": {
+   "x": 0,
+   "y": 1100,
+   "text": "A: a blog with a picture for each guide",
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "guides"
+  },
+  "g3": {
+   "x": 0,
+   "y": 4950,
+   "text": "B: a plain list, quicker to look through",
+   "kind": "title1",
+   "maxW": 1750,
+   "page": "guides"
+  },
+  "g4": {
+   "x": 1830,
+   "y": 0,
+   "w": 420,
+   "text": "Only the first five guides exist. Cards that say “Idea” stand for guides that aren’t written yet, so that the page is full enough to have a second one. Their Lithuanian words still have to be checked.",
+   "page": "guides"
+  },
+  "n1": {
+   "x": 0,
+   "y": -300,
+   "text": "The night, for dark mode",
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "night"
+  },
+  "f1": {
+   "x": 0,
+   "y": -300,
+   "text": "Forests and wheat fields",
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "fields"
   }
  },
  "designSystems": []
