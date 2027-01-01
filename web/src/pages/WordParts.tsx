@@ -38,17 +38,25 @@ type Said = Pick<Word, 'lt' | 'syllables'>;
 const LOUDER =
   'bg-ink text-ground forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none';
 
-export function LouderPart({ word }: { word: Said }) {
+/** `together` is for a narrow table: the word stays in one piece while it fits. */
+export function LouderPart({ word, together = false }: { word: Said; together?: boolean }) {
   const parts = syllablesOf(word);
   const louder = word.syllables?.louder ?? 0;
   return (
     <p className="font-bold">
-      <span aria-hidden="true" lang="lt" className="flex flex-wrap gap-1 text-lg">
+      <span
+        aria-hidden="true"
+        lang="lt"
+        className={cn('flex flex-wrap', together ? 'max-[389px]:text-sm' : 'gap-1 text-lg')}
+      >
         {parts.map((part, i) => (
           <span
             // biome-ignore lint/suspicious/noArrayIndexKey: the same part can come twice, and they never move
             key={i}
-            className={cn('rounded-lg px-2.5 py-0.5', i === louder ? LOUDER : 'bg-soft')}
+            className={cn(
+              together ? 'rounded-md' : 'rounded-lg px-2.5 py-0.5',
+              i === louder ? cn(LOUDER, together && 'px-1') : !together && 'bg-soft',
+            )}
           >
             {part}
           </span>
