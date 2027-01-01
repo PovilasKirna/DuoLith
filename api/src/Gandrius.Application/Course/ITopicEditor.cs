@@ -1,3 +1,4 @@
+using Gandrius.Application.Admin;
 using Gandrius.Domain.Course;
 
 namespace Gandrius.Application.Course;
@@ -6,11 +7,12 @@ namespace Gandrius.Application.Course;
 public interface ITopicEditor
 {
     /// <returns>Its id, or null when there's no such place for it.</returns>
-    Task<string?> AddAsync(TopicPlan plan, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+    Task<string?> AddAsync(TopicPlan plan, Author by, DateTimeOffset at, CancellationToken cancellationToken);
 
+    /// <summary>Claude can't change one that learners have had.</summary>
     /// <param name="seen">What was on the screen, so that nobody writes over someone else's change.</param>
     Task<TopicEditResult> ChangeAsync(
-        string id, TopicPlan seen, TopicPlan plan, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+        string id, TopicPlan seen, TopicPlan plan, Author by, DateTimeOffset at, CancellationToken cancellationToken);
 }
 
 /// <summary>What an editor decides about a topic. Its lines come later.</summary>
@@ -46,6 +48,9 @@ public enum TopicEditResult
     /// There's no such place, a lesson that would go has lines, or learners have the topic, and then only its texts can change.
     /// </summary>
     NotPossible,
+
+    /// <summary>A release has had it, and then only a person can change it.</summary>
+    OnlyByAPerson,
 }
 
 /// <summary>Whether learners have a topic.</summary>

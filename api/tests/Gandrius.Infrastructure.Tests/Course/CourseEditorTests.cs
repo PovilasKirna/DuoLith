@@ -104,6 +104,21 @@ public sealed class CourseEditorTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task OnlyAPersonCanTakeOutALineThatLearnersHave()
+    {
+        // As someone sees it just before a release, which doesn't change the line.
+        var edit = await EditOfAsync("w-kava");
+        await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
+
+        Assert.Equal(EditResult.OnlyByAPerson, await TakeOutAsync(edit with { By = CourseEdits.Claude }));
+        Assert.Null((await FindAsync("w-kava")).TakenOutAt);
+        Assert.Equal(EditResult.Done, await TakeOutAsync(edit));
+
+        Task<EditResult> TakeOutAsync(LineEdit by) =>
+            RunAsync<ICourseEditor, EditResult>(editor => editor.TakeOutAsync(by, isOut: true, default));
+    }
+
+    [PostgresFact]
     public async Task ANewLineGoesToTheEndOfItsLesson()
     {
         Assert.Equal("1w-arbata", await AddAsync(new NewLine("maistas", 1, IsPractice: false, Tea, IsHeld: true)));
@@ -141,7 +156,7 @@ public sealed class CourseEditorTests : DatabaseTest
             new(1, IsPractice: false, new FramedDrill("Su {arbata:ins}.", "With tea.", "su", [])),
         ];
 
-        Assert.Equal(4, await AddManyAsync("maistas", lines));
+        Assert.Equal([null, "1w-kava", "1w-arbata", "1p-arbata-skani", "1d-su-arbata"], await AddManyAsync("maistas", lines));
 
         var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
         var added = draft.Lines.Where(line => line.TopicId == "maistas").OrderBy(line => line.Position).TakeLast(4).ToList();
@@ -152,7 +167,7 @@ public sealed class CourseEditorTests : DatabaseTest
         Assert.Equal(LineEventKind.Added, Assert.Single(await ListEventsAsync("1w-arbata")).Kind);
 
         // The answer got lost, so the same list comes again.
-        Assert.Equal(0, await AddManyAsync("maistas", lines));
+        Assert.Equal(new string?[lines.Length], await AddManyAsync("maistas", lines));
     }
 
     [PostgresFact]
@@ -180,7 +195,7 @@ public sealed class CourseEditorTests : DatabaseTest
     {
         await RunAsync<ICourseEditor>(async editor => await editor.TakeOutAsync(await EditOfAsync("w-kava"), isOut: true, default));
 
-        Assert.Equal(0, await AddManyAsync("maistas", new PlacedLine(1, IsPractice: false, new Word("kava", "coffee"))));
+        Assert.Equal([null], await AddManyAsync("maistas", new PlacedLine(1, IsPractice: false, new Word("kava", "coffee"))));
     }
 
     [PostgresTheory]
@@ -229,8 +244,8 @@ public sealed class CourseEditorTests : DatabaseTest
     private Task<string?> AddAsync(NewLine line) =>
         RunAsync<ICourseEditor, string?>(editor => editor.AddAsync(line, CourseEdits.Editor, DateTimeOffset.UtcNow, default));
 
-    private Task<int?> AddManyAsync(string topicId, params PlacedLine[] lines) =>
-        RunAsync<ICourseEditor, int?>(editor =>
+    private Task<IReadOnlyList<string?>?> AddManyAsync(string topicId, params PlacedLine[] lines) =>
+        RunAsync<ICourseEditor, IReadOnlyList<string?>?>(editor =>
             editor.AddManyAsync(topicId, lines, CourseEdits.Editor, DateTimeOffset.UtcNow, default));
 
     private Task<IReadOnlyList<LineEvent>> ListEventsAsync(string id) =>

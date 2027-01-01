@@ -993,7 +993,7 @@ test('correcting a line in the admin panel', async ({ page }) => {
     ...{ finished: { id: 'p-ledus', ...text }, live: null, change: 'new', editing: 'until-deployment' },
     problems: [{ message: 'not in the dictionary: megstu', unknownWord: 'megstu', suggestions: ['mėgstu'] }],
     usedIn: [{ topicId: 'maistas', lesson: 1, isPractice: false }],
-    history: [{ kind: 'changed', at, by: 'Jonas', changes: [change], before: text }],
+    history: [{ kind: 'changed', at, by: 'Jonas', isWithClaude: true, changes: [change], before: text }],
   };
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({
@@ -1053,7 +1053,7 @@ test('correcting a line in the admin panel', async ({ page }) => {
   await press(page, 'Typing');
   await inspect(page, 'a line that isn’t saved yet');
   await press(page, /^Save$/);
-  await expect(page.getByRole('dialog', { name: 'Jonas changed this line too' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Claude changed this line too' })).toBeVisible();
   await inspect(page, 'two changes of the same line');
 });
 
@@ -1157,6 +1157,7 @@ test('the history of the admin panel', async ({ page }) => {
                 recordingAfter: { ...recording, voice: 'zilvinas', way: 'words-before' },
               }),
               did('line-changed', 'Ona', {
+                isWithClaude: true,
                 ...{ about: 'Aš nemėgstu pieno.', lineId: '1p-as-nemegstu-pieno' },
                 changes: [
                   { field: 'lithuanian', before: 'Aš nemėgstu pienas.', after: 'Aš nemėgstu pieno.' },

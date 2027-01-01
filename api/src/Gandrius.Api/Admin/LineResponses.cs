@@ -72,10 +72,11 @@ internal sealed record LineResponse(
     EditingState Editing);
 
 /// <param name="By">Their name in the panel. Null when their account was erased.</param>
+/// <param name="IsWithClaude">Claude did it in their name.</param>
 /// <param name="Changes">Empty when only something else about the line changed.</param>
 /// <param name="Before">The whole line before it, to go back to. Null when it was new.</param>
 internal sealed record LineEventResponse(
-    LineEventKind Kind, DateTimeOffset At, string? By, IReadOnlyList<FieldChange> Changes, WrittenLine? Before);
+    LineEventKind Kind, DateTimeOffset At, string? By, bool IsWithClaude, IReadOnlyList<FieldChange> Changes, WrittenLine? Before);
 
 /// <param name="Lesson">From 1.</param>
 /// <param name="IsPractice">Among the Practice sentences after that lesson, not in the lesson itself.</param>

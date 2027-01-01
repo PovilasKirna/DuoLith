@@ -30,9 +30,15 @@ const account: Account = {
   needsSecondStep: false,
 };
 
-type Options = { keys?: Key[]; status?: number; rights?: Right[]; wide?: boolean };
+type Options = { keys?: Key[]; status?: number; rights?: Right[]; wide?: boolean; answers?: Promise<void> };
 
-async function open({ keys = [], status = 200, rights = ['use-claude'], wide = true }: Options = {}) {
+async function open({
+  keys = [],
+  status = 200,
+  rights = ['use-claude'],
+  wide = true,
+  answers,
+}: Options = {}) {
   const asked: string[] = [];
   vi.stubGlobal('fetch', async (request: Request) => {
     const path = new URL(request.url).pathname.replace('/api/admin', '');
@@ -40,6 +46,7 @@ async function open({ keys = [], status = 200, rights = ['use-claude'], wide = t
     if (path === '/keys' && request.method === 'GET') return Response.json(keys);
     if (!path.startsWith('/keys')) return Response.json([]);
     asked.push(`${request.method} ${path} ${await request.text()}`.trim());
+    await answers;
     if (status !== 200) return new Response(null, { status });
     if (request.method === 'DELETE') return new Response(null, { status: 204 });
     return Response.json({ secret: SECRET, key: key({ id: 'new', name: 'On my phone' }) });
@@ -145,4 +152,21 @@ test('when ending one fails, the dialog says so', async () => {
   const dialog = screen.getByRole('dialog', { name: 'End “My Claude”?' });
   await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('That didn’t work.'));
   expect(screen.getAllByRole('alert')).toHaveLength(1);
+});
+
+test('a key that ends late doesn’t close the question about another one', async () => {
+  let answer = () => {};
+  const late = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const keys = [key(), key({ id: 'other', name: 'On my phone' })];
+  await open({ keys, answers: late });
+  await press('End My Claude');
+  await press('End it');
+  await userEvent.keyboard('{Escape}');
+  await press('End On my phone');
+  answer();
+
+  expect(await screen.findByText('“My Claude” has ended.')).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'End “On my phone”?' })).toBeInTheDocument();
 });

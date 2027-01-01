@@ -51,6 +51,7 @@ test('it says who did what, in words', async () => {
       recordingAfter: { ...recording, voice: 'zilvinas', way: 'alone' },
     }),
     entry('lines-checked', { by: 'Jonas', about: 'Mano šeima', lines: 24 }),
+    entry('topic-added', { isWithClaude: true, about: 'Mano oda', topicId: 'mano-oda', changes: [] }),
     entry('role-given', { by: null, isByServer: true, about: 'Rūta', roleAfter: 'admin' }),
     entry('role-taken', { by: null, about: null, roleBefore: 'editor' }),
     entry('release-made-live', { by: null, isByServer: true, release: 14, at: '2025-12-27T12:00:00Z' }),
@@ -67,6 +68,7 @@ test('it says who did what, in words', async () => {
   expect(words).toEqual([
     ['Ona', 'Chose a recording', 'dovanaBefore: Alice, from a list of wordsŽilvinas, alone'],
     ['Jonas', 'Checked 24 lines', 'Mano šeima'],
+    ['Ona, with Claude', 'Made a topic', 'Mano oda'],
     ['A command', 'Made someone an admin', 'Rūta'],
     ['Someone who left', 'Took a role away', 'Someone who left'],
   ]);

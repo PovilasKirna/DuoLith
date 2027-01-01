@@ -29,10 +29,10 @@ Agreed with the owner, 1 January 2027.
 | `get_next_release` | What the next release changes, and what stops it | |
 | `try_lines` | What the grammar rules and the dictionary make of a list for a topic that's there | |
 | `add_topic` | Makes a topic | yes |
-| `change_topic` | Changes one that learners don't have yet | yes |
+| `change_topic` | Changes one that learners have never had | yes |
 | `add_lines` | Adds up to 200 lines, also drills with their own choices | yes |
 | `change_line` | Corrects a line. It waits, and learners keep the old text until then | yes |
-| `take_out_line` | Takes out a line that learners don't have yet | yes |
+| `take_out_line` | Takes out a line that learners have never had | yes |
 | `mark_ready` | Marks lines as ready, but only those that a person marked as right | yes |
 
 They use the same code as the panel, so the same rules count, and nothing is checked in two places.
@@ -101,7 +101,8 @@ The owner puts the key into Claude once, as a custom connector with the address 
 | One line of a list can't be read | None of that list is saved, and the answer says which line it is |
 | A line has a problem | It's saved and waits, as in the panel. The answer has the problem |
 | Someone changed a line in the meantime | It stays as it is. Claude gets the new text and can look again |
-| Claude corrects a line that was checked | It has to be checked again, whatever changed. Today a check only belongs to the Lithuanian and the English, so it would still count after another tip or alternative. So a check from before Claude's last change of a line doesn't count, in the panel either |
+| Claude corrects a line that was checked | It has to be checked again, whatever changed. Today a check only belongs to the Lithuanian and the English, so it would still count after another tip or alternative. So each line has a number that goes up when Claude changes it, and a check belongs to that number too. One of what was there before doesn't count, in the panel either, also when it's sent later |
+| A release takes a line along just as Claude takes it out | Both wait for the same lock, and Claude can't take out a line or change a topic that any release has had |
 | The course still comes from git, as on the test site | On the live site that's over. The test site says that its next deployment replaces everything |
 | Someone gets hold of the key | They can write drafts until an admin ends it. Learners see none of it, and lines can be taken out again |
 

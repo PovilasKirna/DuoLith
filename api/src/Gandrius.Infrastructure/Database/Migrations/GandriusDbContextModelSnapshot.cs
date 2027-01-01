@@ -51,6 +51,12 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("content");
 
+                    b.Property<int>("Edition")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("edition");
+
                     b.Property<bool>("IsHeld")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -373,6 +379,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.Property<Guid?>("By")
                         .HasColumnType("uuid")
                         .HasColumnName("by");
+
+                    b.Property<Guid?>("KeyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("key_id");
 
                     b.Property<string>("Kind")
                         .IsRequired()

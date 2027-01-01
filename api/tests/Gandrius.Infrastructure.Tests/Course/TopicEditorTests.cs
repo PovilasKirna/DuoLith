@@ -91,6 +91,18 @@ public sealed class TopicEditorTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task ClaudeCannotChangeATopicThatLearnersHave()
+    {
+        var food = await PlanOfAsync("maistas");
+        await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));
+
+        Assert.Equal(TopicEditResult.OnlyByAPerson, await RunAsync<ITopicEditor, TopicEditResult>(editor => editor.ChangeAsync(
+            "maistas", food, food with { Name = "Mano maistas" }, CourseEdits.Claude, DateTimeOffset.UtcNow, default)));
+
+        Assert.Equal(food, await PlanOfAsync("maistas"));
+    }
+
+    [PostgresFact]
     public async Task ATopicThatLearnersHaveHadStaysWhereItIsAfterGoingBack()
     {
         await RunAsync<ReleaseCourse>(release => release.ExecuteAsync(default));

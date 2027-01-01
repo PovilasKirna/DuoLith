@@ -33,14 +33,17 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
     }
 
     [PostgresFact]
-    public async Task EachToolSaysThatItOnlyReads()
+    public async Task EachToolSaysWhetherItOnlyReads()
     {
         var tools = await _claude.ListToolsAsync();
 
+        var byReading = tools.ToLookup(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true, tool => tool.Name);
         Assert.Equal(
             ["get_course", "get_next_release", "get_rules", "get_topic", "try_lines"],
-            tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
-        Assert.All(tools, tool => Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint));
+            byReading[true].Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["add_lines", "add_topic", "change_line", "change_topic", "mark_ready", "take_out_line"],
+            byReading[false].Order(StringComparer.Ordinal));
         Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Description)));
     }
 
@@ -94,7 +97,8 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
         Assert.True(release.GetProperty("isSame").GetBoolean());
         Assert.Equal(
             """{"id":"mano-spalvos","name":"Mano spalvos","state":"waiting","new":0,"changed":0,"takenOut":0,"waiting":2}""",
-            Assert.Single(release.GetProperty("topics").EnumerateArray()).GetRawText());
+            // Other tests may have left topics of their own.
+            release.GetProperty("topics").EnumerateArray().Single(each => Text(each, "id") == "mano-spalvos").GetRawText());
 
         var topic = await _claude.UseAsync("get_topic", new { id = "mano-spalvos" });
         Assert.Equal(0, topic.GetProperty("problems").GetArrayLength());

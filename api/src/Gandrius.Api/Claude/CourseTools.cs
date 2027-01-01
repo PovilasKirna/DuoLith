@@ -78,25 +78,10 @@ internal sealed class CourseTools(
                 : [.. compared.Problems.Where(problem => problem.Id == id).Select(problem => problem.Message)]);
 
         IReadOnlyList<LineDetails> ReadAll(IReadOnlyList<string> ids) =>
-            [.. ids.Select(lines.GetValueOrDefault).OfType<ComparedLine>().Select(Read)];
-
-        LineDetails Read(ComparedLine line)
-        {
-            var written = line.Written;
-            var check = texts.GetValueOrDefault((written.Id, line.TextHash));
-            return new LineDetails(
-                written.Id,
-                written.Version,
-                written.TopicId == id ? null : written.TopicId,
-                written.Content.ToWritten(),
-                line.Text == written.Content.ToWrittenText() ? null : line.Text,
-                line.Change,
-                IsReady: !written.IsHeld,
-                IsOut: written.TakenOutAt is null ? null : true,
-                check is null ? null : check.IsRight ? "right" : "wrong",
-                check?.Note?.Value,
-                line.Problems.Count == 0 ? null : [.. line.Problems.Select(problem => problem.Message)]);
-        }
+            [
+                .. ids.Select(lines.GetValueOrDefault).OfType<ComparedLine>()
+                    .Select(line => LineDetails.Of(line, texts, seenIn: id)),
+            ];
     }
 
     [McpServerTool(Name = "get_rules", Title = "See the drill rules", ReadOnly = true, OpenWorld = false)]
@@ -128,25 +113,16 @@ internal sealed class CourseTools(
         var placed = SentLines.Read(lines);
         if (await preview.ExecuteAsync(topicId, placed, cancellationToken) is not { } tried)
         {
-            throw new McpException($"There's no topic \"{topicId}\", or it doesn't have all these lessons. get_topic shows them.");
+            throw NoPlace(topicId);
         }
 
-        return new TriedLines(
-            tried.Count(line => line.IsNew),
-            [.. tried.Index().Where(line => !line.Item.IsNew).Select(line => line.Index + 1)],
-            [
-                .. from line in tried.Index()
-                   from problem in line.Item.Problems
-                   let response = problem.ToResponse(grammar)
-                   select new ProblemInList(
-                       line.Index + 1,
-                       placed[line.Index].Content.ToWrittenText(),
-                       response.Message,
-                       response.Suggestions.Count == 0 ? null : response.Suggestions),
-            ]);
+        return TriedLines.Of(placed, tried, grammar);
     }
 
-    private static McpException NoTopic(string id) => new($"There's no topic \"{id}\". get_course has the ids.");
+    public static McpException NoTopic(string id) => new($"There's no topic \"{id}\". get_course has the ids.");
+
+    public static McpException NoPlace(string topicId) =>
+        new($"Nothing was done. There's no topic \"{topicId}\", or it doesn't have all these lessons. get_topic shows them.");
 }
 
 internal sealed record CourseSummary(EditingState Editing, IReadOnlyList<TopicSummary> Topics);
@@ -180,7 +156,29 @@ internal sealed record LineDetails(
     bool? IsOut,
     string? Check,
     string? Note,
-    IReadOnlyList<string>? Problems);
+    IReadOnlyList<string>? Problems)
+{
+    /// <param name="texts">What people said about the texts.</param>
+    /// <param name="seenIn">The topic that someone is looking at. Null without one.</param>
+    public static LineDetails Of(
+        ComparedLine line, IReadOnlyDictionary<(string LineId, string Hash), Check> texts, string? seenIn = null)
+    {
+        var written = line.Written;
+        var check = texts.GetValueOrDefault((written.Id, line.TextHash));
+        return new LineDetails(
+            written.Id,
+            written.Version,
+            written.TopicId == seenIn ? null : written.TopicId,
+            written.Content.ToWritten(),
+            line.Text == written.Content.ToWrittenText() ? null : line.Text,
+            line.Change,
+            IsReady: !written.IsHeld,
+            IsOut: written.TakenOutAt is null ? null : true,
+            check is null ? null : check.IsRight ? "right" : "wrong",
+            check?.Note?.Value,
+            line.Problems.Count == 0 ? null : [.. line.Problems.Select(problem => problem.Message)]);
+    }
+}
 
 internal sealed record ReleaseDetails(
     int? Live, bool IsSame, IReadOnlyList<TopicRelease> Topics, IReadOnlyList<ReleaseProblem> Problems)
@@ -224,6 +222,21 @@ internal sealed record TopicRelease(
 
 /// <param name="New">How many lines there would be more.</param>
 /// <param name="AlreadyThere">Their places in the list, from 1.</param>
-internal sealed record TriedLines(int New, IReadOnlyList<int> AlreadyThere, IReadOnlyList<ProblemInList> Problems);
+internal sealed record TriedLines(int New, IReadOnlyList<int> AlreadyThere, IReadOnlyList<ProblemInList> Problems)
+{
+    public static TriedLines Of(IReadOnlyList<PlacedLine> lines, IReadOnlyList<PlacedTry> tried, ICourseGrammar grammar) => new(
+        tried.Count(line => line.IsNew),
+        [.. tried.Index().Where(line => !line.Item.IsNew).Select(line => line.Index + 1)],
+        [
+            .. from line in tried.Index()
+               from problem in line.Item.Problems
+               let response = problem.ToResponse(grammar)
+               select new ProblemInList(
+                   line.Index + 1,
+                   lines[line.Index].Content.ToWrittenText(),
+                   response.Message,
+                   response.Suggestions.Count == 0 ? null : response.Suggestions),
+        ]);
+}
 
 internal sealed record ProblemInList(int Line, string Text, string Problem, IReadOnlyList<string>? Suggestions);

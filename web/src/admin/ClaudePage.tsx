@@ -85,7 +85,8 @@ export function ClaudePage() {
                     disabled={keys.isBusy}
                     onClick={async () => {
                       if (!(await keys.end(ending))) return;
-                      close();
+                      // By now, someone may have closed this and be looking at another key.
+                      setEnding((now) => (now === ending ? null : now));
                       setNews(`“${ending.name}” has ended.`);
                     }}
                   >
