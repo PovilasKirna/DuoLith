@@ -31,7 +31,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
 
-        var (id, secret) = await MakeAsync(ona, " My Claude ");
+        var (id, secret) = await Panel.MakeKeyAsync(ona, " My Claude ");
 
         var holder = await UseAsync(secret);
         Assert.Equal((id, ona.Learner, "Ona"), (holder!.KeyId, holder.Member.LearnerId, holder.Member.Name.Value));
@@ -48,7 +48,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
 
-        var (id, secret) = await MakeAsync(ona);
+        var (id, secret) = await Panel.MakeKeyAsync(ona);
 
         Assert.True(ClaudeKey.TryRead(secret, out var key));
         var row = await _released.Database.QueryAsync<string>($"SELECT row_to_json(keys)::text FROM admin.keys WHERE id = '{id}'");
@@ -64,7 +64,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
         var jonas = await NewMemberAsync(Role.Admin, "Jonas");
-        var (id, secret) = await MakeAsync(ona);
+        var (id, secret) = await Panel.MakeKeyAsync(ona);
 
         foreach (var _ in (int[])[1, 2])
         {
@@ -79,7 +79,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     public async Task AKeyEndsAfterNinetyDays()
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
-        var (_, secret) = await MakeAsync(ona);
+        var (_, secret) = await Panel.MakeKeyAsync(ona);
 
         Assert.NotNull(await UseAsync(secret, TimeSpan.FromDays(89.9)));
         Assert.Null(await UseAsync(secret, TimeSpan.FromDays(90.1)));
@@ -90,7 +90,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
         var jonas = await NewMemberAsync(Role.Admin, "Jonas");
-        var (id, secret) = await MakeAsync(jonas);
+        var (id, secret) = await Panel.MakeKeyAsync(jonas);
 
         await GiveAsync(ona, jonas, "editor");
         await AssertIsOverAsync(ona, id, secret);
@@ -98,7 +98,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
         await AssertIsOverAsync(ona, id, secret);
 
         // The same role again changes nothing, and neither does another name.
-        (_, secret) = await MakeAsync(jonas);
+        (_, secret) = await Panel.MakeKeyAsync(jonas);
         await GiveAsync(ona, jonas, "admin");
         Assert.NotNull(await UseAsync(secret));
 
@@ -113,7 +113,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
         var ona = await NewMemberAsync(Role.Admin, "Ona");
         var jonas = await NewMemberAsync(Role.Admin, "Jonas");
         var before = DateTimeOffset.UtcNow;
-        var (id, secret) = await MakeAsync(jonas);
+        var (id, secret) = await Panel.MakeKeyAsync(jonas);
 
         // Both waited for another change of roles, so they're saved after the key, with a time from before it.
         foreach (var role in (Role[])[Role.Editor, Role.Admin])
@@ -132,7 +132,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
         var jonas = await NewMemberAsync(Role.Admin, "Jonas");
-        var (id, secret) = await MakeAsync(jonas);
+        var (id, secret) = await Panel.MakeKeyAsync(jonas);
 
         // It still runs during a deployment, and knows nothing of keys. Its changes can be from before the key and come after it.
         foreach (var role in (Role[])[Role.Editor, Role.Admin])
@@ -174,7 +174,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
         var jonas = await NewMemberAsync(Role.Admin, "Jonas");
-        var (id, secret) = await MakeAsync(jonas);
+        var (id, secret) = await Panel.MakeKeyAsync(jonas);
 
         using var response = await ona.Browser.PostAsync($"/api/admin/people/{jonas.Learner}/sign-out", content: null);
 
@@ -187,7 +187,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     {
         await NewMemberAsync(Role.Admin, "Jonas");
         var ona = await NewMemberAsync(Role.Admin, "Ona");
-        var (id, _) = await MakeAsync(ona);
+        var (id, _) = await Panel.MakeKeyAsync(ona);
 
         var (exitCode, output) = await _released.Api.RunAsync("erase", $"{ona.Learner}");
 
@@ -211,7 +211,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     public async Task AnEditorNeitherSeesNorMakesNorEndsKeys()
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
-        var (id, secret) = await MakeAsync(ona);
+        var (id, secret) = await Panel.MakeKeyAsync(ona);
         var jonas = await NewMemberAsync(Role.Editor, "Jonas");
 
         Assert.Equal(HttpStatusCode.Forbidden, (await jonas.Browser.GetAsync("/api/admin/keys")).StatusCode);
@@ -224,7 +224,7 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     public async Task ThePanelAndTheAccountTakeNoKey()
     {
         var ona = await NewMemberAsync(Role.Admin, "Ona");
-        var (_, secret) = await MakeAsync(ona);
+        var (_, secret) = await Panel.MakeKeyAsync(ona);
         using var claude = _panel!.NewBrowser();
         claude.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secret);
 
@@ -238,14 +238,6 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
 
     private Task<Panel.Person> NewMemberAsync(Role role, string name) =>
         _panel!.NewMemberAsync(role, name, $"{name.ToLowerInvariant()}@{_domain}");
-
-    private static async Task<(Guid Id, string Secret)> MakeAsync(Panel.Person by, string name = "My Claude")
-    {
-        using var response = await by.Browser.PostAsJsonAsync("/api/admin/keys", new { by = by.Learner, name });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var made = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return (made.GetProperty("key").GetProperty("id").GetGuid(), made.GetProperty("secret").GetString()!);
-    }
 
     private static async Task<HttpStatusCode> TryToMakeAsync(HttpClient browser, Panel.Person by, string name)
     {

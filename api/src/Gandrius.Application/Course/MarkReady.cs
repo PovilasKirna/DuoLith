@@ -18,17 +18,10 @@ public sealed class MarkReady(CompareDraft compare, ICheckStore checks, ICourseE
             return null;
         }
 
-        // The newest check comes first, and is the one that counts.
-        var right = (await checks.ListLatestAsync(cancellationToken))
-            .Select(latest => latest.Check)
-            .Where(check => check.Subject == CheckSubject.Text)
-            .DistinctBy(check => (check.LineId, check.Hash))
-            .Where(check => check.IsRight)
-            .Select(check => (check.LineId, check.Hash))
-            .ToHashSet();
+        var texts = (await checks.ListLatestAsync(cancellationToken)).OfTexts();
         var able = compared.Lines
             .Where(line => line.Written.TopicId == topicId && line.Written.TakenOutAt is null)
-            .Where(line => line.Problems.Count == 0 && right.Contains((line.Written.Id, line.TextHash)))
+            .Where(line => line.Problems.Count == 0 && texts.GetValueOrDefault((line.Written.Id, line.TextHash)) is { IsRight: true })
             .Select(line => line.Written.Id)
             .ToHashSet();
         return await editor.MarkReadyAsync(

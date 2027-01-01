@@ -131,6 +131,12 @@ Signing in with Google needs `Authentication__Google__ClientId` and `Authenticat
 
 The website's typed client is generated. After changing an endpoint, `dotnet build` writes `api/openapi.json`, and `npm run api-client` makes `web/src/api/schema.ts` from it. Commit both: a pull request fails when either is out of date, or when the website no longer fits the API.
 
+`POST /api/mcp` is for Claude, which [works on the course](design/claude-in-the-panel.md) with the tools in `api/src/Gandrius.Api/Claude/`. It isn't in `openapi.json`, because Claude asks the server itself which tools there are. It needs a key, which an admin makes in the panel under "Claude". To try the tools with Claude Code:
+
+```
+claude mcp add --transport http gandrius-local http://localhost:5104/api/mcp --header "Authorization: Bearer <key>"
+```
+
 The emails are generated too. After changing one in `emails/`, `npm run emails` writes its subject, HTML and text to `api/src/Gandrius.Infrastructure/Email/Templates/`. Commit both. The API puts the values in the place of names such as `{{code}}`; in HTML they have to be escaped first. The comments in `emails/templates/` say what each value looks like. Open `body.html` in a browser to see one.
 
 Mail apps load the pictures and the font from `web/public/email/`. The storks are `web/src/ui/Stork.tsx` as PNGs, because many mail apps don't show SVG. All pictures are three times their size. Emails that were sent long ago still use these files, so don't move or remove them.

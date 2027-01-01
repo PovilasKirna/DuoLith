@@ -94,7 +94,7 @@ internal static class LineMapping
     private static Item? ToItem(string id, LineContent? content) =>
         content is null ? null : new ReleasedLine(id, content).ToItem();
 
-    private static WrittenLine ToWritten(LineContent content) => content switch
+    public static WrittenLine ToWritten(this LineContent content) => content switch
     {
         Domain.Course.Word word => new WrittenWord(word.Text, word.Translation, word.Syllables),
         Domain.Course.Phrase phrase => new WrittenPhrase(phrase.Text, phrase.Translation, phrase.Alternatives, phrase.Decoys),
