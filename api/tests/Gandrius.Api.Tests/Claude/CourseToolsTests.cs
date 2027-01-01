@@ -105,6 +105,24 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
     }
 
     [PostgresFact]
+    public async Task ALineThatNoLessonHasIsNotLeftOut()
+    {
+        using var made = await _ona.Browser.PostAsJsonAsync(
+            "/api/admin/topics",
+            new { name = "Mano knygos", translation = "My books", grammar = "", level = 1, after = "raides", lessons = 1 });
+        using var added = await _ona.Browser.PostAsJsonAsync(
+            "/api/admin/topics/mano-knygos/lines", new { lines = new[] { Word("knyga", "book"), Word("puslapis", "page") } });
+        added.EnsureSuccessStatusCode();
+        var lines = (await _claude.UseAsync("get_topic", new { id = "mano-knygos" })).GetProperty("lessons")[0].GetProperty("lines");
+        await released.Database.ExecuteAsync(
+            $"""UPDATE course.topics SET lessons = '[["{Text(lines[0], "id")}"]]' WHERE id = 'mano-knygos'""");
+
+        var topic = await _claude.UseAsync("get_topic", new { id = "mano-knygos" });
+
+        Assert.Equal(Text(lines[1], "id"), Text(Assert.Single(topic.GetProperty("unplaced").EnumerateArray()), "id"));
+    }
+
+    [PostgresFact]
     public async Task ADrillWithItsOwnChoicesCanBeTried()
     {
         var drill = new
