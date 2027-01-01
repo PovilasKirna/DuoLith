@@ -105,8 +105,9 @@ export function spruce([x, y]: Point, height: number) {
   return `M${x} ${round(y - height)}l${a} ${top}h-${inner}l${b} ${middle}h-${lower}l${c} ${low}h-${foot}l${c}-${low}h-${lower}l${b}-${middle}h-${inner}z`;
 }
 
-/** Spruces in two rows, with a birch here and there in front of them. */
-function Forest({ hill, tree }: Land) {
+/** A hill with spruces in two rows along it, and a birch here and there in front of them. */
+export function Forest({ low }: { low: boolean }) {
+  const { hill, tree } = low ? LOW : TALL;
   const size = (n: number) => round(tree * (0.76 + 0.08 * Math.floor(vary(n) * 5)));
   const front = along(hill, 26).map((at, n) => ({ at, n, isBirch: n % 7 === 3 }));
   const spruces = (row: typeof front) => row.map(({ at, n }) => spruce(at, size(n))).join('');
@@ -138,6 +139,11 @@ function Forest({ hill, tree }: Land) {
             />
           </g>
         ))}
+      {/* Wider at the top, to cover the feet of the trees at both ends. */}
+      <path
+        d={`${line(hill)}h20v12h-20V800H0V${hill.from[1] + 12}h-20v-12z`}
+        className="fill-[#b5dd9f] dark:fill-[#2f4f5c]"
+      />
     </>
   );
 }
@@ -167,18 +173,12 @@ export function Endless({ children }: { children: ReactNode }) {
   );
 }
 
-/** The forest, and the field with its rows and bales. */
-export function Fields({ low }: { low: boolean }) {
+/** The field behind the ears, with its rows and bales. */
+export function Wheat({ low }: { low: boolean }) {
   const land = low ? LOW : TALL;
   const wheat = line(land.wheat);
   return (
     <>
-      <Forest {...land} />
-      {/* Wider at the top, to cover the feet of the trees at both ends. */}
-      <path
-        d={`${line(land.hill)}h20v12h-20V800H0V${land.hill.from[1] + 12}h-20v-12z`}
-        className="fill-[#b5dd9f] dark:fill-[#2f4f5c]"
-      />
       <path d={`${wheat}V800H0z`} className="fill-[#f6db8c] dark:fill-[#77704f]" />
       <g fill="none" className="stroke-[#ebc566] dark:stroke-[#958a57]">
         {Array.from({ length: low ? 6 : 13 }, (_, n) => 9 * (n + 1)).map((down) => (

@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
 import { Stork, type StorkMood } from '@/ui/Stork';
-import { EAR_PARTS, Ears, Endless, Fields, Flowers, spruce } from './Fields';
+import { EAR_PARTS, Ears, Endless, Flowers, Forest, spruce, Wheat } from './Fields';
 
 /*
  * The picture at the top of the front page and of the guides: a day in light mode, and a night in dark mode. What moves
@@ -48,16 +48,15 @@ const SMALL_ON_PHONES = [
 
 const later = (seconds: number): CSSProperties => ({ animationDelay: `-${seconds}s` });
 
-/**
- * It lies behind a box that is `relative isolate`, and behind the header above that.
- *
- * @param low For a box with little room: the land is lower, and everything on it is smaller.
- */
-export function Sky({ low = false }: { low?: boolean }) {
-  // On a phone, the exercise covers all but the last bit of the front page's land.
-  const front = cn('origin-bottom xl:w-7xl', !low && 'max-md:scale-75');
+/** For a box with little room: the land is lower, and everything on it is smaller. */
+type Size = { low?: boolean };
+
+const behind = 'absolute inset-x-0 -top-60 bottom-0 -z-10 overflow-hidden';
+
+/** It lies behind a box that is `relative isolate`, and behind the header above that. `Field` goes in the same box. */
+export function Sky({ low = false }: Size) {
   return (
-    <div className="absolute inset-x-0 -top-60 bottom-0 -z-10 overflow-hidden bg-sky dark:bg-linear-to-b dark:from-sky dark:from-40% dark:to-[#34427f]">
+    <div className={cn(behind, 'bg-sky dark:bg-linear-to-b dark:from-sky dark:from-40% dark:to-[#34427f]')}>
       <Layer low={low}>
         <g transform="translate(0 -70)" className="hidden md:dark:block">
           <Dots at={SMALL} />
@@ -87,7 +86,22 @@ export function Sky({ low = false }: { low?: boolean }) {
       </Layer>
       <Layer low={low} className="xl:w-7xl">
         <Endless>
-          <Fields low={low} />
+          <Forest low={low} />
+        </Endless>
+      </Layer>
+    </div>
+  );
+}
+
+/** The wheat in front of the sky. What stands on the hill goes between the two, with `-z-10`. */
+export function Field({ low = false }: Size) {
+  // On a phone, the exercise covers all but the last bit of the front page's land.
+  const front = cn('origin-bottom xl:w-7xl', !low && 'max-md:scale-75');
+  return (
+    <div className={cn(behind, 'pointer-events-none')}>
+      <Layer low={low} className="xl:w-7xl">
+        <Endless>
+          <Wheat low={low} />
         </Endless>
       </Layer>
       {EAR_PARTS.map((part) => (
@@ -162,7 +176,7 @@ export const Moon = ({ className }: { className: string }) => (
  * A wooden farmhouse with two horses crossed on each end of its roof, as in Lithuania. At night, somebody
  * inside turns the lights on and off.
  *
- * @param mound A hill of its own with some trees, where there is none behind it.
+ * @param mound A hill of its own with some trees, for a house above the land. It goes down behind the field.
  */
 export function House({ className, mound = false }: { className?: string; mound?: boolean }) {
   const ground = useId();
@@ -222,6 +236,7 @@ export function House({ className, mound = false }: { className?: string; mound?
 const trees = (...all: [x: number, height: number][]) =>
   all.map(([x, height]) => spruce([x, 89], height)).join('');
 
+/** To the right it goes on past the edge of a phone. A wider window shows how it comes down to the land. */
 const Mound = () => (
   <>
     <path
@@ -230,7 +245,7 @@ const Mound = () => (
     />
     <path d={trees([2, 58], [160, 66], [182, 50])} className="fill-[#4e9c63] dark:fill-[#1c3a48]" />
     <path
-      d="M-46 106C-20 98-6 84 14 83h144c18 2 36 15 58 23z"
+      d="M-46 106C-20 98-6 84 14 83h144c66 0 118 12 168 52 98 78 160 230 370 250v500H-46z"
       className="fill-[#b5dd9f] dark:fill-[#2f4f5c]"
     />
   </>
