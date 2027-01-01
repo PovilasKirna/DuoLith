@@ -74,6 +74,26 @@ test('someone who wants no passkey isn’t asked again, and can add one in the s
   await expect(passkeys(page)).toHaveCount(1);
 });
 
+test('a passkey from a password manager that leaves something out works too', async ({ page }) => {
+  await addDevice(page);
+  // LastPass puts itself in the browser's place, and doesn't send this.
+  await page.addInitScript(() => {
+    const { toJSON } = PublicKeyCredential.prototype;
+    PublicKeyCredential.prototype.toJSON = function () {
+      return Object.assign(toJSON.call(this), { clientExtensionResults: undefined });
+    };
+  });
+  await signInWithCode(page, `rasa-${crypto.randomUUID()}@example.org`);
+  await press(page, 'Add a passkey');
+  await expect(page.getByRole('heading', { name: 'Your passkey is ready' })).toBeVisible();
+  await press(page, 'Continue');
+  await openWays(page);
+  await signOut(page);
+  await page.goto('/sign-in?from=settings');
+  await press(page, 'Use a passkey');
+  await expect(page).toHaveURL(/\/settings$/);
+});
+
 test('a second tab that asks for a passkey takes over from the first one', async ({ page, context }) => {
   const device = await addDevice(page);
   const other = await context.newPage();
