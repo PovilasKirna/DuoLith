@@ -21,6 +21,7 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     name = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
                     hash = table.Column<byte[]>(type: "bytea", nullable: false),
                     stamp = table.Column<Guid>(type: "uuid", nullable: false),
+                    role_since = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     made_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     last_used_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     ends_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),

@@ -30,17 +30,15 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
             MemberStore.RolesLock,
             async cancellation =>
             {
-                var at = now.ToUniversalTime();
-                // A key from before the role never works, also when the role came while this waited.
-                var ownerName = await database.Members
-                    .Where(member => member.LearnerId == owner.Id
-                        && RolesWithKeys.Contains(member.Role) && member.Since <= at)
-                    .Select(member => member.Name).SingleOrDefaultAsync(cancellation);
-                if (ownerName is null)
+                var member = await database.Members
+                    .Where(member => member.LearnerId == owner.Id && RolesWithKeys.Contains(member.Role))
+                    .Select(member => new { member.Name, member.Since }).SingleOrDefaultAsync(cancellation);
+                if (member is null)
                 {
                     return null;
                 }
 
+                var at = now.ToUniversalTime();
                 var row = database.Add(new StoredKey
                 {
                     Id = Guid.CreateVersion7(at),
@@ -48,11 +46,12 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
                     Name = name.Value,
                     Hash = key.Hash,
                     Stamp = owner.Stamp,
+                    RoleSince = member.Since,
                     MadeAt = at,
                     EndsAt = at + Lifetime,
                 }).Entity;
                 await database.SaveChangesAsync(cancellation);
-                return new MadeKey(row.Id, row.Name, ownerName, row.MadeAt, row.LastUsedAt, row.EndsAt);
+                return new MadeKey(row.Id, row.Name, member.Name, row.MadeAt, row.LastUsedAt, row.EndsAt);
             },
             cancellationToken);
 
@@ -86,7 +85,7 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
 
     /// <summary>
     /// The owner is looked at each time, as for the panel. A change of their role ends the key, but during a deployment the
-    /// version from before keys still runs, and doesn't do that. So the key also has to be newer than the role.
+    /// version from before keys still runs, and doesn't do that. So the role also has to be the one from when it was made.
     /// </summary>
     private IQueryable<StoredKey> Working(DateTimeOffset now)
     {
@@ -96,7 +95,7 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
                join learner in database.Learners on key.LearnerId equals learner.Id
                where learner.Stamp == key.Stamp
                join member in database.Members on key.LearnerId equals member.LearnerId
-               where RolesWithKeys.Contains(member.Role) && member.Since <= key.MadeAt
+               where RolesWithKeys.Contains(member.Role) && member.Since == key.RoleSince
                select key;
     }
 }

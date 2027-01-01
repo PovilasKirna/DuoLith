@@ -77,7 +77,7 @@ The owner puts the key into Claude once, as a custom connector with the address 
 
 | | |
 | --- | --- |
-| `admin.keys` | New: whose, its name, the hash, the owner's stamp, which changes when they're signed out everywhere, when it was made, last used and when it ends, and when someone ended it |
+| `admin.keys` | New: whose, its name, the hash, the owner's stamp, which changes when they're signed out everywhere, since when they had their role, when it was made, last used and when it ends, and when someone ended it |
 | `admin.changes` | One more column: which key was used. Empty when a person did it |
 
 ### Endpoints

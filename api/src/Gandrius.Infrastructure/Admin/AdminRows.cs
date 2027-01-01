@@ -39,6 +39,9 @@ internal sealed class StoredKey
     /// <summary>What its owner had when they made it. They get a new one when they're signed out everywhere.</summary>
     public required Guid Stamp { get; init; }
 
+    /// <summary>Since when its owner had their role when they made it.</summary>
+    public required DateTimeOffset RoleSince { get; init; }
+
     public required DateTimeOffset MadeAt { get; init; }
 
     public DateTimeOffset? LastUsedAt { get; init; }

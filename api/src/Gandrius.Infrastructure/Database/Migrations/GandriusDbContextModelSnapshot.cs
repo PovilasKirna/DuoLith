@@ -433,6 +433,10 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("name");
 
+                    b.Property<DateTimeOffset>("RoleSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("role_since");
+
                     b.Property<Guid>("Stamp")
                         .HasColumnType("uuid")
                         .HasColumnName("stamp");

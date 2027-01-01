@@ -134,11 +134,11 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
         var jonas = await NewMemberAsync(Role.Admin, "Jonas");
         var (id, secret) = await MakeAsync(jonas);
 
-        // It still runs during a deployment, and knows nothing of keys.
+        // It still runs during a deployment, and knows nothing of keys. Its changes can be from before the key and come after it.
         foreach (var role in (Role[])[Role.Editor, Role.Admin])
         {
             await _released.Database.ExecuteAsync(
-                $"UPDATE admin.members SET role = '{role}', since = clock_timestamp() WHERE learner_id = '{jonas.Learner}'");
+                $"UPDATE admin.members SET role = '{role}', since = clock_timestamp() - interval '1 minute' WHERE learner_id = '{jonas.Learner}'");
         }
 
         await AssertIsOverAsync(ona, id, secret);
@@ -148,18 +148,13 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     public async Task WhoeverIsNoLongerAnAdminGetsNoKey()
     {
         var jonas = await NewMemberAsync(Role.Editor, "Jonas");
+        await using var scope = _panel!.Services.CreateAsyncScope();
 
         // As when the role went between the look at it and the key.
-        Assert.Null(await AddKeyAsync(jonas, DateTimeOffset.UtcNow));
-        Assert.Equal(0, await CountKeysAsync(jonas));
-    }
+        var made = await scope.ServiceProvider.GetRequiredService<IKeyStore>().AddAsync(
+            new RememberedLearner(jonas.Learner, Guid.NewGuid()), KeyNameOf("My Claude"), ClaudeKey.Create(), DateTimeOffset.UtcNow, CancellationToken.None);
 
-    [PostgresFact]
-    public async Task WhoeverLostTheRoleAndGotItBackMeanwhileGetsNoKeyThatNeverWorks()
-    {
-        var jonas = await NewMemberAsync(Role.Admin, "Jonas");
-
-        Assert.Null(await AddKeyAsync(jonas, DateTimeOffset.UtcNow.AddHours(-1)));
+        Assert.Null(made);
         Assert.Equal(0, await CountKeysAsync(jonas));
     }
 
@@ -239,14 +234,6 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
         }
 
         Assert.DoesNotContain($"{ona.Learner}", await (await claude.GetAsync("/api/account")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
-    }
-
-    /// <summary>The last step of making one, as if it had been asked for at that time.</summary>
-    private async Task<MadeKey?> AddKeyAsync(Panel.Person owner, DateTimeOffset at)
-    {
-        await using var scope = _panel!.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IKeyStore>().AddAsync(
-            new RememberedLearner(owner.Learner, Guid.NewGuid()), KeyNameOf("My Claude"), ClaudeKey.Create(), at, CancellationToken.None);
     }
 
     private Task<Panel.Person> NewMemberAsync(Role role, string name) =>
