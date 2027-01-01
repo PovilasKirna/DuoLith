@@ -9,9 +9,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/ui/Dialog';
+import { GroupButton, GroupIcon, GroupRow, GroupText } from '@/ui/Group';
 import { Icon } from '@/ui/Icon';
 import { Problem } from '@/ui/Problem';
-import { Row, RowIcon, RowText } from '@/ui/Row';
 import { NO_CONNECTION } from './FormPage';
 import { SignInAgain } from './SignInAgain';
 import { Stays } from './Stays';
@@ -44,7 +44,7 @@ type Props = {
 
 export function Passkeys({ learner, own, passkeys, canAdd, onChange }: Props) {
   if (passkeys === 'failed')
-    return <p className="text-center text-muted">Your passkeys can’t be shown without a connection.</p>;
+    return <p className="py-4 text-muted">Your passkeys can’t be shown without a connection.</p>;
   return (
     <>
       {passkeys?.map((passkey) => (
@@ -75,11 +75,9 @@ function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
     }
   }
   return (
-    <Row>
-      <RowIcon colour="bg-baltic">
-        <Icon name="key" size={30} />
-      </RowIcon>
-      <RowText title={passkey.name} detail={`Passkey, ${day.format(new Date(passkey.createdAt))}`} />
+    <GroupRow>
+      <GroupIcon name="key" colour="bg-level-5" />
+      <GroupText title={passkey.name} detail={`Passkey, ${day.format(new Date(passkey.createdAt))}`} />
       <Dialog onOpenChange={(open) => !open && setState('ready')}>
         <DialogTrigger asChild>
           <Button ref={button} variant="ghost" size="icon" aria-label={`Remove the passkey: ${passkey.name}`}>
@@ -115,7 +113,7 @@ function PasskeyRow({ passkey, learner, own, onChange }: RowProps) {
           )}
         </DialogContent>
       </Dialog>
-    </Row>
+    </GroupRow>
   );
 }
 
@@ -133,10 +131,10 @@ function AddPasskey({ learner, own, onChange }: Pick<Props, 'learner' | 'own' | 
   });
   return (
     <>
-      <Button ref={button} variant="secondary" disabled={isBusy} onClick={add}>
-        <Icon name="key" size={24} />
+      <GroupButton ref={button} disabled={isBusy} onClick={add}>
+        <GroupIcon name="plus" />
         Add a passkey
-      </Button>
+      </GroupButton>
       {problem && <Problem>{problem}</Problem>}
       <Dialog open={mustSignIn} onOpenChange={setMustSignIn}>
         <DialogContent uninvited returnTo={button}>

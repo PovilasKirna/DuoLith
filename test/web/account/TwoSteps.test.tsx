@@ -95,7 +95,7 @@ describe('switching it on', () => {
   test('from the settings to the recovery codes', async () => {
     // It brings a clipboard, which this browser doesn't have.
     userEvent.setup();
-    const { service, path } = await open('/settings', ACCOUNT);
+    const { service, path } = await open('/settings/sign-in', ACCOUNT);
     await press('Add an authenticator');
     await waitFor(() => expect(path()).toBe('/settings/two-step'));
     expect(await screen.findByText(/nobody can let you back in/)).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe('switching it on', () => {
     expect(await navigator.clipboard.readText()).toBe('2FBQC-9XKDP\nR7H2M-4WJTN');
     expect(await screen.findByText(/^Copied/)).toBeInTheDocument();
     await press('I’ve saved them');
-    await waitFor(() => expect(path()).toBe('/settings'));
+    await waitFor(() => expect(path()).toBe('/settings/sign-in'));
   });
 
   test('coming back from the app keeps the codes on the screen', async () => {
@@ -192,11 +192,11 @@ describe('switching it on', () => {
   });
 
   test('long after the sign-in, the settings ask who it is first', async () => {
-    const { path } = await open('/settings', { ...ACCOUNT, hasJustSignedIn: false });
+    const { path } = await open('/settings/sign-in', { ...ACCOUNT, hasJustSignedIn: false });
     await press('Add an authenticator');
     const dialog = within(await screen.findByRole('dialog', { name: 'Is it you?' }));
     expect(dialog.getByText(/ten minutes to add an authenticator app/)).toBeInTheDocument();
-    expect(path()).toBe('/settings');
+    expect(path()).toBe('/settings/sign-in');
   });
 
   test.each([
@@ -223,7 +223,7 @@ describe('switching it on', () => {
 
 describe('switching it off', () => {
   test('only after a question', async () => {
-    const { service } = await open('/settings', PROTECTED);
+    const { service } = await open('/settings/sign-in', PROTECTED);
     await press('Switch off two-step sign-in');
     await press('Keep it on');
     expect(service.switchOffTwoSteps).not.toHaveBeenCalled();
@@ -231,13 +231,13 @@ describe('switching it off', () => {
     await press('Switch it off');
     expect(service.switchOffTwoSteps).toHaveBeenCalledExactlyOnceWith(ONA);
     expect(await screen.findByRole('button', { name: 'Add an authenticator' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
   test('it’s off when the account was read again on the way', async () => {
     let finish = () => {};
     const switchOffTwoSteps = () => new Promise<'off'>((done) => (finish = () => done('off')));
-    const { service } = await open('/settings', PROTECTED, { switchOffTwoSteps });
+    const { service } = await open('/settings/sign-in', PROTECTED, { switchOffTwoSteps });
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     vi.mocked(service.read).mockResolvedValue({ ...PROTECTED });
@@ -247,7 +247,7 @@ describe('switching it off', () => {
   });
 
   test('it’s on again when another tab switched it on', async () => {
-    const { service } = await open('/settings', PROTECTED);
+    const { service } = await open('/settings/sign-in', PROTECTED);
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     await screen.findByRole('button', { name: 'Add an authenticator' });
@@ -257,14 +257,18 @@ describe('switching it off', () => {
   });
 
   test('long after the sign-in, it asks who it is', async () => {
-    await open('/settings', PROTECTED, { switchOffTwoSteps: async () => 'too-long-ago' });
+    await open('/settings/sign-in', PROTECTED, { switchOffTwoSteps: async () => 'too-long-ago' });
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     expect(await screen.findByText(/ten minutes to switch it off/)).toBeInTheDocument();
   });
 
   test('it stays when it’s the only key of someone with a role', async () => {
-    await open('/settings', { ...PROTECTED, hasRole: true }, { switchOffTwoSteps: async () => 'last-key' });
+    await open(
+      '/settings/sign-in',
+      { ...PROTECTED, hasRole: true },
+      { switchOffTwoSteps: async () => 'last-key' },
+    );
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     const dialog = await screen.findByRole('dialog', { name: 'This is your only key' });
@@ -273,7 +277,7 @@ describe('switching it off', () => {
 
   test('someone with a role can’t show who they are with Google after it', async () => {
     const member = { ...PROTECTED, hasRole: true, hasJustSignedIn: false };
-    await open('/settings', member);
+    await open('/settings/sign-in', member);
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     await press('Add an authenticator');
@@ -282,7 +286,7 @@ describe('switching it off', () => {
   });
 
   test('without a connection, it stays on', async () => {
-    await open('/settings', PROTECTED, { switchOffTwoSteps: vi.fn().mockRejectedValue(new Error()) });
+    await open('/settings/sign-in', PROTECTED, { switchOffTwoSteps: vi.fn().mockRejectedValue(new Error()) });
     await press('Switch off two-step sign-in');
     await press('Switch it off');
     expect(await screen.findByRole('alert')).toHaveTextContent(/connection/);

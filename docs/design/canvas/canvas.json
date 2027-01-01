@@ -1243,6 +1243,20 @@
    "expand": "fill",
    "is_interactive": true,
    "page": "fields"
+  },
+  "Settings.dc.html": {
+   "x": 4230,
+   "y": 2640,
+   "w": 390,
+   "h": 844,
+   "title": "Settings"
+  },
+  "SettingsSignIn.dc.html": {
+   "x": 4700,
+   "y": 2640,
+   "w": 390,
+   "h": 844,
+   "title": "Signing in, in the settings"
   }
  },
  "order": [
@@ -1283,6 +1297,8 @@
   "EmailDeleted.dc.html",
   "EmailDeletedDark.dc.html",
   "Notifications.dc.html",
+  "Settings.dc.html",
+  "SettingsSignIn.dc.html",
   "EmailNewSignInWay.dc.html",
   "EmailNews.dc.html",
   "EmailWelcome.dc.html",
@@ -1411,7 +1427,7 @@
    "y": 2340,
    "text": "Practice, progress and settings",
    "kind": "title1",
-   "maxW": 4150
+   "maxW": 5090
   },
   "t5": {
    "x": 0,
