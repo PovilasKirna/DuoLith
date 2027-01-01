@@ -89,6 +89,7 @@ export function SiteFooter() {
         >
           <a href="/#guides">Guides</a>
           <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
           <a href="https://github.com/PovilasKirna/Gandrius">Source code</a>
         </nav>
       </div>

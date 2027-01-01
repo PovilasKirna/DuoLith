@@ -481,6 +481,7 @@ test('every address works when opened directly', async ({ page }) => {
     ['/practise', 'Practise'],
     ['/settings', 'Settings'],
     ['/privacy', 'What we save'],
+    ['/terms', 'Terms of use'],
     ['/words', 'My words'],
     ['/nowhere', 'Page not found'],
   ] as const) {
