@@ -1,6 +1,6 @@
 # Building the admin panel
 
-Agreed, 30 December 2026. All of the [order of work](#order-of-work-one-pull-request-each) is built. The course of the live site still comes from git, until the owner [changes that](../development.md#from-git-to-the-panel).
+Agreed, 30 December 2026. All of the [order of work](#order-of-work-one-pull-request-each) is built. The course of the live site has been [edited in the panel](../development.md#from-git-to-the-panel) since 31 December 2026.
 
 What the panel does is in [the admin panel](admin.md) and [the course editor](course-editor.md). This is how we build it: the tables, the endpoints, what happens when things go wrong, and the pull requests in order.
 

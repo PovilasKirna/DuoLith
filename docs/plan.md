@@ -21,19 +21,19 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 3. The API: grammar rules, course import and course versions. The app loads its lessons from it. *Built.*
 4. Guest progress: answers, XP, streaks, hearts and reviews. See the [design](design/guest-progress.md). *Built.*
 5. Sign-in with Google, emailed codes and passkeys, and then the [reminder emails](design/reminders.md), which are off until people switch them on. See the [design](design/sign-in.md). *Built.*
-6. [Four kinds of steps, and gold](design/steps.md), as described in [How Gandrius teaches](learning.md).
-7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md), in [this order](design/admin-build.md). *The first version is built.* What's left is to [edit the live course in it](development.md#from-git-to-the-panel), and to make [new topics and many lines at once](design/new-content.md) there. After that, [Claude adds them too](design/claude-in-the-panel.md), when the owner asks.
-8. A [front page, and more ways to practise](design/front-and-practice.md): a page for each word, your endings, new exercises, reports, and more to learn.
+6. [Four kinds of steps, and gold](design/steps.md), as described in [How Gandrius teaches](learning.md). *Built.* The sentences for the Practice steps are still missing, in every level.
+7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md), in [this order](design/admin-build.md). *The first version is built,* and the live course is [edited there](development.md#from-git-to-the-panel). So are [new topics and many lines at once](design/new-content.md), and [Claude's way to add them](design/claude-in-the-panel.md). What's left is the rest of [part 2](design/course-editor.md#what-it-has-to-do).
+8. A [front page, and more ways to practise](design/front-and-practice.md): a page for each word, your endings, new exercises, reports, and more to learn. *Built,* except for what there is [more to learn](design/front-and-practice.md#more-to-learn).
 
 ## A goal we keep coming back to
 
-**The course takes people [from A1 to B2](learning.md#from-the-first-word-to-b2).** It has the grammar for that, but less than a third of the words, and only short sentences. This is never one piece of work. It comes back each time we add to the course, and it starts once new content can be added in the admin panel.
+**The course takes people [from A1 to B2](learning.md#from-the-first-word-to-b2).** It has the grammar for that, but less than a third of the words, and only short sentences. This is never one piece of work. It comes back each time we add to the course, and it can start now, because new content can be added in the admin panel.
 
 | | What | Done when |
 | --- | --- | --- |
 | 1 | **More words** in every level, most of all from level 3 on | Each level has as many as [its row](learning.md#from-the-first-word-to-b2) says |
 | 2 | **Longer sentences** from level 3 on | Most of them have a second part |
-| 3 | **Short talks** in levels 3 and 4, and **texts with questions** from level 5 on | Each section of those levels has one. Both need a design first |
+| 3 | **Short talks** in levels 3 and 4, and **texts with questions** from level 5 on | Each section of those levels has one. The talks have [a draft of a design](design/short-talks.md), and the texts need one first |
 
 One level at a time, from level 1 up, because a word can only be used after it was taught. Each time, count the words again and update the table in [Where the course is now](learning.md#where-the-course-is-now).
 

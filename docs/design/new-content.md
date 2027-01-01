@@ -1,6 +1,6 @@
 # New content in the admin panel
 
-Agreed with the owner, 31 December 2026.
+Built. Agreed with the owner, 31 December 2026.
 
 **This does:** make new topics, add many lines at once, and mark a whole topic as ready, all in the [admin panel](admin.md). With what's there already, all work on the course happens on the site. Deployments are only for new features, and git only gets [a copy](../adr/0022-the-panel-is-the-source.md).
 

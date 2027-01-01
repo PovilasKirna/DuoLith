@@ -145,16 +145,16 @@ Work goes to `dev` through pull requests. Merging `dev` into `main` with a merge
 
 Vercel deploys the site and the API together: `vercel.json` lists both as services and sends `/api/` to the container. While it builds a deployment, `tools/set-up-database.sh` updates the tables, then imports and releases the course. Once the course is [edited in the panel](#from-git-to-the-panel), it isn't imported any more: the live version is released again, so that new grammar rules reach it. The script also uploads the recordings that the store doesn't have, and gives each new text its recording. If that fails, nothing is deployed. `DATABASE_URL_UNPOOLED`, when set, is used for that instead of `DATABASE_URL`.
 
-Every night a job at GitHub, `back-to-git.yml`, asks the live site for its course and for the recording of each text. What git doesn't have goes into `course/` and `rules/`, in a pull request. Until lines are corrected in the panel, only recordings can differ, and the job tries out whether the course can be written and read again. It can be started by hand on the Actions page. GitHub has to allow it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".
+Every night a job at GitHub, `back-to-git.yml`, asks the live site for its course and for the recording of each text. What git doesn't have goes into `course/` and `rules/`, in a pull request. It can be started by hand on the Actions page. GitHub has to allow it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".
 
 ### From git to the panel
 
-At first, the course comes from git, and nothing can be corrected on the live site. This changes it, once and for good:
+At first, the course came from git, and nothing could be corrected on the live site. On 31 December 2026 that changed, once and for good. Another site, with a database of its own, starts with git again. This is how to change it there:
 
-1. Run the job `back-to-git.yml` by hand on the Actions page. It has to end with "That was only to try it out" and without an error, so the course can be copied back.
-2. Check out the commit that is live, and run [`edit-in-panel`](#the-api) with the `DATABASE_URL` of the live site. Neon shows that address, Vercel doesn't. Make sure that it isn't the test site's: `select max(number) from course.releases` gives the last of the `versions` that `/api/course/releases` of the live site lists. When the test site lists the same last one, go by the names in Neon. The command refuses when the live version isn't the same as the files, so no correction in git gets lost.
+1. Try out whether its course can be copied back: `node tools/back-to-git.js <Gandrius.Api.dll> https://<the site>`, from the main folder and on a branch of its own, because it can commit recordings. It has to say "That was only to try it out" and end without an error. The job at GitHub can't do this, because it always asks gandrius.lt.
+2. Check out the commit that is live there, and run [`edit-in-panel`](#the-api) with the `DATABASE_URL` of the same site. Neon shows that address, Vercel doesn't. Make sure that it isn't another site's: `select max(number) from course.releases` gives the last of the `versions` that `/api/course/releases` of the site lists. When another site lists the same last one, go by the names in Neon. The command refuses when the live version isn't the same as the files, so no correction in git gets lost.
 
-After that, don't edit `course/` in git for the live site: the next copy writes over it. Lines that aren't ready are only in the database then, because the copy has what learners get.
+So don't edit `course/` in git for the live site: the next copy writes over it. Lines that aren't ready are only in the database then, because the copy has what learners get.
 
 To add a migration: `dotnet ef migrations add <Name> --project src/Gandrius.Infrastructure -o Database/Migrations`.
 
