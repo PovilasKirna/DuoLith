@@ -18,7 +18,7 @@ A question about the page that's already open is a dialog, not a page.
 
 The pages that the build writes as finished HTML have a layout of their own: the front page, the page with all guides, and each guide. Their buttons follow the same order.
 
-**Their big picture is a day in light mode and a night in dark mode** (`web/src/site/Sky.tsx`), over a forest, a field of wheat with poppies and cornflowers (`web/src/site/Fields.tsx`), and a wooden house. At night there's a moon, and somebody in the house turns the lights on and off. Whatever stands in it stands on something: grass covers the foot of the house, and a nest is on a card or a pole. The trees never stand behind words.
+**Their big picture is a day in light mode and a night in dark mode** (`web/src/site/Sky.tsx`), over a forest, a field of wheat with poppies and cornflowers (`web/src/site/Fields.tsx`), and a wooden house. At night there's a moon, and somebody in the house turns the lights on and off. Whatever stands in it stands on something: grass covers the foot of the house, and a nest is on a card or a pole. A hill goes on to the edge of a phone, or comes down to the land. It never ends in the sky. The trees never stand behind words.
 
 ### A full page
 
