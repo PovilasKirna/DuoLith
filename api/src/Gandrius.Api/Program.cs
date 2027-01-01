@@ -1,7 +1,7 @@
-using System.Text.Json.Serialization;
 using Gandrius.Api;
 using Gandrius.Api.Accounts;
 using Gandrius.Api.Admin;
+using Gandrius.Api.Claude;
 using Gandrius.Api.Course;
 using Gandrius.Api.Health;
 using Gandrius.Api.Hosting;
@@ -21,22 +21,7 @@ builder.AddContainerHosting();
 builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection.KeyManagement.KeyRingProvider", LogLevel.None);
 builder.Services.AddOpenApi(options => options.RequireKind().SayNullOnce());
 
-builder.Services.ConfigureHttpJsonOptions(options =>
-{
-    // Numbers are only numbers. By default they can also be sent as text, and the generated client would allow for that.
-    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
-
-    // A request that leaves something out is refused. By default the missing part would be false, 0 or null.
-    options.SerializerOptions.RespectRequiredConstructorParameters = true;
-    options.SerializerOptions.RespectNullableAnnotations = true;
-
-    // The fields of an object have no order. By default the kind of an event would have to come first.
-    options.SerializerOptions.AllowOutOfOrderMetadataProperties = true;
-    options.SerializerOptions.RefuseMissingKind();
-    options.SerializerOptions.AddAdminNames();
-    options.SerializerOptions.AddRecordingNames();
-    options.SerializerOptions.AddCourseNames();
-});
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.ReadStrictly());
 builder.Services.AddProblemDetails();
 
 // Without this, a malformed request is an unexpected error in development, and only elsewhere a 400.
@@ -52,6 +37,7 @@ builder.Services.AddInfrastructure(direct: isCommand, builder.Configuration[Cook
 builder.Services.AddEmails(orToLog: builder.Environment.IsDevelopment());
 builder.Services.AddRecordings();
 builder.Services.AddScoped<CourseEditing>().AddScoped<ReadLine>();
+builder.Services.AddClaude();
 
 var app = builder.Build();
 if (isCommand)
@@ -66,6 +52,7 @@ app.UseOnlyThisSite();
 // Answers when Google sends someone back. It reads no cookie for other requests.
 app.UseAuthentication();
 app.UseAdminAccess();
+app.UseClaudeAccess();
 
 var api = app.MapGroup("/api");
 api.MapOpenApi("/openapi/{documentName}.json");
@@ -77,6 +64,7 @@ api.MapAccount();
 api.MapReminders();
 api.MapReports();
 api.MapAdmin();
+api.MapClaude();
 
 app.Run();
 return 0;

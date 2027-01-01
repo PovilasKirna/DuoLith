@@ -90,6 +90,15 @@ internal sealed class Panel : IDisposable
         return browser;
     }
 
+    /// <summary>A key of theirs, as the page shows it once.</summary>
+    public static async Task<(Guid Id, string Secret)> MakeKeyAsync(Person admin, string name = "My Claude")
+    {
+        using var response = await admin.Browser.PostAsJsonAsync("/api/admin/keys", new { by = admin.Learner, name });
+        response.EnsureSuccessStatusCode();
+        var made = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return (made.GetProperty("key").GetProperty("id").GetGuid(), made.GetProperty("secret").GetString()!);
+    }
+
     private HttpClient NewBrowser(WebApplicationFactory<Program> api)
     {
         var browser = api.CreateClient(new WebApplicationFactoryClientOptions
