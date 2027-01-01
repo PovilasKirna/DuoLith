@@ -30,7 +30,7 @@ import { SignInPage } from '@/account/SignInPage';
 import { SigningInPage } from '@/account/SigningInPage';
 import { canSwitchOff, SwitchOffPage } from '@/account/SwitchOffPage';
 import { TwoStepPage } from '@/account/TwoStepPage';
-import { useAccount } from '@/account/useAccount';
+import { useAccount, useFreshAccount } from '@/account/useAccount';
 import { useTimeZone } from '@/account/useTimeZone';
 import {
   AdminGate,
@@ -100,6 +100,7 @@ const LastLevel = createContext<RefObject<number | null>>({ current: null });
 const rootRoute = createRootRouteWithContext<{ load: CourseLoader }>()({
   component: function Root() {
     useTimeZone();
+    useFreshAccount();
     const lastLevel = useRef<number | null>(null);
     return (
       <LastLevel value={lastLevel}>
@@ -130,7 +131,7 @@ const homeRoute = createRoute({
     const course = useCourse();
     const store = useProgress();
     const isNew = !hasStarted(store.progress);
-    const account = useAccount(isNew);
+    const account = useAccount();
     const wentBack = useLocation({ select: ({ state }) => state.wentBack });
     if (!isNew) return <Navigate to="/learn/$level" params={{ level: homeLevel(course, store) }} replace />;
     // Someone who has just made an account doesn't have to hear what this is.

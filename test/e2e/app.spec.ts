@@ -143,9 +143,7 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
   await playLesson(page);
   await results('Lesson 2 of 3 is done.');
   await open('Start: Letters, new, lesson 3 of 3', 'Start +10 XP');
-  const account = page.waitForResponse('**/api/account');
   await playLesson(page);
-  await (await account).finished();
   await results('This step is done.');
   await press(page, 'Not now'); // They don't sign in.
 
@@ -363,6 +361,23 @@ test('a code from an email only works when it is right', async ({ page, isMobile
     await page.reload();
   }
   await expect(problem).toContainText('That’s not the code');
+});
+
+test('the account is on the page from its first moment', async ({ page }) => {
+  await page.route('**/api/account', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await route.continue();
+  });
+  // Notes what the settings show when their heading first appears.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('h1')?.textContent !== 'Settings') return;
+      observer.disconnect();
+      document.documentElement.dataset.first = document.body.innerText;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/settings');
+  await expect(page.locator('html')).toHaveAttribute('data-first', /Keep your progress/);
 });
 
 test('a lesson that has started can be finished without a connection', async ({ page, context }) => {

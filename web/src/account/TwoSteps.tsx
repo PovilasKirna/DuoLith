@@ -16,10 +16,12 @@ import { Problem } from '@/ui/Problem';
 import { NO_CONNECTION, useAttempt } from './FormPage';
 import { SignInAgain } from './SignInAgain';
 import { Stays } from './Stays';
+import { useRefreshAccount } from './useAccount';
 import { useIfJustSignedIn } from './useIfJustSignedIn';
 
 /** Whether someone has two steps, and what to call after switching them off. */
 export function useTwoSteps(account: Account | 'failed' | null) {
+  const refresh = useRefreshAccount();
   const [last, setLast] = useState(account);
   // Until the account is read again. Another tab can switch it on by then.
   const [isSwitchedOff, setSwitchedOff] = useState(false);
@@ -28,7 +30,11 @@ export function useTwoSteps(account: Account | 'failed' | null) {
     setSwitchedOff(false);
   }
   const isOn = !!account && account !== 'failed' && account.hasTwoSteps && !isSwitchedOff;
-  return { isOn, onSwitchOff: () => setSwitchedOff(true) };
+  function onSwitchOff() {
+    setSwitchedOff(true);
+    void refresh();
+  }
+  return { isOn, onSwitchOff };
 }
 
 type Props = {

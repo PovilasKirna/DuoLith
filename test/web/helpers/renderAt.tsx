@@ -3,8 +3,10 @@ import { course, load as loadFromFile } from '@test/helpers/engine';
 import { fakeSound } from '@test/helpers/fakes';
 import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
+import { AccountProvider } from '@/account/AccountProvider';
 import { createAppRouter } from '@/app/router';
 import {
+  type Account,
   type AccountService,
   type CourseLoader,
   type Services,
@@ -28,6 +30,8 @@ type Options = {
   sound?: Partial<Sound>;
   load?: Partial<CourseLoader>;
   account?: AccountService;
+  /** What the server said about the account while the app loaded. */
+  atStart?: Account;
   switchEmailOff?: Services['switchEmailOff'];
   findMistakes?: Services['findMistakes'];
   wide?: boolean;
@@ -38,11 +42,12 @@ type AppProps = {
   store: ProgressSource;
   sound: Sound;
   account: AccountService | null;
+  atStart?: Account;
   switchEmailOff: Services['switchEmailOff'];
   findMistakes: Services['findMistakes'];
 };
 
-function App({ router, store, sound, account, switchEmailOff, findMistakes }: AppProps) {
+function App({ router, store, sound, account, atStart, switchEmailOff, findMistakes }: AppProps) {
   return (
     <ServicesProvider
       services={{
@@ -56,7 +61,9 @@ function App({ router, store, sound, account, switchEmailOff, findMistakes }: Ap
         progress: useProgressStore(store),
       }}
     >
-      <RouterProvider router={router} />
+      <AccountProvider atStart={atStart}>
+        <RouterProvider router={router} />
+      </AccountProvider>
     </ServicesProvider>
   );
 }
@@ -70,6 +77,7 @@ export async function renderAt(
     sound,
     load,
     account,
+    atStart,
     switchEmailOff = async () => {},
     findMistakes = async () => [],
     wide = false,
@@ -110,6 +118,7 @@ export async function renderAt(
       store={store}
       sound={voice}
       account={account ?? null}
+      atStart={atStart}
       switchEmailOff={switchEmailOff}
       findMistakes={findMistakes}
     />,

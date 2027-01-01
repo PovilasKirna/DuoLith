@@ -3,7 +3,7 @@ import { useAccountService } from '@/app/services';
 import { useTitle } from '@/layout/useTitle';
 import { CodePage, useEmailCode } from './emailCode';
 import { ADDRESS, FieldPage, NO_CONNECTION, StepPage, useAttempt } from './FormPage';
-import { useAccount } from './useAccount';
+import { useAccount, useRefreshAccount } from './useAccount';
 
 type Props = { onDone: () => void };
 
@@ -37,6 +37,7 @@ export function AddEmailPage({ onDone }: Props) {
 function Steps({ learner, onDone }: Props & { learner: string }) {
   const service = useAccountService();
   const { sent, step, setStep, code, address, setAddress, send, check, forget } = useEmailCode(learner);
+  const refresh = useRefreshAccount();
   const attempt = useAttempt();
 
   async function add(digits: string) {
@@ -44,10 +45,11 @@ function Steps({ learner, onDone }: Props & { learner: string }) {
     return check(
       digits,
       (typed) => service.addEmail({ ...typed, learner }),
-      (result) => {
+      async (result) => {
         // The code still works for someone who only has to sign in again.
         if (result !== 'too-long-ago') forget();
         if (result === 'added') {
+          await refresh(); // The settings show it at once.
           onDone();
           return null;
         }

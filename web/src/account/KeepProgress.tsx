@@ -11,7 +11,7 @@ const OFFERS = [1, 4, 12];
 export function useSignInOffer(before: number): string[] {
   const now = Object.keys(useProgress().progress.lessonsDone).length;
   const isTime = OFFERS.some((count) => before < count && count <= now);
-  const account = useAccount(isTime);
+  const account = useAccount();
   const isGuest = account !== 'failed' && !account?.waysToSignIn.length;
   return isTime && isGuest ? waysOffered(account) : [];
 }

@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { createAccountService, takeSignInProblem } from './api/account';
+import { AccountProvider } from './account/AccountProvider';
+import { createAccountService, readAccount, takeSignInProblem } from './api/account';
 import { loadCourse } from './api/course';
 import { countEmailVisit, switchEmailOff } from './api/emails';
 import { mistakesOn } from './api/mistakes';
@@ -9,6 +10,7 @@ import { loadRecordings } from './api/recordings';
 import { reportsOn } from './api/reports';
 import { createAppRouter } from './app/router';
 import {
+  type Account,
   type AccountService,
   type Course,
   type Services,
@@ -34,17 +36,26 @@ type Loaded = {
   course: Course;
   sound: Sound;
   account: AccountService | null;
+  /** Null when it's still on its way, or couldn't be read. */
+  accountAtStart: Account | null;
   sendReport: Services['sendReport'];
   findMistakes: Services['findMistakes'];
   store: ProgressSource;
   router: ReturnType<typeof createAppRouter>;
 };
 
+/** The app doesn't wait longer than this for who someone is, once it has the course. */
+const ACCOUNT_WAIT_MS = 500;
+
 async function start(): Promise<Loaded> {
   const problem = takeSignInProblem();
   countEmailVisit();
-  const [{ version, course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
   const storage = browserStorage();
+  // At the same time as the course, so that no page has to add it later.
+  const reading = canSync(storage) ? readAccount().catch(() => null) : null;
+  const [{ version, course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
+  const tooLong = new Promise<null>((resolve) => setTimeout(resolve, ACCOUNT_WAIT_MS, null));
+  const accountAtStart = await Promise.race([reading, tooLong]);
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
   const store = createProgressStore({
     course,
@@ -65,7 +76,7 @@ async function start(): Promise<Loaded> {
   const router = createAppRouter({ load });
   const account = sync ? createAccountService(sync, problem) : null;
   const versioned = { sendReport: reportsOn(version), findMistakes: mistakesOn(version) };
-  return { course, store, router, account, ...versioned, sound: { ...sound, effect } };
+  return { course, store, router, account, accountAtStart, ...versioned, sound: { ...sound, effect } };
 }
 
 // Once for the whole app, so not inside a component.
@@ -81,7 +92,7 @@ export function App() {
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, account, sendReport, findMistakes, store, router }: Loaded) {
+function Pages({ course, sound, account, accountAtStart, store, router, ...versioned }: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.
@@ -89,10 +100,10 @@ function Pages({ course, sound, account, sendReport, findMistakes, store, router
     document.documentElement.toggleAttribute('data-no-haptics', !haptics);
   }, [haptics]);
   return (
-    <ServicesProvider
-      services={{ course, sound, progress, judge, account, switchEmailOff, sendReport, findMistakes }}
-    >
-      <RouterProvider router={router} />
+    <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff, ...versioned }}>
+      <AccountProvider atStart={accountAtStart}>
+        <RouterProvider router={router} />
+      </AccountProvider>
     </ServicesProvider>
   );
 }
