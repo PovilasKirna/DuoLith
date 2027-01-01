@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
-import type { People, PersonWithRole, Right } from '@/api/admin';
+import type { PersonWithRole } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { Button } from '@/ui/Button';
 import { Dialog, DialogContent } from '@/ui/Dialog';
-import { Icon } from '@/ui/Icon';
 import { AdminHeader } from './AdminFrame';
 import { ChangeRole } from './ChangeRole';
 import { GiveRole } from './GiveRole';
@@ -15,18 +14,6 @@ import { SignInFirst } from './SignInFirst';
 import { useAdmin } from './useAdmin';
 import { type PeopleActions, usePeople } from './usePeople';
 import { capital, dayOf, whenWas } from './words';
-
-const RIGHTS: Record<Right, string> = {
-  'check-lines': 'Check lines and their sound',
-  'edit-course': 'Change the course',
-  'decide-answers': 'Decide on wrong answers',
-  'see-insights': 'See the insights',
-  'make-recordings': 'Make and choose recordings',
-  release: 'Release, and go back',
-  'manage-people': 'See accounts, and give roles',
-  'see-history': 'See the whole history',
-  'use-claude': 'Let Claude work on the course',
-};
 
 /** Who can get into the panel, and what they may do. */
 export function PeoplePage() {
@@ -73,7 +60,6 @@ export function PeoplePage() {
           }}
         />
       </section>
-      <RolesTable roles={loaded.roles} />
       <Dialog open={!!changing || mustSignIn} onOpenChange={(isOpen) => !isOpen && close()}>
         <DialogContent uninvited returnTo={changing ? pressed : undefined} aria-describedby={undefined}>
           {mustSignIn ? (
@@ -168,51 +154,5 @@ function PeopleTable({ people, onChange }: TableProps) {
         })}
       </tbody>
     </table>
-  );
-}
-
-function RolesTable({ roles }: Pick<People, 'roles'>) {
-  return (
-    <section aria-labelledby="roles" className="flex flex-col gap-2">
-      <h2 id="roles" className="text-lg font-bold">
-        Who may do what
-      </h2>
-      <table className="w-full border-collapse text-left">
-        <thead className="border-b-2 border-line text-sm text-muted">
-          <tr>
-            <td />
-            {roles.map(({ role }) => (
-              <th key={role} scope="col" className="w-[24%] py-2 font-semibold">
-                {capital(role)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {(Object.keys(RIGHTS) as Right[]).map((right) => (
-            <tr key={right} className="border-b-2 border-line last:border-0">
-              <th scope="row" className="py-3 pr-4 leading-snug font-semibold">
-                {RIGHTS[right]}
-              </th>
-              {roles.map(({ role, rights }) => (
-                <td key={role} className="py-3">
-                  {rights.includes(right) ? (
-                    <span className="flex items-center gap-1.5 text-right-ink">
-                      <Icon name="check" size={18} weight={3} />
-                      Yes
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1.5 text-muted">
-                      <Icon name="x" size={18} weight={3} />
-                      No
-                    </span>
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
   );
 }

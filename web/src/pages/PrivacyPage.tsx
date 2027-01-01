@@ -1,38 +1,19 @@
-import { type ReactNode, useEffect, useRef } from 'react';
-import { StepPage } from '@/account/FormPage';
 import { useAccount } from '@/account/useAccount';
 import { useProgress } from '@/app/services';
-import { useTitle } from '@/layout/useTitle';
-import { TextLink } from '@/ui/TextLink';
-
-/** Somebody has to read what arrives here. */
-const CONTACT = 'gandrius@povilaskirna.com';
+import { List, LongRead, Part } from './LongRead';
 
 /** Has to stay true: change it together with what the API saves, and with the date. */
 export function PrivacyPage({ onBack }: { onBack: () => void }) {
   const { learner } = useProgress().progress;
   const account = useAccount();
   const isGuest = account && account !== 'failed' && !account.waysToSignIn.length;
-  const heading = useRef<HTMLHeadingElement>(null);
-  useTitle('What we save');
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
-    <StepPage onBack={onBack}>
-      <header className="flex flex-col gap-3">
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="text-3xl leading-[1.1] font-extrabold outline-none wrap-anywhere"
-        >
-          What we save
-        </h1>
-        <p className="text-lg leading-normal">
-          What Gandrius saves about you, why, and how to have it erased. We show no ads and sell nothing. No
-          other company follows what you do here.
-        </p>
-        <p className="text-muted">Last changed on 31 December 2026</p>
-      </header>
-
+    <LongRead
+      title="What we save"
+      intro="What Gandrius saves about you, why, and how to have it erased. We show no ads and sell nothing. No other company follows what you do here."
+      changed="1 January 2027"
+      onBack={onBack}
+    >
       <Part title="While you learn">
         <List>
           <li>
@@ -153,26 +134,6 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           country.
         </p>
       </Part>
-
-      <Part title="Who we are">
-        <p>
-          Gandrius is made by Povilas Kirna. Write to{' '}
-          <TextLink href={`mailto:${CONTACT}`}>{CONTACT}</TextLink>.
-        </p>
-      </Part>
-    </StepPage>
+    </LongRead>
   );
-}
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2.5 leading-normal">
-      <h2 className="text-xl font-bold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function List({ children }: { children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-muted">{children}</ul>;
 }

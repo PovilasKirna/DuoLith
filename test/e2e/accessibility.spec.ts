@@ -69,8 +69,15 @@ async function inspect(page: Page, what: string, part = 'html') {
 }
 
 test('the guides', async ({ page }) => {
-  await page.goto('/#guides');
-  const cards = page.getByRole('region', { name: /^Free guides/ }).getByRole('link');
+  await page.goto('/guides');
+  await inspect(page, 'all guides');
+  const search = page.getByRole('searchbox');
+  await search.fill('ending');
+  await inspect(page, 'guides found');
+  await search.fill('weather');
+  await inspect(page, 'no guide found');
+  await press(page, 'Show all guides');
+  const cards = page.getByRole('main').getByRole('link');
   const guides = await cards.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
   expect(guides.length).toBeGreaterThan(0);
   for (const guide of guides) {
@@ -133,9 +140,6 @@ test('the pages around lessons', async ({ page }) => {
     ['/words/w-kate', 'katė'],
     ['/words/3w-senas', 'senas'],
     ['/settings', 'Settings'],
-    ['/privacy', 'What we save'],
-    ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
-    ['/nowhere', 'Page not found'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
@@ -150,6 +154,19 @@ test('the pages around lessons', async ({ page }) => {
   await page.getByRole('link', { name: 'Back to my words' }).click();
   await expect(page.getByText('You know it')).toBeAttached();
   await inspect(page, 'my words with one that they know');
+});
+
+test('the pages that need no lesson first', async ({ page }) => {
+  for (const [path, heading] of [
+    ['/privacy', 'What we save'],
+    ['/terms', 'Terms of use'],
+    ['/emails/off/AAAA/streak', 'Switch off streak reminders?'],
+    ['/nowhere', 'Page not found'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeAttached();
+    await inspect(page, path);
+  }
   await page.goto('/emails/off/AAAA/away');
   await press(page, 'Switch them off');
   await expect(page.getByRole('heading', { name: 'Emails after a break are off' })).toBeVisible();

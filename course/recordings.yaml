@@ -112,7 +112,7 @@ ar tavo senelė namie: {hash: 03ca07f35e05cf6f35b6c1b1078a2e11e9e12708745f449960
 ar tavo tėtis namie: {hash: 30ee9b3e9ce7674cded2ea75b2503a97b717616601982ab4e31960a0c76b9224, voice: rima, way: alone, number: 408}
 ar tu dirbi mokykloje: {hash: 7af4ea30fc894cf458ec028519af600cf538f18d78fe88df9bf9cbef604167c3, voice: george, way: alone, number: 19}
 ar tu eini namo: {hash: a2cd55fcf3b4c5dcc5f2945610f5b8ec55da619ac5de99b544fabd77935e3190, voice: rima, way: alone, number: 365}
-ar tu esi ona: {hash: fd28427112039baec3e2e3bdc07455a1927be7f3e105bcddff73a194d862983c, voice: rima, way: alone, number: 401}
+ar tu esi ona: {hash: ab0a7b215ea7fcc48a7606c2ab098af12a853f70bad35e944d91497f1cd0dfef, voice: rima, way: alone}
 ar tu esi tomas: {hash: a1064a65f6b8121c6586eaa550af0fdb28dd62c7e4b4be4a9e6e82df212cdd3e, voice: alice, way: alone, number: 17}
 ar tu gimei kaime: {hash: 05063c72126dfc7bec39c8ce88ce08f150df194ea403cc926231d497dbd1f258, voice: rima, way: alone, number: 284}
 ar tu norėtum keliauti: {hash: f451395ba99e04e32a832613fd11feb1ab84765b2daf7ada9b99c1174951e137, voice: jessica, way: alone, number: 104}
@@ -861,18 +861,18 @@ kviečiu tave į svečius šeštadienį: {hash: a8c01c83dbdeb0e901e2552be90755d2
 kvieskite policiją: {hash: a013a700fc658a1eec53c6c6a382f040ba46f7b502e9b4426d9b283217acabf8, voice: rima, way: alone, number: 754}
 kvietimas: {hash: c9455c938801399eeead15919197aeb28da2a5cf98a6385c27e6577e4d018062, voice: jessica, way: list, number: 208}
 laba diena: {hash: ea2b1a238292fe8d3daa748c8a8904144f12788a6a53e2b580bfc246c3b27cb8, voice: alice, way: alone, number: 11}
-laba diena aš esu ona: {hash: b463c7648bc5bed3416d45ecab77e12344615ba56a5e9da81e01652dd9427ca2, voice: rima, way: alone, number: 395}
-laba diena koks tavo vardas: {hash: 87d03ada9d3a74346b36402e006ab69ec6adbfab257c547a08f620689b23d9dc, voice: rima, way: alone, number: 393}
+laba diena aš esu ona: {hash: a4d7d7f7c94cdad75d6d946158871f0f536bd2dae9d952a3985a143838ba19d8, voice: rima, way: alone}
+laba diena koks tavo vardas: {hash: 9cfe1a1f619c21291cda0ff6c372d34aae662d9bc925c0e1a71c1baf03e95b3b, voice: rima, way: alone}
 labai skanu ačiū: {hash: cce69f363716ff9430090381b5ebd2d459cd90d6b35e681a926b50dc33ebafbd, voice: george, way: alone, number: 115}
 labas: {hash: 2bf830b2c4f5b6137ec6ba7311df08038c4d82718393ca828c8bb56339baedb5, voice: will, way: list, number: 101}
 labas ar tu esi tomas: {hash: 6b55c1d08fbfd664d53e9147da198de81176f61b8559daf111fbe7ea0508db67, voice: rima, way: alone, number: 404}
-labas aš esu ona: {hash: b5e646989095d1800c70e3944b98f7de9b9627083bbedccd53abc154f06f661b, voice: rima, way: alone, number: 397}
-labas aš esu tomas: {hash: ebe3e3f2363330d8f3de000f4b04fe3fa9a764261b05d7bb44b42085b1c50166, voice: rima, way: alone, number: 398}
+labas aš esu ona: {hash: d9e8182627ff422a4c580389a569166eb05be0b8a854780cedbead961ec27891, voice: rima, way: alone}
+labas aš esu tomas: {hash: 3fc8347a1604276f71a3757911535013a97734b414b4084a2da4b7cfd2781f3b, voice: george, way: alone}
 labas egle: {hash: ebcbbd919e9ee745420e03fb40c52b43b98e01a5f3028eff999ce6c958b01fdc, voice: will, way: alone, number: 30}
 labas jonai: {hash: 6b1a71cf49df24ca0d6d46a40493aff78e550382b3d110edae9ad8f0f3d2de85, voice: jessica, way: alone, number: 29}
-labas koks tavo vardas: {hash: b8875fcbd938c13ada72f0d8b4503ea43f422fe72e66ea254df929cbc405c470, voice: rima, way: alone, number: 396}
-labas mano vardas ona: {hash: 9d22668e2d2e9a5c34ed772eba607ad0cf2b065c56a3841e28a8657259d2ccba, voice: rima, way: alone, number: 394}
-labas ona kaip sekasi: {hash: 722abaced0c96a7d2543d0ef264638f4b68ab052ce3d05c63a8532dbd4d791a0, voice: rima, way: alone, number: 400}
+labas koks tavo vardas: {hash: 4f7c74993e92ee493ebfa85994c444c45dad0f69c8a505b81654b565d21bd60b, voice: rima, way: alone}
+labas mano vardas ona: {hash: 6df228b453833ddecd4fcd6d8674210fe8446d1cbeadb204e83e38dba65a6f67, voice: rima, way: alone}
+labas ona kaip sekasi: {hash: 4a849e9a9c2b8cb483da5241ab82d7cb5071f7583304c54f75af43711eb75d6d, voice: rima, way: alone}
 lagaminas: {hash: a0f3f1252fd66352297f6793d1719886a6a5d4aba97bd051f307c6fd075fa295, voice: will, way: list, number: 138}
 laikas miegoti: {hash: fef30a744b0ccabadba998ff2233580fd2de13a66315ef1e71096d336514d419, voice: jessica, way: alone, number: 116}
 laikykitės kartu: {hash: e8df42c0386820d719204e8257c31c97a026ced3e62f374ad65970fca91df8d4, voice: jessica, way: alone, number: 201}
@@ -1008,7 +1008,7 @@ mano kambarys tvarkingas: {hash: 5d5bcddcc1a47e4eb6e4d9ffe44da465648a9502579e94d
 mano katė juoda: {hash: b52d9f034d2fee45effed56ca6d89a7f4472edc711093cb450ecd3b80457bdd2, voice: rima, way: alone, number: 581}
 mano katė maža: {hash: 9fff99d87b433001e9601a45444692a9b9206908a211fba52d623d0246bb07e0, voice: alice, way: alone, number: 95}
 mano katė nemėgsta vandens: {hash: 7b5ca693d9870188c1d7305d5f03083d791793bd11306c27fe3879a97ac2497b, voice: will, way: alone, number: 228}
-mano kėdė geltona: {hash: efea68b9c5574bee4c5f6ed12eb551b3b234df6504a87b24c5d45a7453baaf88, voice: rima, way: alone, number: 330}
+mano kėdė geltona: {hash: 2a35a49cd79e1e741974a2ae223cbecb92788423bb6c0d4e4e6a3b18e1f20e2b, voice: rima, way: alone}
 mano kroviklis namie: {hash: 02d7f9812a139df33c5070e52c2ad2fcefd0528d9ee3adf33e0b41e595b2ca77, voice: rima, way: alone, number: 258}
 mano lova balta: {hash: b5ede6924964bbbbb998bd8c2e57a65dc6cb557db4150b50e2d9c5b9a5768200, voice: rima, way: alone, number: 592}
 mano mama dirba biure: {hash: a9bf9a8598080a4cbcc559bc8de5d40cc27aa29991f825f1f222a36fedc02014, voice: rima, way: alone, number: 684}
@@ -1906,7 +1906,7 @@ virtuvėje nėra viryklės: {hash: 2f6b2a7542d03526e735a145fccabd952c02d88ae01c4
 viskas bus gerai: {hash: 56afca35e49a2698f856f2cf16bc74ce73f661466905385809acbd52d6246b33, voice: rima, way: alone, number: 714}
 viskas buvo labai skanu: {hash: d8887ab0684ac481264fb1441e0ac4eb83fff75dc7fdf2b1092259a9d773d6ee, voice: jessica, way: alone, number: 154}
 viso gero: {hash: 5b2b035f45c3c0804e9b48d91c6d7795ed687df8b86eea846f75c8653b14fd73, voice: alice, way: alone, number: 15}
-viso gero ona: {hash: db359672108bf0f6bdf991ceee6c34f0c992940e5949804444439f21c927bd67, voice: rima, way: alone, number: 402}
+viso gero ona: {hash: d09a2d81e8aa62a151fae2d7ffd0dbf8dcc05293925b19993d55671ebd3ce500, voice: rima, way: alone}
 višta: {hash: e4d9302e349d9a96e831c029e71083d79af2b393dd93270486438b99631a3b24, voice: will, way: list, number: 58}
 vištą mato arklys: {hash: 02e65dbf5f0abdc6728b7e520b2e547771f2bdbdf10cca8935408de8b72d24b7, voice: rima, way: alone, number: 876}
 vištiena: {hash: 9ccb1d04fd389f0d1a33b13c2946faf9ee9ea16aff22b87788682c8f1fce32f1, voice: rima, way: list, number: 72}

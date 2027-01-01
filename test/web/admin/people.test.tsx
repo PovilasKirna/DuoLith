@@ -118,7 +118,7 @@ test('an admin finds someone, names them, and makes them an editor', async () =>
   await find();
   const card = await screen.findByRole('region', { name: 'lina@example.com' });
   expect(card).toHaveTextContent('Learning since 3 November, last here 30 December');
-  expect(card).toHaveTextContent('Passkey');
+  expect(card).toHaveTextContent('Has a passkey.');
   const button = within(card).getByRole('button', { name: 'Make an editor' });
   expect(button).toBeDisabled();
   await userEvent.type(within(card).getByRole('textbox', { name: 'Name that the others see' }), ' Lina ');
@@ -132,6 +132,28 @@ test('an admin finds someone, names them, and makes them an editor', async () =>
   ]);
   expect(screen.getByRole('row', { name: /^Lina/ })).toHaveTextContent('Editor28 December, by OnaNot yet');
   expect(screen.getByRole('row', { name: /^Ona/ })).toHaveTextContent('You');
+});
+
+test('the role says what it does where it is chosen', async () => {
+  const { asked } = await open({ people: [ona, person()] });
+  const editor = 'An editor checks lines, changes the course and sees the insights.';
+  const admin = 'An admin does everything, also recordings, releases and people.';
+  const choose = async (place: HTMLElement) => {
+    const role = within(place).getByRole('combobox', { name: 'Role' });
+    expect(role).toHaveAccessibleDescription(editor);
+    await userEvent.selectOptions(role, 'Admin');
+    expect(role).toHaveAccessibleDescription(admin);
+  };
+  await find();
+  const card = await screen.findByRole('region', { name: 'lina@example.com' });
+  await choose(card);
+  await userEvent.type(within(card).getByRole('textbox', { name: 'Name that the others see' }), 'Lina');
+  await userEvent.click(within(card).getByRole('button', { name: 'Make an admin' }));
+  expect(await screen.findByText(/^Lina is an admin now/)).toBeInTheDocument();
+  expect(asked.at(-1)).toBe(`PUT /people/${LINA} {"name":"Lina","role":"admin"}`);
+
+  await press('Change Lina');
+  await choose(await screen.findByRole('dialog', { name: 'Lina' }));
 });
 
 test.each([
@@ -154,7 +176,7 @@ test('someone gets another role in the list', async () => {
   await press('Change Lina');
   const dialog = await screen.findByRole('dialog', { name: 'Lina' });
   expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
-  await userEvent.click(within(dialog).getByRole('radio', { name: /^Admin/ }));
+  await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: 'Role' }), 'Admin');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   expect(asked).toEqual([`PUT /people/${LINA} {"name":"Lina","role":"admin"}`]);

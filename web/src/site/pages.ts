@@ -1,5 +1,8 @@
-import type { ComponentType } from 'react';
+import { type ComponentType, createElement } from 'react';
 import { FrontPage } from './FrontPage';
+import { GuidesPage } from './GuidesPage';
+import { pageCount, pathOf } from './guideList';
+import { guides } from './guides';
 import { AlphabetGuide } from './guides/AlphabetGuide';
 import { CasesGuide } from './guides/CasesGuide';
 import { GreetingsGuide } from './guides/GreetingsGuide';
@@ -14,6 +17,17 @@ type SitePage = {
   Page: ComponentType;
 };
 
+const guideLists = Array.from({ length: pageCount(guides) }, (_, n): SitePage => {
+  const page = n + 1;
+  return {
+    path: pathOf(page),
+    title: `Guides to Lithuanian${page > 1 ? `, page ${page}` : ''} | Gandrius`,
+    description:
+      'Free guides to Lithuanian: cases, numbers, the alphabet, greetings and more. Search them, and hear how each line sounds.',
+    Page: () => createElement(GuidesPage, { page }),
+  };
+});
+
 /** The pages that the build writes as finished HTML, so that a search finds them. */
 export const pages: SitePage[] = [
   {
@@ -23,6 +37,7 @@ export const pages: SitePage[] = [
       'Learn Lithuanian in short, free lessons, with every ending explained. No account needed, on a phone or a computer.',
     Page: FrontPage,
   },
+  ...guideLists,
   {
     path: '/guides/cases',
     title: 'The seven Lithuanian cases | Gandrius',

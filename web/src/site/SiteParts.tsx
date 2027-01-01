@@ -5,18 +5,24 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { RowText, rowVariants } from '@/ui/Row';
 import { Stork } from '@/ui/Stork';
+import { pathOf } from './guideList';
 import { guides } from './guides';
 
 /** As wide as the text of these pages gets. */
 export const wide = 'mx-auto w-full max-w-[1120px] px-5';
 
-export function SiteHeader() {
+/** Stands on the sky of the picture below it. */
+export function SiteHeader({ isGuides = false }: { isGuides?: boolean }) {
   return (
-    <header className="bg-sky">
+    <header className="relative z-10">
       <div className={`${wide} flex flex-wrap items-center justify-between gap-3 py-4`}>
         <Logo />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <a href="#guides" className="flex min-h-11 items-center font-semibold">
+          <a
+            href={pathOf(1)}
+            aria-current={isGuides ? 'page' : undefined}
+            className="flex min-h-11 items-center font-semibold underline-offset-7 aria-[current]:underline aria-[current]:decoration-3"
+          >
             Guides
           </a>
           <Button asChild variant="outline" size="sm">
@@ -47,32 +53,40 @@ export function Heading({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-/** A card for each guide, but not for the one they're reading. */
+/** Four guides, but not the one they're reading, and the way to all of them. */
 export function GuideCards({ except }: { except?: string }) {
   return (
-    <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-x-4 gap-y-3">
-      {guides
-        .filter(({ path }) => path !== except)
-        .map(({ path, name, about, tile, level }) => (
-          <li key={path}>
-            <a href={path} className={rowVariants({ variant: 'button' })}>
-              <span
-                lang="lt"
-                aria-hidden="true"
-                className={cn(
-                  levelColour(level),
-                  'grid size-16 flex-none place-items-center rounded-2xl bg-(--level) font-extrabold text-white',
-                  tile.length > 3 ? 'text-base' : 'text-2xl',
-                )}
-              >
-                {tile}
-              </span>
-              <RowText title={name} detail={about} />
-              <Icon name="next" size={22} weight={3} className="flex-none text-muted" />
-            </a>
-          </li>
-        ))}
-    </ul>
+    <>
+      <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-x-4 gap-y-3">
+        {guides
+          .filter(({ path }) => path !== except)
+          .slice(0, 4)
+          .map(({ path, name, about, tile, level }) => (
+            <li key={path}>
+              <a href={path} className={rowVariants({ variant: 'button' })}>
+                <span
+                  lang="lt"
+                  aria-hidden="true"
+                  className={cn(
+                    levelColour(level),
+                    'grid size-16 flex-none place-items-center rounded-2xl bg-(--level) font-extrabold text-white',
+                    tile.length > 3 ? 'text-base' : 'text-2xl',
+                  )}
+                >
+                  {tile}
+                </span>
+                <RowText title={name} detail={about} />
+                <Icon name="next" size={22} weight={3} className="flex-none text-muted" />
+              </a>
+            </li>
+          ))}
+      </ul>
+      <div className="mx-auto mt-8 max-w-85">
+        <Button asChild variant="secondary">
+          <a href={pathOf(1)}>Find more guides</a>
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -87,35 +101,12 @@ export function SiteFooter() {
           aria-label="More"
           className="flex flex-wrap gap-x-6 *:flex *:min-h-11 *:items-center *:underline"
         >
-          <a href="/#guides">Guides</a>
+          <a href={pathOf(1)}>Guides</a>
           <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
           <a href="https://github.com/PovilasKirna/Gandrius">Source code</a>
         </nav>
       </div>
     </footer>
-  );
-}
-
-const CLOUD = 'M0 46a22 22 0 0 1 24-22 30 30 0 0 1 56 4 20 20 0 0 1 4 40H18A20 20 0 0 1 0 46z';
-
-/** The fields go on far above and below, so the picture fills a box of any shape. */
-export function Sky() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 1280 760"
-      preserveAspectRatio="xMidYMax slice"
-      className="absolute inset-0 -z-10 size-full"
-    >
-      <g fill="#fff" className="hidden md:block">
-        <path transform="translate(580 100) scale(1.1)" d={CLOUD} />
-        <path transform="translate(1185 112)" d={CLOUD} />
-      </g>
-      <path d="M0 600c140-56 260-40 400-6s300 10 420-26 300-20 460 26v186H0z" fill="#B5DD9F" />
-      <path d="M0 660c160-52 330-34 500-4s330 4 470-22 210-16 310 10v146H0z" fill="#8CCB74" />
-      <path d="M0 720c200-44 380-24 560 0s420 14 720-26v84H0z" fill="#4FA356" />
-      {/* Dusk in dark mode. The sky has that colour already. */}
-      <path d="M0-900h1280v1700H0z" className="fill-sky opacity-0 dark:opacity-55" />
-    </svg>
   );
 }

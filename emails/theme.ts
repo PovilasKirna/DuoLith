@@ -1,6 +1,6 @@
 import { pixelBasedPreset, type TailwindConfig } from 'react-email';
 
-export const site = 'https://gandrius.povilaskirna.com';
+export const site = 'https://gandrius.lt';
 
 /** Where mail apps find the pictures and the font. They need a full address. */
 const files = `${site}/email`;

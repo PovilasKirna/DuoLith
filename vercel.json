@@ -10,6 +10,8 @@
       "outputDirectory": "dist",
       "rewrites": [
         { "source": "/", "destination": "/index.html" },
+        { "source": "/guides", "destination": "/guides.html" },
+        { "source": "/guides/page/:number(\\d+)", "destination": "/guides/page/:number.html" },
         {
           "source": "/guides/:name(cases|numbers|alphabet|greetings|stress)",
           "destination": "/guides/:name.html"
@@ -30,8 +32,14 @@
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "gandrius\\.vercel\\.app" }],
-      "destination": "https://gandrius.povilaskirna.com/:path*",
+      "destination": "https://gandrius.lt/:path*",
       "permanent": true
+    },
+    {
+      "source": "/:path((?!api/|assets/|email/|recordings/|voice/).*)",
+      "has": [{ "type": "host", "value": "gandrius\\.povilaskirna\\.com" }],
+      "destination": "https://gandrius.lt/:path*",
+      "permanent": false
     }
   ],
   "rewrites": [

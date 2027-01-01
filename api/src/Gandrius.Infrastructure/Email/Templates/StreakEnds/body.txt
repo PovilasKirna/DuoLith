@@ -9,6 +9,6 @@ Your streak ends tonight
 
 One short lesson keeps it going.
 
-Do a lesson https://gandrius.povilaskirna.com/?email=StreakEnds&link=button
+Do a lesson https://gandrius.lt/?email=StreakEnds&link=button
 
-You switched on streak reminders. Switch them off https://gandrius.povilaskirna.com/emails/off/{{offKey}}/streak?email=StreakEnds&link=footer
+You switched on streak reminders. Switch them off https://gandrius.lt/emails/off/{{offKey}}/streak?email=StreakEnds&link=footer

@@ -64,7 +64,7 @@ for (const { name, files } of await renderEmails()) {
         ],
       );
       for (const { origin, pathname } of links) {
-        assert.equal(origin, 'https://gandrius.povilaskirna.com');
+        assert.equal(origin, 'https://gandrius.lt');
         assert.ok(text.includes(`${origin}${decodeURI(pathname)}?email=${name}&link=`), pathname);
       }
     });

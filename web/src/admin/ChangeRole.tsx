@@ -1,18 +1,13 @@
 import { useId, useState } from 'react';
-import type { PersonWithRole, Role } from '@/api/admin';
+import type { PersonWithRole } from '@/api/admin';
 import { Button, Buttons } from '@/ui/Button';
 import { DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { Input } from '@/ui/Input';
 import { Problem } from '@/ui/Problem';
-import { RadioCard } from '@/ui/RadioCard';
 import { Field } from './Field';
 import { MAX_NAME } from './GiveRole';
+import { RoleField, WHAT } from './RoleField';
 import type { PeopleActions } from './usePeople';
-
-const WHAT: Record<Role, { title: string; detail: string }> = {
-  editor: { title: 'Editor', detail: 'Changes the course and checks lines' },
-  admin: { title: 'Admin', detail: 'Everything, also people and releases' },
-};
 
 type Props = { person: PersonWithRole; people: PeopleActions; onDone: (news: string) => void };
 
@@ -73,18 +68,12 @@ export function ChangeRole({ person, people, onDone }: Props) {
             onChange={({ target }) => setName(target.value)}
           />
         </Field>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="sr-only">Role</legend>
-          {(Object.keys(WHAT) as Role[]).map((one) => (
-            <RadioCard
-              key={one}
-              name={`${id}-role`}
-              {...WHAT[one]}
-              checked={role === one}
-              onChange={() => setRole(one)}
-            />
-          ))}
-        </fieldset>
+        <div className="flex flex-col gap-1.5 text-left">
+          <RoleField role={role} onChange={setRole} describedBy={`${id}-what`} />
+          <p id={`${id}-what`} className="text-sm text-muted">
+            {WHAT[role]}
+          </p>
+        </div>
         {problem}
         <Buttons>
           <Button

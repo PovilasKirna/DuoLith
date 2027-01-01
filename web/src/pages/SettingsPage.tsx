@@ -36,6 +36,9 @@ export function SettingsPage() {
       <Button asChild variant="link">
         <Link to="/privacy">What we save</Link>
       </Button>
+      <Button asChild variant="link">
+        <Link to="/terms">Terms of use</Link>
+      </Button>
     </div>
   );
 }

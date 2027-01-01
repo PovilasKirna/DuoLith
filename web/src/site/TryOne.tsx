@@ -6,7 +6,7 @@ import { Option, optionState } from '@/exercises/Option';
 import { Speaker } from '@/exercises/Speaker';
 import { useSpeech } from '@/exercises/speech';
 import type { Drill, ItemId } from '@/types';
-import { Stork } from '@/ui/Stork';
+import { House, Moon, OnNest } from './Sky';
 
 /** A question from the course, as in a lesson. The answer isn't kept. */
 export function TryOne({ itemId }: { itemId: ItemId }) {
@@ -23,13 +23,15 @@ export function TryOne({ itemId }: { itemId: ItemId }) {
   };
 
   return (
-    <section aria-label="Try one" className="max-w-[480px] min-w-0 flex-[1_1_300px]">
+    <section aria-label="Try one" className="relative max-w-[480px] min-w-0 flex-[1_1_300px]">
+      <Moon className="-top-6 right-9 w-20 md:-top-16 md:right-36 md:w-28 xl:-top-26 xl:right-33 xl:w-40" />
       {/* With very large letters, the bubble goes above the stork. */}
-      <div className="flex flex-wrap-reverse items-start">
+      <div className="relative flex flex-wrap-reverse items-start">
+        <House mound className="absolute right-7 bottom-0 w-29 xl:hidden" />
         <OnNest mood={!verdict ? 'idle' : verdict.ok ? 'happy' : 'sad'} />
         <p
           aria-live="polite"
-          className="mb-14 -ml-3.5 min-w-0 flex-[1_1_8rem] rounded-2xl bg-panel px-4 py-3 leading-snug font-medium wrap-anywhere sm:mb-18"
+          className="relative mb-19 -ml-3.5 min-w-0 flex-[1_1_8rem] rounded-2xl bg-panel px-4 py-3 leading-snug font-medium wrap-anywhere"
         >
           {verdict ? (
             <>
@@ -78,28 +80,5 @@ export function TryOne({ itemId }: { itemId: ItemId }) {
         </div>
       </div>
     </section>
-  );
-}
-
-/** The nest stands on the card below it. */
-function OnNest({ mood }: { mood: 'idle' | 'happy' | 'sad' }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="60 60 264 300"
-      className="relative -mb-3 -ml-1.5 w-[clamp(120px,45vw,190px)] flex-none overflow-visible"
-    >
-      <g transform="translate(84 76)">
-        <Stork size={218} shadow={false} mood={mood} />
-      </g>
-      <path d="M116 310c8 34 152 34 160 0z" fill="#8A5F3C" />
-      <path
-        d="M108 306l60 20M284 306l-64 22M126 322l80-8M270 320l-90-8"
-        fill="none"
-        stroke="#5E3D27"
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }

@@ -27,7 +27,7 @@ Four things change:
 
 **Google.** The app only asks who the person is and their email address, so [Google doesn't have to review it](https://support.google.com/cloud/answer/13463073). Until Google has checked the brand, its page doesn't show the app's name or logo. For that check it wants to see our privacy page.
 
-**A code by email.** Six digits, from `gandrius@povilaskirna.com`:
+**A code by email.** Six digits, from `labas@gandrius.lt`:
 
 - It works for 10 minutes, once, and only in the browser that asked for it. After 5 wrong tries it's over.
 - A new code ends the one before. An address gets at most one a minute and 10 a day, and a visitor 30 a day. All of them are counted in Postgres, because the container often restarts.
@@ -174,7 +174,7 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 | `GET /api/progress`, `POST /api/progress/*` | As now, with the learner's id. A 409 when the events are someone else's |
 | `DELETE /api/account` | Marks the account as deleted, and ends the cookies of all devices |
 
-The API refuses changes that a page of another address asks for. That protects signing out and deleting as well, because browsers count other sites under `povilaskirna.com` as the same site.
+The API refuses changes that a page of another address asks for. That protects signing out and deleting as well, because browsers count every address under one domain as the same site.
 
 ## Considered instead
 

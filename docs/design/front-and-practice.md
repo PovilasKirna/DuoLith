@@ -18,6 +18,8 @@ Every page here is on the [canvas](canvas/README.md), in the last three rows of 
 - **Four guides at first:** the seven cases, numbers, the alphabet, and greetings. They're at `/guides/cases`, `/guides/numbers`, `/guides/alphabet` and `/guides/greetings`.
 - **In the guide to numbers** people count euros up and down, and see how the ending changes: *vienas euras, du eurai, dešimt eurų*, and *euras* again at 21. Each one ends with the others and the button to start.
 - **A fifth came later: stress,** at `/guides/stress`. It fills the louder part, as the page of a word does. The accent marks are only in its last section, which says what they mean in a dictionary and not to write them.
+- **All guides are at `/guides`,** the newest first, with a cover made of words from each one. The search there reads the words and a few more that people may type, also without the Lithuanian marks. The front page shows four, and a button to the rest. After seven guides a second page begins, at `/guides/page/2`.
+- **A new guide** needs a line in `web/src/site/guides.ts`, its page in `pages.ts`, and its name in `vercel.json`. Tests say so when one is missing.
 - **Every number on these pages is counted from the course** when the site is built, so it can't get old.
 
 ### So that a search finds them

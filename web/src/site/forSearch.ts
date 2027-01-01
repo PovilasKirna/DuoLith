@@ -3,7 +3,7 @@ import { pages } from './pages';
 
 /* What search engines and AI assistants read. Only for the build. */
 
-export const SITE = 'https://gandrius.povilaskirna.com';
+export const SITE = 'https://gandrius.lt';
 
 const links = pages.map(({ path, title, description }) => ({ url: `${SITE}${path}`, title, description }));
 

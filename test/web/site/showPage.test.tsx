@@ -68,6 +68,13 @@ test('an answer that was pressed before the page could take it isn’t lost', as
   expect(await screen.findByText('Yes!')).toBeInTheDocument();
 });
 
+test('a search that was typed before the page could do it isn’t lost', async () => {
+  await open('/guides', () => {
+    screen.getByRole<HTMLInputElement>('searchbox').value = 'aciu';
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('1 guide about “aciu”');
+});
+
 test('an iPhone takes the page over too, although its buttons get a hidden switch', async () => {
   const problems = vi.fn();
   window.addEventListener('error', problems);
@@ -96,8 +103,8 @@ test.each([
 
 test('a learner who follows the link to the guides sees them', async () => {
   vi.mocked(progressServer.read).mockResolvedValue({ ...nobody, lessonsDone: { 'raides-1': 1 } });
-  await open('/#guides');
-  expect(screen.getByRole('heading', { name: 'Free guides to look things up' })).toBeInTheDocument();
+  await open('/guides');
+  expect(screen.getByRole('heading', { name: 'Guides to Lithuanian' })).toBeInTheDocument();
   expect(showApp).not.toHaveBeenCalled();
 });
 
