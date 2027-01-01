@@ -106,6 +106,24 @@ public sealed class EditToolsTests(ReleasedCourse released) : IClassFixture<Rele
     }
 
     [PostgresFact]
+    public async Task TheSameListTwiceAtOnceIsAddedOnceAndEachAnswerIsTrue()
+    {
+        var id = await AddTopicAsync("Mano vaisiai");
+        object[] lines = [Word("Brzukas", "Little stork"), Word("obuolys", "apple")];
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => AddAsync(id, lines)));
+
+        var first = Assert.Single(answers, answer => answer.GetProperty("added").GetInt32() == 2);
+        Assert.NotEmpty(first.GetProperty("problems").EnumerateArray());
+        Assert.All(answers.Where(answer => answer.GetProperty("added").GetInt32() == 0), answer =>
+        {
+            Assert.Equal([1, 2], answer.GetProperty("alreadyThere").EnumerateArray().Select(each => each.GetInt32()));
+            Assert.Empty(answer.GetProperty("problems").EnumerateArray());
+        });
+        Assert.Equal(2, (await LinesAsync(id)).Count);
+    }
+
+    [PostgresFact]
     public async Task OneLineThatCannotBeReadStopsAllOfThem()
     {
         var id = await AddTopicAsync("Mano oras");

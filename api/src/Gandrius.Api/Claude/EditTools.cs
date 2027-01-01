@@ -89,12 +89,14 @@ internal sealed class EditTools(
         await RefuseWhenOffAsync(cancellationToken);
         var placed = SentLines.Read(lines);
         if (await preview.ExecuteAsync(topicId, placed, cancellationToken) is not { } tried
-            || await editor.AddManyAsync(topicId, placed, Author, clock.GetUtcNow(), cancellationToken) is not { } added)
+            || await editor.AddManyAsync(topicId, placed, Author, clock.GetUtcNow(), cancellationToken) is not { } areNew)
         {
             throw CourseTools.NoPlace(topicId);
         }
 
-        var (_, alreadyThere, problems) = TriedLines.Of(placed, tried, grammar);
+        // The same list can have come twice at once, and then it was only tried before the other one was saved.
+        var (added, alreadyThere, problems) = TriedLines.Of(
+            placed, [.. tried.Zip(areNew, (line, isNew) => isNew ? line with { IsNew = true } : new PlacedTry(false, []))], grammar);
         return new AddedLines(added, alreadyThere, problems);
     }
 

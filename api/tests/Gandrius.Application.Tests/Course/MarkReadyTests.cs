@@ -115,7 +115,7 @@ public sealed class MarkReadyTests
         public Task<string?> AddAsync(NewLine line, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<int?> AddManyAsync(
+        public Task<IReadOnlyList<bool>?> AddManyAsync(
             string topicId, IReadOnlyList<PlacedLine> lines, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

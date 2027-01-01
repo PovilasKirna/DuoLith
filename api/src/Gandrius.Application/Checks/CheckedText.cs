@@ -11,9 +11,10 @@ public static class CheckedText
     /// </summary>
     /// <param name="edition">
     /// Of the line. Nobody can check a new one before they've seen it, whatever the clock of their phone says. The first
-    /// isn't in the hash, because there were checks before there were editions.
+    /// isn't in the hash, because there were checks before there were editions. The others stand at the front, where no text
+    /// can look like them.
     /// </param>
     public static string HashOf(string lithuanian, string translation, int edition = 0) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"{lithuanian.Length}\n{lithuanian}\n{translation}{(edition == 0 ? "" : $"\n{edition}")}")));
+            $"{(edition == 0 ? "" : $"edition {edition}\n")}{lithuanian.Length}\n{lithuanian}\n{translation}")));
 }

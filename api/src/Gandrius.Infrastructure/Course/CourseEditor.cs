@@ -65,9 +65,9 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             },
             cancellationToken);
 
-    public Task<int?> AddManyAsync(
+    public Task<IReadOnlyList<bool>?> AddManyAsync(
         string topicId, IReadOnlyList<PlacedLine> lines, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
-        database.InLockedTransactionAsync<int?>(
+        database.InLockedTransactionAsync<IReadOnlyList<bool>?>(
             CourseDraftStore.DraftLock,
             async cancellation =>
             {
@@ -78,9 +78,9 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
 
                 var all = await ListAsync(cancellation);
                 var isNew = topic.FindNew(lines, id => all.GetValueOrDefault(id)?.Content);
-                var added = Append(topic, [.. lines.Where((_, index) => isNew[index])], isHeld: true, all, by, at);
+                Append(topic, [.. lines.Where((_, index) => isNew[index])], isHeld: true, all, by, at);
                 await database.SaveChangesAsync(cancellation);
-                return added.Count;
+                return isNew;
             },
             cancellationToken);
 

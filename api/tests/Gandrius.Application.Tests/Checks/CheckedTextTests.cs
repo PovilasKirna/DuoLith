@@ -20,5 +20,6 @@ public sealed class CheckedTextTests
         Assert.Equal("b1f9c0918559a971df9a8da271a1ff44008b2a2f72f24775b9a7d841cb6db36c", first);
         Assert.Equal(first, CheckedText.HashOf("katė", "cat", edition: 0));
         Assert.Equal(3, new[] { first, CheckedText.HashOf("katė", "cat", 1), CheckedText.HashOf("katė", "cat", 2) }.Distinct().Count());
+        Assert.NotEqual(CheckedText.HashOf("katė", "cat\n1"), CheckedText.HashOf("katė", "cat", edition: 1));
     }
 }
