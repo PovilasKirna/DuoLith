@@ -27,8 +27,10 @@ public interface ICourseEditor
     /// Puts many new lines into one topic, all of them or none. They aren't ready yet, whoever wrote them. A line that its
     /// lesson has already isn't added again.
     /// </summary>
-    /// <returns>For each of them, whether it was new. Null when the topic or one of the lessons isn't there.</returns>
-    Task<IReadOnlyList<bool>?> AddManyAsync(
+    /// <returns>
+    /// For each of them its id, or null when it was there already. No list when the topic or one of the lessons isn't there.
+    /// </returns>
+    Task<IReadOnlyList<string?>?> AddManyAsync(
         string topicId, IReadOnlyList<PlacedLine> lines, Author by, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>Takes the "not ready yet" from many lines. One that someone has changed since stays as it is.</summary>

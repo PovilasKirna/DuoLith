@@ -156,7 +156,7 @@ public sealed class CourseEditorTests : DatabaseTest
             new(1, IsPractice: false, new FramedDrill("Su {arbata:ins}.", "With tea.", "su", [])),
         ];
 
-        Assert.Equal([false, true, true, true, true], await AddManyAsync("maistas", lines));
+        Assert.Equal([null, "1w-kava", "1w-arbata", "1p-arbata-skani", "1d-su-arbata"], await AddManyAsync("maistas", lines));
 
         var draft = await RunAsync<ICourseDraftStore, CourseDraft>(drafts => drafts.LoadAsync(default));
         var added = draft.Lines.Where(line => line.TopicId == "maistas").OrderBy(line => line.Position).TakeLast(4).ToList();
@@ -167,7 +167,7 @@ public sealed class CourseEditorTests : DatabaseTest
         Assert.Equal(LineEventKind.Added, Assert.Single(await ListEventsAsync("1w-arbata")).Kind);
 
         // The answer got lost, so the same list comes again.
-        Assert.Equal(Enumerable.Repeat(false, lines.Length), await AddManyAsync("maistas", lines));
+        Assert.Equal(new string?[lines.Length], await AddManyAsync("maistas", lines));
     }
 
     [PostgresFact]
@@ -195,7 +195,7 @@ public sealed class CourseEditorTests : DatabaseTest
     {
         await RunAsync<ICourseEditor>(async editor => await editor.TakeOutAsync(await EditOfAsync("w-kava"), isOut: true, default));
 
-        Assert.Equal([false], await AddManyAsync("maistas", new PlacedLine(1, IsPractice: false, new Word("kava", "coffee"))));
+        Assert.Equal([null], await AddManyAsync("maistas", new PlacedLine(1, IsPractice: false, new Word("kava", "coffee"))));
     }
 
     [PostgresTheory]
@@ -244,8 +244,8 @@ public sealed class CourseEditorTests : DatabaseTest
     private Task<string?> AddAsync(NewLine line) =>
         RunAsync<ICourseEditor, string?>(editor => editor.AddAsync(line, CourseEdits.Editor, DateTimeOffset.UtcNow, default));
 
-    private Task<IReadOnlyList<bool>?> AddManyAsync(string topicId, params PlacedLine[] lines) =>
-        RunAsync<ICourseEditor, IReadOnlyList<bool>?>(editor =>
+    private Task<IReadOnlyList<string?>?> AddManyAsync(string topicId, params PlacedLine[] lines) =>
+        RunAsync<ICourseEditor, IReadOnlyList<string?>?>(editor =>
             editor.AddManyAsync(topicId, lines, CourseEdits.Editor, DateTimeOffset.UtcNow, default));
 
     private Task<IReadOnlyList<LineEvent>> ListEventsAsync(string id) =>

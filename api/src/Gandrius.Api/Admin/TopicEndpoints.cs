@@ -95,8 +95,8 @@ internal static class TopicEndpoints
         }
 
         return await editor.AddManyAsync(
-            id, lines, context.ReadMember().LearnerId, clock.GetUtcNow(), cancellationToken) is { } areNew
-            ? TypedResults.Ok(new LinesAdded(areNew.Count(isNew => isNew)))
+            id, lines, context.ReadMember().LearnerId, clock.GetUtcNow(), cancellationToken) is { } ids
+            ? TypedResults.Ok(new LinesAdded(ids.Count(each => each is not null)))
             : TypedResults.Conflict(new TopicConflict(TopicProblem.NotPossible));
     }
 

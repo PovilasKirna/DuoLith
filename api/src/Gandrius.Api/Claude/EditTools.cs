@@ -17,7 +17,6 @@ internal sealed class EditTools(
     IHttpContextAccessor http,
     CourseEditing editing,
     CompareDraft compare,
-    PreviewList preview,
     ITopicEditor topics,
     ICourseEditor editor,
     MarkReady markReady,
@@ -88,15 +87,15 @@ internal sealed class EditTools(
     {
         await RefuseWhenOffAsync(cancellationToken);
         var placed = SentLines.Read(lines);
-        if (await preview.ExecuteAsync(topicId, placed, cancellationToken) is not { } tried
-            || await editor.AddManyAsync(topicId, placed, Author, clock.GetUtcNow(), cancellationToken) is not { } areNew)
+        if (await editor.AddManyAsync(topicId, placed, Author, clock.GetUtcNow(), cancellationToken) is not { } ids)
         {
             throw CourseTools.NoPlace(topicId);
         }
 
-        // The same list can have come twice at once, and then it was only tried before the other one was saved.
+        // Not tried beforehand, because the draft can have changed between that and saving them.
+        var found = (await compare.ExecuteAsync(cancellationToken)).Problems.ToLookup(problem => problem.Id);
         var (added, alreadyThere, problems) = TriedLines.Of(
-            placed, [.. tried.Zip(areNew, (line, isNew) => isNew ? line with { IsNew = true } : new PlacedTry(false, []))], grammar);
+            placed, [.. ids.Select(id => id is null ? new PlacedTry(false, []) : new PlacedTry(true, [.. found[id]]))], grammar);
         return new AddedLines(added, alreadyThere, problems);
     }
 
