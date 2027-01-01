@@ -1,6 +1,6 @@
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import { type Account, type AccountService, type LeaveResult, UnsavedAnswers } from '@/app/services';
@@ -215,6 +215,16 @@ describe('in the settings', () => {
     expect(screen.queryByText('ona@example.com')).not.toBeInTheDocument();
     await act(async () => answer(ACCOUNT));
     expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+  });
+
+  test('in development, where effects run twice, it isn’t asked for twice either', async () => {
+    configure({ reactStrictMode: true });
+    const { service } = fakeAccount(ACCOUNT);
+    const reading = Promise.resolve(ACCOUNT);
+    await renderAt('/settings', { progress: { learner: ONA }, account: service, reading });
+    configure({ reactStrictMode: false });
+    expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
     expect(service.read).not.toHaveBeenCalled();
   });
 
@@ -532,6 +542,13 @@ describe('coming back from Google', () => {
       for (const answer of answers) answer();
     });
     expect(screen.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeInTheDocument();
+  });
+
+  test('says so without asking again, when the answer came while the app loaded', async () => {
+    const { service } = fakeAccount(GUEST, { problem: 'failed' });
+    await renderAt('/settings', { progress: { learner: ONA }, account: service, atStart: GUEST });
+    expect(await screen.findByRole('dialog', { name: 'Signing in didn’t work' })).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
   });
 
   test('says nothing when they are signed in after all', async () => {

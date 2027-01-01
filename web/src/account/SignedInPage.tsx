@@ -11,6 +11,7 @@ import { Title } from './FormPage';
 import type { ReturnTo } from './returnTo';
 import { SecondStep } from './SecondStep';
 import { arePasskeysOffered } from './SignInButtons';
+import { useLatestAccount, useRefreshAccount } from './useAccount';
 import { useAddPasskey } from './useAddPasskey';
 
 type Props = { returnTo: ReturnTo; onDone: () => void };
@@ -23,13 +24,14 @@ export function SignedInPage(props: Props) {
 
 function SignedIn({ returnTo, onDone, onRetry }: Props & { onRetry: () => void }) {
   const service = useAccountService();
+  const latest = useEffectEvent(useLatestAccount());
   const [account, setAccount] = useState<Account | 'failed' | null>(null);
   const goOn = useEffectEvent(onDone);
   useTitle('Signed in');
   useEffect(() => {
     let isCurrent = true;
     async function look() {
-      const found = await service?.read().catch(() => 'failed' as const);
+      const found = service && (await latest().catch(() => 'failed' as const));
       if (!isCurrent) return;
       // There can be a second step, so it can't go on by itself.
       if (found === 'failed') return setAccount(found);
@@ -100,15 +102,23 @@ type OfferProps = { learner: string; canUsePasskeys: boolean; hasApp: boolean; o
 
 function Offer({ learner, canUsePasskeys, hasApp, onDone }: OfferProps) {
   const service = useAccountService();
+  const refresh = useRefreshAccount();
   const navigate = useNavigate();
   const [isAdded, setAdded] = useState(false);
   const { problem, isBusy, add } = useAddPasskey(learner, {
-    onAdded: () => setAdded(true),
+    onAdded() {
+      setAdded(true);
+      void refresh();
+    },
     onTooLate: () => 'It’s been more than ten minutes since you signed in. You can add one in the settings.',
     onSignedOut: onDone,
   });
   // When it doesn't arrive, the next sign-in asks again.
-  const answer = () => void service?.answerOffer(learner).catch(() => {});
+  const answer = () =>
+    void service
+      ?.answerOffer(learner)
+      .then(refresh)
+      .catch(() => {});
   function decline() {
     answer();
     onDone();

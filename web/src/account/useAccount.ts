@@ -4,6 +4,11 @@ import type { Account } from '@/app/services';
 
 export type SharedAccount = {
   account: Account | 'failed' | null;
+  /**
+   * What the server said last, or is about to say. Also before the progress of this account is here. Throws when that
+   * failed.
+   */
+  latest: () => Promise<Account>;
   /** After a change to the account. Resolves when the pages have the answer. Without a connection nothing changes. */
   refresh: () => Promise<void>;
   /** Only when the last answer is from a while ago, or there was none. */
@@ -21,6 +26,7 @@ function useShared() {
 
 /** Who someone is. The whole app shares one answer. Null while it's loading, and without a server. */
 export const useAccount = () => useShared().account;
+export const useLatestAccount = () => useShared().latest;
 export const useRefreshAccount = () => useShared().refresh;
 
 /** Another page is a reason to look again: someone can have been given a role meanwhile. */
