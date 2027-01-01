@@ -166,7 +166,7 @@ So today, someone who finishes level 7 has met the grammar of B1 and a little of
 
 ## How we know it works
 
-Answers are saved with what was asked, what was given and, once the steps are built, which step it was in. So for each line and each kind of step we can see how often the first try is right, and where people stop. Two signs that something is wrong:
+Answers are saved with what was asked, what was given and which step it was in. So for each line and each kind of step we can see how often the first try is right, and where people stop. Two signs that something is wrong:
 
 - **Many people miss the same line.** It comes too early, or a right answer is missing from the list.
 - **Many people stop in the same step.** It's too long, or it says the same thing too often.

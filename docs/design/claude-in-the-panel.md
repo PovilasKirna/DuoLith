@@ -1,6 +1,6 @@
 # Claude in the admin panel
 
-Agreed with the owner, 1 January 2027.
+Built. Agreed with the owner, 1 January 2027. Learners don't have the 25 topics yet.
 
 **This does:** let Claude work on the course in the [admin panel](admin.md): make topics, add lines, correct them, and say what's wrong. The owner asks for it in a chat. It works through an MCP server, which is the way Claude uses other programs.
 
