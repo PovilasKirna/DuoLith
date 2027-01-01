@@ -130,14 +130,16 @@ Whether a wrong reply is really wrong, only a person can say. Check shows the wh
 So a talk says which voice each person has, and **its lines play the recording of that text in that voice:**
 
 1. the one that was chosen for the text in that voice,
-2. or else the newest one in that voice that says only this text,
-3. or else none.
+2. or else the one that the text plays everywhere, when it has that voice,
+3. or else none, and the talk is [shown in writing](#what-happens-when).
+
+So learners only hear what somebody has chosen, [as today](admin-build.md#from-a-bad-recording-to-a-good-one). And **it has to say this text and nothing more.** Some recordings say a whole sentence around a word, and that could give the missing reply away. The panel refuses to choose one of those for a talk, and the second rule passes over it.
 
 All other lines play what they play today.
 
 - **Recordings are made and chosen in the panel,** as now, one for each line of the talk. Learners get a new one without a release.
 - **Rima and Žilvinas,** because both are native speakers.
-- **The price:** The 24 sections of today, each with a talk of four lines of about 22 letters, are about 2,100 credits. It's less where Rima has read a text already.
+- **The price:** the 24 sections of today, each with a talk of four lines of about 22 letters, are about 2,100 credits. It's less where Rima has read a text already.
 - **Wrong replies have no sound,** and picking a reply doesn't play it. Otherwise the one with sound would be the right one.
 
 ## What happens when
@@ -145,6 +147,7 @@ All other lines play what they play today.
 | Case | Result |
 | --- | --- |
 | They can't listen now | The talk is shown in writing. Gold still counts |
+| A talk in writing asks for the reply | The missing line stays empty, and the lines after it only come with the answer |
 | One line has no recording in its voice | The whole talk is shown in writing, and nothing plays by itself. Lines with sound can still be tapped |
 | The phone doesn't let it play by itself | "Tap the speaker to listen", as today. The first tap plays the whole talk |
 | They answer before it has ended | It stops |
