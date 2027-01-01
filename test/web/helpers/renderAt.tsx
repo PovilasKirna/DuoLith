@@ -32,6 +32,8 @@ type Options = {
   account?: AccountService;
   /** What the server said about the account while the app loaded. */
   atStart?: Account;
+  /** The same, when the answer was still on its way. */
+  reading?: Promise<Account>;
   switchEmailOff?: Services['switchEmailOff'];
   findMistakes?: Services['findMistakes'];
   wide?: boolean;
@@ -43,11 +45,12 @@ type AppProps = {
   sound: Sound;
   account: AccountService | null;
   atStart?: Account;
+  reading?: Promise<Account>;
   switchEmailOff: Services['switchEmailOff'];
   findMistakes: Services['findMistakes'];
 };
 
-function App({ router, store, sound, account, atStart, switchEmailOff, findMistakes }: AppProps) {
+function App({ router, store, sound, account, atStart, reading, switchEmailOff, findMistakes }: AppProps) {
   return (
     <ServicesProvider
       services={{
@@ -61,7 +64,7 @@ function App({ router, store, sound, account, atStart, switchEmailOff, findMista
         progress: useProgressStore(store),
       }}
     >
-      <AccountProvider atStart={atStart}>
+      <AccountProvider atStart={atStart} reading={reading}>
         <RouterProvider router={router} />
       </AccountProvider>
     </ServicesProvider>
@@ -78,6 +81,7 @@ export async function renderAt(
     load,
     account,
     atStart,
+    reading,
     switchEmailOff = async () => {},
     findMistakes = async () => [],
     wide = false,
@@ -119,6 +123,7 @@ export async function renderAt(
       sound={voice}
       account={account ?? null}
       atStart={atStart}
+      reading={reading}
       switchEmailOff={switchEmailOff}
       findMistakes={findMistakes}
     />,

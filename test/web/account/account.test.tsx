@@ -205,6 +205,19 @@ describe('in the settings', () => {
     expect(service.read).not.toHaveBeenCalled();
   });
 
+  test('an answer that took longer than the app waited still counts, without asking again', async () => {
+    const { service } = fakeAccount(ACCOUNT);
+    let answer = (_: Account) => {};
+    const reading = new Promise<Account>((resolve) => {
+      answer = resolve;
+    });
+    await renderAt('/settings', { progress: { learner: ONA }, account: service, reading });
+    expect(screen.queryByText('ona@example.com')).not.toBeInTheDocument();
+    await act(async () => answer(ACCOUNT));
+    expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+  });
+
   test('the menu and the pages share one answer', async () => {
     const { service } = fakeAccount({ ...ACCOUNT, hasRole: true });
     const { go } = await settings(service, { wide: true });

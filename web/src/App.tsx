@@ -38,6 +38,8 @@ type Loaded = {
   account: AccountService | null;
   /** Null when it's still on its way, or couldn't be read. */
   accountAtStart: Account | null;
+  /** The same question, for when its answer comes after the first page. */
+  readingAccount: Promise<Account> | null;
   sendReport: Services['sendReport'];
   findMistakes: Services['findMistakes'];
   store: ProgressSource;
@@ -52,10 +54,11 @@ async function start(): Promise<Loaded> {
   countEmailVisit();
   const storage = browserStorage();
   // At the same time as the course, so that no page has to add it later.
-  const reading = canSync(storage) ? readAccount().catch(() => null) : null;
+  const reading = canSync(storage) ? readAccount() : null;
+  const answer = reading?.catch(() => null);
   const [{ version, course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
   const tooLong = new Promise<null>((resolve) => setTimeout(resolve, ACCOUNT_WAIT_MS, null));
-  const accountAtStart = await Promise.race([reading, tooLong]);
+  const accountAtStart = (await Promise.race([answer, tooLong])) ?? null;
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
   const store = createProgressStore({
     course,
@@ -76,7 +79,16 @@ async function start(): Promise<Loaded> {
   const router = createAppRouter({ load });
   const account = sync ? createAccountService(sync, problem) : null;
   const versioned = { sendReport: reportsOn(version), findMistakes: mistakesOn(version) };
-  return { course, store, router, account, accountAtStart, ...versioned, sound: { ...sound, effect } };
+  return {
+    course,
+    store,
+    router,
+    account,
+    accountAtStart,
+    readingAccount: reading,
+    ...versioned,
+    sound: { ...sound, effect },
+  };
 }
 
 // Once for the whole app, so not inside a component.
@@ -92,7 +104,16 @@ export function App() {
   return <Pages {...loaded} />;
 }
 
-function Pages({ course, sound, account, accountAtStart, store, router, ...versioned }: Loaded) {
+function Pages({
+  course,
+  sound,
+  account,
+  accountAtStart,
+  readingAccount,
+  store,
+  router,
+  ...versioned
+}: Loaded) {
   const progress = useProgressStore(store);
   const { haptics } = progress.progress;
   // The styles read this, so that buttons don't need to know about settings.
@@ -101,7 +122,7 @@ function Pages({ course, sound, account, accountAtStart, store, router, ...versi
   }, [haptics]);
   return (
     <ServicesProvider services={{ course, sound, progress, judge, account, switchEmailOff, ...versioned }}>
-      <AccountProvider atStart={accountAtStart}>
+      <AccountProvider atStart={accountAtStart} reading={readingAccount}>
         <RouterProvider router={router} />
       </AccountProvider>
     </ServicesProvider>

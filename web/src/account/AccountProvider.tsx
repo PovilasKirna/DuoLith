@@ -12,31 +12,37 @@ const isFor = (learner: string | null, { by, account }: Found) =>
 type Props = {
   /** What the server said while the app loaded, so that the first page can show it at once. */
   atStart?: Account | null;
+  /** The answer to the same question, when it was still on its way then. */
+  reading?: Promise<Account> | null;
   children: ReactNode;
 };
 
 /** Asks the server who someone is, once for the whole app, and again when that can have changed. */
-export function AccountProvider({ atStart = null, children }: Props) {
+export function AccountProvider({ atStart = null, reading = null, children }: Props) {
   const service = useAccountService();
   const { learner } = useProgress().progress;
   const [found, setFound] = useState<Found | null>(atStart && { by: learner, account: atStart });
   const isKnown = useRef(atStart !== null);
+  const first = useRef(reading);
   /** The number of the last question, and when it was asked. Null before the first one. */
   const last = useRef({ turn: 0, at: atStart ? Date.now() : null });
 
-  const refresh = useCallback(async () => {
-    if (!service) return;
-    const turn = last.current.turn + 1;
-    last.current = { turn, at: Date.now() };
-    const isOffline = navigator.onLine === false;
-    const account = isOffline ? 'failed' : await service.read().catch(() => 'failed' as const);
-    if (turn !== last.current.turn) return; // Someone has asked again since.
-    if (account === 'failed') last.current.at = 0;
-    // Without an answer, what was found before is still right, as far as we know.
-    setFound((before) =>
-      account === 'failed' && before && isFor(learner, before) ? before : { by: learner, account },
-    );
-  }, [service, learner]);
+  const refresh = useCallback(
+    async (answer?: Promise<Account>) => {
+      if (!service) return;
+      const turn = last.current.turn + 1;
+      last.current = { turn, at: Date.now() };
+      const isOffline = navigator.onLine === false;
+      const account = isOffline ? 'failed' : await (answer ?? service.read()).catch(() => 'failed' as const);
+      if (turn !== last.current.turn) return; // Someone has asked again since.
+      if (account === 'failed') last.current.at = 0;
+      // Without an answer, what was found before is still right, as far as we know.
+      setFound((before) =>
+        account === 'failed' && before && isFor(learner, before) ? before : { by: learner, account },
+      );
+    },
+    [service, learner],
+  );
 
   const refreshIfOld = useCallback(() => {
     const { at } = last.current;
@@ -46,7 +52,9 @@ export function AccountProvider({ atStart = null, children }: Props) {
   useEffect(() => {
     const look = () => void (document.visibilityState === 'visible' && refresh());
     if (isKnown.current) isKnown.current = false;
+    else if (first.current !== null) void refresh(first.current);
     else look();
+    first.current = null;
     // Someone new keeps their id when they sign in, so another tab can't tell by that.
     document.addEventListener('visibilitychange', look);
     addEventListener('online', look);
