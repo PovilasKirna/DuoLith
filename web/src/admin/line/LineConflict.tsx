@@ -19,16 +19,17 @@ type Props = {
 /** Someone else saved the same line first. Nothing is lost until one of the two is chosen. */
 export function LineConflict({ mine, theirs, again, isBusy, onTheirs, onAgain, onClose }: Props) {
   const [last] = theirs.history;
-  const who = last?.by ?? 'Someone else';
+  // Its owner may be the one who reads this, and would wonder.
+  const name = last?.isWithClaude ? 'Claude' : last?.by;
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent uninvited className="sm:max-w-[600px]">
-        <DialogTitle>{who} changed this line too</DialogTitle>
+        <DialogTitle>{name ?? 'Someone else'} changed this line too</DialogTitle>
         <DialogDescription>It was saved while you were writing. Which one stays?</DialogDescription>
         <div className="grid w-full gap-3 text-left sm:grid-cols-2">
           <Text title="Yours" line={mine} other={theirs.written} />
           <Text
-            title={last ? `From ${last.by ?? 'someone else'}, ${whenWas(last.at)}` : 'As it is now'}
+            title={last ? `From ${name ?? 'someone else'}, ${whenWas(last.at)}` : 'As it is now'}
             line={theirs.written}
             other={mine}
           />
@@ -38,12 +39,12 @@ export function LineConflict({ mine, theirs, again, isBusy, onTheirs, onAgain, o
             {again}
           </Button>
           <Button disabled={isBusy} onClick={onTheirs}>
-            {last?.by ? `Go on with ${last.by}’s` : 'Go on with the other one'}
+            {name ? `Go on with ${name}’s` : 'Go on with the other one'}
           </Button>
         </Buttons>
         <p className="text-sm text-muted">
-          {last?.by ? `${last.by}’s` : 'The other one'} stays in the history of the line. Yours is only kept
-          when you save it.
+          {name ? `${name}’s` : 'The other one'} stays in the history of the line. Yours is only kept when you
+          save it.
         </p>
       </DialogContent>
     </Dialog>

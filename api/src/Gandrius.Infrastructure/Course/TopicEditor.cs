@@ -1,3 +1,4 @@
+using Gandrius.Application.Admin;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Admin;
@@ -11,7 +12,7 @@ internal sealed class TopicEditor(GandriusDbContext database) : ITopicEditor
     /// <summary>For a topic that comes from no school programme. The checks of the files in git know it.</summary>
     private const string NoProgramme = "intro";
 
-    public Task<string?> AddAsync(TopicPlan plan, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+    public Task<string?> AddAsync(TopicPlan plan, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>
@@ -45,7 +46,7 @@ internal sealed class TopicEditor(GandriusDbContext database) : ITopicEditor
             cancellationToken);
 
     public Task<TopicEditResult> ChangeAsync(
-        string id, TopicPlan seen, TopicPlan plan, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+        string id, TopicPlan seen, TopicPlan plan, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>

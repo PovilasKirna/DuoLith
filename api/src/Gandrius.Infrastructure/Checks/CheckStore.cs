@@ -93,6 +93,11 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
                 WHERE NOT EXISTS (
                     SELECT FROM course.checks_taken_back AS undone
                     WHERE undone.check_id = checks.id AND undone."by" = checks."by")
+                AND NOT (subject = 'Text' AND EXISTS (
+                    SELECT FROM admin.changes AS change
+                    WHERE change.subject = checks.line_id AND change.kind = 'LineChanged'
+                        AND change.key_id IS NOT NULL AND change.at > checks.at
+                        AND change.before -> 'line' <> change.after -> 'line'))
                 ORDER BY subject, CASE subject WHEN 'Text' THEN line_id END, hash, "by", at DESC, number DESC
                 """)
             .AsNoTracking()

@@ -12,10 +12,10 @@ const WHAT: Record<LineEvent['kind'], string> = {
   'brought-back': 'brought it back',
 };
 
-/** Such as "Jonas changed it 3 minutes ago" or "Jonas changed it on 12 December". */
-export function inWords({ by, kind, at }: LineEvent) {
+/** Such as "Jonas changed it 3 minutes ago" or "Jonas changed it with Claude on 12 December". */
+export function inWords({ by, isWithClaude, kind, at }: LineEvent) {
   const when = whenWas(at);
-  return `${by ?? LEFT} ${WHAT[kind]} ${/^\d+ [A-Z]/.test(when) ? 'on ' : ''}${when}`;
+  return `${by ?? LEFT} ${WHAT[kind]}${isWithClaude ? ' with Claude' : ''} ${/^\d+ [A-Z]/.test(when) ? 'on ' : ''}${when}`;
 }
 
 type Props = {

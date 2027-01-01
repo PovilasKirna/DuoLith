@@ -1,3 +1,4 @@
+using Gandrius.Application.Admin;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Admin;
@@ -42,7 +43,7 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             },
             cancellationToken);
 
-    public Task<string?> AddAsync(NewLine line, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+    public Task<string?> AddAsync(NewLine line, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>
@@ -60,7 +61,7 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             cancellationToken);
 
     public Task<int?> AddManyAsync(
-        string topicId, IReadOnlyList<PlacedLine> lines, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+        string topicId, IReadOnlyList<PlacedLine> lines, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync<int?>(
             CourseDraftStore.DraftLock,
             async cancellation =>
@@ -101,7 +102,7 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
             },
             cancellationToken);
 
-    public Task AllowWordAsync(string word, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+    public Task AllowWordAsync(string word, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>
@@ -140,6 +141,7 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
                 KindOf(row.Change.Kind),
                 row.Change.At,
                 row.Name,
+                IsWithClaude: row.Change.KeyId is not null,
                 row.Change.ReadFieldChanges(),
                 LineState.Read(row.Change.Before)?.Line)),
         ];
@@ -200,7 +202,7 @@ internal sealed class CourseEditor(GandriusDbContext database) : ICourseEditor
     /// <param name="all">Every line of the course. A new one can't have the id of any of them.</param>
     /// <returns>The ids of the new lines.</returns>
     private List<string> Append(
-        Topic topic, IReadOnlyList<PlacedLine> lines, bool isHeld, Dictionary<string, Line> all, Guid by, DateTimeOffset at)
+        Topic topic, IReadOnlyList<PlacedLine> lines, bool isHeld, Dictionary<string, Line> all, Author by, DateTimeOffset at)
     {
         var taken = all.Keys.ToHashSet();
         var next = all.Values.Where(line => line.TopicId == topic.Id).Select(line => line.Position + 1).DefaultIfEmpty(0).Max();

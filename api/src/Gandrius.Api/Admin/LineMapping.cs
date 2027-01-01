@@ -49,7 +49,7 @@ internal static class LineMapping
         ],
         [
             .. events.Select(each => new LineEventResponse(
-                each.Kind, each.At, each.By, each.Changes, each.Before is null ? null : ToWritten(each.Before))),
+                each.Kind, each.At, each.By, each.IsWithClaude, each.Changes, each.Before is null ? null : ToWritten(each.Before))),
         ],
         editing);
 

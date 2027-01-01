@@ -3,7 +3,7 @@ import type { HistoryEntry } from '@/api/admin';
 export const LEFT = 'Someone who left';
 
 /** Who did it, and what it was. */
-export function inWords({ kind, by, isByServer, roleAfter, lines, release }: HistoryEntry) {
+export function inWords({ kind, by, isByServer, isWithClaude, roleAfter, lines, release }: HistoryEntry) {
   const who = by ?? (isByServer ? (kind === 'release-made-live' ? 'A deployment' : 'A command') : LEFT);
   const words: Record<HistoryEntry['kind'], string> = {
     'role-given': `Made someone an ${roleAfter}`,
@@ -21,5 +21,5 @@ export function inWords({ kind, by, isByServer, roleAfter, lines, release }: His
     'release-made-live': `Released version ${release}`,
     'went-back-to-release': `Went back to version ${release}`,
   };
-  return { by: who, what: words[kind] };
+  return { by: isWithClaude ? `${who}, with Claude` : who, what: words[kind] };
 }

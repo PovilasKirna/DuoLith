@@ -33,14 +33,17 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
     }
 
     [PostgresFact]
-    public async Task EachToolSaysThatItOnlyReads()
+    public async Task EachToolSaysWhetherItOnlyReads()
     {
         var tools = await _claude.ListToolsAsync();
 
+        var byReading = tools.ToLookup(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true, tool => tool.Name);
         Assert.Equal(
             ["get_course", "get_next_release", "get_rules", "get_topic", "try_lines"],
-            tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
-        Assert.All(tools, tool => Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint));
+            byReading[true].Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["add_lines", "add_topic", "change_line", "change_topic", "mark_ready", "take_out_line"],
+            byReading[false].Order(StringComparer.Ordinal));
         Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Description)));
     }
 

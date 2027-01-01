@@ -1,3 +1,4 @@
+using Gandrius.Application.Admin;
 using Gandrius.Domain.Course;
 
 namespace Gandrius.Application.Course;
@@ -17,7 +18,7 @@ public interface ICourseEditor
 
     /// <summary>Puts a new line at the end of a lesson, or of its Practice.</summary>
     /// <returns>Its id, or null when there's no such lesson.</returns>
-    Task<string?> AddAsync(NewLine line, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+    Task<string?> AddAsync(NewLine line, Author by, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>
     /// Puts many new lines into one topic, all of them or none. They aren't ready yet, whoever wrote them. A line that its
@@ -25,14 +26,14 @@ public interface ICourseEditor
     /// </summary>
     /// <returns>How many were new, or null when the topic or one of the lessons isn't there.</returns>
     Task<int?> AddManyAsync(
-        string topicId, IReadOnlyList<PlacedLine> lines, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+        string topicId, IReadOnlyList<PlacedLine> lines, Author by, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>Takes the "not ready yet" from many lines. One that someone has changed since stays as it is.</summary>
     /// <returns>How many are ready now, also the ones that were already.</returns>
     Task<int> MarkReadyAsync(IReadOnlyList<LineEdit> edits, CancellationToken cancellationToken);
 
     /// <summary>Notes that a word is right, although the dictionary doesn't have it.</summary>
-    Task AllowWordAsync(string word, Guid by, DateTimeOffset at, CancellationToken cancellationToken);
+    Task AllowWordAsync(string word, Author by, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>What was done to a line, with the newest first.</summary>
     Task<IReadOnlyList<LineEvent>> ListEventsAsync(string lineId, CancellationToken cancellationToken);
@@ -42,7 +43,7 @@ public interface ICourseEditor
 }
 
 /// <param name="Version">The one that was on the screen.</param>
-public sealed record LineEdit(string LineId, uint Version, Guid By, DateTimeOffset At);
+public sealed record LineEdit(string LineId, uint Version, Author By, DateTimeOffset At);
 
 /// <param name="Lesson">From 1.</param>
 public sealed record NewLine(string TopicId, int Lesson, bool IsPractice, LineContent Content, bool IsHeld);
@@ -57,10 +58,11 @@ public enum EditResult
 }
 
 /// <param name="By">Their name in the panel. Null when their account was erased.</param>
+/// <param name="IsWithClaude">Claude did it in their name.</param>
 /// <param name="Changes">Empty when it was only added, held, taken out or brought back.</param>
 /// <param name="Before">The whole line before it. Null when it was new.</param>
 public sealed record LineEvent(
-    LineEventKind Kind, DateTimeOffset At, string? By, IReadOnlyList<FieldChange> Changes, LineContent? Before);
+    LineEventKind Kind, DateTimeOffset At, string? By, bool IsWithClaude, IReadOnlyList<FieldChange> Changes, LineContent? Before);
 
 public enum LineEventKind
 {

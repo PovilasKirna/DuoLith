@@ -60,6 +60,9 @@ internal sealed class StoredKey
 internal sealed record StoredChange(
     long Id, DateTimeOffset At, Guid? By, ChangeKind Kind, string Subject, string? Before, string? After)
 {
+    /// <summary>The key with which Claude did it in their name. Null when a person did.</summary>
+    public Guid? KeyId { get; init; }
+
     public static StoredChange OfRole(DateTimeOffset at, Guid? by, Guid learnerId, Role? before, Role? after) => new(
         Id: 0,
         at.ToUniversalTime(),
@@ -86,20 +89,23 @@ internal sealed record StoredChange(
         [ChangeKind.LineAdded, ChangeKind.LineChanged, ChangeKind.LineTakenOut, ChangeKind.LineBroughtBack];
 
     public static StoredChange OfLine(
-        DateTimeOffset at, Guid by, ChangeKind kind, string lineId, LineState? before, LineState after) =>
-        new(Id: 0, at.ToUniversalTime(), by, kind, lineId, before?.ToJson(), after.ToJson());
+        DateTimeOffset at, Author by, ChangeKind kind, string lineId, LineState? before, LineState after) =>
+        new(Id: 0, at.ToUniversalTime(), by.Learner, kind, lineId, before?.ToJson(), after.ToJson()) { KeyId = by.Key };
 
-    public static StoredChange OfTopic(DateTimeOffset at, Guid by, string topicId, TopicPlan? before, TopicPlan after) => new(
+    public static StoredChange OfTopic(DateTimeOffset at, Author by, string topicId, TopicPlan? before, TopicPlan after) => new(
         Id: 0,
         at.ToUniversalTime(),
-        by,
+        by.Learner,
         before is null ? ChangeKind.TopicAdded : ChangeKind.TopicChanged,
         topicId,
         before is null ? null : CourseJson.Write(before),
-        CourseJson.Write(after));
+        CourseJson.Write(after))
+    {
+        KeyId = by.Key,
+    };
 
-    public static StoredChange OfWord(DateTimeOffset at, Guid by, string word) =>
-        new(Id: 0, at.ToUniversalTime(), by, ChangeKind.WordAllowed, word, Before: null, After: null);
+    public static StoredChange OfWord(DateTimeOffset at, Author by, string word) =>
+        new(Id: 0, at.ToUniversalTime(), by.Learner, ChangeKind.WordAllowed, word, Before: null, After: null) { KeyId = by.Key };
 
     /// <summary>What a change of a line did to its texts, and to whether it's ready.</summary>
     public IReadOnlyList<FieldChange> ReadFieldChanges()

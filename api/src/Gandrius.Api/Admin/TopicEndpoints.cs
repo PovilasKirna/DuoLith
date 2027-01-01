@@ -7,8 +7,6 @@ namespace Gandrius.Api.Admin;
 
 internal static class TopicEndpoints
 {
-    private const string Limits = "A topic has a name and its English, at most 200 letters in each text, and 1 to 10 lessons.";
-
     /// <summary>Making topics in the draft, and changing them.</summary>
     public static void MapTopics(this IEndpointRouteBuilder admin)
     {
@@ -136,7 +134,7 @@ internal static class TopicEndpoints
             : TypedResults.NotFound();
     }
 
-    private static ProblemHttpResult NotReadable(string limits = Limits) =>
+    private static ProblemHttpResult NotReadable(string limits = WrittenTopic.Limits) =>
         TypedResults.Problem(limits, statusCode: StatusCodes.Status400BadRequest);
 }
 
@@ -146,6 +144,8 @@ internal static class TopicEndpoints
 /// <param name="Lessons">How many it has.</param>
 internal sealed record WrittenTopic(string Name, string Translation, string Grammar, int Level, string? After, int Lessons)
 {
+    public const string Limits = "A topic has a name and its English, at most 200 letters in each text, and 1 to 10 lessons.";
+
     public bool IsFilledIn =>
         new[] { Name, Translation }.All(text => !string.IsNullOrWhiteSpace(text))
         && new[] { Name, Translation, Grammar }.All(text =>

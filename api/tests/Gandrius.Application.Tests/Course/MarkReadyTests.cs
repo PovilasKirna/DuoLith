@@ -1,3 +1,4 @@
+using Gandrius.Application.Admin;
 using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
@@ -111,14 +112,14 @@ public sealed class MarkReadyTests
         public Task<EditResult> TakeOutAsync(LineEdit edit, bool isOut, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<string?> AddAsync(NewLine line, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+        public Task<string?> AddAsync(NewLine line, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<int?> AddManyAsync(
-            string topicId, IReadOnlyList<PlacedLine> lines, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+            string topicId, IReadOnlyList<PlacedLine> lines, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task AllowWordAsync(string word, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+        public Task AllowWordAsync(string word, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<IReadOnlyList<LineEvent>> ListEventsAsync(string lineId, CancellationToken cancellationToken) =>

@@ -1539,6 +1539,7 @@ export interface components {
       by: null | string;
       /** @description A command or a deployment did it. */
       isByServer: boolean;
+      isWithClaude?: boolean;
       about?: null | string;
       roleBefore?: null | components['schemas']['Role'];
       roleAfter?: null | components['schemas']['Role'];
@@ -1719,6 +1720,7 @@ export interface components {
       /** Format: date-time */
       at: string;
       by: null | string;
+      isWithClaude: boolean;
       changes: components['schemas']['FieldChange'][];
       before: null | components['schemas']['WrittenLine'];
     };

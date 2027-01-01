@@ -5456,6 +5456,9 @@
             "type": "boolean",
             "description": "A command or a deployment did it."
           },
+          "isWithClaude": {
+            "type": "boolean"
+          },
           "about": {
             "type": [
               "null",
@@ -6144,6 +6147,7 @@
           "kind",
           "at",
           "by",
+          "isWithClaude",
           "changes",
           "before"
         ],
@@ -6161,6 +6165,9 @@
               "null",
               "string"
             ]
+          },
+          "isWithClaude": {
+            "type": "boolean"
           },
           "changes": {
             "type": "array",
