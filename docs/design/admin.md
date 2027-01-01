@@ -40,7 +40,7 @@ A new part needs a page, a line in the menu and a right. Signing in, rights, the
 ## Adding an editor
 
 1. They make an ordinary account and add a passkey or an authenticator app.
-2. An admin finds them by address, gives them the name that the others will see, and makes them an editor.
+2. An admin finds them by address, gives them the name that the others will see, and makes them an editor. One line says what the chosen role does, here and when someone's role changes. The table above isn't on the page: nobody can change it there, and it's far from the choice.
 3. They get an email, and "Admin" shows up in their settings.
 
 The first admin is made with a command, because nobody is there yet to do it.
