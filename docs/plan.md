@@ -33,7 +33,7 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 | --- | --- | --- |
 | 1 | **More words** in every level, most of all from level 3 on | Each level has as many as [its row](learning.md#from-the-first-word-to-b2) says |
 | 2 | **Longer sentences** from level 3 on | Most of them have a second part |
-| 3 | **Short talks** in levels 3 and 4, and **texts with questions** from level 5 on | Each section of those levels has one. Both need a design first |
+| 3 | **Short talks** in levels 3 and 4, and **texts with questions** from level 5 on | Each section of those levels has one. The talks have [a draft of a design](design/short-talks.md), and the texts need one first |
 
 One level at a time, from level 1 up, because a word can only be used after it was taught. Each time, count the words again and update the table in [Where the course is now](learning.md#where-the-course-is-now).
 

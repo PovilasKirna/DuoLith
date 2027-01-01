@@ -175,5 +175,5 @@ The numbers of lessons on this page are our first choice. Change them when the a
 
 ## Later
 
-- **Dialogues:** short talks with questions about them, such as ordering in a café. They need their own design.
+- **Dialogues:** short talks with questions about them, such as ordering in a café. Their [design](design/short-talks.md) is a draft.
 - **Speaking:** say it and get a score. See the [plan](plan.md).
