@@ -97,7 +97,8 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
         Assert.True(release.GetProperty("isSame").GetBoolean());
         Assert.Equal(
             """{"id":"mano-spalvos","name":"Mano spalvos","state":"waiting","new":0,"changed":0,"takenOut":0,"waiting":2}""",
-            Assert.Single(release.GetProperty("topics").EnumerateArray()).GetRawText());
+            // Other tests may have left topics of their own.
+            release.GetProperty("topics").EnumerateArray().Single(each => Text(each, "id") == "mano-spalvos").GetRawText());
 
         var topic = await _claude.UseAsync("get_topic", new { id = "mano-spalvos" });
         Assert.Equal(0, topic.GetProperty("problems").GetArrayLength());
