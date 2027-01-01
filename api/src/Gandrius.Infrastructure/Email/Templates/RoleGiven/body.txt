@@ -11,6 +11,6 @@ By
 When
 {{when}}
 
-Open Gandrius, go to your settings and then to Admin. It asks for your passkey or your authenticator app.
+Open Gandrius on a computer and choose Admin in the menu. On a phone, it’s in your settings. It asks for your passkey or your authenticator app.
 
 You got this email because your Gandrius account was given a role.

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { type LeaveOptions, type LeaveResult, useAccountService, useProgress } from '@/app/services';
+import { useIsWide } from '@/layout/useMedia';
 import { Button, Buttons } from '@/ui/Button';
 import {
   Dialog,
@@ -29,6 +30,7 @@ const NAMES: Record<string, string> = { google: 'Google', email: 'Email' };
 export function AccountSettings() {
   const service = useAccountService();
   const account = useAccount();
+  const wide = useIsWide();
   const twoSteps = useTwoSteps(account);
   const isSignedIn = account && account !== 'failed' && account.waysToSignIn.length > 0;
   const { passkeys, read } = usePasskeys(isSignedIn ? account.learner : null);
@@ -58,7 +60,7 @@ export function AccountSettings() {
   const missing = ways.find((way) => !isOwn(way));
   return (
     <Section>
-      {account.hasRole && (
+      {account.hasRole && !wide && (
         <Row asChild variant="button">
           <Link to="/admin">
             <RowIcon colour="bg-level-5">

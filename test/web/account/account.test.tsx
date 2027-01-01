@@ -29,8 +29,8 @@ const ACCOUNT: Account = {
 };
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const settings = (service: AccountService) =>
-  renderAt('/settings', { done: ['raides-1'], progress: { learner: ONA }, account: service });
+const settings = (service: AccountService, { wide = false } = {}) =>
+  renderAt('/settings', { done: ['raides-1'], progress: { learner: ONA }, account: service, wide });
 
 describe('in the settings', () => {
   test('a guest can sign in, and comes back to the same page', async () => {
@@ -136,6 +136,48 @@ describe('in the settings', () => {
     await settings(fakeAccount(ACCOUNT).service);
     expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
+  });
+
+  test('on a computer, the way to the admin panel is in the menu instead', async () => {
+    const open = (hasRole: boolean) => settings(fakeAccount({ ...ACCOUNT, hasRole }).service, { wide: true });
+    const menu = () => within(screen.getByRole('navigation', { name: 'Main' }));
+    await open(true);
+    expect(await menu().findByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Admin/ })).toHaveLength(1);
+    cleanup();
+    await open(false);
+    expect(await screen.findByRole('button', { name: 'Delete account' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Admin/ })).not.toBeInTheDocument();
+  });
+
+  test.each<[string, () => Promise<Account>]>([
+    ['it couldn’t find out who someone is', () => Promise.reject(new Error())],
+    ['someone has just been given a role', async () => ACCOUNT],
+  ])('on a computer, the menu asks again on the next page, after %s', async (_, first) => {
+    const { service } = fakeAccount({ ...ACCOUNT, hasRole: true });
+    vi.mocked(service.read).mockImplementationOnce(first);
+    const { go } = await renderAt('/words', {
+      done: ['raides-1'],
+      progress: { learner: ONA },
+      account: service,
+      wide: true,
+    });
+    await waitFor(() => expect(service.read).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+    await go('/practise');
+    expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();
+  });
+
+  test('nobody is asked without a connection, and as soon as it’s back they are', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { service } = fakeAccount(ACCOUNT);
+    await settings(service);
+    expect(await screen.findByText(/can’t be shown without a connection/)).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+    onLine.mockRestore();
+    act(() => void dispatchEvent(new Event('online')));
+    expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
   });
 
   test('the only admin is told why they can’t delete their account', async () => {
