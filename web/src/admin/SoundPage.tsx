@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { AdminLine, RecordingOfText } from '@/api/admin';
 import { useSound } from '@/app/services';
+import { PageFooter } from '@/layout/Frame';
 import { PlayButton } from '@/layout/Speaker';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
@@ -175,7 +176,7 @@ function Recordings({ line }: { line: AdminLine }) {
         ))}
         {!recordings.length && <p className="text-muted">There are none yet.</p>}
       </fieldset>
-      <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 bg-ground px-5 pt-3 pb-6 text-center low:static">
+      <PageFooter className="flex max-w-none flex-col gap-3 text-center">
         {messages}
         <Buttons>
           <Button variant="link" disabled={!canMake || !!busy || isLost} onClick={() => setChanging(true)}>
@@ -202,7 +203,7 @@ function Recordings({ line }: { line: AdminLine }) {
             </Button>
           )}
         </Buttons>
-      </div>
+      </PageFooter>
       <Dialog open={isChanging} onOpenChange={setChanging}>
         <DialogContent uninvited aria-describedby={undefined}>
           <DialogTitle>How to make it</DialogTitle>

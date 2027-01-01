@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useCourse, useProgress, useSound, type WordForms, type WordNotes } from '@/app/services';
 import { dayOf, isKnown, strengthOf } from '@/engine/progress';
 import { plain } from '@/engine/text';
+import { PageFooter } from '@/layout/Frame';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import type { Item, Word } from '@/types';
@@ -124,7 +125,7 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
       </div>
 
       {strength !== null && (
-        <div className="sticky bottom-0 bg-ground pt-3 pb-[max(24px,env(safe-area-inset-bottom))] low:static">
+        <PageFooter>
           <Buttons>
             {!known && (
               <Button variant="secondary" autoFocus={hasChosen} onClick={() => choose(true)}>
@@ -137,7 +138,7 @@ export function WordPage({ word, forms, uses }: { word: Word } & WordNotes) {
               </Link>
             </Button>
           </Buttons>
-        </div>
+        </PageFooter>
       )}
     </div>
   );

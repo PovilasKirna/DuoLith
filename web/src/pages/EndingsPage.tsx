@@ -4,6 +4,7 @@ import { useCourse, useProgress } from '@/app/services';
 import { type FormStanding, type Standing, standings, type UseStanding } from '@/engine/endings';
 import { plain } from '@/engine/text';
 import { count } from '@/layout/count';
+import { PageFooter } from '@/layout/Frame';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
@@ -177,13 +178,13 @@ function Bar({ met, strong }: Standing) {
 
 function PractiseButton({ form }: { form: DrillForm }) {
   return (
-    <div className="sticky bottom-0 mt-auto bg-ground pt-3 pb-[max(24px,env(safe-area-inset-bottom))] low:static">
+    <PageFooter className="lg:mt-auto">
       <Button asChild>
         <Link to="/endings/$form/practice" params={{ form }}>
           Practise {formNames[form].practise}
         </Link>
       </Button>
-    </div>
+    </PageFooter>
   );
 }
 

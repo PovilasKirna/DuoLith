@@ -4,6 +4,7 @@ import { splitDrill } from '@/engine/judge';
 import { PERSONS, stemOf, whenOf } from '@/engine/tables';
 import { plain } from '@/engine/text';
 import { currentLesson, findTopic, placeOf } from '@/layout/coursePath';
+import { PageFooter } from '@/layout/Frame';
 import { levelColour } from '@/layout/levelColour';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
@@ -51,7 +52,7 @@ export function TopicPage({ topic, items }: TopicNotes) {
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[620px] flex-1 flex-col gap-7 px-[20px] pt-[26px] lg:px-0">
+      <div className="mx-auto flex w-full max-w-[620px] flex-1 flex-col gap-7 px-[20px] pt-[26px] pb-6 lg:px-0 lg:pb-0">
         {phrases.length > 0 && (
           <section className="flex flex-col items-start gap-3">
             <h2 className="mb-1 text-xl font-bold">Phrases</h2>
@@ -78,13 +79,13 @@ export function TopicPage({ topic, items }: TopicNotes) {
       </div>
 
       {lesson && place !== 'later' && (
-        <div className="sticky bottom-0 mx-auto mt-6 w-full max-w-[620px] bg-ground px-[20px] pt-3 pb-[max(24px,env(safe-area-inset-bottom))] [@media(max-height:419px)]:static lg:px-0">
+        <PageFooter className="lg:mx-auto lg:mt-6 lg:w-full lg:max-w-[620px]">
           <Button asChild>
             <Link to="/lesson/$lessonId" params={{ lessonId: lesson.id }}>
               {next ? 'Start lesson' : 'Practise again'}
             </Link>
           </Button>
-        </div>
+        </PageFooter>
       )}
     </div>
   );

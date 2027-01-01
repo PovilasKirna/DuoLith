@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useDeferredValue, useId, useState } from 'react';
 import type { AdminLine } from '@/api/admin';
 import { useSound } from '@/app/services';
+import { PageFooter } from '@/layout/Frame';
 import { PlayButton } from '@/layout/Speaker';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
@@ -128,7 +129,7 @@ export function LinesPage() {
       )}
       {many.used}
       {(canListen || making) && !wide && (
-        <div className="sticky bottom-0 -mx-5 mt-auto border-t-2 border-line bg-ground px-5 pt-3 pb-5 low:static">
+        <PageFooter className="max-w-none border-t-2 border-line pb-5">
           <Buttons>
             {many.button}
             {canListen && (
@@ -139,7 +140,7 @@ export function LinesPage() {
               </Button>
             )}
           </Buttons>
-        </div>
+        </PageFooter>
       )}
     </div>
   );
