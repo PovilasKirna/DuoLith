@@ -30,15 +30,17 @@ internal sealed class KeyStore(GandriusDbContext database) : IKeyStore
             MemberStore.RolesLock,
             async cancellation =>
             {
+                var at = now.ToUniversalTime();
+                // A key from before the role never works, also when the role came while this waited.
                 var ownerName = await database.Members
-                    .Where(member => member.LearnerId == owner.Id && RolesWithKeys.Contains(member.Role))
+                    .Where(member => member.LearnerId == owner.Id
+                        && RolesWithKeys.Contains(member.Role) && member.Since <= at)
                     .Select(member => member.Name).SingleOrDefaultAsync(cancellation);
                 if (ownerName is null)
                 {
                     return null;
                 }
 
-                var at = now.ToUniversalTime();
                 var row = database.Add(new StoredKey
                 {
                     Id = Guid.CreateVersion7(at),

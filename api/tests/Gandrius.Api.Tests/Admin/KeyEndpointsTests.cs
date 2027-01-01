@@ -148,13 +148,18 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
     public async Task WhoeverIsNoLongerAnAdminGetsNoKey()
     {
         var jonas = await NewMemberAsync(Role.Editor, "Jonas");
-        await using var scope = _panel!.Services.CreateAsyncScope();
 
         // As when the role went between the look at it and the key.
-        var made = await scope.ServiceProvider.GetRequiredService<IKeyStore>().AddAsync(
-            new RememberedLearner(jonas.Learner, Guid.NewGuid()), KeyNameOf("My Claude"), ClaudeKey.Create(), DateTimeOffset.UtcNow, CancellationToken.None);
+        Assert.Null(await AddKeyAsync(jonas, DateTimeOffset.UtcNow));
+        Assert.Equal(0, await CountKeysAsync(jonas));
+    }
 
-        Assert.Null(made);
+    [PostgresFact]
+    public async Task WhoeverLostTheRoleAndGotItBackMeanwhileGetsNoKeyThatNeverWorks()
+    {
+        var jonas = await NewMemberAsync(Role.Admin, "Jonas");
+
+        Assert.Null(await AddKeyAsync(jonas, DateTimeOffset.UtcNow.AddHours(-1)));
         Assert.Equal(0, await CountKeysAsync(jonas));
     }
 
@@ -234,6 +239,14 @@ public sealed class KeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisposab
         }
 
         Assert.DoesNotContain($"{ona.Learner}", await (await claude.GetAsync("/api/account")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    /// <summary>The last step of making one, as if it had been asked for at that time.</summary>
+    private async Task<MadeKey?> AddKeyAsync(Panel.Person owner, DateTimeOffset at)
+    {
+        await using var scope = _panel!.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IKeyStore>().AddAsync(
+            new RememberedLearner(owner.Learner, Guid.NewGuid()), KeyNameOf("My Claude"), ClaudeKey.Create(), at, CancellationToken.None);
     }
 
     private Task<Panel.Person> NewMemberAsync(Role role, string name) =>
