@@ -95,6 +95,7 @@ export async function renderAt(
   }));
   vi.stubGlobal('scrollTo', vi.fn());
   Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.scrollTo = vi.fn();
 
   const learnt = done.flatMap((id) => course.lesson(id)?.itemIds ?? []);
   const saved: Progress = {

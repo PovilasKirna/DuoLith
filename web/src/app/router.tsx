@@ -60,6 +60,7 @@ import { toLastPlace } from '@/admin/lastPlace';
 import { hasStarted } from '@/engine/progress';
 import { findTopic, homeLevel, lessonsIn } from '@/layout/coursePath';
 import { Shell } from '@/layout/Shell';
+import { SCROLLER } from '@/layout/scroller';
 import { kindName } from '@/layout/stepKind';
 import { useTitle } from '@/layout/useTitle';
 import { MomentProvider } from '@/moments/MomentProvider';
@@ -200,6 +201,7 @@ const shellRoute = createRoute({
     return (
       <Shell
         level={level}
+        topBarOnPhone={params.level !== undefined}
         tabsOnPhone={!params.topicId && !params.wordId && !inEndings}
         sidePanel={!inEndings}
       >
@@ -735,6 +737,7 @@ export const createAppRouter = ({ load, history }: Options) =>
     defaultPendingMinMs: 0,
     defaultNotFoundComponent: () => <NotFoundPage />,
     defaultErrorComponent: () => <Failed />,
+    scrollToTopSelectors: [SCROLLER],
     // The path scrolls to the current lesson by itself.
     scrollRestoration: ({ location }) => !location.pathname.startsWith('/learn/'),
   });

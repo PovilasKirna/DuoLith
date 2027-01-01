@@ -64,6 +64,11 @@ async function inspect(page: Page, what: string, part = 'html') {
   for (const size of isPhone ? [usual, { width: 320, height: 568 }] : [usual]) {
     if (isPhone && size) await page.setViewportSize(size);
     for (const problem of await checkButtons(page)) problems.push(`${what}, ${size?.width} wide: ${problem}`);
+    // In the app, only the part between the bars scrolls on a phone. The pages to read before it scroll as a whole.
+    const isApp = !/^\/(guides.*)?$/.test(new URL(page.url()).pathname);
+    const tooHigh = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    if (isPhone && isApp && (await tooHigh()) > 0)
+      problems.push(`${what}, ${size?.width} wide: the whole page scrolls, by ${await tooHigh()}`);
   }
   if (isPhone) await page.setViewportSize(usual);
 }

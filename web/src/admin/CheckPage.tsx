@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } fr
 import type { AdminLine, Recording } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { useLessonKeys } from '@/exercises/keys';
+import { PageFooter } from '@/layout/Frame';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
 import { Button, Buttons } from '@/ui/Button';
@@ -353,9 +354,7 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
 
 /** The buttons are always in view, however long the line is. In a very low window there's no room for that. */
 const Always = ({ children }: { children: ReactNode }) => (
-  <div className="sticky bottom-0 -mx-5 flex flex-col gap-4 bg-ground px-5 pt-3 pb-6 short:pt-2 short:pb-4 low:static">
-    {children}
-  </div>
+  <PageFooter className="flex flex-col gap-4 lg:-mx-5 lg:px-5 short:pt-2 short:pb-4">{children}</PageFooter>
 );
 
 function Said({ by, children }: { by: string | null; children: string }) {

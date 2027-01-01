@@ -163,7 +163,7 @@ test('someone who may only check doesn’t get there', async () => {
 
 test('on a phone, the lowest button is always the next step, and never pays by accident', async () => {
   const { orders } = await open({ wide: false });
-  const lowest = () => screen.getByRole('main').querySelector('[data-slot=buttons] > :last-child');
+  const lowest = () => screen.getByRole('contentinfo').querySelector('[data-slot=buttons] > :last-child');
   await press('Change how it’s made');
   const dialog = await screen.findByRole('dialog', { name: 'How to make it' });
   await userEvent.click(within(dialog).getByRole('radio', { name: /^Alone/ }));

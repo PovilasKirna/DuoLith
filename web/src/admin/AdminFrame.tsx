@@ -1,6 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { Right } from '@/api/admin';
+import { Frame } from '@/layout/Frame';
 import { useFocusOnNavigation } from '@/layout/useFocusOnNavigation';
 import { useIsWide } from '@/layout/useMedia';
 import { cn } from '@/lib/cn';
@@ -64,12 +65,11 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const news = useNewsOfPanel();
   return (
     <NewsContext value={news}>
-      <div className="flex min-h-dvh flex-col lg:flex-row">
-        {wide && <Sidebar />}
+      <Frame before={wide && <Sidebar />}>
         <main ref={main} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
           {children}
         </main>
-      </div>
+      </Frame>
     </NewsContext>
   );
 }
