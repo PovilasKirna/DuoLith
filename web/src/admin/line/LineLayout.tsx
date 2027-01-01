@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { AdminTopic, LineToEdit } from '@/api/admin';
+import { PageFooter } from '@/layout/Frame';
 import { useIsWide } from '@/layout/useMedia';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -86,10 +87,10 @@ export function LineLayout({ title, heading, detail, topic, badges, children, ..
       {tried}
       {tries}
       {links}
-      <div className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-3 bg-ground px-5 pt-3 pb-6 low:static">
+      <PageFooter className="flex max-w-none flex-col gap-3">
         {messages}
         <div className="flex gap-3">{buttons}</div>
-      </div>
+      </PageFooter>
       {children}
     </div>
   );

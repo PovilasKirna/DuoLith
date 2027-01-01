@@ -64,7 +64,7 @@ export function useEmailCode<Step extends string = never>(addTo?: string) {
     async check<Result>(
       digits: string,
       use: (typed: { email: string; code: string }) => Promise<Answer<Result>>,
-      go: (result: Result) => string | null,
+      go: (result: Result) => string | null | Promise<string | null>,
     ): Promise<string | null> {
       if (!sent) return NO_CONNECTION;
       setCode(digits);
@@ -78,7 +78,7 @@ export function useEmailCode<Step extends string = never>(addTo?: string) {
           setStep('code');
           return 'This code doesn’t work any more. Get a new one.';
         }
-        return go(result as Result);
+        return await go(result as Result);
       } catch (error) {
         return whyNot(error, NO_CONNECTION);
       }

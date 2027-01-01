@@ -102,7 +102,8 @@ From top to bottom:
 - **When something will be gone,** the button for it is red (`destructive`), and the way back is the main button under it. Then nobody deletes anything by pressing where they always press. Say what will be gone.
 - Green and red are also for right and wrong answers, blue is for anything that makes a sound, and `dark` is for amber backgrounds.
 - **One outline, never two.** Something chosen already has a coloured border, so the focus makes that border thicker instead of drawing a ring around it (`ui/Choice`).
-- **No scrollbar of the system inside a page.** A menu, a dialog or a panel uses `ui/ScrollArea`, whose thin bar only shows while someone scrolls. A page that scrolls as a whole has a thin one in our colour.
+- **No scrollbar of the system inside a page.** A menu, a dialog or a panel uses `ui/ScrollArea`, whose thin bar only shows while someone scrolls. A page has a thin one in our colour.
+- **On a phone, only what's between the bars scrolls** (`layout/Frame`). The page itself never moves, also when someone drags past its end. Buttons that stay in view go in a `PageFooter`. A computer scrolls as a whole next to the menu, so that the scrollbar is at the edge of the window, and so does a low window.
 - **A setting has one place.** The daily goal opens from the XP at the top, so it isn't in the settings too.
 - **Settings stand in groups** (`ui/Group`): rows without a box, under a small title. Each has an icon that's raised like a button, in a colour of its own. What's rarely needed is one page further, behind a row with an arrow.
 

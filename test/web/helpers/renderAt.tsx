@@ -3,8 +3,10 @@ import { course, load as loadFromFile } from '@test/helpers/engine';
 import { fakeSound } from '@test/helpers/fakes';
 import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
+import { AccountProvider } from '@/account/AccountProvider';
 import { createAppRouter } from '@/app/router';
 import {
+  type Account,
   type AccountService,
   type CourseLoader,
   type Services,
@@ -28,6 +30,10 @@ type Options = {
   sound?: Partial<Sound>;
   load?: Partial<CourseLoader>;
   account?: AccountService;
+  /** What the server said about the account while the app loaded. */
+  atStart?: Account;
+  /** The same, when the answer was still on its way. */
+  reading?: Promise<Account>;
   switchEmailOff?: Services['switchEmailOff'];
   findMistakes?: Services['findMistakes'];
   wide?: boolean;
@@ -38,11 +44,13 @@ type AppProps = {
   store: ProgressSource;
   sound: Sound;
   account: AccountService | null;
+  atStart?: Account;
+  reading?: Promise<Account>;
   switchEmailOff: Services['switchEmailOff'];
   findMistakes: Services['findMistakes'];
 };
 
-function App({ router, store, sound, account, switchEmailOff, findMistakes }: AppProps) {
+function App({ router, store, sound, account, atStart, reading, switchEmailOff, findMistakes }: AppProps) {
   return (
     <ServicesProvider
       services={{
@@ -56,7 +64,9 @@ function App({ router, store, sound, account, switchEmailOff, findMistakes }: Ap
         progress: useProgressStore(store),
       }}
     >
-      <RouterProvider router={router} />
+      <AccountProvider atStart={atStart} reading={reading}>
+        <RouterProvider router={router} />
+      </AccountProvider>
     </ServicesProvider>
   );
 }
@@ -70,6 +80,8 @@ export async function renderAt(
     sound,
     load,
     account,
+    atStart,
+    reading,
     switchEmailOff = async () => {},
     findMistakes = async () => [],
     wide = false,
@@ -83,6 +95,7 @@ export async function renderAt(
   }));
   vi.stubGlobal('scrollTo', vi.fn());
   Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.scrollTo = vi.fn();
 
   const learnt = done.flatMap((id) => course.lesson(id)?.itemIds ?? []);
   const saved: Progress = {
@@ -110,6 +123,8 @@ export async function renderAt(
       store={store}
       sound={voice}
       account={account ?? null}
+      atStart={atStart}
+      reading={reading}
       switchEmailOff={switchEmailOff}
       findMistakes={findMistakes}
     />,

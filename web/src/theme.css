@@ -129,6 +129,10 @@
   * {
     scrollbar-width: thin;
   }
+  html {
+    /* A page that has reached its end stays there, instead of being dragged along with its bars. */
+    overscroll-behavior: none;
+  }
   body {
     background: var(--ground);
     color: var(--ink);

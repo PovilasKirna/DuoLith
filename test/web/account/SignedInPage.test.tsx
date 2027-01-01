@@ -4,6 +4,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import type { Account, AccountService } from '@/app/services';
+import { PROGRESS_KEY } from '@/engine/progress-store';
 
 const ONA = '01a2c310-fc40-7a0b-a501-315501960732';
 const NEW: Account = {
@@ -80,6 +81,26 @@ test.each<[string, Account | null, Partial<AccountService>]>([
   const { path } = await open(account, options, '/signed-in?from=settings');
   await waitFor(() => expect(path()).toBe('/settings'));
   expect(screen.queryByRole('heading', { name: OFFER })).not.toBeInTheDocument();
+});
+
+test('what was read while the app loaded is enough, also before the progress is here', async () => {
+  const { service } = fakeAccount(NEW);
+  await renderAt('/signed-in', { progress: { learner: 'a-guest' }, account: service, atStart: NEW });
+  expect(await screen.findByRole('heading', { name: OFFER })).toBeInTheDocument();
+  expect(service.read).not.toHaveBeenCalled();
+});
+
+test('the progress can arrive at any time, and the page stays where it is', async () => {
+  const { service, path, progress } = await open(NEW);
+  await screen.findByRole('heading', { name: OFFER });
+  vi.mocked(service.read).mockResolvedValue({ ...NEW, isOfferDue: false });
+  await press('Add a passkey');
+  await screen.findByRole('heading', { name: 'Your passkey is ready' });
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...progress().progress, learner: 'someone-else' }));
+  await act(async () => window.dispatchEvent(new StorageEvent('storage', { key: PROGRESS_KEY })));
+  expect(progress().progress.learner).toBe('someone-else');
+  expect(path()).toBe('/signed-in');
+  expect(screen.getByRole('heading', { name: 'Your passkey is ready' })).toBeInTheDocument();
 });
 
 test('while the progress is on its way, the page starts at its title', async () => {

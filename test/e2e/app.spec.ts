@@ -143,9 +143,7 @@ test('a learner finishes a step, and turns it to gold', async ({ page }) => {
   await playLesson(page);
   await results('Lesson 2 of 3 is done.');
   await open('Start: Letters, new, lesson 3 of 3', 'Start +10 XP');
-  const account = page.waitForResponse('**/api/account');
   await playLesson(page);
-  await (await account).finished();
   await results('This step is done.');
   await press(page, 'Not now'); // They don't sign in.
 
@@ -365,6 +363,23 @@ test('a code from an email only works when it is right', async ({ page, isMobile
   await expect(problem).toContainText('That’s not the code');
 });
 
+test('the account is on the page from its first moment', async ({ page }) => {
+  await page.route('**/api/account', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await route.continue();
+  });
+  // Notes what the settings show when their heading first appears.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('h1')?.textContent !== 'Settings') return;
+      observer.disconnect();
+      document.documentElement.dataset.first = document.body.innerText;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/settings');
+  await expect(page.locator('html')).toHaveAttribute('data-first', /Keep your progress/);
+});
+
 test('a lesson that has started can be finished without a connection', async ({ page, context }) => {
   await firstVisit(page, 'Start from zero');
   await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
@@ -535,6 +550,51 @@ test('the way back from a page to read is beside the text, and above it on a pho
   }
 });
 
+/** What scrolls on a phone. */
+const scroller = (page: Page) => page.locator('[data-scroll-restoration-id=page]');
+
+test('only what is between the bars scrolls on a phone, and Back returns to the same place', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'A wide screen scrolls as a whole');
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  const box = async (part: Locator) => {
+    const found = await part.boundingBox();
+    if (!found) throw new Error('Nothing to measure');
+    return { top: found.y, bottom: found.y + found.height };
+  };
+  const scrollTop = () => scroller(page).evaluate((part) => part.scrollTop);
+  const before = [await box(page.locator('header')), await box(tabs)];
+  const area = await box(scroller(page));
+  expect(area.top).toBeCloseTo(before[0]?.bottom ?? 0, 0);
+  expect(area.bottom).toBeCloseTo(before[1]?.top ?? 0, 0);
+
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 500);
+  await expect.poll(scrollTop).toBe(500);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect([await box(page.locator('header')), await box(tabs)]).toEqual(before);
+
+  // Another tab starts at its top.
+  await page.setViewportSize({ width: 412, height: 500 });
+  await tabs.getByRole('link', { name: 'Practise' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practise' })).toBeVisible();
+  await expect.poll(scrollTop).toBe(0);
+  // Away from the tab, because the bar doesn't scroll.
+  await page.mouse.move(200, 200);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(scrollTop).toBe(120);
+  await tabs.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await expect.poll(scrollTop).toBe(0);
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Practise' })).toBeVisible();
+  await expect.poll(scrollTop).toBe(120);
+});
+
 test('the page behind the level menu stays still, and scrolls again on the chosen level', async ({
   page,
   isMobile,
@@ -551,7 +611,7 @@ test('the page behind the level menu stays still, and scrolls again on the chose
       });
     await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  const scrolled = () => page.evaluate(() => scrollY);
+  const scrolled = () => scroller(page).evaluate((part) => part.scrollTop);
   await press(page, 'Level 1');
   await expect(page.getByRole('menu')).toBeVisible();
   const before = await scrolled();
@@ -642,6 +702,38 @@ test('on a small phone, a card leaves its step in view', async ({ page, isMobile
   const card = await box(page.getByRole('dialog'));
   expect(step.y).toBeGreaterThan(bar.y + bar.height);
   expect(card.y + card.height).toBeLessThanOrEqual(568);
+});
+
+test('the path makes room for the card of a step at the bottom, and for the topic someone comes back to', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Only for phones');
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  const step = page.getByRole('button', { name: /, locked$/ }).nth(8);
+  await step.evaluate((button) => button.scrollIntoView({ block: 'end' }));
+  const before = await step.boundingBox();
+  await step.click();
+  const card = page.getByRole('dialog');
+  await expect(card).toBeVisible();
+  const edges = (part: Locator) =>
+    part.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return { top, bottom };
+    });
+  await expect.poll(async () => (await edges(step)).top).toBeLessThan((before?.y ?? 0) - 100);
+  await expect
+    .poll(async () => (await edges(card)).top - (await edges(step)).bottom)
+    .toBeGreaterThanOrEqual(0);
+  expect((await edges(step)).top).toBeGreaterThan((await edges(page.locator('header'))).bottom);
+
+  // The name of the topic stands right under the bar.
+  await page.goto('/learn/1#maistas');
+  const gap = async () =>
+    (await edges(page.locator('#maistas'))).top - (await edges(page.locator('header'))).bottom;
+  await expect.poll(gap).toBeGreaterThanOrEqual(0);
+  expect(await gap()).toBeLessThan(40);
 });
 
 test('the mark on a letter never covers it', async ({ page }) => {

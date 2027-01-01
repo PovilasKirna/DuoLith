@@ -27,13 +27,14 @@ export function takeSignInProblem(): SignInProblem | null {
   return PROBLEMS.find((known) => known === problem) ?? 'failed';
 }
 
-export function createAccountService(sync: ProgressSync, problem: SignInProblem | null): AccountService {
-  async function read() {
-    const { data, response } = await inTurn(() => api.GET('/api/account', { signal: timeout() }));
-    if (!data) throw new Error(`Reading the account: ${response.status}`);
-    return data;
-  }
+/** Who the cookie of this browser belongs to. Throws without a connection. */
+export async function readAccount() {
+  const { data, response } = await inTurn(() => api.GET('/api/account', { signal: timeout() }));
+  if (!data) throw new Error(`Reading the account: ${response.status}`);
+  return data;
+}
 
+export function createAccountService(sync: ProgressSync, problem: SignInProblem | null): AccountService {
   /** What the guest did last goes with them. The page closes after signing in, so nothing can be left only in it. */
   async function sendLastAnswers() {
     await sync.send();
@@ -42,10 +43,10 @@ export function createAccountService(sync: ProgressSync, problem: SignInProblem 
 
   return {
     problem,
-    read,
+    read: readAccount,
     async signIn(returnTo, addTo) {
       // If we can't be reached now, the browser would only show an error page.
-      await read();
+      await readAccount();
       await sendLastAnswers();
       const query = new URLSearchParams({ returnTo, ...(addTo && { addTo }) });
       location.assign(`/api/account/google?${query}`);

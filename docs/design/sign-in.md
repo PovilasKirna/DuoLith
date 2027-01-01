@@ -159,7 +159,7 @@ The keys that protect the cookies are in Postgres. From now on they're encrypted
 
 | Endpoint | Does |
 | --- | --- |
-| `GET /api/account` | The ways this account can sign in, with the address of each if there is one. Also whether it has two steps, and whether the second one is missing in this browser |
+| `GET /api/account` | Who someone is. The app asks while it loads, and every page shares the answer (`AccountProvider`). The ways this account can sign in, with the address of each if there is one. Also whether it has two steps, and whether the second one is missing in this browser |
 | `GET /api/account/google` | Goes to Google. The page to come back to must be a path on this site |
 | `GET /api/account/google/callback` | Signs in and goes back to that page. If it didn't work, `sign-in=` and the reason are added to the address: `cancelled` or `failed`, and when adding Google `cancelled`, `not-added`, `taken`, `has-another` or `too-long-ago` |
 | `POST /api/account/code`, `POST /api/account/code/check` | Sends a code, and signs in with it |

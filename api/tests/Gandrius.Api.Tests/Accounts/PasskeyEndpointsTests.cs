@@ -61,6 +61,24 @@ public sealed class PasskeyEndpointsTests : IClassFixture<ReleasedCourse>, IDisp
     }
 
     [PostgresFact]
+    public async Task APasskeyThatDoesntSayHowToReachItWorksToo()
+    {
+        _phone.SaysHowToReachIt = false;
+        var learner = await SignInWithGoogleAsync(_browser);
+
+        Assert.Equal("added", await AddAsync(_browser, learner, _phone));
+
+        var passkeys = await _browser.GetFromJsonAsync<JsonElement>("/api/account/passkeys");
+        Assert.Equal(_phone.Id, Assert.Single(passkeys.EnumerateArray()).GetProperty("id").GetString());
+        using var computer = new FakeDevice();
+        Assert.Equal("added", await AddAsync(_browser, learner, computer));
+        using var other = NewBrowser(_api!);
+        Assert.Equal("signed-in", await SignInAsync(other, _phone));
+        using var removed = await _browser.DeleteAsync($"/api/account/passkeys/{_phone.Id}?learner={learner}");
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task TheQuestionAsksForSomeoneWhoIsCheckedAndForAnAccountTheDeviceKnows()
     {
         var learner = await SignInWithGoogleAsync(_browser);

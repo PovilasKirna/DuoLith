@@ -7,7 +7,7 @@ import { Problem } from '@/ui/Problem';
 import { QrCode } from '@/ui/QrCode';
 import { CopyButton } from './CopyButton';
 import { DigitsPage, NO_CONNECTION, StepPage, useAttempt } from './FormPage';
-import { useAccount } from './useAccount';
+import { useAccount, useRefreshAccount } from './useAccount';
 
 const TOO_LATE = 'It’s been more than ten minutes since you signed in. Go back and sign in again first.';
 
@@ -42,6 +42,7 @@ export function TwoStepPage({ onDone }: Props) {
 
 function Steps({ learner, onStart, onDone }: Props & { learner: string; onStart: () => void }) {
   const service = useAccountService();
+  const refresh = useRefreshAccount();
   const attempt = useAttempt();
   const [app, setApp] = useState<Exclude<NewAuthenticator, string> | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -73,7 +74,10 @@ function Steps({ learner, onStart, onDone }: Props & { learner: string; onStart:
         return 'You started again in another tab, so the key that was here stopped working. Go on there, or start again here.';
       }
       if (result === 'signed-out') service.open('/settings');
-      else setCodes(result.recoveryCodes);
+      else {
+        setCodes(result.recoveryCodes);
+        void refresh();
+      }
       return null;
     } catch {
       return NO_CONNECTION;
