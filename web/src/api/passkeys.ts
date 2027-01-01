@@ -29,7 +29,10 @@ const takingOver = <T>(work: (signal: AbortSignal) => Promise<T>) =>
 async function ask(open: () => Promise<Credential | null>): Promise<object | 'cancelled' | 'already-there'> {
   try {
     const credential = await open();
-    return credential instanceof PublicKeyCredential ? credential.toJSON() : 'cancelled';
+    if (!(credential instanceof PublicKeyCredential)) return 'cancelled';
+    const answer = credential.toJSON();
+    // Password managers such as LastPass leave this out, and the API refuses an answer without it.
+    return { ...answer, clientExtensionResults: answer.clientExtensionResults ?? {} };
   } catch (error) {
     const name = error instanceof DOMException ? error.name : '';
     if (name === 'NotAllowedError' || name === 'AbortError') return 'cancelled';
