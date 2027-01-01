@@ -7,7 +7,7 @@ import { Input } from '@/ui/Input';
 import { findGuides, guidesOn, pageCount, pathOf } from './guideList';
 import { type Guide, guides } from './guides';
 import { SiteFooter, SiteHeader, wide } from './SiteParts';
-import { House, Moon, OnNest, Sky } from './Sky';
+import { Field, House, Moon, OnNest, Sky } from './Sky';
 
 /** All guides, the newest first, with a search. Each page of them is a finished page of its own. */
 export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Guide[] }) {
@@ -28,6 +28,7 @@ export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Gu
       <main>
         <div className="relative isolate">
           <Sky low />
+          <Field low />
           <div className={cn(wide, 'relative flex items-end justify-between gap-10 pt-4 md:pt-7')}>
             <Moon className="top-0 right-3 w-23 md:-top-8 md:right-32 md:w-28 lg:-top-10 lg:right-45 lg:w-40" />
             <House className="absolute right-4 bottom-8 w-25 md:hidden" />

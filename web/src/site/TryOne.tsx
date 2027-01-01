@@ -27,7 +27,7 @@ export function TryOne({ itemId }: { itemId: ItemId }) {
       <Moon className="-top-6 right-9 w-20 md:-top-16 md:right-36 md:w-28 xl:-top-26 xl:right-33 xl:w-40" />
       {/* With very large letters, the bubble goes above the stork. */}
       <div className="relative flex flex-wrap-reverse items-start">
-        <House mound className="absolute right-7 bottom-0 w-29 xl:hidden" />
+        <House mound className="absolute right-7 bottom-0 -z-10 w-29 xl:hidden" />
         <OnNest mood={!verdict ? 'idle' : verdict.ok ? 'happy' : 'sad'} />
         <p
           aria-live="polite"

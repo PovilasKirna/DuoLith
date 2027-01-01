@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn';
 import type { Drill } from '@/types';
 import { Button, Buttons } from '@/ui/Button';
 import { GuideCards, Heading, SiteFooter, SiteHeader, wide } from './SiteParts';
-import { House, Sky } from './Sky';
+import { Field, House, Sky } from './Sky';
 import { TryOne } from './TryOne';
 
 /** What visitors see first. Its links load the app, which they don't have yet. */
@@ -20,7 +20,8 @@ export function FrontPage() {
     <MotionConfig reducedMotion="user">
       <SiteHeader />
       <main>
-        <div className="relative isolate">
+        {/* The hill of the small house goes on past the edge and below the field. The sky starts 15rem higher. */}
+        <div className="relative isolate [clip-path:inset(-15rem_0_0)]">
           <Sky />
           {/* Between the buttons and the exercise, where a wide window has room. */}
           <House className="absolute bottom-33 left-[calc(50%-7.75rem)] -z-10 w-43 max-xl:hidden" />
@@ -52,6 +53,7 @@ export function FrontPage() {
             </div>
             <TryOne itemId="d-cukraus" />
           </div>
+          <Field />
         </div>
         <Levels />
         <HowItWorks />

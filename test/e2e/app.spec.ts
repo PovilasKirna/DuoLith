@@ -478,6 +478,25 @@ test('practice after a lesson asks for what was learnt, and listening is typed a
   await expect(page).toHaveURL('/practise');
 });
 
+test('the hill of the small house goes on next to the exercise, and never ends in the sky', async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1000, height: 900 });
+  await page.goto('/');
+  const isGround = await page.getByRole('region', { name: 'Try one' }).evaluate((exercise) => {
+    const top = exercise.lastElementChild?.getBoundingClientRect().top ?? 0;
+    const shapes = [...exercise.querySelectorAll<SVGGeometryElement>('svg path')];
+    return [5, 50, 100].map((down) =>
+      shapes.some((shape) => {
+        const point = new DOMPoint(innerWidth - 2, top + down);
+        return shape.isPointInFill(point.matrixTransform(shape.getScreenCTM()?.inverse()));
+      }),
+    );
+  });
+  expect(isGround).toEqual([true, true, true]);
+});
+
 test('every address works when opened directly', async ({ page }) => {
   await firstVisit(page, 'Start from zero');
   for (const [path, heading] of [
