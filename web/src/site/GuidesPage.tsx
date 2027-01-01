@@ -6,7 +6,8 @@ import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { findGuides, guidesOn, pageCount, pathOf } from './guideList';
 import { type Guide, guides } from './guides';
-import { OnNest, SiteFooter, SiteHeader, Sky, wide } from './SiteParts';
+import { SiteFooter, SiteHeader, wide } from './SiteParts';
+import { House, Moon, OnNest, Sky } from './Sky';
 
 /** All guides, the newest first, with a search. Each page of them is a finished page of its own. */
 export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Guide[] }) {
@@ -25,10 +26,12 @@ export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Gu
     <>
       <SiteHeader isGuides />
       <main>
-        <div className="relative isolate overflow-hidden bg-sky">
+        <div className="relative isolate">
           <Sky low />
-          <div className={cn(wide, 'flex items-end justify-between gap-10 pt-4 md:pt-7')}>
-            <div className="min-w-0 flex-1 pb-15 md:pb-23">
+          <div className={cn(wide, 'relative flex items-end justify-between gap-10 pt-4 md:pt-7')}>
+            <Moon className="top-0 right-3 w-23 md:-top-8 md:right-32 md:w-28 lg:-top-10 lg:right-45 lg:w-40" />
+            <House className="absolute right-4 bottom-3 w-25 md:dark:hidden" />
+            <div className="relative min-w-0 flex-1 pb-23">
               <h1 className="text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.08] font-extrabold text-balance wrap-anywhere">
                 Guides to Lithuanian
               </h1>
@@ -64,8 +67,9 @@ export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Gu
                 <p className="mt-3">Switch on JavaScript in this browser to search.</p>
               </noscript>
             </div>
-            <div className="hidden pb-6 md:block">
-              <OnNest />
+            <House className="mb-14 w-45 flex-none max-lg:dark:hidden" />
+            <div className="relative hidden pb-15 md:block">
+              <OnNest pole />
             </div>
           </div>
         </div>

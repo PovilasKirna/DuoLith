@@ -50,6 +50,7 @@ test('a full page is a Screen, which has its buttons where people expect them', 
     'player/CardScreen.tsx',
     'player/LessonPlayer.tsx',
     'site/FrontPage.tsx',
+    'site/GuidesPage.tsx',
     'site/guides/GuidePage.tsx',
     'ui/Screen.tsx',
   ];

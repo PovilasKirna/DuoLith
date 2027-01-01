@@ -16,7 +16,9 @@ There are three kinds:
 
 A question about the page that's already open is a dialog, not a page.
 
-Only the first page, with its big picture, has a layout of its own. Its buttons follow the same order.
+The pages that the build writes as finished HTML have a layout of their own: the front page, the page with all guides, and each guide. Their buttons follow the same order.
+
+**Their big picture is a day in light mode and a night in dark mode** (`web/src/site/Sky.tsx`). At night there's a moon, and a house where somebody turns the lights on and off. Whatever stands in it stands on something: grass covers the foot of the house, and a nest is on a card or a pole.
 
 ### A full page
 

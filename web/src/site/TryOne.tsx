@@ -6,7 +6,7 @@ import { Option, optionState } from '@/exercises/Option';
 import { Speaker } from '@/exercises/Speaker';
 import { useSpeech } from '@/exercises/speech';
 import type { Drill, ItemId } from '@/types';
-import { OnNest } from './SiteParts';
+import { House, Moon, OnNest } from './Sky';
 
 /** A question from the course, as in a lesson. The answer isn't kept. */
 export function TryOne({ itemId }: { itemId: ItemId }) {
@@ -23,13 +23,15 @@ export function TryOne({ itemId }: { itemId: ItemId }) {
   };
 
   return (
-    <section aria-label="Try one" className="max-w-[480px] min-w-0 flex-[1_1_300px]">
+    <section aria-label="Try one" className="relative max-w-[480px] min-w-0 flex-[1_1_300px]">
+      <Moon className="-top-6 right-9 w-20 md:-top-16 md:right-36 md:w-28 xl:-top-26 xl:right-33 xl:w-40" />
       {/* With very large letters, the bubble goes above the stork. */}
-      <div className="flex flex-wrap-reverse items-start">
+      <div className="relative flex flex-wrap-reverse items-start">
+        <House mound className="absolute right-7 bottom-0 w-29 xl:dark:hidden" />
         <OnNest mood={!verdict ? 'idle' : verdict.ok ? 'happy' : 'sad'} />
         <p
           aria-live="polite"
-          className="mb-14 -ml-3.5 min-w-0 flex-[1_1_8rem] rounded-2xl bg-panel px-4 py-3 leading-snug font-medium wrap-anywhere sm:mb-18"
+          className="relative mb-19 -ml-3.5 min-w-0 flex-[1_1_8rem] rounded-2xl bg-panel px-4 py-3 leading-snug font-medium wrap-anywhere"
         >
           {verdict ? (
             <>

@@ -4,16 +4,17 @@ import { cn } from '@/lib/cn';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { RowText, rowVariants } from '@/ui/Row';
-import { Stork, type StorkMood } from '@/ui/Stork';
+import { Stork } from '@/ui/Stork';
 import { pathOf } from './guideList';
 import { guides } from './guides';
 
 /** As wide as the text of these pages gets. */
 export const wide = 'mx-auto w-full max-w-[1120px] px-5';
 
+/** Stands on the sky of the picture below it. */
 export function SiteHeader({ isGuides = false }: { isGuides?: boolean }) {
   return (
-    <header className="bg-sky">
+    <header className="relative z-10">
       <div className={`${wide} flex flex-wrap items-center justify-between gap-3 py-4`}>
         <Logo />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -107,52 +108,5 @@ export function SiteFooter() {
         </nav>
       </div>
     </footer>
-  );
-}
-
-const CLOUD = 'M0 46a22 22 0 0 1 24-22 30 30 0 0 1 56 4 20 20 0 0 1 4 40H18A20 20 0 0 1 0 46z';
-
-/** Its nest hangs a little below its place, to stand on what comes next. */
-export function OnNest({ mood }: { mood?: StorkMood }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="60 60 264 300"
-      className="relative -mb-3 -ml-1.5 w-[clamp(120px,45vw,190px)] flex-none overflow-visible"
-    >
-      <g transform="translate(84 76)">
-        <Stork size={218} shadow={false} mood={mood} />
-      </g>
-      <path d="M116 310c8 34 152 34 160 0z" fill="#8A5F3C" />
-      <path
-        d="M108 306l60 20M284 306l-64 22M126 322l80-8M270 320l-90-8"
-        fill="none"
-        stroke="#5E3D27"
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/** The fields go on far above and below, so the picture fills a box of any shape. In a low box, only their tops show. */
-export function Sky({ low = false }: { low?: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox={low ? '0 260 1280 420' : '0 0 1280 760'}
-      preserveAspectRatio="xMidYMax slice"
-      className="absolute inset-0 -z-10 size-full"
-    >
-      <g fill="#fff" className="hidden md:block">
-        <path transform={low ? 'translate(850 330)' : 'translate(580 100) scale(1.1)'} d={CLOUD} />
-        <path transform={low ? 'translate(1170 390) scale(.9)' : 'translate(1185 112)'} d={CLOUD} />
-      </g>
-      <path d="M0 600c140-56 260-40 400-6s300 10 420-26 300-20 460 26v186H0z" fill="#B5DD9F" />
-      <path d="M0 660c160-52 330-34 500-4s330 4 470-22 210-16 310 10v146H0z" fill="#8CCB74" />
-      <path d="M0 720c200-44 380-24 560 0s420 14 720-26v84H0z" fill="#4FA356" />
-      {/* Dusk in dark mode. The sky has that colour already. */}
-      <path d="M0-900h1280v1700H0z" className="fill-sky opacity-0 dark:opacity-55" />
-    </svg>
   );
 }

@@ -1,0 +1,62 @@
+/* What moves in the night of Sky.tsx. Slowly, and never all at once. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .twinkle {
+    animation: twinkle 5s ease-in-out infinite;
+  }
+  .smoke {
+    animation: smoke 7s ease-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* Each room has a time of its own, so it takes hours before the house looks the same again. */
+  .lamp-kitchen {
+    animation: lamp 17s infinite;
+  }
+  .lamp-bedroom {
+    animation: lamp 23s -9s infinite;
+  }
+  .lamp-hall {
+    animation: lamp 29s -4s infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smoke {
+    opacity: 0.3;
+  }
+  .lamp-bedroom {
+    opacity: 0;
+  }
+}
+
+@keyframes lamp {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  57%,
+  98% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes smoke {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  25% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(14px, -34px) scale(1.5);
+  }
+}
