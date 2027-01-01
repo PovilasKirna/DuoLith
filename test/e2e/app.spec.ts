@@ -706,6 +706,71 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   expect(met.size).toBeGreaterThan(7);
 });
 
+/** Opens and closes the keyboard of a phone. A browser in a test has none, so this covers the page as an iPhone does. */
+async function fakeKeyboard(page: Page) {
+  await page.addInitScript(() => {
+    const view = window.visualViewport as VisualViewport;
+    const left = { height: 0, offsetTop: 0 };
+    const { get: height } = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height') ?? {};
+    Object.defineProperty(view, 'height', { get: () => left.height || height?.call(view) });
+    Object.defineProperty(view, 'offsetTop', { get: () => left.offsetTop });
+    Object.assign(window, {
+      leave: (height: number, offsetTop: number) => {
+        Object.assign(left, { height, offsetTop });
+        view.dispatchEvent(new Event('resize'));
+      },
+    });
+  });
+  type Leave = { leave: (height: number, offsetTop: number) => void };
+  const leave = (height: number, offsetTop: number) =>
+    page.evaluate(([h, top]) => (window as unknown as Leave).leave(h, top), [height, offsetTop] as const);
+  return { open: leave, close: () => leave(0, 0) };
+}
+
+test('typing leaves the question, the letters and Check above the keyboard', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  const keyboard = await fakeKeyboard(page);
+  const main = page.getByRole('main');
+  const field = page.getByLabel('Your answer');
+  const met = new Set<string>();
+  await page.goto('/lesson/labas-r');
+  await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+  while (await inLesson(page)) {
+    const title = await main.getByRole('heading', { level: 1 }).innerText();
+    if (title.startsWith('Type ') && !met.has(title)) {
+      met.add(title);
+      const question = title === 'Type what you hear' ? 'button[aria-label=Listen]' : 'p[lang=en]';
+      // The window, and what the keyboard leaves of it: an app on the home screen, Safari, and the smallest phones.
+      for (const [width, height, left] of [
+        [402, 812, 442],
+        [390, 664, 370],
+        [375, 547, 290],
+        [320, 568, 300],
+      ] as const) {
+        const size = `${title}, ${width} by ${left}`;
+        await page.setViewportSize({ width, height });
+        await field.focus();
+        // The phone has pushed the page up, to show the field.
+        const top = height - left;
+        await keyboard.open(left, top);
+        const parts = { question: main.locator(question), field, ž: main.getByRole('button', { name: 'ž' }) };
+        const check = page.getByRole('button', { name: 'Check', exact: true });
+        for (const [name, part] of Object.entries({ ...parts, check })) {
+          await expect(part, `${name}: ${size}`).toBeInViewport({ ratio: 1 });
+          const box = await part.boundingBox();
+          expect(box?.y, `${name}: ${size}`).toBeGreaterThanOrEqual(top);
+          expect((box?.y ?? 0) + (box?.height ?? 0), `${name}: ${size}`).toBeLessThanOrEqual(height);
+        }
+        await keyboard.close();
+        await expect(page.getByText('Your answer'), size).toBeInViewport({ ratio: 1 });
+      }
+    }
+    await answer(page);
+    await press(page, 'Continue');
+  }
+  expect([...met].sort()).toEqual(['Type it in Lithuanian', 'Type what you hear']);
+});
+
 test('on a small phone, a card leaves its step in view', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Only for phones');
   await page.setViewportSize({ width: 320, height: 568 });

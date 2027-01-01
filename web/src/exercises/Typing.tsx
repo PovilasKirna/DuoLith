@@ -42,15 +42,15 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
         <div className="flex flex-1 flex-wrap items-center justify-center gap-[14px]">
           <LessonStork
             verdict={verdict}
-            className="w-[100px] min-[352px]:w-[150px] short:w-[112px] tiny:hidden"
+            className="w-[100px] min-[352px]:w-[150px] short:w-[112px] tiny:hidden keyboard:hidden"
           />
           <Speakers itemId={item.id} speech={speech} stacked />
         </div>
       ) : (
         <Prompt verdict={verdict} lang="en" text={item.en} />
       )}
-      <div className="mt-auto flex flex-col gap-3.5 short:gap-2.5 tiny:gap-2 md:mx-auto md:w-full md:max-w-2xl">
-        <label htmlFor={fieldId} className="text-base font-semibold">
+      <div className="mt-auto flex flex-col gap-3.5 short:gap-2.5 tiny:gap-2 keyboard:gap-2 md:mx-auto md:w-full md:max-w-2xl">
+        <label htmlFor={fieldId} className="text-base font-semibold keyboard:sr-only">
           Your answer
         </label>
         <Reaction kind={!verdict ? 'none' : verdict.ok ? 'right' : 'wrong'}>
@@ -73,7 +73,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
         </Reaction>
         <fieldset
           aria-label="Lithuanian letters"
-          className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 tiny:gap-y-2.5 sm:grid-cols-9"
+          className="grid min-w-0 grid-cols-5 gap-x-[9px] gap-y-3 pb-2 tiny:gap-y-2.5 sm:grid-cols-9 keyboard:grid-cols-9 keyboard:gap-x-1 keyboard:pb-1"
         >
           {LITHUANIAN_LETTERS.map((letter) => (
             <Tile
@@ -84,7 +84,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
               onPointerDown={(event) => event.preventDefault()}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => insert(letter)}
-              className="h-12 min-h-0 justify-center px-0 font-semibold leading-none short:h-11 short:text-xl"
+              className="h-12 min-h-0 justify-center px-0 font-semibold leading-none short:h-11 short:text-xl keyboard:h-11 keyboard:px-0 keyboard:text-lg"
             >
               {letter}
             </Tile>

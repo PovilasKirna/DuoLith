@@ -8,8 +8,8 @@ export const inputVariants = cva(
     variants: {
       size: {
         default: 'min-h-12.5 border-2 border-line bg-panel px-4 focus:border-baltic',
-        /** The one field a screen is about. */
-        lg: 'h-16 border-3 border-baltic bg-soft px-4.5 text-xl font-medium short:h-14 tiny:h-12',
+        /** The one field a screen is about. Its border has a colour already, so the focus makes that thicker. */
+        lg: 'h-16 border-3 border-baltic -outline-offset-1 bg-soft px-4.5 text-xl font-medium short:h-14 tiny:h-12 keyboard:h-11',
       },
     },
     defaultVariants: { size: 'default' },

@@ -68,7 +68,9 @@ export function Speakers({
       <div
         className={cn(
           'flex gap-[14px]',
-          stacked ? 'flex-col items-start tiny:flex-row tiny:items-end' : 'items-end justify-center',
+          stacked
+            ? 'flex-col items-start tiny:flex-row tiny:items-end keyboard:flex-row keyboard:items-end'
+            : 'items-end justify-center',
         )}
       >
         <Speaker itemId={itemId} speech={speech} size="large" />
