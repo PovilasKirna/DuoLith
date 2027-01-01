@@ -23,7 +23,7 @@ export function FrontPage() {
         <div className="relative isolate">
           <Sky />
           {/* Between the buttons and the exercise, where a wide window has room. */}
-          <House className="absolute bottom-33 left-[calc(50%-7.75rem)] -z-10 w-43 xl:dark:block dark:hidden" />
+          <House className="absolute bottom-33 left-[calc(50%-7.75rem)] -z-10 w-43 max-xl:hidden" />
           <div
             className={cn(
               wide,

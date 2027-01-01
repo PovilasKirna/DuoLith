@@ -1,8 +1,11 @@
-/* What moves in the night of Sky.tsx. Slowly, and never all at once. */
+/* What moves in the picture of Sky.tsx. Slowly, and never all at once. */
 
 @media (prefers-reduced-motion: no-preference) {
   .twinkle {
     animation: twinkle 5s ease-in-out infinite;
+  }
+  .sway {
+    animation: sway 6s ease-in-out infinite;
   }
   .smoke {
     animation: smoke 7s ease-out infinite;
@@ -29,6 +32,15 @@
   }
 }
 
+@keyframes sway {
+  0%,
+  100% {
+    transform: skewX(-1.2deg);
+  }
+  50% {
+    transform: skewX(1.6deg);
+  }
+}
 @keyframes lamp {
   0%,
   55% {

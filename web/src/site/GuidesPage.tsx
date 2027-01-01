@@ -30,7 +30,7 @@ export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Gu
           <Sky low />
           <div className={cn(wide, 'relative flex items-end justify-between gap-10 pt-4 md:pt-7')}>
             <Moon className="top-0 right-3 w-23 md:-top-8 md:right-32 md:w-28 lg:-top-10 lg:right-45 lg:w-40" />
-            <House className="absolute right-4 bottom-3 w-25 md:dark:hidden" />
+            <House className="absolute right-4 bottom-8 w-25 md:hidden" />
             <div className="relative min-w-0 flex-1 pb-23">
               <h1 className="text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.08] font-extrabold text-balance wrap-anywhere">
                 Guides to Lithuanian
@@ -67,7 +67,7 @@ export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Gu
                 <p className="mt-3">Switch on JavaScript in this browser to search.</p>
               </noscript>
             </div>
-            <House className="mb-14 w-45 flex-none max-lg:dark:hidden" />
+            <House className="mb-14 w-45 flex-none max-lg:hidden" />
             <div className="relative hidden pb-15 md:block">
               <OnNest pole />
             </div>
