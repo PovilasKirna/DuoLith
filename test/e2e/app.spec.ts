@@ -101,7 +101,9 @@ test('a guide is found from the front page, and leads to the first lesson', asyn
   await page.goto('/');
   await page.getByRole('link', { name: 'Find more guides' }).click();
   await expect(page).toHaveTitle('Guides to Lithuanian | Gandrius');
-  await page.getByRole('searchbox').fill('genitive');
+  // On the magnifying glass, which must not keep the tap to itself.
+  await page.getByRole('searchbox').click({ position: { x: 30, y: 30 } });
+  await page.keyboard.type('genitive');
   await page.getByRole('link', { name: 'The seven cases' }).click();
   await expect(page).toHaveTitle('The seven Lithuanian cases | Gandrius');
   await page.getByRole('button', { name: /^kava/ }).click();

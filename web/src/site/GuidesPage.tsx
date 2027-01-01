@@ -39,7 +39,11 @@ export function GuidesPage({ page = 1, all = guides }: { page?: number; all?: Gu
                 Look up an ending, a number or a greeting. Free, and no account needed.
               </p>
               <div className="relative mt-6 max-w-[560px]">
-                <Icon name="search" size={26} className="absolute top-4.25 left-4.5 text-muted" />
+                <Icon
+                  name="search"
+                  size={26}
+                  className="pointer-events-none absolute top-4.25 left-4.5 text-muted"
+                />
                 <Input
                   ref={field}
                   type="search"
