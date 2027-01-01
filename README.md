@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gandrius.povilaskirna.com">
+  <a href="https://gandrius.lt">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.webp">
       <img src="docs/media/banner.webp" width="100%" alt="Gandrius the stork on his nest above Lithuanian fields. Learn Lithuanian: short lessons, real sentences, every ending explained.">
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://gandrius.povilaskirna.com"><b>Start learning</b></a>
+  <a href="https://gandrius.lt"><b>Start learning</b></a>
   &nbsp;·&nbsp;
   <a href="docs/media/promo.mp4"><b>Watch the film</b></a>
   &nbsp;·&nbsp;
@@ -58,7 +58,7 @@ Four voices speak the lessons. Listen, slow it down, then tap or type what you h
 - **Day or night.** It follows your device's light or dark mode.
 
 <p align="center">
-  <a href="https://gandrius.povilaskirna.com"><b>Start your first lesson</b></a>
+  <a href="https://gandrius.lt"><b>Start your first lesson</b></a>
 </p>
 
 ---
@@ -108,10 +108,10 @@ Needs Node 22 or later.
 
 ```bash
 npm ci
-API_URL=https://gandrius.povilaskirna.com npm run dev
+API_URL=https://gandrius.lt npm run dev
 ```
 
-This uses the live API, so you need no .NET or Postgres. In PowerShell, set the address first: `$env:API_URL = "https://gandrius.povilaskirna.com"`.
+This uses the live API, so you need no .NET or Postgres. In PowerShell, set the address first: `$env:API_URL = "https://gandrius.lt"`.
 
 [Working on Gandrius](docs/development.md) covers the API, the tests and adding lessons. [How Gandrius teaches](docs/learning.md) says what a lesson is for and what comes back when. [Decision records](docs/adr/README.md) say what was chosen and why, and [Voices](docs/voices.md) how the lines are recorded.
 

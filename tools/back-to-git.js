@@ -1,13 +1,13 @@
 // Copies the course from the live site into course/ and rules/, one commit for each version that git doesn't have yet, and
 // one for the recordings. GitHub runs this once a day and opens a pull request (.github/workflows/back-to-git.yml).
-// node tools/back-to-git.js <Gandrius.Api.dll> [https://gandrius.povilaskirna.com]
+// node tools/back-to-git.js <Gandrius.Api.dll> [https://gandrius.lt]
 // While the course still comes from git, it only tries out whether the live version can be written and read again.
 const { execFileSync, spawnSync } = require('node:child_process'),
   fs = require('node:fs'),
   os = require('node:os'),
   path = require('node:path'),
   files = require('./course-files.js');
-const [api, site = 'https://gandrius.povilaskirna.com'] = process.argv.slice(2),
+const [api, site = 'https://gandrius.lt'] = process.argv.slice(2),
   COPIED = ['course', 'rules'],
   temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'course-'));
 

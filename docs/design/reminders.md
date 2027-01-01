@@ -23,7 +23,7 @@ Everything goes by the learner's own time. The hours are the same for everyone.
 
 The first three are off until someone switches them on. The welcome isn't a reminder, so it needs no switch.
 
-They go to one address: the one that gets the codes, or the one from Google if there is no other. The page with the choices shows which. That's different from the [emails that protect an account](sign-in.md#emails-about-the-account), which go to both. They come from `gandrius@povilaskirna.com`, like the codes.
+They go to one address: the one that gets the codes, or the one from Google if there is no other. The page with the choices shows which. That's different from the [emails that protect an account](sign-in.md#emails-about-the-account), which go to both. They come from `labas@gandrius.lt`, like the codes.
 
 ## How it works
 
@@ -64,7 +64,7 @@ The link has a random key that belongs to the account and only does this. It nev
 
 ## How each email does
 
-Resend can count clicks, but then every link goes through another address first, and it notes who clicked. People should see where a link goes, so its click tracking is off for `povilaskirna.com`. We count for ourselves, for every email and not only the reminders. It's a number for each email, day and thing that happened, and never says who:
+Resend can count clicks, but then every link goes through another address first, and it notes who clicked. People should see where a link goes, so its click tracking is off for `gandrius.lt`. We count for ourselves, for every email and not only the reminders. It's a number for each email, day and thing that happened, and never says who:
 
 | Counted | Where |
 | --- | --- |

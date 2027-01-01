@@ -6,7 +6,7 @@ import { useTitle } from '@/layout/useTitle';
 import { TextLink } from '@/ui/TextLink';
 
 /** Somebody has to read what arrives here. */
-const CONTACT = 'gandrius@povilaskirna.com';
+const CONTACT = 'labas@gandrius.lt';
 
 /** Has to stay true: change it together with what the API saves, and with the date. */
 export function PrivacyPage({ onBack }: { onBack: () => void }) {
@@ -30,7 +30,7 @@ export function PrivacyPage({ onBack }: { onBack: () => void }) {
           What Gandrius saves about you, why, and how to have it erased. We show no ads and sell nothing. No
           other company follows what you do here.
         </p>
-        <p className="text-muted">Last changed on 31 December 2026</p>
+        <p className="text-muted">Last changed on 1 January 2027</p>
       </header>
 
       <Part title="While you learn">
