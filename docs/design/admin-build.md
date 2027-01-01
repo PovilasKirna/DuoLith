@@ -108,7 +108,7 @@ The cookie says since when someone is signed in, but not how. It gets one more c
 | Someone with a role that doesn't have this right | 403 |
 | Giving and taking roles, with a sign-in from more than 10 minutes ago | 403, as when changing an account |
 
-Rights are a list in the code: `CheckLines`, `MakeRecordings`, `EditCourse`, `DecideAnswers`, `SeeInsights`, `Release`, `ManagePeople`, `SeeHistory`. A role is a list of them, and each endpoint names the one it needs. A test goes through all endpoints under `/api/admin` and fails if one names none.
+Rights are a list in the code: `CheckLines`, `MakeRecordings`, `EditCourse`, `DecideAnswers`, `SeeInsights`, `Release`, `ManagePeople`, `SeeHistory`, `UseClaude`. A role is a list of them, and each endpoint names the one it needs. A test goes through all endpoints under `/api/admin` and fails if one names none.
 
 The page's code is loaded only at `/admin`, and only after `GET /api/admin/me` has answered. Everyone else gets the page for an unknown address.
 

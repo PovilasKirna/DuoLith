@@ -526,6 +526,37 @@ test('people in the admin panel', async ({ page, isMobile }) => {
   await inspect(page, 'signing in again before changing a role');
 });
 
+test('the keys for Claude in the admin panel', async ({ page }) => {
+  const { account } = await openAccount(page);
+  Object.assign(account, { hasRole: true, hasJustSignedIn: true });
+  await page.route('**/api/admin/me', (route) =>
+    route.fulfill({ json: { learner: LEARNER, name: 'Ona', role: 'admin', rights: ['use-claude'] } }),
+  );
+  const key = (id: string, name: string, lastUsedAt: string | null) => ({
+    ...{ id, name, owner: 'Ona', lastUsedAt },
+    ...{ madeAt: '2026-12-28T10:00:00Z', endsAt: '2027-03-28T10:00:00Z' },
+  });
+  const old = key('01a2c310-fc40-7a0b-a501-315501960701', 'My Claude', '2026-12-30T10:00:00Z');
+  const made = key('01a2c310-fc40-7a0b-a501-315501960702', 'Claude on the computer at my work', null);
+  await page.route('**/api/admin/keys', (route) =>
+    route.fulfill({
+      json:
+        route.request().method() === 'GET'
+          ? [old]
+          : { secret: `gandrius_${'a1B2'.repeat(10)}xyz`, key: made },
+    }),
+  );
+  await page.goto('/admin/claude');
+  await page.getByLabel(/^What to call it/).fill(made.name);
+  await inspect(page, 'the keys for Claude');
+  await press(page, 'Make a key');
+  await expect(page.getByRole('heading', { name: 'Copy your new key now' })).toBeFocused();
+  await inspect(page, 'a new key for Claude');
+  await press(page, 'End My Claude');
+  await expect(page.getByRole('dialog', { name: 'End “My Claude”?' })).toBeVisible();
+  await inspect(page, 'ending a key');
+});
+
 test('the course in the admin panel', async ({ page, isMobile }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });
@@ -962,7 +993,7 @@ test('correcting a line in the admin panel', async ({ page }) => {
     ...{ finished: { id: 'p-ledus', ...text }, live: null, change: 'new', editing: 'until-deployment' },
     problems: [{ message: 'not in the dictionary: megstu', unknownWord: 'megstu', suggestions: ['mėgstu'] }],
     usedIn: [{ topicId: 'maistas', lesson: 1, isPractice: false }],
-    history: [{ kind: 'changed', at, by: 'Jonas', changes: [change], before: text }],
+    history: [{ kind: 'changed', at, by: 'Jonas', isWithClaude: true, changes: [change], before: text }],
   };
   await page.route('**/api/admin/lines', (route) =>
     route.fulfill({
@@ -1022,7 +1053,7 @@ test('correcting a line in the admin panel', async ({ page }) => {
   await press(page, 'Typing');
   await inspect(page, 'a line that isn’t saved yet');
   await press(page, /^Save$/);
-  await expect(page.getByRole('dialog', { name: 'Jonas changed this line too' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Claude changed this line too' })).toBeVisible();
   await inspect(page, 'two changes of the same line');
 });
 
@@ -1126,6 +1157,7 @@ test('the history of the admin panel', async ({ page }) => {
                 recordingAfter: { ...recording, voice: 'zilvinas', way: 'words-before' },
               }),
               did('line-changed', 'Ona', {
+                isWithClaude: true,
                 ...{ about: 'Aš nemėgstu pieno.', lineId: '1p-as-nemegstu-pieno' },
                 changes: [
                   { field: 'lithuanian', before: 'Aš nemėgstu pienas.', after: 'Aš nemėgstu pieno.' },

@@ -52,6 +52,7 @@ internal sealed class CourseTables :
         builder.HasKey(line => line.Id);
         builder.HasOne<Topic>().WithMany().HasForeignKey(line => line.TopicId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(line => line.IsHeld).HasDefaultValue(false);
+        builder.Property(line => line.Edition).HasDefaultValue(0);
 
         // Postgres has one for each row, so there's no column for it.
         builder.Property(line => line.Version).IsRowVersion();

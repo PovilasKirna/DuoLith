@@ -1134,6 +1134,44 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/admin/keys': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The keys for Claude that work now, of every admin. The newest first. */
+    get: operations['GetKeys'];
+    put?: never;
+    /**
+     * Makes a key for Claude. Only this answer ever has it.
+     * @description It takes a sign-in from the last ten minutes. A 403 means that it's longer ago.
+     */
+    post: operations['MakeKey'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/admin/keys/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Ends a key at once, also one of another admin. */
+    delete: operations['EndKey'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1501,6 +1539,7 @@ export interface components {
       by: null | string;
       /** @description A command or a deployment did it. */
       isByServer: boolean;
+      isWithClaude?: boolean;
       about?: null | string;
       roleBefore?: null | components['schemas']['Role'];
       roleAfter?: null | components['schemas']['Role'];
@@ -1623,6 +1662,22 @@ export interface components {
       outcome: components['schemas']['JoinOutcome'];
     };
     JsonElement: unknown;
+    KeyResponse: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @description The admin who made it. What Claude does with it is done in their name. */
+      owner: string;
+      /** Format: date-time */
+      madeAt: string;
+      /**
+       * Format: date-time
+       * @description Up to five minutes late. Null when it was never used.
+       */
+      lastUsedAt: null | string;
+      /** Format: date-time */
+      endsAt: string;
+    };
     LastMistakes: {
       mistakes: components['schemas']['SavedMistake'][];
     };
@@ -1665,6 +1720,7 @@ export interface components {
       /** Format: date-time */
       at: string;
       by: null | string;
+      isWithClaude: boolean;
       changes: components['schemas']['FieldChange'][];
       before: null | components['schemas']['WrittenLine'];
     };
@@ -1756,6 +1812,20 @@ export interface components {
       name: string;
       role: components['schemas']['Role'];
       rights: components['schemas']['Right'][];
+    };
+    NewKeyRequest: {
+      /**
+       * Format: uuid
+       * @description Whose it will be. Another tab can have signed in someone else since, and a 409 says so.
+       */
+      by: string;
+      /** @description What its owner calls it. */
+      name: string;
+    };
+    NewKeyResponse: {
+      /** @description For the header "Authorization: Bearer". Nobody can read it again after this. */
+      secret: string;
+      key: components['schemas']['KeyResponse'];
     };
     NewLineRequest: {
       topicId: string;
@@ -1941,7 +2011,8 @@ export interface components {
       | 'see-insights'
       | 'release'
       | 'manage-people'
-      | 'see-history';
+      | 'see-history'
+      | 'use-claude';
     /** @enum {unknown} */
     Role: 'editor' | 'admin';
     RoleChanged: {
@@ -5667,6 +5738,142 @@ export interface operations {
       header?: never;
       path: {
         learner: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetKeys: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KeyResponse'][];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  MakeKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewKeyRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NewKeyResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  EndKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
       };
       cookie?: never;
     };

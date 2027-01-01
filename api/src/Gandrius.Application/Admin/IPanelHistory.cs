@@ -32,6 +32,9 @@ public sealed record HistoryEntry(
     string? By,
     [property: Description("A command or a deployment did it.")] bool IsByServer)
 {
+    /// <summary>Claude did it in their name.</summary>
+    public bool IsWithClaude { get; init; }
+
     /// <summary>The line, the topic or the person. Null when it's gone.</summary>
     public string? About { get; init; }
 

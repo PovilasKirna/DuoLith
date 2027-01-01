@@ -1,3 +1,4 @@
+using Gandrius.Application.Admin;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Admin;
@@ -11,7 +12,7 @@ internal sealed class TopicEditor(GandriusDbContext database) : ITopicEditor
     /// <summary>For a topic that comes from no school programme. The checks of the files in git know it.</summary>
     private const string NoProgramme = "intro";
 
-    public Task<string?> AddAsync(TopicPlan plan, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+    public Task<string?> AddAsync(TopicPlan plan, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>
@@ -45,7 +46,7 @@ internal sealed class TopicEditor(GandriusDbContext database) : ITopicEditor
             cancellationToken);
 
     public Task<TopicEditResult> ChangeAsync(
-        string id, TopicPlan seen, TopicPlan plan, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+        string id, TopicPlan seen, TopicPlan plan, Author by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             CourseDraftStore.DraftLock,
             async cancellation =>
@@ -62,13 +63,20 @@ internal sealed class TopicEditor(GandriusDbContext database) : ITopicEditor
                     return TopicEditResult.Done;
                 }
 
+                // Nobody can release it in the meantime, because that needs the same lock.
+                var wasReleased = await database.HasReleasedTopicAsync(id, cancellation);
+                if (wasReleased && by.Key is not null)
+                {
+                    return TopicEditResult.OnlyByAPerson;
+                }
+
                 if (before != seen)
                 {
                     return TopicEditResult.ChangedSince;
                 }
 
                 if (!plan.IsInTheSamePlaceAs(before)
-                    && (await WasReleasedAsync(id, cancellation)
+                    && (wasReleased
                         || !await ArrangeAsync(topic, plan.Lessons, cancellation)
                         || !await MoveAsync(topic, plan, topics, cancellation)))
                 {
@@ -89,18 +97,6 @@ internal sealed class TopicEditor(GandriusDbContext database) : ITopicEditor
     private Task<List<Topic>> LoadTopicsAsync(CancellationToken cancellationToken) => database.Topics
         .OrderBy(topic => topic.LevelNumber).ThenBy(topic => topic.Position).ThenBy(topic => topic.Id)
         .ToListAsync(cancellationToken);
-
-    /// <summary>
-    /// Also when an earlier version is live again. Learners can have finished its lessons, and those are stored by number.
-    /// </summary>
-    private Task<bool> WasReleasedAsync(string id, CancellationToken cancellationToken) =>
-        database.Database.SqlQuery<bool>($"""
-            SELECT EXISTS (
-                SELECT 1 FROM course.releases,
-                    json_array_elements(content -> 'levels') AS level,
-                    json_array_elements(level -> 'topics') AS topic
-                WHERE topic ->> 'id' = {id}) AS "Value"
-            """).SingleAsync(cancellationToken);
 
     /// <returns>False when there's no such place.</returns>
     private async Task<bool> MoveAsync(

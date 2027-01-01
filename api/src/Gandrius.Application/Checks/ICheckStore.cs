@@ -29,3 +29,14 @@ public interface ICheckStore
 /// <param name="By">Whose account it was.</param>
 /// <param name="Name">What the others call them. Null when their account was erased.</param>
 public sealed record LatestCheck(Check Check, Guid By, string? Name);
+
+public static class LatestChecks
+{
+    /// <summary>By the line and the hash of its text, the check that counts: the newest one, whoever made it.</summary>
+    /// <param name="checks">The newest first.</param>
+    public static IReadOnlyDictionary<(string LineId, string Hash), Check> OfTexts(this IEnumerable<LatestCheck> checks) =>
+        checks.Select(latest => latest.Check)
+            .Where(check => check.Subject == CheckSubject.Text)
+            .DistinctBy(check => (check.LineId, check.Hash))
+            .ToDictionary(check => (check.LineId, check.Hash));
+}

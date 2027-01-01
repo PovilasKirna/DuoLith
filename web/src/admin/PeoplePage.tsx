@@ -25,6 +25,7 @@ const RIGHTS: Record<Right, string> = {
   release: 'Release, and go back',
   'manage-people': 'See accounts, and give roles',
   'see-history': 'See the whole history',
+  'use-claude': 'Let Claude work on the course',
 };
 
 /** Who can get into the panel, and what they may do. */

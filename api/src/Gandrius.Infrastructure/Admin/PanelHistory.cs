@@ -127,12 +127,15 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             let entry = ToEntry(change, who)
             let line = course.ByText.GetValueOrDefault(change.Subject) ?? course.ById.GetValueOrDefault(change.Subject)
             let changed = entry.Changes?.SelectMany(field => new[] { field.Before, field.After }) ?? []
-            where Matches(search, [who, entry.About, line?.Translation, line?.Topic, line?.TopicTranslation, .. changed])
+            where Matches(search, [who, entry.IsWithClaude ? "Claude" : null, entry.About, line?.Translation, line?.Topic, line?.TopicTranslation, .. changed])
             select entry;
 
         HistoryEntry ToEntry(StoredChange change, string? by)
         {
-            var entry = new HistoryEntry(KindOf(change.Kind), change.At, by, IsByServer: change.By is null);
+            var entry = new HistoryEntry(KindOf(change.Kind), change.At, by, IsByServer: change.By is null)
+            {
+                IsWithClaude = change.KeyId is not null,
+            };
             return change.Kind switch
             {
                 ChangeKind.RecordingChosen => entry with

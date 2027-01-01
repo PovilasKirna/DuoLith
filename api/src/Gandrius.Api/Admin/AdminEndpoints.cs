@@ -32,6 +32,7 @@ internal static class AdminEndpoints
         admin.MapReleases();
         admin.MapSounds();
         admin.MapPeople();
+        admin.MapKeys();
         admin.MapHistory();
     }
 

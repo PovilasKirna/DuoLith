@@ -114,7 +114,14 @@ async function rewrite(name: string, text: string) {
 test('a change is saved with the version that was on the screen', async () => {
   const after: Phrase = { ...WRITTEN, en: 'I love ice cream.' };
   const history: LineToEdit['history'] = [
-    { kind: 'changed', at: new Date().toISOString(), by: 'Ona', changes: [], before: WRITTEN },
+    {
+      kind: 'changed',
+      at: new Date().toISOString(),
+      by: 'Ona',
+      isWithClaude: false,
+      changes: [],
+      before: WRITTEN,
+    },
   ];
   server.onChange = () => ({ json: lineWith({ version: 8, history }, after) });
   await open();
@@ -221,11 +228,32 @@ test('a word that is right is given to the dictionary', async () => {
   await waitFor(() => expect(screen.queryByText(/The dictionary doesn’t know/)).not.toBeInTheDocument());
 });
 
+test('when Claude was first, it says so and not whose Claude it was', async () => {
+  const change = { kind: 'changed' as const, at: new Date().toISOString(), by: 'Ona', isWithClaude: true };
+  const theirs = lineWith({ version: 9, history: [{ ...change, changes: [], before: WRITTEN }] });
+  server.onChange = () => ({ status: 409, json: { isEditingOff: false, line: theirs } });
+  await open();
+  await rewrite('English', 'I love ice cream.');
+  await press('Save');
+
+  const dialog = within(await screen.findByRole('dialog', { name: 'Claude changed this line too' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Go on with Claude’s' }));
+  expect(await screen.findByText(/Ona changed it with Claude just now\./)).toBeInTheDocument();
+});
+
 test('when someone else was first, both texts are there to choose from', async () => {
+  const jonas: LineToEdit['history'][number] = {
+    kind: 'changed',
+    at: new Date().toISOString(),
+    by: 'Jonas',
+    isWithClaude: false,
+    changes: [],
+    before: WRITTEN,
+  };
   const theirs = lineWith(
     {
       version: 9,
-      history: [{ kind: 'changed', at: new Date().toISOString(), by: 'Jonas', changes: [], before: WRITTEN }],
+      history: [jonas],
     },
     { ...WRITTEN, lt: 'Aš labai mėgstu ledus.' },
   );
@@ -295,7 +323,7 @@ test('an older text can’t come back while the line is being saved', async () =
   server.line = lineWith({
     history: [
       {
-        ...{ kind: 'changed', at: '2026-12-01T10:00:00Z', by: 'Jonas', before: WRITTEN },
+        ...{ kind: 'changed', at: '2026-12-01T10:00:00Z', by: 'Jonas', isWithClaude: false, before: WRITTEN },
         changes: [{ field: 'english', before: 'x', after: WRITTEN.en }],
       },
     ],
@@ -364,7 +392,7 @@ test('an older text comes back into the fields', async () => {
   server.line = lineWith({
     history: [
       {
-        ...{ kind: 'changed', at: '2026-12-01T10:00:00Z', by: null, before },
+        ...{ kind: 'changed', at: '2026-12-01T10:00:00Z', by: null, isWithClaude: false, before },
         changes: [{ field: 'english', before: before.en, after: WRITTEN.en }],
       },
     ],
