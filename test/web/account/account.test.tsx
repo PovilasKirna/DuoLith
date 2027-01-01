@@ -1,6 +1,6 @@
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import { type Account, type AccountService, type LeaveResult, UnsavedAnswers } from '@/app/services';
@@ -179,7 +179,7 @@ describe('in the settings', () => {
   test.each<[string, () => Promise<Account>]>([
     ['it couldn’t find out who someone is', () => Promise.reject(new Error())],
     ['someone has just been given a role', async () => ACCOUNT],
-  ])('on a computer, the menu asks again on the next page, after %s', async (_, first) => {
+  ])('a minute later, the menu asks again on the next page, after %s', async (_, first) => {
     const { service } = fakeAccount({ ...ACCOUNT, hasRole: true });
     vi.mocked(service.read).mockImplementationOnce(first);
     const { go } = await renderAt('/words', {
@@ -190,8 +190,51 @@ describe('in the settings', () => {
     });
     await waitFor(() => expect(service.read).toHaveBeenCalledOnce());
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
     await go('/practise');
     expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();
+    vi.mocked(Date.now).mockRestore();
+  });
+
+  test('what the server said while the app loaded is there from the start, without asking again', async () => {
+    const { service } = fakeAccount(ACCOUNT, { read: vi.fn(() => new Promise<never>(() => {})) });
+    const atStart = { ...ACCOUNT, hasRole: true };
+    await renderAt('/settings', { progress: { learner: ONA }, account: service, atStart, wide: true });
+    expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+  });
+
+  test('an answer that took longer than the app waited still counts, without asking again', async () => {
+    const { service } = fakeAccount(ACCOUNT);
+    let answer = (_: Account) => {};
+    const reading = new Promise<Account>((resolve) => {
+      answer = resolve;
+    });
+    await renderAt('/settings', { progress: { learner: ONA }, account: service, reading });
+    expect(screen.queryByText('ona@example.com')).not.toBeInTheDocument();
+    await act(async () => answer(ACCOUNT));
+    expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+  });
+
+  test('in development, where effects run twice, it isn’t asked for twice either', async () => {
+    configure({ reactStrictMode: true });
+    const { service } = fakeAccount(ACCOUNT);
+    const reading = Promise.resolve(ACCOUNT);
+    await renderAt('/settings', { progress: { learner: ONA }, account: service, reading });
+    configure({ reactStrictMode: false });
+    expect(await screen.findByText('ona@example.com')).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
+  });
+
+  test('the menu and the pages share one answer', async () => {
+    const { service } = fakeAccount({ ...ACCOUNT, hasRole: true });
+    const { go } = await settings(service, { wide: true });
+    await screen.findByRole('link', { name: 'Admin' });
+    await go('/settings/sign-in');
+    expect(screen.getByText('ona@example.com')).toBeInTheDocument();
+    expect(service.read).toHaveBeenCalledOnce();
   });
 
   test('nobody is asked without a connection, and as soon as it’s back they are', async () => {
@@ -495,8 +538,17 @@ describe('coming back from Google', () => {
     await act(async () => answers.shift()?.());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await go('/words');
-    await act(async () => answers.shift()?.());
+    await act(async () => {
+      for (const answer of answers) answer();
+    });
     expect(screen.getByRole('dialog', { name: 'Signing in didn’t work' })).toBeInTheDocument();
+  });
+
+  test('says so without asking again, when the answer came while the app loaded', async () => {
+    const { service } = fakeAccount(GUEST, { problem: 'failed' });
+    await renderAt('/settings', { progress: { learner: ONA }, account: service, atStart: GUEST });
+    expect(await screen.findByRole('dialog', { name: 'Signing in didn’t work' })).toBeInTheDocument();
+    expect(service.read).not.toHaveBeenCalled();
   });
 
   test('says nothing when they are signed in after all', async () => {

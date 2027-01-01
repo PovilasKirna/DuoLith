@@ -1,6 +1,7 @@
 import { type RenderOptions, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
+import { AccountProvider } from '@/account/AccountProvider';
 import type {
   Account,
   AccountService,
@@ -162,5 +163,10 @@ export function renderWith(ui: ReactElement, services: Partial<Services> = {}, o
     findMistakes: vi.fn(async () => []),
     ...services,
   };
-  return { services: all, ...render(<ServicesProvider services={all}>{ui}</ServicesProvider>, options) };
+  const wrapped = (
+    <ServicesProvider services={all}>
+      <AccountProvider>{ui}</AccountProvider>
+    </ServicesProvider>
+  );
+  return { services: all, ...render(wrapped, options) };
 }

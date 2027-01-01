@@ -2,6 +2,7 @@ import { fakeAccount, fakeCourse, fakeSound } from '@test/helpers/fakes';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
+import { AccountProvider } from '@/account/AccountProvider';
 import { type Account, type AccountService, type Course, ServicesProvider } from '@/app/services';
 import { judge } from '@/engine/judge';
 import { blankProgress } from '@/engine/progress';
@@ -49,7 +50,9 @@ function App({ course, source, account, lesson, onDone }: AppProps) {
         findMistakes: vi.fn(),
       }}
     >
-      <LessonFlow lesson={lesson} onLeave={vi.fn()} onDone={onDone} />
+      <AccountProvider>
+        <LessonFlow lesson={lesson} onLeave={vi.fn()} onDone={onDone} />
+      </AccountProvider>
     </ServicesProvider>
   );
 }
@@ -119,18 +122,14 @@ test('“Not now” goes on', async () => {
 });
 
 test.each([
-  ['at other times', { before: 1 }, 0],
-  ['after a practice', { kind: 'practice' as const }, 0],
-  [
-    'with an account',
-    { account: { ...GUEST, waysToSignIn: [{ way: 'google' as const, address: null }] } },
-    1,
-  ],
-  ['when signing in isn’t set up', { account: { ...GUEST, offered: [] } }, 1],
-  ['without a connection', { account: null }, 1],
-])('%s there is no offer', async (_, options, reads) => {
+  ['at other times', { before: 1 }],
+  ['after a practice', { kind: 'practice' as const }],
+  ['with an account', { account: { ...GUEST, waysToSignIn: [{ way: 'google' as const, address: null }] } }],
+  ['when signing in isn’t set up', { account: { ...GUEST, offered: [] } }],
+  ['without a connection', { account: null }],
+])('%s there is no offer', async (_, options) => {
   const { onDone, service } = await finishLesson(options);
-  await waitFor(() => expect(service.read).toHaveBeenCalledTimes(reads));
+  await waitFor(() => expect(service.read).toHaveBeenCalledOnce());
   await press('Continue');
   expect(onDone).toHaveBeenCalledOnce();
 });

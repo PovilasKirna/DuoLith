@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import {
   type Account,
   type AccountService,
@@ -8,6 +8,7 @@ import {
 import { Button, Buttons } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { Problem } from '@/ui/Problem';
+import { useLatestAccount } from './useAccount';
 
 /** What someone who comes back from Google may have to hear. For pages where a dialog doesn't interrupt a lesson. */
 export function AccountDialogs() {
@@ -89,6 +90,7 @@ function isStillTrue(problem: Reason, ways: Account['waysToSignIn']) {
 }
 
 function SignInProblem({ service }: { service: AccountService }) {
+  const latest = useEffectEvent(useLatestAccount());
   const [title, detail] = PROBLEMS[service.problem ?? 'failed'];
   const [isOpen, setOpen] = useState(false);
   useEffect(() => {
@@ -100,7 +102,7 @@ function SignInProblem({ service }: { service: AccountService }) {
       told.add(service);
       setOpen(isProblem);
     };
-    service.read().then(
+    latest().then(
       ({ waysToSignIn }) => tell(isStillTrue(problem, waysToSignIn)),
       () => tell(true),
     );
