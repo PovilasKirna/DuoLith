@@ -28,7 +28,7 @@ export const buttonVariants = cva(
         fit: 'mb-[var(--key-depth,0px)] min-h-13.5 w-full rounded-2xl px-6 text-lg md:w-auto md:min-w-45',
         /** One of two next to each other, in a group of the default size. */
         half: 'mb-[var(--key-depth,0px)] min-h-13.5 min-w-0 flex-1 rounded-2xl px-1.5 text-base tiny:px-1 tiny:text-sm',
-        /** For the admin panel on a computer, where the page's buttons stand side by side. */
+        /** Side by side: a page's buttons in the admin panel on a computer, and the numbers of pages. */
         side: 'mb-[var(--key-depth,0px)] min-h-11.5 rounded-xl px-4.5 text-base [--key-depth:4px]',
         /** For one thing on the page, next to that thing. Not under a button of the default size. */
         sm: 'mb-[var(--key-depth,0px)] min-h-11 rounded-xl px-2 text-base font-semibold',

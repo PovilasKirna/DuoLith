@@ -6,7 +6,7 @@ import { Option, optionState } from '@/exercises/Option';
 import { Speaker } from '@/exercises/Speaker';
 import { useSpeech } from '@/exercises/speech';
 import type { Drill, ItemId } from '@/types';
-import { Stork } from '@/ui/Stork';
+import { OnNest } from './SiteParts';
 
 /** A question from the course, as in a lesson. The answer isn't kept. */
 export function TryOne({ itemId }: { itemId: ItemId }) {
@@ -78,28 +78,5 @@ export function TryOne({ itemId }: { itemId: ItemId }) {
         </div>
       </div>
     </section>
-  );
-}
-
-/** The nest stands on the card below it. */
-function OnNest({ mood }: { mood: 'idle' | 'happy' | 'sad' }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="60 60 264 300"
-      className="relative -mb-3 -ml-1.5 w-[clamp(120px,45vw,190px)] flex-none overflow-visible"
-    >
-      <g transform="translate(84 76)">
-        <Stork size={218} shadow={false} mood={mood} />
-      </g>
-      <path d="M116 310c8 34 152 34 160 0z" fill="#8A5F3C" />
-      <path
-        d="M108 306l60 20M284 306l-64 22M126 322l80-8M270 320l-90-8"
-        fill="none"
-        stroke="#5E3D27"
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }
