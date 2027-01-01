@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useCourse, useProgress } from '@/app/services';
 import { currentLesson, lessonsIn, placeOf } from '@/layout/coursePath';
 import { levelColour } from '@/layout/levelColour';
-import { SCROLLER } from '@/layout/scroller';
+import { scrollersAround } from '@/layout/scroller';
 import { useTitle } from '@/layout/useTitle';
 import { cn } from '@/lib/cn';
 import type { Level } from '@/types';
@@ -62,8 +62,7 @@ function useScrollToCurrent(level: number) {
   useEffect(() => {
     const topic = topicId && document.getElementById(topicId);
     const lesson = path.current?.querySelector('[aria-current="step"]');
-    scrollTo(0, 0);
-    path.current?.closest(SCROLLER)?.scrollTo(0, 0);
+    for (const scroller of scrollersAround(path.current)) scroller.scrollTo(0, 0);
     if (topic) topic.scrollIntoView({ block: 'start' });
     else if (lesson && lesson.getBoundingClientRect().bottom > innerHeight * 0.7)
       lesson.scrollIntoView({ block: 'center' });

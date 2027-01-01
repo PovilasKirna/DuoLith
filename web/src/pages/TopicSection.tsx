@@ -30,7 +30,11 @@ export function TopicSection({ topic, current, place }: Props) {
   const { lessons } = topic;
 
   return (
-    <section id={topic.id} aria-labelledby={`${topic.id}-name`} className="scroll-mt-24">
+    <section
+      id={topic.id}
+      aria-labelledby={`${topic.id}-name`}
+      className="scroll-mt-24 max-lg:not-low:scroll-mt-5"
+    >
       <div className="flex items-center gap-[14px] rounded-3xl bg-(--level) px-[18px] py-4 text-white shadow-[0_6px_0_var(--level-edge)]">
         <div className="min-w-0 flex-1">
           <h2 id={`${topic.id}-name`} lang="lt" className="text-2xl leading-[1.15] font-bold wrap-break-word">

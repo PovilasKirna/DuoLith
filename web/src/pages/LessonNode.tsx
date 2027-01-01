@@ -1,6 +1,7 @@
 import { type ReactNode, useRef } from 'react';
 import type { StepProgress } from '@/app/services';
 import type { StepState } from '@/layout/coursePath';
+import { scrollersAround } from '@/layout/scroller';
 import { kindIcon, kindName } from '@/layout/stepKind';
 import { cn } from '@/lib/cn';
 import type { Lesson, Topic } from '@/types';
@@ -66,7 +67,8 @@ function makeRoom(button: HTMLElement) {
   const { top, bottom } = button.getBoundingClientRect();
   const missing = CARD_HEIGHT - (innerHeight - bottom);
   const room = top - (Number.parseFloat(getComputedStyle(button).scrollMarginTop) || 0);
-  if (missing > 0 && room > 0) scrollBy(0, Math.min(missing, room));
+  if (missing <= 0 || room <= 0) return;
+  for (const scroller of scrollersAround(button)) scroller.scrollBy(0, Math.min(missing, room));
 }
 
 function label({ kind }: Lesson, topic: Topic, state: StepState, { partsDone, parts }: StepProgress) {

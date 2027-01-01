@@ -704,6 +704,38 @@ test('on a small phone, a card leaves its step in view', async ({ page, isMobile
   expect(card.y + card.height).toBeLessThanOrEqual(568);
 });
 
+test('the path makes room for the card of a step at the bottom, and for the topic someone comes back to', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Only for phones');
+  await firstVisit(page, 'Start from zero');
+  await page.goto('/learn/1');
+  const step = page.getByRole('button', { name: /, locked$/ }).nth(8);
+  await step.evaluate((button) => button.scrollIntoView({ block: 'end' }));
+  const before = await step.boundingBox();
+  await step.click();
+  const card = page.getByRole('dialog');
+  await expect(card).toBeVisible();
+  const edges = (part: Locator) =>
+    part.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return { top, bottom };
+    });
+  await expect.poll(async () => (await edges(step)).top).toBeLessThan((before?.y ?? 0) - 100);
+  await expect
+    .poll(async () => (await edges(card)).top - (await edges(step)).bottom)
+    .toBeGreaterThanOrEqual(0);
+  expect((await edges(step)).top).toBeGreaterThan((await edges(page.locator('header'))).bottom);
+
+  // The name of the topic stands right under the bar.
+  await page.goto('/learn/1#maistas');
+  const gap = async () =>
+    (await edges(page.locator('#maistas'))).top - (await edges(page.locator('header'))).bottom;
+  await expect.poll(gap).toBeGreaterThanOrEqual(0);
+  expect(await gap()).toBeLessThan(40);
+});
+
 test('the mark on a letter never covers it', async ({ page }) => {
   /** How far the closest mark is from the ink of its letter, or below 0 when they touch. */
   const room = () =>

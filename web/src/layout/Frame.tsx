@@ -16,8 +16,8 @@ type Props = {
 
 /**
  * Around a page. On a phone, only what's between the bars scrolls, so the bars can't be dragged along and the scrollbar
- * ends where they begin. A wide screen scrolls as a whole, next to a menu that stays. So does a very low window, because
- * bars that stay would leave no room there.
+ * ends where they begin. A wide screen scrolls as a whole, next to a menu that stays. So does a very low window, where the
+ * buttons of a page come after the rest, because they would leave no room there.
  */
 export function Frame({ before, after, className, children }: Props) {
   const [footer, setFooter] = useState<HTMLElement | null>(null);
