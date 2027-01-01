@@ -94,6 +94,13 @@ export function TermsPage({ onBack }: { onBack: () => void }) {
         </p>
       </Part>
 
+      <Part title="Which law applies">
+        <p>
+          Dutch law applies to these terms. If you live in another country and its law protects you better as
+          a consumer, you keep that protection.
+        </p>
+      </Part>
+
       <Part title="When this changes">
         <p>
           We change the date at the top when we change these terms. If you don’t agree with them, please stop
