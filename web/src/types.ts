@@ -69,8 +69,18 @@ export type SaidNumber = ItemBase & {
   question: string;
   tip: string | null;
 };
+/** Two people say a few lines. `lt` is all of them in one, and `en` says where it is, such as "At the café". */
+export type Talk = ItemBase & {
+  kind: 'talk';
+  people: { name: string; voice: string }[];
+  /** `who` is the name of one of the people. */
+  turns: { who: string; lt: string; en: string }[];
+  questions: TalkQuestion[];
+};
+/** About the talk, in English. Or it asks for a missing line, in Lithuanian: the one after line `replyTo`, from 1. */
+export type TalkQuestion = { question: string; answer: string; wrong: string[]; replyTo: number | null };
 export type DrillOption = { text: string; name: string | null };
-export type Item = Word | Phrase | Drill | Table | Pair | SaidNumber;
+export type Item = Word | Phrase | Drill | Table | Pair | SaidNumber | Talk;
 
 export type Topic = {
   id: string;
@@ -110,6 +120,9 @@ export type Play = {
   isHard: boolean;
 };
 
+/** They read along while it plays, only hear it, or only read it because there's no sound now. */
+export type TalkWay = 'along' | 'heard' | 'written';
+
 /** One exercise in a lesson. */
 export type Step =
   | { type: 'picture'; itemId: ItemId; options: ItemId[] }
@@ -128,6 +141,10 @@ export type Step =
   | { type: 'pair'; itemId: ItemId; options: string[] }
   /** `heard`: they only hear it. Otherwise it's written, for someone who can't listen now. */
   | { type: 'number'; itemId: ItemId; options: string[]; heard: boolean }
+  /** `question` is its place in the talk. */
+  | { type: 'talk'; itemId: ItemId; question: number; options: string[]; way: TalkWay }
+  /** The same, for a question that asks for a missing line. */
+  | { type: 'reply'; itemId: ItemId; question: number; options: string[]; way: TalkWay }
   | { type: 'match'; itemIds: ItemId[] }
   /** Only in practice. They say themselves whether they knew the word. */
   | { type: 'card'; itemId: ItemId };

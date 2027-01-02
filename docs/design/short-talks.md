@@ -1,6 +1,6 @@
 # Short talks
 
-Agreed on 2 January 2027, and being built: [steps 1 and 2](#order-of-work-one-pull-request-each) are there. Learners don't get any talks yet. What was decided is [at the end](#what-the-owner-decided).
+Agreed on 2 January 2027, and being built: [steps 1 to 3](#order-of-work-one-pull-request-each) are there. Learners don't get any talks yet. What was decided is [at the end](#what-the-owner-decided).
 
 **This does:** add talks of two to four lines between two people, such as ordering in a café, and questions about them. They're for levels 3 and 4, one in each section. It's the third row of [the goal we keep coming back to](../plan.md#a-goal-we-keep-coming-back-to).
 
@@ -106,7 +106,7 @@ Talk: At the café
 
 ### Rules for a good talk
 
-These go into [How Gandrius teaches](../learning.md#rules-for-the-content) once this is agreed.
+They're also in [How Gandrius teaches](../learning.md#rules-for-the-content).
 
 - **Something happens in it.** Someone orders, asks the way or says what hurts.
 - **Each line fits the level,** as any sentence does.
@@ -152,10 +152,10 @@ All other lines play what they play today.
 | They can't listen now | The talk is shown in writing. Gold still counts |
 | A talk in writing asks for the reply | The missing line stays empty, and the lines after it only come with the answer |
 | One line has no recording in its voice | The whole talk is shown in writing, and nothing plays by itself. Lines with sound can still be tapped |
-| The phone doesn't let it play by itself | "Tap the speaker to listen", as today. The first tap plays the whole talk |
+| The phone doesn't let it play by itself | "Tap the speaker to listen", as today. The first tap plays the whole talk, also when it's on a bubble |
 | They answer before it has ended | It stops |
 | They tap a bubble while it plays | It stops, and plays only that line |
-| The connection drops in the lesson | The recordings of the lesson are loaded at its start, also those of the talk. One that's missing shows the talk in writing |
+| The connection drops in the lesson | The recordings of the lesson are loaded at its start, also those of the talk. One that's missing shows the talk in writing, and says why |
 | They refresh the page | The lesson goes on with the same question |
 | The talk was changed since then | The lesson starts again, as for any line that has changed |
 | No room, on a phone of 320 × 568 | The page scrolls. The question is at the top, and Check stays in view |

@@ -116,6 +116,23 @@
       ]
     },
     {
+      "name": "talk-bubble",
+      "type": "registry:ui",
+      "title": "TalkBubble",
+      "description": "What one of two people says, at the side of that person. It can play the line.",
+      "registryDependencies": [
+        "PovilasKirna/Gandrius/theme",
+        "PovilasKirna/Gandrius/cn",
+        "PovilasKirna/Gandrius/icon"
+      ],
+      "files": [
+        {
+          "path": "web/src/ui/TalkBubble.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "radio-card",
       "type": "registry:ui",
       "title": "Radio card",

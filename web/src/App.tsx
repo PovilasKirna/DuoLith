@@ -6,7 +6,7 @@ import { loadCourse } from './api/course';
 import { countEmailVisit, switchEmailOff } from './api/emails';
 import { mistakesOn } from './api/mistakes';
 import { progressServer } from './api/progress';
-import { loadRecordings } from './api/recordings';
+import { loadRecordings, loadVoiceRecordings } from './api/recordings';
 import { reportsOn } from './api/reports';
 import { createAppRouter } from './app/router';
 import {
@@ -56,7 +56,11 @@ async function start(): Promise<Loaded> {
   // At the same time as the course, so that no page has to add it later.
   const reading = canSync(storage) ? readAccount() : null;
   const answer = reading?.catch(() => null);
-  const [{ version, course, load }, recordings] = await Promise.all([loadCourse(), loadRecordings()]);
+  const [{ version, course, load }, recordings, voiceRecordings] = await Promise.all([
+    loadCourse(),
+    loadRecordings(),
+    loadVoiceRecordings(),
+  ]);
   const tooLong = new Promise<null>((resolve) => setTimeout(resolve, ACCOUNT_WAIT_MS, null));
   const accountAtStart = (await Promise.race([answer, tooLong])) ?? null;
   const outbox = canSync(storage) ? createOutbox(storage) : undefined;
@@ -71,7 +75,12 @@ async function start(): Promise<Loaded> {
     outbox &&
     startSync({ store, outbox, aside: createOutbox(storage as Storage, ASIDE), server: progressServer });
   const settings = () => store.getSnapshot().progress;
-  const sound = createSound({ course, recordings, effectsOn: () => settings().soundEffects });
+  const sound = createSound({
+    course,
+    recordings,
+    voiceRecordings,
+    effectsOn: () => settings().soundEffects,
+  });
   const effect = (name: SoundEffect) => {
     sound.effect(name);
     if (settings().haptics) vibrate(name);

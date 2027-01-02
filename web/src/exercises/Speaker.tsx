@@ -17,15 +17,17 @@ type Props = {
   speech: Speech;
   size?: keyof typeof sizes;
   slow?: boolean;
+  /** When “Listen” doesn't say enough. */
+  label?: string;
 };
 
-export function Speaker({ itemId, speech, size = 'small', slow = false }: Props) {
+export function Speaker({ itemId, speech, size = 'small', slow = false, label }: Props) {
   const { button, icon } = sizes[size];
   return (
     <Button
       variant="info"
       size={button}
-      aria-label={slow ? 'Listen slowly' : 'Listen'}
+      aria-label={label ?? (slow ? 'Listen slowly' : 'Listen')}
       onClick={() => speech.say(itemId, { slow })}
     >
       {!slow && speech.plays > 0 && (

@@ -11,6 +11,8 @@ export type Help = 'meet' | 'build' | 'write' | 'none';
 export type Plan = {
   /** In the order in which they should be asked first. */
   lines: ItemId[];
+  /** Comes last, in the place of one of the others. */
+  talk?: ItemId;
   help: Help;
   /** About how many exercises there should be. Lines come again to get there. */
   count: number;
@@ -61,17 +63,42 @@ function sectionsOf({ topicId }: Lesson, course: Course) {
   };
 }
 
-export function planLesson(
+/** At most one talk, and the other lines around it. */
+export function planLesson(lesson: Lesson, play: Play | null, context: PlanContext): Plan {
+  const { course, dueItems } = context;
+  const isTalk = (id: ItemId) => course.item(id).kind === 'talk';
+  const { section, sectionsBefore } = sectionsOf(lesson, course);
+  const older = lesson.kind === 'reminder' ? linesOf(sectionsBefore) : [];
+  const talk = lesson.itemIds.find(isTalk) ?? dueItems.find((id) => older.includes(id) && isTalk(id));
+
+  const withoutTalks = (ids: ItemId[]) => ids.filter((id) => !isTalk(id));
+  const plan = planLines({ ...lesson, itemIds: withoutTalks(lesson.itemIds) }, play, {
+    ...context,
+    dueItems: withoutTalks(dueItems),
+    section: section.map((step) => ({ ...step, itemIds: withoutTalks(step.itemIds) })),
+    sectionsBefore,
+    places: talk ? 1 : 0,
+  });
+  return talk ? { ...plan, talk } : plan;
+}
+
+type LinesContext = PlanContext & {
+  section: Lesson[];
+  sectionsBefore: Lesson[];
+  /** How many exercises are something else. */
+  places: number;
+};
+
+function planLines(
   lesson: Lesson,
   play: Play | null,
-  { course, strengthOf, isKnown, dueItems, random }: PlanContext,
+  { course, strengthOf, isKnown, dueItems, random, section, sectionsBefore, places }: LinesContext,
 ): Plan {
   const { kind, itemIds } = lesson;
   if (kind === 'practice' || !play)
-    return { lines: shuffle(itemIds, random).slice(0, PRACTICE), help: 'build', count: 0 };
+    return { lines: shuffle(itemIds, random).slice(0, PRACTICE - places), help: 'build', count: 0 };
 
   const { part, parts, isHard } = play;
-  const { section, sectionsBefore } = sectionsOf(lesson, course);
   const before = section.slice(
     0,
     section.findIndex(({ id }) => id === lesson.id),
@@ -91,7 +118,7 @@ export function planLesson(
       count,
     );
   };
-  const count = isHard ? HARD_LESSON : LESSON;
+  const count = (isHard ? HARD_LESSON : LESSON) - places;
 
   switch (kind) {
     case 'new': {

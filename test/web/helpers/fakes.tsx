@@ -28,6 +28,8 @@ export const fakeSound = (): Sound => ({
   effect: vi.fn(),
   preload: vi.fn(),
   playFile: vi.fn(async () => true),
+  linesOf: () => [],
+  playLines: vi.fn(async () => 'played' as const),
   preloadFiles: vi.fn(),
   stop: vi.fn(),
 });

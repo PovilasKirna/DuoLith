@@ -3,7 +3,6 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { isKnown, strengthOf } from '@/engine/progress';
 import { fold } from '@/engine/text';
-import { isTraining } from '@/engine/training';
 import { Speaker } from '@/layout/Speaker';
 import { useTitle } from '@/layout/useTitle';
 import type { Phrase, Word } from '@/types';
@@ -27,7 +26,8 @@ export function WordsPage() {
   const learnt = useMemo(
     () =>
       course.items
-        .filter((item): item is Word | Phrase => !isTraining(item) && !!progress.items[item.id])
+        .filter((item) => item.kind === 'word' || item.kind === 'phrase')
+        .filter(({ id }) => !!progress.items[id])
         .map((item) => ({
           item,
           strength: strengthOf(progress.items, item.id) ?? 0,

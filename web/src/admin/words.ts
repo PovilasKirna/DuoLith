@@ -28,10 +28,12 @@ export const EXERCISES: Record<string, string> = {
   table: 'Table',
   pair: 'Who and whom',
   number: 'Number',
+  talk: 'Talk',
+  reply: 'Reply',
   match: 'Pairs',
 };
 
-const NOT_IN_LITHUANIAN = ['meaning', 'pair', 'number'];
+const NOT_IN_LITHUANIAN = ['meaning', 'pair', 'number', 'talk'];
 /** Of an answer. */
 export const languageOf = (exercise: string) => (NOT_IN_LITHUANIAN.includes(exercise) ? undefined : 'lt');
 
