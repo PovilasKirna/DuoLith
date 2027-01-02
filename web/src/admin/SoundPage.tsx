@@ -32,7 +32,9 @@ export function SoundPage() {
   const { me } = useAdmin();
   const entry = entries.find(({ id, about }) => id === lineId && about !== 'text');
   if (!entry || !me.rights.includes('make-recordings')) return <NotFoundPage as="div" />;
-  return <Recordings key={entry.id} entry={entry} />;
+  // Someone else can change what a line of a talk says, or who says it. Then it's about other recordings.
+  const { id, lt, inTalksBy } = entry;
+  return <Recordings key={`${id} ${inTalksBy} ${lt}`} entry={entry} />;
 }
 
 function Recordings({ entry }: { entry: Entry }) {

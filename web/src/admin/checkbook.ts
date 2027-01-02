@@ -160,7 +160,14 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
     try {
       for (;;) {
         const batch = [...room.list()].slice(0, MOST_AT_ONCE);
-        if (!batch.length) break;
+        if (!batch.length) {
+          if (!isBehind) break;
+          // What is said while the answer is on its way isn't in it. Once that is sent, it's all read once more.
+          isBehind = false;
+          load(await read());
+          if (room.list().size) isBehind = true;
+          continue;
+        }
         await send(
           me.learner,
           batch.flatMap(([, one]) => ('check' in one ? one.check : [])),
@@ -169,11 +176,6 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
         const isMadeHere = (one: Waiting) => made.has('check' in one ? one.check.id : one.takenBack);
         if (!batch.every(([, one]) => isMadeHere(one))) isBehind = true;
         room.remove(batch.map(([name]) => name));
-      }
-      if (isBehind) {
-        // Before the answer, because something else can be said while it's on its way.
-        isBehind = false;
-        load(await read());
       }
       hasFailed = false;
     } catch (error) {

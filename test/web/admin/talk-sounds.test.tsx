@@ -53,7 +53,7 @@ async function open(
         ...{ learner: ONA, name: 'Ona', role: 'admin' },
         rights: ['check-lines', 'make-recordings'],
       },
-      '/api/admin/lines': { topics, lines: sent.length ? linesAfter : lines },
+      '/api/admin/lines': { topics, lines: sent.length || chosen.length ? linesAfter : lines },
       '/api/admin/checks': checks,
       '/api/admin/recordings': [],
       '/api/admin/recordings/credits': { canMake: true, used: [] },
@@ -134,6 +134,18 @@ test('its page only makes and chooses what the talk can use', async () => {
   await waitFor(() =>
     expect(chosen).toEqual([{ lineId: 'kavineje', text: FIRST, hash: 'new-1', inTalksBy: 'zilvinas' }]),
   );
+});
+
+test('when someone else has given the line to another person, its page starts again with that voice', async () => {
+  const turns = talk.talk?.turns.map((turn) => ({ ...turn, voice: 'rima' as const })) ?? [];
+  const linesAfter = [{ ...talk, talk: talk.talk && { ...talk.talk, turns } }];
+  const { orders, asked } = await open('/admin/check/sound/kavineje~1', { linesAfter });
+  await press(/^Make a new one/);
+  await press('Use this one');
+  expect(await screen.findByText('Voice: Rima')).toBeInTheDocument();
+  await waitFor(() => expect(asked.at(-1)).toContain('inTalksBy=rima'));
+  await press(/^Make a new one/);
+  await waitFor(() => expect(orders.map(({ voice }) => voice)).toEqual(['zilvinas', 'rima']));
 });
 
 test('the talk itself has no page for a recording', async () => {

@@ -199,14 +199,12 @@ test('asked to read again, it does so after sending, and once more for what was 
   const { book, send, read } = open();
   read.mockImplementationOnce(async () => {
     book.check(dog, right);
-    book.readAgain();
     return [];
   });
   book.check(cat, right);
   book.readAgain();
   expect(read).not.toHaveBeenCalled();
-  await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
-  await book.send();
+  await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
   expect(send).toHaveBeenCalledTimes(2);
-  expect(read).toHaveBeenCalledTimes(2);
+  expect(send.mock.invocationCallOrder[1]).toBeLessThan(read.mock.invocationCallOrder[1] ?? 0);
 });
