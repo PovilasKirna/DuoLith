@@ -1,5 +1,6 @@
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
+using Gandrius.Tests.Support;
 using DrillForm = Gandrius.Domain.Grammar.Drills.DrillForm;
 
 namespace Gandrius.Application.Tests.Course;
@@ -50,6 +51,28 @@ public sealed class LineDifferenceTests
         Assert.Equal(
             [new FieldChange(LineField.Decoys, "gerk, gėrė", "gerk, geria"), new FieldChange(LineField.Forms, "geriu, geri", "gėriau, gėrei")],
             LineDifference.Between(now, past));
+    }
+
+    [Fact]
+    public void NamesEachPartOfATalk()
+    {
+        var talk = Talks.AtTheCafe;
+        var (ona, reply) = (talk.Turns[1], (ReplyQuestion)talk.Questions[1]);
+
+        Assert.Equal(
+            [new FieldChange(LineField.People, "The waiter (zilvinas), Ona (rima)", "The waiter (rima), Ona (zilvinas)")],
+            LineDifference.Between(talk, talk with { People = [new("The waiter", "rima"), new("Ona", "zilvinas")] }));
+        Assert.Equal(
+            [
+                new FieldChange(LineField.Turns, "The waiter: What would you like? / Ona: I’d like some tea.", "The waiter: What would you like? / Ona: Tea."),
+            ],
+            LineDifference.Between(
+                talk with { Turns = [.. talk.Turns.Take(2)] },
+                talk with { Turns = [talk.Turns[0], ona with { Translation = "Tea." }] }));
+        Assert.Equal(
+            [new FieldChange(LineField.Questions, "The reply to line 3 (not Štai jūsų sąskaita., Ko norėtumėte?)", "The reply to line 1 (not Ne.)")],
+            LineDifference.Between(
+                talk with { Questions = [reply] }, talk with { Questions = [new ReplyQuestion(1, ["Ne."])] }));
     }
 
     [Fact]

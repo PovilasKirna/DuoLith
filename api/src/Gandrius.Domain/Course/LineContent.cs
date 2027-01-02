@@ -6,8 +6,11 @@ public abstract record LineContent(string Translation)
     /// <summary>All Lithuanian a learner can see or give as an answer. What the line itself says comes first.</summary>
     public abstract IEnumerable<string> Lithuanian { get; }
 
-    /// <summary>What an editor wrote in Lithuanian, which has a gap in it when it's a drill.</summary>
+    /// <summary>What it says in Lithuanian, as an editor wrote it. So it has a gap in it when it's a drill.</summary>
     public virtual string ToWrittenText() => Lithuanian.FirstOrDefault() ?? "";
+
+    /// <summary>Everything else that someone reads who checks it.</summary>
+    public virtual string ToCheckedTranslation() => Translation;
 }
 
 /// <param name="Syllables">

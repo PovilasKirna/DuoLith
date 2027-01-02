@@ -1,9 +1,9 @@
-import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { markTalk } from '@/engine/judge';
 import { cn } from '@/lib/cn';
 import type { ExerciseProps, Talk as TalkItem, TalkQuestion } from '@/types';
-import { TalkBubble } from '@/ui/TalkBubble';
+import { placeIn, type Side, TalkBubble, TalkTurn } from '@/ui/TalkBubble';
 import { Frame } from './Frame';
 import { useNumberKeys } from './keys';
 import { Option, optionState } from './Option';
@@ -86,11 +86,10 @@ export function Talk({ step, verdict, onReady }: ExerciseProps<'talk'> | Exercis
           )}
           <ol className={cn('flex flex-col gap-2 short:gap-1', hasSound && !isMissing && 'short:-mt-7')}>
             {turns.map((turn, at) => {
-              const side = turn.who === talk.turns[0]?.who ? 'left' : 'right';
-              const isFirst = talk.turns.findIndex(({ who }) => who === turn.who) === at;
+              const { side, isFirst } = placeIn(talk.turns, at);
               const sayIt = canPlay(at) ? () => sayLine(at) : undefined;
               return (
-                <Turn
+                <TalkTurn
                   // biome-ignore lint/suspicious/noArrayIndexKey: the lines never change places, and can be the same.
                   key={at}
                   who={turn.who}
@@ -120,7 +119,7 @@ export function Talk({ step, verdict, onReady }: ExerciseProps<'talk'> | Exercis
                       </TalkBubble>
                     </>
                   )}
-                </Turn>
+                </TalkTurn>
               );
             })}
           </ol>
@@ -162,31 +161,6 @@ export function Talk({ step, verdict, onReady }: ExerciseProps<'talk'> | Exercis
     </Frame>
   );
 }
-
-type Side = 'left' | 'right';
-type TurnProps = {
-  who: string;
-  side: Side;
-  /** Their name is only over the first thing they say. */
-  isFirst: boolean;
-  ref: Ref<HTMLLIElement>;
-  children: ReactNode;
-};
-
-const Turn = ({ who, side, isFirst, ref, children }: TurnProps) => (
-  <li ref={ref} className="flex scroll-mb-3 flex-col gap-1">
-    <span
-      className={cn(
-        'px-1.5 text-sm leading-none font-semibold text-muted',
-        side === 'right' && 'self-end',
-        !isFirst && 'sr-only',
-      )}
-    >
-      {who}
-    </span>
-    {children}
-  </li>
-);
 
 const WrongLine = ({ side, children }: { side: Side; children: ReactNode }) => (
   <TalkBubble side={side} look="wrong">

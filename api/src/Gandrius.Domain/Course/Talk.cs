@@ -17,6 +17,23 @@ public sealed record Talk(
     public override IEnumerable<string> Lithuanian =>
         [.. Turns.Select(turn => turn.Text), .. Questions.OfType<ReplyQuestion>().SelectMany(question => question.Wrong)];
 
+    /// <summary>All of its lines, one after the other.</summary>
+    public override string ToWrittenText() => string.Join(' ', Turns.Select(turn => turn.Text));
+
+    /// <summary>One mark counts for all of it. Whose voice it is, can only be heard.</summary>
+    public override string ToCheckedTranslation() => string.Join(
+        '\n',
+        [
+            Translation,
+            .. Turns.Select(turn => $"{turn.Who}: {turn.Translation}"),
+            .. Questions.Select(question => question switch
+            {
+                ReplyQuestion reply => string.Join('\n', [$"{reply.ReplyTo}", .. reply.Wrong]),
+                MeaningQuestion meaning => string.Join('\n', [meaning.Question, meaning.Answer, .. meaning.Wrong]),
+                _ => throw new InvalidOperationException($"Nobody can check a {question.GetType().Name}"),
+            }),
+        ]);
+
     /// <summary>What learners read over the talk. Only for a talk without problems, like the answer.</summary>
     public string TextOf(TalkQuestion question) => question switch
     {

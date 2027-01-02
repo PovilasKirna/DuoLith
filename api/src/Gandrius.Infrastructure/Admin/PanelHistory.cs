@@ -244,7 +244,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                from line in release.Course.LinesOf(release.Course.FindTopic(topic.Id)!)
                select new LiveLine(
                    line.Id,
-                   line.Content.Lithuanian.First(),
+                   line.Content.ToWrittenText(),
                    line.Content.Translation,
                    topic.Id,
                    topic.Name,

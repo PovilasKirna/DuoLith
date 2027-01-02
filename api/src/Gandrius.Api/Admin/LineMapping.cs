@@ -109,7 +109,19 @@ internal static class LineMapping
         Domain.Course.Table table => new WrittenTable(table.Text, table.Translation, table.Form),
         Domain.Course.Pair pair => new WrittenPair(pair.Text, pair.Translation, pair.Who, pair.Whom),
         Domain.Course.Number number => new WrittenNumber(number.Text, number.Translation, number.Shows),
+        Domain.Course.Talk talk => new WrittenTalk(
+            talk.Translation,
+            [.. talk.People.Select(person => new Course.TalkPerson(person.Name, person.Voice))],
+            [.. talk.Turns.Select(turn => new Course.TalkTurn(turn.Who, turn.Text, turn.Translation))],
+            [.. talk.Questions.Select(ToWritten)]),
         _ => throw NotKnown(content),
+    };
+
+    private static WrittenQuestion ToWritten(Domain.Course.TalkQuestion question) => question switch
+    {
+        ReplyQuestion reply => new WrittenQuestion(reply.Wrong, reply.ReplyTo),
+        MeaningQuestion meaning => new WrittenQuestion(meaning.Wrong, Question: meaning.Question, Answer: meaning.Answer),
+        _ => throw new UnreachableException($"The panel can't show a {question.GetType().Name}"),
     };
 
     private static UnreachableException NotKnown(LineContent content) => new($"The panel can't show a {content.GetType().Name}");

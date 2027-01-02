@@ -1,9 +1,9 @@
 import type { LineToEdit, WrittenLine } from '@/api/admin';
 import { Button, Buttons } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
-import { whenWas } from '../words';
+import { voiceName, whenWas } from '../words';
 import { timeName } from './frame';
-import { lithuanianOf } from './written';
+import { isReply, lithuanianOf } from './written';
 
 type Props = {
   mine: WrittenLine;
@@ -92,6 +92,20 @@ function restOf(line: WrittenLine): Record<string, string> {
   if (line.kind === 'table') return { ...english, Time: timeName(line.form) };
   if (line.kind === 'pair') return { ...english, 'Who does it': line.who, 'Whom it’s done to': line.whom };
   if (line.kind === 'number') return { ...english, 'In digits': line.shows };
+  if (line.kind === 'talk')
+    return {
+      'What it’s called': line.en,
+      'Who talks': line.people.map(({ name, voice }) => `${name} (${voiceName(voice)})`).join(', '),
+      'In English': line.turns.map(({ who, en }) => `${who}: ${en}`).join(' / '),
+      Questions: line.questions
+        .map((asked) => {
+          const about = isReply(asked)
+            ? `The reply to line ${asked.replyTo}`
+            : `${asked.question} ${asked.answer}`;
+          return `${about} (not ${asked.wrong.join(', ')})`;
+        })
+        .join(' / '),
+    };
   if (line.kind === 'drill')
     return {
       ...english,

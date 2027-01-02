@@ -583,7 +583,8 @@ test('the keys for Claude in the admin panel', async ({ page }) => {
   await inspect(page, 'ending a key');
 });
 
-test('the course in the admin panel', async ({ page, isMobile }) => {
+/** Two topics with everything that a line can have, and six more for the levels. */
+async function openCourseInPanel(page: Page) {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });
   await page.route('**/api/admin/me', (route) =>
@@ -643,6 +644,10 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   );
   await page.goto('/admin/course');
   await expect(page.getByRole('heading', { name: 'Lesson 2' })).toBeVisible();
+}
+
+test('the course in the admin panel', async ({ page, isMobile }) => {
+  await openCourseInPanel(page);
   await inspect(page, 'a topic of the course');
   if (!isMobile) await expect(page.getByRole('link', { name: 'Level 7' })).toBeVisible();
   await press(page, 'Problems');
@@ -670,7 +675,8 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   const pair = suniMatoKate;
   const number = puseKeturiu;
   await page.route('**/api/admin/lines/preview', (route) => {
-    const line = { table, pair, number }[route.request().postDataJSON().line.kind as string] ?? written;
+    const line =
+      { table, pair, number, talk: atTheCafe }[route.request().postDataJSON().line.kind as string] ?? written;
     return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
   });
   await page.getByRole('link', { name: 'Add a line' }).click();
@@ -702,6 +708,31 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await page.getByRole('textbox', { name: /^In digits/ }).fill(puseKeturiu.shows);
   await expect(page.getByRole('heading', { name: puseKeturiu.question })).toBeVisible();
   await inspect(page, 'a new number');
+});
+
+test('a new talk in the admin panel', async ({ page }) => {
+  await openCourseInPanel(page);
+  await page.route('**/api/admin/lines/preview', (route) =>
+    route.fulfill({ json: { finished: atTheCafe, problems: [] } }),
+  );
+  await page.getByRole('link', { name: 'Add a line' }).click();
+  await press(page, 'Short talk');
+  await page.getByRole('textbox', { name: /^What it’s called/ }).fill(atTheCafe.en);
+  await page.getByRole('button', { name: 'Add a question' }).click();
+  await page.getByRole('button', { name: 'Add a line' }).click();
+  for (const [at, { lt, en }] of atTheCafe.turns.slice(0, 3).entries()) {
+    const line = page.getByRole('group', { name: `Line ${at + 1}` });
+    await line.getByRole('textbox', { name: 'Lithuanian' }).fill(lt);
+    await line.getByRole('textbox', { name: 'English' }).fill(en);
+  }
+  for (const number of [1, 2, 3])
+    for (const text of await page
+      .getByRole('group', { name: `Question ${number}` })
+      .getByRole('textbox')
+      .all())
+      await text.fill('Be pieno, prašau.');
+  await expect(page.getByRole('region', { name: 'What does Ona say?' })).toBeVisible();
+  await inspect(page, 'a new talk');
 });
 
 test('many lines at once in the admin panel', async ({ page }) => {

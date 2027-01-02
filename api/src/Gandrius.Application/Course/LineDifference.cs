@@ -22,6 +22,17 @@ public static class LineDifference
     private static string InWords(DrillOption option) =>
         option.Name is { Length: > 0 } name ? $"{option.Text} ({name})" : option.Text;
 
+    private static string InWords(TalkQuestion question)
+    {
+        var asked = question switch
+        {
+            ReplyQuestion reply => $"The reply to line {reply.ReplyTo}",
+            MeaningQuestion meaning => $"{meaning.Question} {meaning.Answer}",
+            _ => "",
+        };
+        return $"{asked} (not {string.Join(", ", question.Wrong)})";
+    }
+
     private static Dictionary<LineField, string> FieldsOf(LineContent? content)
     {
         Dictionary<LineField, string> fields = content switch
@@ -89,6 +100,13 @@ public static class LineDifference
                 [LineField.Decoys] = string.Join(", ", number.Decoys),
                 [LineField.Tip] = number.Tip ?? "",
             },
+            Talk talk => new()
+            {
+                [LineField.Lithuanian] = talk.ToWrittenText(),
+                [LineField.People] = string.Join(", ", talk.People.Select(person => $"{person.Name} ({person.Voice})")),
+                [LineField.Turns] = string.Join(" / ", talk.Turns.Select(turn => $"{turn.Who}: {turn.Translation}")),
+                [LineField.Questions] = string.Join(" / ", talk.Questions.Select(InWords)),
+            },
             _ => [],
         };
         if (content is not null)
@@ -137,6 +155,15 @@ public enum LineField
 
     /// <summary>What a number means, in digits.</summary>
     Shows,
+
+    /// <summary>Who talks, and in which voice.</summary>
+    People,
+
+    /// <summary>Who says what in a talk, in English. The Lithuanian is the one of the whole talk.</summary>
+    Turns,
+
+    /// <summary>About a talk, each with its answers.</summary>
+    Questions,
 
     /// <summary>Whether the next release may have it.</summary>
     Ready,
