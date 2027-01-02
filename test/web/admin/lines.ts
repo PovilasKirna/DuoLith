@@ -14,6 +14,7 @@ export const line = (id: string, lt: string, en: string, topicId = 'gimtadienis'
   textHash: `text-${id}`,
   newRecordings: 0,
   newest: null,
+  talk: null,
   change: 'none',
   problems: [],
   isHeld: false,

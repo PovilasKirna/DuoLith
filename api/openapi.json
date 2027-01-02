@@ -3046,13 +3046,21 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Every recording of a text, the newest first.",
+        "summary": "Every recording that a text can play, the newest first.",
         "operationId": "GetRecordingsOf",
         "parameters": [
           {
             "name": "text",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inTalksBy",
+            "in": "query",
+            "description": "Only what the lines of talks with this voice can play, such as rima.",
             "schema": {
               "type": "string"
             }
@@ -3088,6 +3096,16 @@
                   "items": {
                     "$ref": "#/components/schemas/RecordingOfText"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -4360,7 +4378,8 @@
           "change",
           "isHeld",
           "isOut",
-          "problems"
+          "problems",
+          "talk"
         ],
         "type": "object",
         "properties": {
@@ -4435,6 +4454,17 @@
               "type": "string"
             },
             "description": "What would stop a release."
+          },
+          "talk": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only for a talk, which has no recording of its own.",
+                "$ref": "#/components/schemas/AdminTalk"
+              }
+            ]
           }
         }
       },
@@ -4471,6 +4501,28 @@
           },
           "editing": {
             "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
+      "AdminTalk": {
+        "required": [
+          "turns",
+          "questions"
+        ],
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTurn"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkQuestion"
+            },
+            "description": "As learners get them. None while the talk has a problem."
           }
         }
       },
@@ -4530,6 +4582,63 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AdminTurn": {
+        "required": [
+          "who",
+          "lt",
+          "en",
+          "voice",
+          "recording",
+          "newRecordings",
+          "newest"
+        ],
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "voice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Voice"
+              }
+            ]
+          },
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "newRecordings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
           }
         }
       },
@@ -4763,6 +4872,17 @@
               "string"
             ],
             "description": "The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings."
+          },
+          "inTalksBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "When it's chosen for the lines of talks with this voice, and for nothing else.",
+                "$ref": "#/components/schemas/Voice"
+              }
+            ]
           }
         }
       },
@@ -4871,6 +4991,17 @@
           },
           "hash": {
             "type": "string"
+          },
+          "inTalksBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "When it's for the lines of talks with this voice, and for nothing else.",
+                "$ref": "#/components/schemas/Voice"
+              }
+            ]
           }
         }
       },
@@ -5532,6 +5663,9 @@
                 "$ref": "#/components/schemas/Recording"
               }
             ]
+          },
+          "isInTalks": {
+            "type": "boolean"
           },
           "lineId": {
             "type": [
