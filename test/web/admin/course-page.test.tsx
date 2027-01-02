@@ -24,7 +24,7 @@ const SPARE = line('zuikis', 'zuikis', 'bunny', 'maistas');
 async function open(
   path = '/admin/course',
   {
-    lines = [DOG, BREAD, LIKE, ICE, SPARE],
+    lines = [DOG, BREAD, LIKE, ICE, SPARE] as AdminLine[],
     topics = [LETTERS, FOOD, WEATHER],
     checks = [] as SavedCheck[],
     wide = true,

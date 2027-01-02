@@ -735,6 +735,86 @@ test('a new talk in the admin panel', async ({ page }) => {
   await inspect(page, 'a new talk');
 });
 
+test('a talk in Check, and the sound of its lines', async ({ page, isMobile }) => {
+  await openCourseInPanel(page);
+  const at = '2026-12-30T10:00:00Z';
+  const [id, topicId] = [atTheCafe.id, 'maistas'];
+  const turns = atTheCafe.turns.map(({ who, lt, en }, place) => {
+    const voice = place % 2 ? 'rima' : 'zilvinas';
+    const recording = place ? { text: lt, hash: `${place}`.repeat(64), voice, way: 'alone' } : null;
+    return { who, lt, en, voice, recording, newRecordings: 0, newest: null };
+  });
+  const talk = {
+    ...{
+      id,
+      topicId,
+      version: 1,
+      kind: 'talk',
+      lt: atTheCafe.lt,
+      en: atTheCafe.en,
+      textHash: 'a'.repeat(64),
+    },
+    ...{ recording: null, newRecordings: 0, newest: null, change: 'new', problems: [], isHeld: false },
+    ...{ isOut: false, talk: { turns, questions: atTheCafe.questions } },
+  };
+  const topic = {
+    id: topicId,
+    name: 'Ką aš mėgstu valgyti?',
+    translation: 'What do I like to eat?',
+    level: 1,
+  };
+  const topics = [{ ...topic, grammar: '', lessons: [[]], practice: [[id]], problems: [], state: 'live' }];
+  const check = { lineId: id, subject: 'sound', note: 'too fast', by: 'Jonas', isMine: false, at };
+  const rights = ['check-lines', 'edit-course', 'make-recordings'];
+  const { kind, lt, en, people, questions } = atTheCafe;
+  const answers: Record<string, unknown> = {
+    me: { learner: LEARNER, name: 'Ona', role: 'admin', rights },
+    lines: { topics, lines: [talk], editing: 'on' },
+    checks: [{ ...check, id: '1', hash: '2'.repeat(64), isRight: false }],
+    recordings: [],
+    'recordings/credits': { canMake: true, used: [] },
+    [`lines/${id}`]: {
+      ...{ id, topicId, version: 1, isHeld: false, isOut: false, finished: atTheCafe, live: null },
+      ...{ change: 'new', problems: [], usedIn: [{ topicId, lesson: 1, isPractice: true }], history: [] },
+      written: { kind, lt, en, people, turns: atTheCafe.turns, questions },
+      editing: 'on',
+    },
+    'lines/preview': { finished: atTheCafe, problems: [] },
+    changes: {
+      live: { number: 14, since: at },
+      lines: [{ line: talk, live: null, changes: [], by: 'Jonas', isGone: false, waits: false }],
+      ...{ seen: 'seen-1', isSame: false, topics: [], newWords: [], problems: [], editing: 'on' },
+    },
+    releases: [],
+  };
+  await page.route('**/api/admin/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/admin/', '');
+    return path in answers ? route.fulfill({ json: answers[path] }) : route.fallback();
+  });
+
+  await page.goto('/admin/check');
+  await expect(page.getByRole('heading', { name: 'At the café' })).toBeVisible();
+  await inspect(page, 'the text of a talk in Check');
+  await press(page, 'The text is right');
+  await expect(page.getByRole('button', { name: 'Sound is wrong' })).toBeVisible();
+  await inspect(page, 'the sound of a line of a talk in Check');
+  await page.goto('/admin/check/list?show=all');
+  await expect(page.getByRole('row')).toHaveCount(6);
+  await inspect(page, 'a talk in the list');
+  await page.getByRole('link', { name: `the recordings of ${turns[0]?.lt}` }).click();
+  if (isMobile) await press(page, 'Change how it’s made');
+  await expect(page.getByText('Voice: Žilvinas')).toBeVisible();
+  await inspect(page, 'how to make a recording for a talk');
+
+  await page.goto(`/admin/course/line/${id}`);
+  await expect(page.getByText('Learners hear the talk once')).toBeVisible();
+  await inspect(page, 'a talk in the course');
+
+  await page.goto('/admin/releases');
+  await expect(page.getByRole('list', { name: 'The talk' })).toBeVisible();
+  await inspect(page, 'a new talk before a release');
+});
+
 test('many lines at once in the admin panel', async ({ page }) => {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });

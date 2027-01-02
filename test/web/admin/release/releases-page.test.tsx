@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AdminLine, CourseChange, CourseChanges, ReleaseSummary } from '@/api/admin';
-import { line, ONA, silent, topic } from '../lines';
+import { line, ONA, silent, talk, topic } from '../lines';
 
 const changed = (id: string, lt: string, more: Partial<AdminLine> = {}): AdminLine => ({
   ...line(id, lt, `English of ${id}`, 'maistas'),
@@ -104,6 +104,25 @@ test('the old text is next to the new one, and what waits is on its own', async 
     'Kokia kaina?English of kainaPhrase in Maistas, by JonasNewTake it along',
   ]);
   expect(screen.getByText(/^One line has no sound yet\. You can still release\.$/)).toBeInTheDocument();
+});
+
+test('a new talk is shown with who says what, and its questions', async () => {
+  server.changes.lines = [change({ ...talk, change: 'new' })];
+  await open();
+  const said = within(screen.getByRole('list', { name: 'The talk' }));
+  expect(said.getAllByRole('listitem')).toHaveLength(talk.talk?.turns.length ?? 0);
+  for (const { question, answer } of talk.talk?.questions ?? []) {
+    const asked = within(screen.getByRole('region', { name: question }));
+    expect(asked.getByText(answer)).toHaveTextContent(`${answer}, right`);
+  }
+});
+
+test('a talk that learners have only shows what changed', async () => {
+  const questions = { field: 'questions' as const, before: 'What? Milk', after: 'What? Tea' };
+  server.changes.lines = [change({ ...talk, change: 'changed' }, [questions])];
+  await open();
+  expect(screen.queryByRole('list', { name: 'The talk' })).not.toBeInTheDocument();
+  expect(screen.getByText('What? Tea')).toBeInTheDocument();
 });
 
 test('a new topic that waits is one row, whatever is in it', async () => {

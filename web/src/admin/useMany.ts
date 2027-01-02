@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  type AdminLine,
   orderRecording,
   PanelClosed,
   type Recording,
@@ -9,35 +8,37 @@ import {
 } from '@/api/admin';
 import { normalise } from '@/engine/text';
 import type { Snapshot } from './checkbook';
+import type { Entry } from './entries';
 import { makeRecording } from './making';
 import { orderOf, PROBLEMS, priceOf, problemWith, usualWay } from './order';
 
-/**
- * Those without a new one, or whose newest one sounds wrong too. Lines with the same words share it, so only the first of
- * them is here.
- */
-export function toMake(lines: AdminLine[], { soundOf }: Pick<Snapshot, 'soundOf'>): AdminLine[] {
+/** The same words in the same voice are one recording, also when one is a line of a talk. */
+const keyOf = (entry: Entry) => `${usualWay(entry).voice}: ${normalise(entry.lt)}`;
+
+/** Those without a new one, or whose newest one sounds wrong too. Of those that share it, only the first is here. */
+export function toMake(entries: Entry[], { soundOf }: Pick<Snapshot, 'soundOf'>): Entry[] {
   const seen = new Set<string>();
-  const hasNewOne = ({ newRecordings, newest }: AdminLine) =>
+  const hasNewOne = ({ newRecordings, newest }: Entry) =>
     newRecordings > 0 && !(newest && soundOf(newest.hash)?.isRight === false);
-  return lines.filter((line) => {
-    const words = normalise(line.lt);
-    if (hasNewOne(line) || seen.has(words) || problemWith(usualWay(line), line.lt)) return false;
-    seen.add(words);
+  return entries.filter((entry) => {
+    const key = keyOf(entry);
+    if (entry.about === 'text' || hasNewOne(entry) || seen.has(key)) return false;
+    if (problemWith(usualWay(entry), entry.lt)) return false;
+    seen.add(key);
     return true;
   });
 }
 
-export const priceOfAll = (lines: AdminLine[]) =>
-  lines.reduce((total, line) => total + priceOf(usualWay(line)), 0);
+export const priceOfAll = (entries: Entry[]) =>
+  entries.reduce((total, entry) => total + priceOf(usualWay(entry)), 0);
 
 const LOST_ONE = 'The connection was gone, so it stopped. When you go on, the last one isn’t paid twice.';
 
-type Run = { done: number; total: number; current: AdminLine };
+type Run = { done: number; total: number; current: Entry };
 
 type Options = {
-  /** A line has one more recording to choose from. */
-  onMade: (line: AdminLine, recording: Recording) => void;
+  /** It has one more recording to choose from. */
+  onMade: (entry: Entry, recording: Recording) => void;
   onClosed: (why: WhyClosed) => void;
 };
 
@@ -48,9 +49,9 @@ type Options = {
 export function useMany({ onMade, onClosed }: Options) {
   const [run, setRun] = useState<Run | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [notCut, setNotCut] = useState<AdminLine[]>([]);
+  const [notCut, setNotCut] = useState<Entry[]>([]);
   const isStopped = useRef(false);
-  /** By their text. Nobody knows what became of these, because the connection was gone. */
+  /** By their voice and text. Nobody knows what became of these, because the connection was gone. */
   const lost = useRef(new Map<string, RecordingOrder>());
   const stop = useCallback(() => {
     isStopped.current = true;
@@ -58,16 +59,16 @@ export function useMany({ onMade, onClosed }: Options) {
   useEffect(() => stop, [stop]);
 
   /** @returns Whether to go on with the next one. */
-  async function makeOne(line: AdminLine): Promise<boolean> {
+  async function makeOne(entry: Entry): Promise<boolean> {
     try {
       // One that got lost before is asked for again, and not paid twice.
-      const order = lost.current.get(line.lt) ?? orderOf(usualWay(line), line.lt);
+      const order = lost.current.get(keyOf(entry)) ?? orderOf(usualWay(entry), entry.lt);
       const made = await makeRecording(order, { send: orderRecording, isStopped: () => isStopped.current });
-      if (made) lost.current.delete(line.lt);
-      else lost.current.set(line.lt, order);
-      if (made?.recording) onMade(line, made.recording);
+      if (made) lost.current.delete(keyOf(entry));
+      else lost.current.set(keyOf(entry), order);
+      if (made?.recording) onMade(entry, made.recording);
       // It's paid, and the page says so. The others can still be cut.
-      if (made?.problem === 'not-cut') setNotCut((lines) => [...lines, line]);
+      if (made?.problem === 'not-cut') setNotCut((before) => [...before, entry]);
       else if (made?.problem) setProblem(PROBLEMS[made.problem]);
       else if (!made) setProblem(LOST_ONE);
       return !!made && (!made.problem || made.problem === 'not-cut');
@@ -78,12 +79,12 @@ export function useMany({ onMade, onClosed }: Options) {
     }
   }
 
-  async function start(lines: AdminLine[]) {
+  async function start(entries: Entry[]) {
     isStopped.current = false;
     setProblem(null);
     setNotCut([]);
-    for (const [done, current] of lines.entries()) {
-      setRun({ done, total: lines.length, current });
+    for (const [done, current] of entries.entries()) {
+      setRun({ done, total: entries.length, current });
       if (!(await makeOne(current)) || isStopped.current) break;
     }
     setRun(null);

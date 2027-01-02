@@ -1,6 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
-import type { AdminLine, RecordingOfText } from '@/api/admin';
+import type { RecordingOfText } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { PageFooter } from '@/layout/Frame';
 import { PlayButton } from '@/layout/Speaker';
@@ -18,29 +18,30 @@ import { RadioCard } from '@/ui/RadioCard';
 import { useCheck } from './CheckData';
 import { useChoice } from './ChoiceFields';
 import { SHOWN_NAMES } from './choice';
+import type { Entry } from './entries';
 import { HowFields } from './HowFields';
 import { inCredits, nameOf, priceOf, problemWith, usualWay, WAYS } from './order';
 import { useAdmin } from './useAdmin';
 import { useRecordings } from './useRecordings';
-import { capital, saidBy, whenWas } from './words';
+import { capital, kindOf, saidBy, voiceName, whenWas } from './words';
 
 /** The recordings of one line: listen, make a new one, and choose the one that learners hear. */
 export function SoundPage() {
   const { lineId } = useParams({ strict: false });
-  const { lines } = useCheck();
+  const { entries } = useCheck();
   const { me } = useAdmin();
-  const line = lines.find(({ id }) => id === lineId);
-  if (!line || !me.rights.includes('make-recordings')) return <NotFoundPage as="div" />;
-  return <Recordings key={line.id} line={line} />;
+  const entry = entries.find(({ id, about }) => id === lineId && about !== 'text');
+  if (!entry || !me.rights.includes('make-recordings')) return <NotFoundPage as="div" />;
+  return <Recordings key={entry.id} entry={entry} />;
 }
 
-function Recordings({ line }: { line: AdminLine }) {
+function Recordings({ entry }: { entry: Entry }) {
   const wide = useIsWide();
   const id = `${useParams({ strict: false }).lineId}-recording`;
   const { said } = useCheck();
   const choice = useChoice();
-  const { loaded, busy, problem, news, isLost, make, lookAgain, choose } = useRecordings(line);
-  const [how, setHow] = useState(() => usualWay(line));
+  const { loaded, busy, problem, news, isLost, make, lookAgain, choose } = useRecordings(entry);
+  const [how, setHow] = useState(() => usualWay(entry));
   const [picked, setPicked] = useState<string | null>(null);
   const [isTold, setTold] = useState(false);
   const [isChanging, setChanging] = useState(false);
@@ -50,7 +51,7 @@ function Recordings({ line }: { line: AdminLine }) {
   if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => location.reload()} />;
 
   const { recordings, canMake } = loaded;
-  const wrongWithHow = problemWith(how, line.lt);
+  const wrongWithHow = problemWith(how, entry.lt);
   const price = inCredits(priceOf(how));
   const label = busy === 'making' ? 'Making it…' : isLost ? 'Look again' : `Make a new one, ${price}`;
 
@@ -67,7 +68,13 @@ function Recordings({ line }: { line: AdminLine }) {
     pick(await make(how));
   }
   const fields = (
-    <HowFields text={line.lt} how={how} onChange={setHow} problem={isTold ? wrongWithHow : null} />
+    <HowFields
+      text={entry.lt}
+      inTalksBy={entry.inTalksBy}
+      how={how}
+      onChange={setHow}
+      problem={isTold ? wrongWithHow : null}
+    />
   );
   const messages = (
     <>
@@ -90,9 +97,9 @@ function Recordings({ line }: { line: AdminLine }) {
           <div className="min-w-0">
             <BackLink />
             <h1 lang="lt" className="text-3xl leading-tight font-extrabold wrap-anywhere">
-              {line.lt}
+              {entry.lt}
             </h1>
-            <Meaning line={line} />
+            <Meaning entry={entry} />
           </div>
           <Button size="side" disabled={!canMake || !!busy} onClick={press}>
             {label}
@@ -157,9 +164,9 @@ function Recordings({ line }: { line: AdminLine }) {
       </header>
       <div>
         <h2 lang="lt" className="text-3xl leading-tight font-bold wrap-anywhere">
-          {line.lt}
+          {entry.lt}
         </h2>
-        <Meaning line={line} />
+        <Meaning entry={entry} />
       </div>
       <fieldset className="flex flex-1 flex-col gap-2.5">
         <legend className="sr-only">Which one</legend>
@@ -232,13 +239,18 @@ function BackLink() {
 }
 
 /** What it means, and what someone found wrong with its sound. */
-function Meaning({ line }: { line: AdminLine }) {
+function Meaning({ entry }: { entry: Entry }) {
   const { said } = useCheck();
-  const sound = line.recording ? said.soundOf(line.recording.hash) : undefined;
+  const sound = entry.recording ? said.soundOf(entry.recording.hash) : undefined;
   const isWrong = sound?.isRight === false;
   return (
     <p className="text-lg leading-snug text-muted wrap-anywhere">
-      {line.en}
+      {entry.en}
+      {entry.inTalksBy && (
+        <span className="block text-base">
+          {kindOf(entry)}, by {voiceName(entry.inTalksBy)}
+        </span>
+      )}
       {isWrong && (
         <span className="block text-base">
           {saidBy({ sound, isWrong, isLeft: false }) ?? 'You'}:{' '}

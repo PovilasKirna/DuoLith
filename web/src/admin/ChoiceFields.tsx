@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Select } from '@/ui/Select';
 import { useCheck } from './CheckData';
-import { type Choice, linesIn, readChoice } from './choice';
+import { type Choice, entriesIn, readChoice } from './choice';
 
 /** Which lines, from the address. */
 export const useChoice = (): Choice => readChoice(useSearch({ strict: false }));
@@ -20,11 +20,11 @@ type Props = { id: string; page: '/admin/check' | '/admin/check/list'; className
 
 /** All lines, a level or a topic, each with how many are left. */
 export function TopicSelect({ id, page, className }: Props) {
-  const { lines, topics, said } = useCheck();
+  const { entries, topics, said } = useCheck();
   const { level, topic } = useChoice();
   const change = useChange();
   const left = (part: Choice) => {
-    const count = linesIn({ topics, lines }, part).filter((line) => said.stateOf(line).isLeft).length;
+    const count = entriesIn({ topics, entries }, part).filter((entry) => said.stateOf(entry).isLeft).length;
     return count ? `${count.toLocaleString('en-GB')} left` : 'done';
   };
   return (

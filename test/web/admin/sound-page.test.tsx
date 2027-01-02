@@ -92,7 +92,7 @@ test('a new one is made for the price on the button, played, and only then chose
   await userEvent.click(within(newest).getByRole('button', { name: 'Use this one' }));
   expect(await within(newest).findByText('In the course')).toBeInTheDocument();
   expect(within(before).queryByText('In the course')).not.toBeInTheDocument();
-  expect(chosen).toEqual([{ lineId: 't', text: 'tortas', hash: 'sound-new' }]);
+  expect(chosen).toEqual([{ lineId: 't', text: 'tortas', hash: 'sound-new', inTalksBy: null }]);
   expect(screen.getByText('Learners hear this one now.')).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('link', { name: 'Back to the list: Sounds wrong' }));

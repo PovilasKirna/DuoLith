@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { createCheckbook } from '@/admin/checkbook';
+import type { Entry } from '@/admin/entries';
 import { createWaitingRoom } from '@/admin/waiting';
 import { PanelClosed, type SavedCheck } from '@/api/admin';
 import { line, ONA, saved, silent, withNew } from './lines';
@@ -151,7 +152,7 @@ test('when the panel has closed, it says so and keeps the check', async () => {
 
 test('a new recording is listened to when learners have none, or a wrong one', () => {
   const { book } = open([saved('1', 'w2', 'sound', { isRight: false })]);
-  const heard = (one: Parameters<typeof silent>[0]) => book.getSnapshot().heardIn(one)?.hash;
+  const heard = (one: Entry) => book.getSnapshot().heardIn(one)?.hash;
   expect(heard(silent(cat))).toBeUndefined();
   expect(heard(withNew(silent(cat)))).toBe('new-w1');
   expect(heard(withNew(cat))).toBe('sound-w1');

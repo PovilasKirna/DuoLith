@@ -11,10 +11,10 @@ import {
   saveChecks,
 } from '@/api/admin';
 import { browserStorage } from '@/engine/progress-store';
-import { normalise } from '@/engine/text';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { type Checkbook, createCheckbook, type Snapshot } from './checkbook';
+import { type Entry, entriesOf, withChosen, withNew, withoutNew } from './entries';
 import { useAdmin } from './useAdmin';
 import { type Many, useMany } from './useMany';
 import { createWaitingRoom } from './waiting';
@@ -26,11 +26,13 @@ type Loaded = Course & {
   book: Checkbook;
   /** Reads the lines and what was said about them again, after another recording was chosen. */
   reload: () => Promise<void>;
-  /** A recording was made. All lines with the same words have one more to choose from. */
-  noteNew: (line: AdminLine, recording: Recording) => void;
+  /** A recording was made. Everything with the same words has one more to choose from. */
+  noteNew: (entry: Entry, recording: Recording) => void;
   /** A new one sounds right, so learners hear it from now on. */
-  noteChosen: (line: AdminLine, recording: Recording) => void;
+  noteChosen: (entry: Entry, recording: Recording) => void;
   many: Many;
+  /** What there is to check, in the order of the path. */
+  entries: Entry[];
   /** Also the ones that were taken out, which nobody has to check. */
   everyLine: AdminLine[];
 };
@@ -80,16 +82,10 @@ export function CheckData() {
     };
   }, [book]);
 
-  /** Lines with the same words share their recordings. */
-  const changeSame = ({ lt }: AdminLine, change: (line: AdminLine) => Partial<AdminLine>) => {
-    const words = normalise(lt);
-    const changed = (line: AdminLine) => (normalise(line.lt) === words ? { ...line, ...change(line) } : line);
-    setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: now.lines.map(changed) } : now));
-  };
-  const noteNew: Loaded['noteNew'] = (made, newest) =>
-    changeSame(made, ({ newRecordings }) => ({ newRecordings: newRecordings + 1, newest }));
-  const noteChosen: Loaded['noteChosen'] = (line, recording) =>
-    changeSame(line, () => ({ recording, newRecordings: 0, newest: null }));
+  const change = (to: (lines: AdminLine[]) => AdminLine[]) =>
+    setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: to(now.lines) } : now));
+  const noteNew: Loaded['noteNew'] = (entry, made) => change((lines) => withNew(lines, entry, made));
+  const noteChosen: Loaded['noteChosen'] = (entry, one) => change((lines) => withChosen(lines, entry, one));
   const many = useMany({ onMade: noteNew, onClosed: close });
 
   if (!loaded) return <LoadingPage as="div" />;
@@ -100,10 +96,11 @@ export function CheckData() {
   };
   // Who can't choose one listens to what learners hear.
   const canChoose = me.rights.includes('make-recordings');
-  const everyLine = canChoose ? loaded.lines : loaded.lines.map((line) => ({ ...line, newest: null }));
+  const everyLine = canChoose ? loaded.lines : loaded.lines.map(withoutNew);
   const lines = everyLine.filter(({ isOut }) => !isOut);
+  const entries = lines.flatMap(entriesOf);
   return (
-    <CheckContext value={{ ...loaded, lines, everyLine, reload, noteNew, noteChosen, many }}>
+    <CheckContext value={{ ...loaded, lines, entries, everyLine, reload, noteNew, noteChosen, many }}>
       <Outlet />
     </CheckContext>
   );
