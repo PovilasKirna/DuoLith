@@ -41,4 +41,12 @@ public static class LatestChecks
             .Where(check => check.Subject == CheckSubject.Text)
             .DistinctBy(check => (check.LineId, check.Hash))
             .ToDictionary(check => (check.LineId, check.Hash));
+
+    /// <summary>By the hash of the recording, the check that counts. Every line that plays it shares the check.</summary>
+    /// <param name="checks">The newest first.</param>
+    public static IReadOnlyDictionary<string, Check> OfSounds(this IEnumerable<LatestCheck> checks) =>
+        checks.Select(latest => latest.Check)
+            .Where(check => check.Subject == CheckSubject.Sound)
+            .DistinctBy(check => check.Hash)
+            .ToDictionary(check => check.Hash);
 }

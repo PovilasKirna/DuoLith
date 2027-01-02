@@ -24,7 +24,8 @@ Built. Agreed with the owner, 1 January 2027. Learners don't have the 25 topics 
 | Tool | What it does | Changes something |
 | --- | --- | --- |
 | `get_course` | Every topic: its id, level, place, lessons, whether learners have it, and how many lines wait | |
-| `get_topic` | The lines of one topic, with their versions, problems, and whether someone checked them | |
+| `get_topic` | The lines of one topic, with their versions, problems, and what a person said about the text and the sound | |
+| `get_sounds` | Every recording of a text, whether it sounds right or wrong, and the note. By topic or level, and only the wrong ones, those that were ever wrong, the right ones, those nobody has checked, or the texts that are silent | |
 | `get_rules` | What an ending drill can teach | |
 | `get_next_release` | What the next release changes, and what stops it | |
 | `try_lines` | What the grammar rules and the dictionary make of a list for a topic that's there | |
@@ -45,7 +46,7 @@ They use the same code as the panel, so the same rules count, and nothing is che
 | Release, or go back to an earlier version | It reaches every learner at once |
 | Save something as ready straight away | The panel can do that for a single line. Here it would go around the check |
 | Say that a word is right which the dictionary doesn't have | The same. Claude says which word it is, and a person allows it |
-| Make recordings | They cost credits |
+| Make or choose recordings | Making one costs credits. Choosing one says that it sounds right |
 | People, roles, history | Names and addresses, and not needed for the course |
 | Wrong answers and reports | Learners write those. A text from a stranger could try to give Claude orders. It needs more thought first |
 
@@ -71,6 +72,8 @@ The owner puts the key into Claude once, as a custom connector with the address 
 - **Without sessions.** The container stops half a minute after its last request, so nothing may depend on what it remembers. Each request brings the key and everything else it needs.
 - **The lines are sent in fields,** as the website sends them, not as the text for "Add many". Only the website reads that text, and a second reader could understand it differently.
 - **Answers stay small.** Claude reads one topic at a time, not the whole course.
+- **What's wrong with a sound comes without a name.** The notes help Claude to find out which words the voices get wrong again and again, so `get_sounds` also has the recordings that were replaced since. Who said it isn't in the answer.
+- **"Sounds wrong" means the same as in the panel.** What's played and what's new comes from the panel's own code. Only which of the two someone listens to is decided in the browser, so that one rule is there twice: `heardIn` in `web/src/admin/checkbook.ts`, and `IsShown` in `SoundTools.cs`.
 - **Each tool says whether it only reads,** so Claude can ask before the others.
 
 ### Tables

@@ -39,7 +39,7 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
 
         var byReading = tools.ToLookup(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint == true, tool => tool.Name);
         Assert.Equal(
-            ["get_course", "get_next_release", "get_rules", "get_topic", "try_lines"],
+            ["get_course", "get_next_release", "get_rules", "get_sounds", "get_topic", "try_lines"],
             byReading[true].Order(StringComparer.Ordinal));
         Assert.Equal(
             ["add_lines", "add_topic", "change_line", "change_topic", "mark_ready", "take_out_line"],
