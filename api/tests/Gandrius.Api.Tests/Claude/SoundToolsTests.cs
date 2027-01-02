@@ -58,7 +58,7 @@ public sealed class SoundToolsTests(ReleasedCourse released) : IClassFixture<Rel
         var line = FindLine(topic, "1w-lova");
         Assert.Equal(
             (null, "wrong", "the stress is on the last syllable"), (Text(line, "check"), Text(line, "sound"), Text(line, "soundNote")));
-        Assert.Null(Text(FindLine(topic, "1w-stalas"), "sound"));
+        Assert.Null(Text(FindLine(topic, "1p-kambarys"), "sound"));
 
         foreach (var answer in (string[])[sounds.GetRawText(), topic.GetRawText()])
         {
