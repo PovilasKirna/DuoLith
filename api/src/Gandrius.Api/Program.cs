@@ -9,7 +9,6 @@ using Gandrius.Api.Progress;
 using Gandrius.Api.Recordings;
 using Gandrius.Api.Reminders;
 using Gandrius.Api.Reports;
-using Gandrius.Api.Trial;
 using Gandrius.Application;
 using Gandrius.Infrastructure;
 
@@ -39,7 +38,6 @@ builder.Services.AddEmails(orToLog: builder.Environment.IsDevelopment());
 builder.Services.AddRecordings();
 builder.Services.AddScoped<CourseEditing>().AddScoped<ReadLine>();
 builder.Services.AddClaude();
-builder.Services.AddTrial();
 
 var app = builder.Build();
 if (isCommand)
@@ -67,7 +65,6 @@ api.MapReminders();
 api.MapReports();
 api.MapAdmin();
 api.MapClaude();
-api.MapTrial(app.Configuration);
 
 app.Run();
 return 0;
