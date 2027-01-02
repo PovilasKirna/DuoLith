@@ -39,7 +39,7 @@ builder.Services.AddEmails(orToLog: builder.Environment.IsDevelopment());
 builder.Services.AddRecordings();
 builder.Services.AddScoped<CourseEditing>().AddScoped<ReadLine>();
 builder.Services.AddClaude();
-builder.Services.AddHttpClient().AddSingleton<RunChain>();
+builder.Services.AddTrial();
 
 var app = builder.Build();
 if (isCommand)

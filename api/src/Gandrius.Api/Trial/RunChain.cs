@@ -16,8 +16,14 @@ internal sealed partial class RunChain(
     IHostApplicationLifetime host,
     ILogger<RunChain> logger)
 {
-    /// <summary>The address of this API inside the deployment. Vercel sets it, from the binding in vercel.json.</summary>
-    public const string Address = "API_INTERNAL_URL";
+    /// <summary>The name of the test site, set by Vercel. Never the one from the request: the secret is sent there.</summary>
+    public const string Host = "VERCEL_BRANCH_URL";
+
+    /// <summary>Vercel adds a token to every request, which proves that what we send on comes from this project.</summary>
+    public const string TokenFromVercel = "x-vercel-oidc-token";
+
+    /// <summary>With that token in this header, a request gets past the sign-in of the test site.</summary>
+    public const string TokenForVercel = "x-vercel-trusted-oidc-idp-token";
 
     private const string Secret = "CRON_SECRET";
     private const int MostRuns = 25;
@@ -28,10 +34,11 @@ internal sealed partial class RunChain(
 
     /// <param name="seconds">How long each run begins new lines.</param>
     /// <param name="last">How many seconds the last line of each run takes on top.</param>
-    public static async Task<Ok<string>> StartAsync(RunChain chain, int runs = 3, int seconds = 10, int last = 0)
+    public static async Task<Ok<string>> StartAsync(
+        HttpContext context, RunChain chain, int runs = 3, int seconds = 10, int last = 0)
     {
         var plan = new Plan(Guid.NewGuid().ToString("N")[..6], 1, runs, seconds, last).WithinLimits();
-        return TypedResults.Ok(await chain.BeginAsync(plan) ? $"Chain {plan.Chain} has begun" : "It didn't begin");
+        return TypedResults.Ok(await chain.BeginAsync(plan, TokenOf(context)) ? $"Chain {plan.Chain} has begun" : "It didn't begin");
     }
 
     public static async Task<IResult> RunAsync([AsParameters] Plan plan, HttpContext context, RunChain chain)
@@ -44,11 +51,11 @@ internal sealed partial class RunChain(
         // The run before this one waits only for the first bytes.
         await context.Response.WriteAsync("Begun\n", CancellationToken.None);
         await context.Response.Body.FlushAsync(CancellationToken.None);
-        await chain.WorkAsync(plan.WithinLimits(), context.RequestAborted);
+        await chain.WorkAsync(plan.WithinLimits(), TokenOf(context), context.RequestAborted);
         return TypedResults.Empty;
     }
 
-    private async Task WorkAsync(Plan plan, CancellationToken left)
+    private async Task WorkAsync(Plan plan, string token, CancellationToken left)
     {
         using var whenLeft = left.Register(() => LogLeft(plan.Chain, plan.Number));
         using var whenStopping = host.ApplicationStopping.Register(() => LogStopping(plan.Chain, plan.Number));
@@ -64,21 +71,22 @@ internal sealed partial class RunChain(
         LogDone(plan.Chain, plan.Number, clock.Elapsed.TotalSeconds);
         if (plan.Number < plan.Of)
         {
-            await BeginAsync(plan with { Number = plan.Number + 1 });
+            await BeginAsync(plan with { Number = plan.Number + 1 }, token);
         }
     }
 
-    private async Task<bool> BeginAsync(Plan plan)
+    private async Task<bool> BeginAsync(Plan plan, string token)
     {
-        if (!Uri.TryCreate(configuration[Address], UriKind.Absolute, out var address))
+        if (!Uri.TryCreate($"https://{configuration[Host]}", UriKind.Absolute, out var site))
         {
-            LogNoAddress(Address);
+            LogNoAddress(Host);
             return false;
         }
 
-        var path = $"api/trial/run?chain={plan.Chain}&number={plan.Number}&of={plan.Of}&seconds={plan.Seconds}&last={plan.Last}";
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(address, path));
+        var path = $"/api/trial/run?chain={plan.Chain}&number={plan.Number}&of={plan.Of}&seconds={plan.Seconds}&last={plan.Last}";
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(site, path));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", configuration[Secret]);
+        request.Headers.TryAddWithoutValidation(TokenForVercel, token);
         try
         {
             using var client = clients.CreateClient(nameof(RunChain));
@@ -92,6 +100,8 @@ internal sealed partial class RunChain(
             return false;
         }
     }
+
+    private static string TokenOf(HttpContext context) => context.Request.Headers[TokenFromVercel].ToString();
 
     private bool Knows(string authorization) =>
         configuration[Secret] is { Length: > 0 } secret
