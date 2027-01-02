@@ -14,7 +14,7 @@ public enum OrderListEnd
     /// <summary>Each line had its turn. Some can still have a problem.</summary>
     Done,
 
-    /// <summary>Someone wished it.</summary>
+    /// <summary>Someone wished it, even if that was during the last line.</summary>
     Stopped,
 
     NoCredits,

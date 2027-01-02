@@ -93,6 +93,35 @@ internal sealed class OrderListStore(GandriusDbContext database) : IOrderListSto
         DateTimeOffset now,
         DateTimeOffset until,
         CancellationToken cancellationToken) =>
+        UnlessStoppedAsync(
+            turn,
+            row =>
+            {
+                row.RunUntil = until.ToUniversalTime();
+                database.Add(StoredOrder.From(order, turn.By, now));
+            },
+            cancellationToken);
+
+    public Task<TurnResult> GiveBackAsync(OrderListTurn turn, CancellationToken cancellationToken) =>
+        UnlessStoppedAsync(turn, row => (row.Run, row.RunUntil) = (null, null), cancellationToken);
+
+    public Task<OrderListEnd?> EndAsync(
+        OrderListTurn turn, OrderListEnd why, DateTimeOffset at, CancellationToken cancellationToken) =>
+        LockedAsync(
+            async cancellation =>
+            {
+                if (await FindAsync(turn, cancellation) is not { } row)
+                {
+                    return null;
+                }
+
+                row.Finish(why is OrderListEnd.Done && row.StopAt is not null ? OrderListEnd.Stopped : why, at);
+                return row.EndedBecause;
+            },
+            cancellationToken);
+
+    private Task<TurnResult> UnlessStoppedAsync(
+        OrderListTurn turn, Action<StoredOrderList> change, CancellationToken cancellationToken) =>
         LockedAsync(
             async cancellation =>
             {
@@ -106,31 +135,8 @@ internal sealed class OrderListStore(GandriusDbContext database) : IOrderListSto
                     return TurnResult.HasToStop;
                 }
 
-                row.RunUntil = until.ToUniversalTime();
-                database.Add(StoredOrder.From(order, turn.By, now));
-                return TurnResult.Ordered;
-            },
-            cancellationToken);
-
-    public Task<bool> EndAsync(
-        OrderListTurn turn, OrderListEnd why, DateTimeOffset at, CancellationToken cancellationToken) =>
-        ChangeAsync(turn, row => row.Finish(why, at), cancellationToken);
-
-    public Task<bool> GiveBackAsync(OrderListTurn turn, CancellationToken cancellationToken) =>
-        ChangeAsync(turn, row => (row.Run, row.RunUntil) = (null, null), cancellationToken);
-
-    private Task<bool> ChangeAsync(
-        OrderListTurn turn, Action<StoredOrderList> change, CancellationToken cancellationToken) =>
-        LockedAsync(
-            async cancellation =>
-            {
-                if (await FindAsync(turn, cancellation) is not { } row)
-                {
-                    return false;
-                }
-
                 change(row);
-                return true;
+                return TurnResult.Done;
             },
             cancellationToken);
 

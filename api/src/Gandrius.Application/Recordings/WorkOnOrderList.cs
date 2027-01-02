@@ -42,7 +42,7 @@ public sealed partial class WorkOnOrderList(
             }
         }
 
-        return await lists.GiveBackAsync(turn, CancellationToken.None);
+        return await GoesOnAsync(turn, await lists.GiveBackAsync(turn, CancellationToken.None));
     }
 
     /// <returns>False when the list has ended, or another run has it.</returns>
@@ -65,10 +65,20 @@ public sealed partial class WorkOnOrderList(
             return await EndAsync(turn, OrderListEnd.NotAllowed);
         }
 
-        switch (await lists.OrderAsync(turn, next, now, now + KeepsListFor, CancellationToken.None))
+        if (!await GoesOnAsync(turn, await lists.OrderAsync(turn, next, now, now + KeepsListFor, CancellationToken.None)))
         {
-            case TurnResult.Ordered:
-                await make.MakeAsync(next);
+            return false;
+        }
+
+        await make.MakeAsync(next);
+        return true;
+    }
+
+    private async Task<bool> GoesOnAsync(OrderListTurn turn, TurnResult result)
+    {
+        switch (result)
+        {
+            case TurnResult.Done:
                 return true;
             case TurnResult.HasToStop:
                 return await EndAsync(turn, OrderListEnd.Stopped);
@@ -98,9 +108,10 @@ public sealed partial class WorkOnOrderList(
     private static bool WillProbablyComeAgain(RecordingProblem? problem) =>
         problem is RecordingProblem.Refused or RecordingProblem.NoAnswer or RecordingProblem.NotSaved;
 
-    private async Task<bool> EndAsync(OrderListTurn turn, OrderListEnd end)
+    /// <returns>Always false, because there's nothing left to do.</returns>
+    private async Task<bool> EndAsync(OrderListTurn turn, OrderListEnd why)
     {
-        if (await lists.EndAsync(turn, end, clock.GetUtcNow(), CancellationToken.None))
+        if (await lists.EndAsync(turn, why, clock.GetUtcNow(), CancellationToken.None) is { } end)
         {
             LogEnded(turn.List, end);
         }

@@ -83,8 +83,10 @@ public sealed class WorkOnOrderListTests : DatabaseTest
         await PassAsync(UntilARunCountsAsDead);
         var turn = (await TakeAsync())!;
 
-        Assert.False(await RunAsync<IOrderListStore, bool>(lists => lists.GiveBackAsync(lost, default)));
-        Assert.False(await RunAsync<IOrderListStore, bool>(
+        Assert.Equal(
+            TurnResult.Lost,
+            await RunAsync<IOrderListStore, TurnResult>(lists => lists.GiveBackAsync(lost, default)));
+        Assert.Null(await RunAsync<IOrderListStore, OrderListEnd?>(
             lists => lists.EndAsync(lost, OrderListEnd.Done, _clock.Time, default)));
 
         Assert.Null(await TakeAsync());
@@ -148,6 +150,34 @@ public sealed class WorkOnOrderListTests : DatabaseTest
         Assert.Equal(["made", "waiting"], await ReadLinesAsync(list));
         Assert.Equal("Stopped", await ReadEndAsync(list));
         Assert.True(await TryAddAsync(NewList(list.By, "Pienas.")));
+    }
+
+    [PostgresFact]
+    public async Task AStopDuringTheLastLineOfARunLeavesNothingToTheNextOne()
+    {
+        var list = await AddAsync("Kava.", "Arbata.");
+        _voices.WhileReading = async () =>
+        {
+            await StopAsync(list);
+            await PassAsync(TimeSpan.FromSeconds(61));
+        };
+
+        Assert.False(await RunAsync());
+
+        Assert.Equal(["made", "waiting"], await ReadLinesAsync(list));
+        Assert.Equal("Stopped", await ReadEndAsync(list));
+    }
+
+    [PostgresFact]
+    public async Task AStopDuringTheLastLineOfAllCountsToo()
+    {
+        var list = await AddAsync("Kava.");
+        _voices.WhileReading = () => StopAsync(list);
+
+        Assert.False(await RunAsync());
+
+        Assert.Equal(["made"], await ReadLinesAsync(list));
+        Assert.Equal("Stopped", await ReadEndAsync(list));
     }
 
     [PostgresFact]
