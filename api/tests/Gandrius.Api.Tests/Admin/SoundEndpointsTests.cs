@@ -56,6 +56,19 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
     }
 
     [PostgresFact]
+    public async Task ARecordingComesWithWhatWasTypedForIt()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        await MakeAsync(ona, NewOrder(reads: _text.ToUpperInvariant()));
+
+        foreach (var place in (string[])["", "&inTalksBy=rima"])
+        {
+            var recordings = await ona.Browser.GetFromJsonAsync<List<JsonElement>>($"/api/admin/recordings?text={_text}{place}");
+            Assert.Equal(_text.ToUpperInvariant(), Assert.Single(recordings!).GetProperty("reads").GetString());
+        }
+    }
+
+    [PostgresFact]
     public async Task TheChosenOneCountsAsRightUnlessSomeoneHasSaidOtherwise()
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin);

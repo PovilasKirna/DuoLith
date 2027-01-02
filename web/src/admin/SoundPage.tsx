@@ -268,7 +268,7 @@ function Play({ one: { recording } }: { one: RecordingOfText }) {
   return <PlayButton text={nameOf(recording)} play={() => sound.playFile(recording.hash)} />;
 }
 
-function Details({ one: { recording, addedAt } }: { one: RecordingOfText }) {
+function Details({ one: { recording, addedAt, reads } }: { one: RecordingOfText }) {
   const { said } = useCheck();
   const check = said.soundOf(recording.hash);
   return (
@@ -278,6 +278,11 @@ function Details({ one: { recording, addedAt } }: { one: RecordingOfText }) {
       {recording.says && (
         <span lang="lt" className="block">
           {capital(recording.says)}
+        </span>
+      )}
+      {reads && !recording.says && (
+        <span className="block">
+          The voice read: <span lang="lt">{reads}</span>
         </span>
       )}
     </span>

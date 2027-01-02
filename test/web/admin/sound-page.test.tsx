@@ -45,7 +45,9 @@ async function open({ rights, canMake = true, made, sound, wide = true }: Option
       },
       '/api/admin/lines': { topics, lines: [{ ...CAKE, recording: spoken }] },
       '/api/admin/checks': [saved('1', 't', 'sound', { isRight: false, note: 'like English' })],
-      '/api/admin/recordings': [{ recording: first, addedAt: '2026-12-12T10:00:00Z', isSpoken: true }],
+      '/api/admin/recordings': [
+        { recording: first, addedAt: '2026-12-12T10:00:00Z', isSpoken: true, reads: null },
+      ],
       '/api/admin/recordings/credits': { canMake, used: [] },
     };
     return Response.json(answers[pathname]);
@@ -87,6 +89,8 @@ test('a new one is made for the price on the button, played, and only then chose
   });
   expect(sound.playFile).toHaveBeenCalledWith('sound-new');
   expect(newest).toHaveTextContent('With words before it, just now');
+  expect(newest).toHaveTextContent('The voice read: Čia yra tortas. Tortas.');
+  expect(before).not.toHaveTextContent('The voice read');
   expect(chosen).toEqual([]);
 
   await userEvent.click(within(newest).getByRole('button', { name: 'Use this one' }));

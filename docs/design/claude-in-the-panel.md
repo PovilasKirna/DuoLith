@@ -25,7 +25,7 @@ Built. Agreed with the owner, 1 January 2027. Learners don't have the 25 topics 
 | --- | --- | --- |
 | `get_course` | Every topic: its id, level, place, lessons, whether learners have it, and how many lines wait | |
 | `get_topic` | The lines of one topic, with their versions, problems, and what a person said about the text and the sound | |
-| `get_sounds` | Every recording of a text, whether it sounds right or wrong, and the note. By topic or level, and only the wrong ones, those that were ever wrong, the right ones, those nobody has checked, or the texts that are silent | |
+| `get_sounds` | Every recording of a text, what was typed for the voice to read, whether it sounds right or wrong, and the note. By topic or level, and only the wrong ones, those that were ever wrong, the right ones, those nobody has checked, or the texts that are silent | |
 | `get_rules` | What an ending drill can teach | |
 | `get_next_release` | What the next release changes, and what stops it | |
 | `try_lines` | What the grammar rules and the dictionary make of a list for a topic that's there | |

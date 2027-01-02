@@ -83,7 +83,7 @@ export function useRecordings(entry: Entry) {
         const { recording } = made;
         if (!recording) return;
         hash = recording.hash;
-        const one = { recording, addedAt: new Date().toISOString(), isSpoken: false };
+        const one = { recording, addedAt: new Date().toISOString(), isSpoken: false, reads: order.reads };
         setLoaded((now) =>
           now && now !== 'failed' ? { ...now, recordings: [one, ...now.recordings] } : now,
         );

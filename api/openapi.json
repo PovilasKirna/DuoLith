@@ -7121,7 +7121,8 @@
         "required": [
           "recording",
           "addedAt",
-          "isSpoken"
+          "isSpoken",
+          "reads"
         ],
         "type": "object",
         "properties": {
@@ -7136,6 +7137,13 @@
           "isSpoken": {
             "type": "boolean",
             "description": "Whether learners hear it now."
+          },
+          "reads": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What was typed for the voice to read. Null when it wasn't made in the panel."
           }
         }
       },
