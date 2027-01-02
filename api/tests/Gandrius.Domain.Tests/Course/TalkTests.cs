@@ -38,6 +38,15 @@ public sealed class TalkTests
         Assert.NotEqual(before.ToCheckedTranslation(), after.ToCheckedTranslation());
     }
 
+    [Fact]
+    public void ALineBreakCannotHideWhereAnAnswerEnds()
+    {
+        var before = Talk with { Questions = [new MeaningQuestion("What is it?", "Apples\nand pears", ["Milk", "Bread"])] };
+        var after = Talk with { Questions = [new MeaningQuestion("What is it?", "Apples", ["and pears\nMilk", "Bread"])] };
+
+        Assert.NotEqual(before.ToCheckedTranslation(), after.ToCheckedTranslation());
+    }
+
     public static TheoryData<Talk, string[]> Refused => new()
     {
         { Talk, [] },
