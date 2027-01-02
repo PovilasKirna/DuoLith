@@ -40,31 +40,48 @@ internal static class SpokenTexts
     public static async Task LetSpeakAsync(
         this GandriusDbContext database, SoundPlace place, string hash, Guid by, DateTimeOffset at, CancellationToken cancellationToken)
     {
-        var played = await database.FindPlayedAsync(place, cancellationToken);
-        if (played == hash)
+        if (place.InTalksBy is { } voice)
+        {
+            await database.LetSpeakInTalksAsync(place, voice, hash, by, at, cancellationToken);
+            return;
+        }
+
+        var spoken = await database.Spoken.FindAsync([place.Text], cancellationToken);
+        if (spoken?.Hash == hash)
         {
             return;
         }
 
-        database.Add(StoredChange.OfRecording(at, by, place, played, hash));
-        if (place.InTalksBy is { } voice)
+        database.Add(StoredChange.OfRecording(at, by, place, spoken?.Hash, hash));
+        if (spoken is null)
         {
-            if (await database.SpokenByVoice.FindAsync([place.Text, voice], cancellationToken) is { } inTalks)
-            {
-                inTalks.Hash = hash;
-            }
-            else
-            {
-                database.Add(new SpokenByVoiceRow { Text = place.Text, Voice = voice, Hash = hash });
-            }
-        }
-        else if (await database.Spoken.FindAsync([place.Text], cancellationToken) is { } spoken)
-        {
-            spoken.Hash = hash;
+            database.Add(new SpokenRow { Text = place.Text, Hash = hash });
         }
         else
         {
-            database.Add(new SpokenRow { Text = place.Text, Hash = hash });
+            spoken.Hash = hash;
+        }
+    }
+
+    private static async Task LetSpeakInTalksAsync(
+        this GandriusDbContext database, SoundPlace place, Voice voice, string hash, Guid by, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var chosen = await database.SpokenByVoice.FindAsync([place.Text, voice], cancellationToken);
+        if (chosen?.Hash == hash)
+        {
+            return;
+        }
+
+        // Also when they play it already, as everywhere else. From now on, a change there leaves them alone.
+        var played = await database.FindPlayedAsync(place, cancellationToken);
+        database.Add(StoredChange.OfRecording(at, by, place, played == hash ? null : played, hash));
+        if (chosen is null)
+        {
+            database.Add(new SpokenByVoiceRow { Text = place.Text, Voice = voice, Hash = hash });
+        }
+        else
+        {
+            chosen.Hash = hash;
         }
     }
 }

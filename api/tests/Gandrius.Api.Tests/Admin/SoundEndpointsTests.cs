@@ -433,6 +433,25 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
     }
 
     [PostgresFact]
+    public async Task AChoiceForTalksStaysWhenTheRestOfTheCourseGetsAnother()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var usual = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await ChooseAsync(ona, usual.Hash);
+
+        // It's what they play already, but only because everything does.
+        await ChooseAsync(ona, usual.Hash, inTalksBy: "rima");
+        await ChooseAsync(ona, usual.Hash, inTalksBy: "rima");
+        var newer = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await ChooseAsync(ona, newer.Hash);
+
+        Assert.Equal(newer.Hash, await FindSpokenAsync());
+        Assert.Equal([usual.Hash], await ListSpokenInTalksAsync());
+        var history = await ona.Browser.GetFromJsonAsync<JsonElement>($"/api/admin/history?words={Uri.EscapeDataString(_text)}");
+        Assert.Equal([false, true, false], history.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("isInTalks").GetBoolean()));
+    }
+
+    [PostgresFact]
     public async Task ATalkRefusesAnotherVoiceAndOneThatSaysMore()
     {
         var ona = await _panel!.NewMemberAsync(Role.Admin);
@@ -462,14 +481,14 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         await ChooseAsync(ona, his.Hash, inTalksBy: "zilvinas");
 
         await CheckAsync(ona, NewCheck(hers.Hash, isRight: true, chosenFor: _text, at: before, inTalksBy: "rima"));
-        Assert.Equal([hers.Hash], await ListSpokenInTalksAsync());
+        Assert.Equal([hers.Hash, his.Hash], await ListSpokenInTalksAsync());
 
         var newer = await MakeAsync(ona, NewOrder(voice: "rima"));
         await CheckAsync(ona, NewCheck(newer.Hash, isRight: true, chosenFor: _text, at: before.AddMinutes(-1), inTalksBy: "rima"));
-        Assert.Equal([hers.Hash], await ListSpokenInTalksAsync());
+        Assert.Equal([hers.Hash, his.Hash], await ListSpokenInTalksAsync());
 
         await CheckAsync(ona, NewCheck(newer.Hash, isRight: true, chosenFor: _text, inTalksBy: "rima"));
-        Assert.Equal([newer.Hash], await ListSpokenInTalksAsync());
+        Assert.Equal([newer.Hash, his.Hash], await ListSpokenInTalksAsync());
     }
 
     private static async Task WaitUntilAsync(Func<bool> isDone)
