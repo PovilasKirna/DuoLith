@@ -80,7 +80,7 @@ Today they're files in git, and each deployment packs them into one file for eac
 
 ### What it costs
 
-We're on Vercel's free plan. Over a limit it doesn't charge, but **switches the store off, for up to 30 days.**
+The project is on Vercel Pro now (checked on 2 January 2027). This was counted for the free plan, where Vercel doesn't charge over a limit, but **switches the store off, for up to 30 days.** The limits and prices of Pro still have to be looked up.
 
 | Free in a month | What we need |
 | --- | --- |
