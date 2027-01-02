@@ -72,7 +72,7 @@ The owner puts the key into Claude once, as a custom connector with the address 
 - **Without sessions.** The container stops half a minute after its last request, so nothing may depend on what it remembers. Each request brings the key and everything else it needs.
 - **The lines are sent in fields,** as the website sends them, not as the text for "Add many". Only the website reads that text, and a second reader could understand it differently.
 - **Answers stay small.** Claude reads one topic at a time, not the whole course.
-- **What's wrong with a sound comes without a name.** The notes help Claude to find out which words the voices get wrong again and again, so `get_sounds` also has the recordings that were replaced since. Who said it isn't in the answer.
+- **What's wrong with a sound comes without a name.** The notes help Claude to find out which words the voices get wrong again and again. So `get_sounds` also has the recordings that were replaced since, and what was said about one before it was found right. Who said it isn't in the answer.
 - **"Sounds wrong" means the same as in the panel.** What's played and what's new comes from the panel's own code. Only which of the two someone listens to is decided in the browser, so that one rule is there twice: `heardIn` in `web/src/admin/checkbook.ts`, and `IsShown` in `SoundTools.cs`.
 - **Each tool says whether it only reads,** so Claude can ask before the others.
 

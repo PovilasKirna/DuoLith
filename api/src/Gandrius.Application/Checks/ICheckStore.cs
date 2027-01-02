@@ -26,6 +26,12 @@ public interface ICheckStore
 
     /// <summary>The last check of each person for each text and each sound, without those they took back. The newest comes first.</summary>
     Task<IReadOnlyList<LatestCheck>> ListLatestAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Every time that someone said a recording sounds wrong, also when it was found right since. Without those they took
+    /// back. The newest comes first.
+    /// </summary>
+    Task<IReadOnlyList<Check>> ListWrongSoundsAsync(CancellationToken cancellationToken);
 }
 
 /// <param name="By">Whose account it was.</param>

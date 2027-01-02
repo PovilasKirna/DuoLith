@@ -29,7 +29,9 @@ internal sealed record LineChecks(
     /// </summary>
     public Check? OfSound(ComparedLine line)
     {
-        var all = TextsOf(line).Select(text => OfSound(text.Recording)).ToList();
+        // Also those without a voice, which are silent.
+        var shown = line.ToLine(Played);
+        var all = (shown.Talk?.Turns.Select(turn => turn.Recording) ?? [shown.Recording]).Select(OfSound).ToList();
         return all.Find(check => check is { IsRight: false }) ?? (all.Contains(null) ? null : all.FirstOrDefault());
     }
 

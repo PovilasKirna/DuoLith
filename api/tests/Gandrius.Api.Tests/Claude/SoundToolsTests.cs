@@ -91,6 +91,43 @@ public sealed class SoundToolsTests(ReleasedCourse released) : IClassFixture<Rel
     }
 
     [PostgresFact]
+    public async Task ARecordingThatWasFoundRightSinceWasStillWrongOnce()
+    {
+        var hash = await MakeAsync("langas");
+        await ChooseAsync("langas", hash);
+        var check = await CheckAsync(hash, isRight: false, "the stress is on the first syllable");
+        await CheckAsync(hash, isRight: true, note: null);
+
+        Assert.Null(await ListAsync("wrong", "langas"));
+        Assert.Equal([$"{hash} played right"], await ListAsync("ever-wrong", "langas"));
+        var sounds = await _claude.UseAsync("get_sounds", new { show = "ever-wrong", topicId = "kambarys" });
+        var recording = sounds.GetProperty("texts").EnumerateArray().Single(each => Text(each, "lt") == "langas").GetProperty("recordings")[0];
+        Assert.Equal("the stress is on the first syllable", Text(Assert.Single(recording.GetProperty("earlierWrong").EnumerateArray()), "note"));
+
+        await TakeBackAsync(check);
+        Assert.Null(await ListAsync("ever-wrong", "langas"));
+    }
+
+    [PostgresFact]
+    public async Task ATalkIsNotRightWhileOneOfItsLinesHasNoVoice()
+    {
+        const string Line = "Ar mėgsti duoną?";
+        using var added = await _zigmante.Browser.PostAsJsonAsync("/api/admin/topics/maistas/lines", new
+        {
+            lines = new[] { new { lesson = 2, isPractice = true, line = TalkEndpointsTests.TalkOf("At the shop", Line) } },
+        });
+        added.EnsureSuccessStatusCode();
+        await ChooseAsync(Line, await MakeAsync(Line), inTalksBy: "rima");
+        await released.Database.ExecuteAsync(
+            """UPDATE course.lines SET content = replace(content::text, '"who": "Jonas"', '"who": "Nobody"')::jsonb WHERE id = '1s-at-the-shop'""");
+
+        var topic = await _claude.UseAsync("get_topic", new { id = "maistas" });
+        var talk = topic.GetProperty("lessons")[1].GetProperty("practice").EnumerateArray().Single(line => Text(line, "id") == "1s-at-the-shop");
+        Assert.Contains(talk.GetProperty("problems").EnumerateArray(), problem => problem.GetString()!.Contains("Nobody", StringComparison.Ordinal));
+        Assert.Null(Text(talk, "sound"));
+    }
+
+    [PostgresFact]
     public async Task ANewOneThatSoundsWrongIsOnTheListAsInThePanel()
     {
         Assert.Equal([], await ListAsync("silent", "kėdė"));
@@ -103,7 +140,7 @@ public sealed class SoundToolsTests(ReleasedCourse released) : IClassFixture<Rel
         Assert.Equal([$"{hash} wrong"], await ListAsync("wrong", "kėdė"));
         Assert.Null(await ListAsync("not-checked", "kėdė"));
 
-        await SendAsync(new { by = _zigmante.Learner, checks = Array.Empty<object>(), takenBack = new[] { check } });
+        await TakeBackAsync(check);
         Assert.Null(await ListAsync("ever-wrong", "kėdė"));
     }
 
@@ -173,6 +210,9 @@ public sealed class SoundToolsTests(ReleasedCourse released) : IClassFixture<Rel
         });
         return id;
     }
+
+    private Task TakeBackAsync(Guid check) =>
+        SendAsync(new { by = _zigmante.Learner, checks = Array.Empty<object>(), takenBack = new[] { check } });
 
     private async Task SendAsync(object checks)
     {

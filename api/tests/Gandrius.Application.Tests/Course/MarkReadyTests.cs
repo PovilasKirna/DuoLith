@@ -90,6 +90,9 @@ public sealed class MarkReadyTests
         public Task<IReadOnlyList<LatestCheck>> ListLatestAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LatestCheck>>(Said);
 
+        public Task<IReadOnlyList<Check>> ListWrongSoundsAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task SaveAsync(
             Guid by, IReadOnlyList<Check> checks, IReadOnlyList<Guid> takenBack, IReadOnlyDictionary<Guid, SoundPlace> chosenFor, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
