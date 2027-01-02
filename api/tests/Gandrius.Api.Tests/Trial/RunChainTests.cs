@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using Gandrius.Api.Trial;
@@ -13,21 +14,20 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
     private const string Run = "/api/trial/run?chain=abc&number=1&of=1&seconds=0&last=0";
 
     [Fact]
-    public async Task EachRunStartsTheNextUntilTheLast()
+    public async Task EachRunStartsTheNextWithItsOwnTokenUntilTheLast()
     {
-        using var calls = new CountedCalls();
+        using var calls = new CallsThroughVercel();
         using var api = OnSite("preview", calls);
         calls.InnerHandler = api.Server.CreateHandler();
 
         using var browser = api.CreateClient();
-        browser.DefaultRequestHeaders.Add(RunChain.TokenFromVercel, "from-vercel");
+        browser.DefaultRequestHeaders.Add(RunChain.TokenFromVercel, "token 0");
 
         var answer = await browser.GetStringAsync("/api/trial/start?runs=3&seconds=0");
 
         Assert.Contains("has begun", answer, StringComparison.Ordinal);
         await calls.WaitForAsync(3);
-        Assert.Equal(3, calls.Count);
-        Assert.Equal("from-vercel", calls.FirstToken);
+        Assert.Equal(["token 0", "token 1", "token 2"], calls.Tokens);
     }
 
     [Theory]
@@ -84,14 +84,13 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
         return await api.CreateClient().SendAsync(request);
     }
 
-    private sealed class CountedCalls : DelegatingHandler
+    /// <summary>Does what Vercel does: every request that comes in gets a new token.</summary>
+    private sealed class CallsThroughVercel : DelegatingHandler
     {
         private readonly SemaphoreSlim _calls = new(0);
-        private int _count;
+        private readonly ConcurrentQueue<string> _tokens = new();
 
-        public int Count => _count;
-
-        public string? FirstToken { get; private set; }
+        public IEnumerable<string> Tokens => _tokens;
 
         public async Task WaitForAsync(int count)
         {
@@ -103,11 +102,8 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (Interlocked.Increment(ref _count) == 1)
-            {
-                FirstToken = request.Headers.GetValues(RunChain.TokenForVercel).Single();
-            }
-
+            _tokens.Enqueue(request.Headers.GetValues(RunChain.TokenForVercel).Single());
+            request.Headers.Add(RunChain.TokenFromVercel, $"token {_tokens.Count}");
             _calls.Release();
             return base.SendAsync(request, cancellationToken);
         }
