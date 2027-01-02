@@ -88,9 +88,11 @@ test('a new one is made for the price on the button, played, and only then chose
     return items as [HTMLElement, HTMLElement];
   });
   expect(sound.playFile).toHaveBeenCalledWith('sound-new');
-  expect(newest).toHaveTextContent('With words before it, just now');
-  expect(newest).toHaveTextContent('The voice read: Čia yra tortas. Tortas.');
-  expect(before).not.toHaveTextContent('The voice read');
+  // The usual way and the usual words say nothing new.
+  expect(newest).toHaveTextContent(/Rima just now\s*Use this one$/);
+  expect(before).toHaveTextContent(
+    /Jessica, the first one 12 December 2026\s*Alone\s*Sounds wrong\s*In the course$/,
+  );
   expect(chosen).toEqual([]);
 
   await userEvent.click(within(newest).getByRole('button', { name: 'Use this one' }));
@@ -174,16 +176,28 @@ test('on a phone, the lowest button is always the next step, and never pays by a
   await userEvent.click(within(dialog).getByRole('button', { name: 'Make a new one, 7 credits' }));
 
   expect(await screen.findByRole('radio', { name: /^Rima/ })).toBeChecked();
-  expect(
-    screen.getByRole('radio', { name: /^Jessica, the first one\s*In the course now/ }),
-  ).not.toBeChecked();
+  expect(screen.getByRole('radio', { name: /^Jessica, the first one .*In the course/ })).not.toBeChecked();
   expect(lowest()).toHaveTextContent('Use this one');
   await press('Use this one');
   await waitFor(() => expect(lowest()).toHaveTextContent('Back to the list'));
-  expect(
-    screen.getByRole('radio', { name: /^Rima\s*In the course now\s*The voice read: Tortas\./ }),
-  ).toBeChecked();
   expect(orders).toHaveLength(1);
+});
+
+test('a recording says what was typed for it, also once it’s in the course on a phone', async () => {
+  await open({ wide: false });
+  await press('Change how it’s made');
+  const dialog = await screen.findByRole('dialog', { name: 'How to make it' });
+  const reads = within(dialog).getByLabelText('The voice reads');
+  await userEvent.clear(reads);
+  await userEvent.type(reads, 'Čia yra tortas. TorTAS.');
+  await userEvent.click(within(dialog).getByRole('button', { name: /^Make a new one/ }));
+  expect(
+    await screen.findByRole('radio', { name: /^Rima just now\s*Typed: Čia yra tortas\. TorTAS\.$/ }),
+  ).toBeChecked();
+  await press('Use this one');
+  expect(
+    await screen.findByRole('radio', { name: /Typed: Čia yra tortas\. TorTAS\.\s*In the course$/ }),
+  ).toBeChecked();
 });
 
 test('closing the panel goes back to the button that opened it', async () => {

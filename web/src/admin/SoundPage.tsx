@@ -6,6 +6,7 @@ import { PageFooter } from '@/layout/Frame';
 import { PlayButton } from '@/layout/Speaker';
 import { useIsWide } from '@/layout/useMedia';
 import { useTitle } from '@/layout/useTitle';
+import { cn } from '@/lib/cn';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -20,7 +21,7 @@ import { useChoice } from './ChoiceFields';
 import { SHOWN_NAMES } from './choice';
 import type { Entry } from './entries';
 import { HowFields } from './HowFields';
-import { inCredits, nameOf, priceOf, problemWith, usualWay, WAYS } from './order';
+import { inCredits, nameOf, priceOf, problemWith, readsFor, usualWay, WAYS } from './order';
 import { useAdmin } from './useAdmin';
 import { useRecordings } from './useRecordings';
 import { capital, kindOf, saidBy, voiceName, whenWas } from './words';
@@ -124,8 +125,12 @@ function Recordings({ entry }: { entry: Entry }) {
                 >
                   <Play one={one} />
                   <div className="min-w-0 flex-1 leading-snug wrap-anywhere">
-                    <b className="block">{nameOf(one.recording)}</b>
-                    <Details one={one} />
+                    <b>
+                      <Name one={one} />
+                    </b>
+                    <div className="text-sm text-muted">
+                      <Details one={one} entry={entry} />
+                    </div>
                   </div>
                   {one.isSpoken ? (
                     <InTheCourse />
@@ -177,17 +182,8 @@ function Recordings({ entry }: { entry: Entry }) {
             key={one.recording.hash}
             name={id}
             before={<Play one={one} />}
-            title={nameOf(one.recording)}
-            detail={
-              one.isSpoken ? (
-                <>
-                  In the course now
-                  <Typed one={one} />
-                </>
-              ) : (
-                <Details one={one} />
-              )
-            }
+            title={<Name one={one} isPicked={one === chosen} />}
+            detail={<Details one={one} entry={entry} isPicked={one === chosen} saysInTheCourse />}
             checked={one === chosen}
             onChange={() => setPicked(one.recording.hash)}
           />
@@ -277,31 +273,69 @@ function Play({ one: { recording } }: { one: RecordingOfText }) {
   return <PlayButton text={nameOf(recording)} play={() => sound.playFile(recording.hash)} />;
 }
 
-function Details({ one }: { one: RecordingOfText }) {
-  const { recording, addedAt } = one;
+type NameProps = {
+  one: RecordingOfText;
+  /** A picked card has its own colour for everything in it. */
+  isPicked?: boolean;
+};
+
+type DetailsProps = NameProps & {
+  entry: Entry;
+  /** On a phone, where nothing else in the row says it. */
+  saysInTheCourse?: boolean;
+};
+
+/** Whose voice it is, and when it was made. */
+const Name = ({ one: { recording, addedAt }, isPicked }: NameProps) => (
+  <>
+    {nameOf(recording)}{' '}
+    <span className={cn('text-sm font-normal', !isPicked && 'text-muted')}>{whenWas(addedAt)}</span>
+  </>
+);
+
+/** Only what sets it apart from the others, because a line can have many. */
+function Details({ one: { recording, reads, isSpoken }, entry, saysInTheCourse, isPicked }: DetailsProps) {
   const { said } = useCheck();
   const check = said.soundOf(recording.hash);
+  const { way, says } = recording;
+  const isUsual = way !== 'list' && reads === readsFor(way, entry.lt);
   return (
-    <span className="text-sm text-muted">
-      {WAYS[recording.way]}, {whenWas(addedAt)}
-      {check && (check.isRight ? '. Sounds right' : `. Sounds wrong${check.note ? `: ${check.note}` : ''}`)}
-      {recording.says && (
+    <>
+      {way !== usualWay(entry).way && <span className="block">{WAYS[way]}</span>}
+      {says && (
         <span lang="lt" className="block">
-          {capital(recording.says)}
+          {capital(says)}
         </span>
       )}
-      <Typed one={one} />
-    </span>
+      {reads && !says && !isUsual && (
+        <span className="block">
+          Typed:{' '}
+          <span lang="lt" className={cn(!isPicked && 'text-ink')}>
+            {reads}
+          </span>
+        </span>
+      )}
+      {(check || (isSpoken && saysInTheCourse)) && (
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {isSpoken && saysInTheCourse && <Tag look="right">In the course</Tag>}
+          {check && (
+            <Tag look={check.isRight ? 'right' : 'wrong'}>
+              {check.isRight ? 'Sounds right' : 'Sounds wrong'}
+            </Tag>
+          )}
+          {/* The note about the one in the course is under the title already. */}
+          {check?.note && !isSpoken && <span>{check.note}</span>}
+        </span>
+      )}
+    </>
   );
 }
 
-/** What was typed for the voice, to compare two tries. A whole sentence is there already. */
-const Typed = ({ one: { recording, reads } }: { one: RecordingOfText }) =>
-  reads && !recording.says ? (
-    <span className="block">
-      The voice read: <span lang="lt">{reads}</span>
-    </span>
-  ) : null;
+const LOOKS = { right: 'bg-right text-right-ink', wrong: 'bg-wrong text-wrong-ink' };
+
+const Tag = ({ look, children }: { look: keyof typeof LOOKS; children: string }) => (
+  <span className={cn('rounded-md px-1.5 font-semibold', LOOKS[look])}>{children}</span>
+);
 
 const InTheCourse = () => (
   <span className="flex flex-none items-center gap-1.5 rounded-lg bg-right px-3 py-1.5 font-semibold text-right-ink">

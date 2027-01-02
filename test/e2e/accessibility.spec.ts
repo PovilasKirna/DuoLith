@@ -414,7 +414,9 @@ test('the admin panel', async ({ page, isMobile }) => {
     },
   };
   await page.route('**/api/admin/checks', (route) =>
-    route.request().method() === 'GET' ? route.fulfill({ json: [wrong] }) : route.abort(),
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: [wrong, { ...wrong, id: 'c5', lineId: 'd2', hash: 'b'.repeat(64) }] })
+      : route.abort(),
   );
   await page.goto('/settings');
   await page.getByRole('link', { name: /^Admin/ }).click();
@@ -461,7 +463,7 @@ test('the admin panel', async ({ page, isMobile }) => {
       ].map((one) => ({
         addedAt: '2026-12-12T10:00:00Z',
         isSpoken: false,
-        reads: 'Čia yra dovana. Dovana.',
+        reads: 'Čia yra dovana. DoVAna.',
         ...one,
       })),
     }),
