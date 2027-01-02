@@ -19,11 +19,15 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
         using var api = OnSite("preview", calls);
         calls.InnerHandler = api.Server.CreateHandler();
 
-        var answer = await api.CreateClient().GetStringAsync("/api/trial/start?runs=3&seconds=0");
+        using var browser = api.CreateClient();
+        browser.DefaultRequestHeaders.Add(RunChain.TokenFromVercel, "from-vercel");
+
+        var answer = await browser.GetStringAsync("/api/trial/start?runs=3&seconds=0");
 
         Assert.Contains("has begun", answer, StringComparison.Ordinal);
         await calls.WaitForAsync(3);
         Assert.Equal(3, calls.Count);
+        Assert.Equal("from-vercel", calls.FirstToken);
     }
 
     [Theory]
@@ -64,7 +68,7 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
         factory.WithWebHostBuilder(host => host
             .UseSetting("VERCEL_ENV", site)
             .UseSetting("CRON_SECRET", Secret)
-            .UseSetting(RunChain.Address, "http://localhost/")
+            .UseSetting(RunChain.Host, "localhost")
             .ConfigureServices(services =>
             {
                 if (handler is not null)
@@ -87,6 +91,8 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
 
         public int Count => _count;
 
+        public string? FirstToken { get; private set; }
+
         public async Task WaitForAsync(int count)
         {
             for (var call = 0; call < count; call++)
@@ -97,7 +103,11 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Interlocked.Increment(ref _count);
+            if (Interlocked.Increment(ref _count) == 1)
+            {
+                FirstToken = request.Headers.GetValues(RunChain.TokenForVercel).Single();
+            }
+
             _calls.Release();
             return base.SendAsync(request, cancellationToken);
         }
