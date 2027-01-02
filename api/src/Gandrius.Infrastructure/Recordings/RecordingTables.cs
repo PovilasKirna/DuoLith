@@ -21,6 +21,7 @@ internal sealed class RecordingTables
         builder.HasKey(recording => recording.Hash);
         builder.Property(recording => recording.Voice).HasConversion<string>();
         builder.Property(recording => recording.Way).HasConversion<string>();
+        builder.Property(recording => recording.MadeFrom).HasMaxLength(AddRecording.MaxLetters);
     }
 
     public void Configure(EntityTypeBuilder<SpokenRow> builder)
