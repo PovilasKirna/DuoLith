@@ -34,9 +34,19 @@ public sealed class RunChainTests(WebApplicationFactory<Program> factory) : ICla
         using var api = OnSite(site);
         using var start = await api.CreateClient().GetAsync("/api/trial/start");
         using var run = await RunAsync(api, Secret);
+        using var runWithoutPlan = await api.CreateClient().PostAsync("/api/trial/run", content: null);
 
         Assert.Equal(HttpStatusCode.NotFound, start.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, run.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, runWithoutPlan.StatusCode);
+    }
+
+    [Fact]
+    public void ALongerPlanIsCutToTheLimits()
+    {
+        var plan = new RunChain.Plan("abc", -1, 100, 3600, -5).WithinLimits();
+
+        Assert.Equal(new RunChain.Plan("abc", 1, 25, 600, 0), plan);
     }
 
     [Theory]

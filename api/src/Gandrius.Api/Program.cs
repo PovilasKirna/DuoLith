@@ -67,8 +67,7 @@ api.MapReminders();
 api.MapReports();
 api.MapAdmin();
 api.MapClaude();
-api.MapGet("/trial/start", RunChain.StartAsync).ExcludeFromDescription();
-api.MapPost("/trial/run", RunChain.RunAsync).ExcludeFromDescription();
+api.MapTrial(app.Configuration);
 
 app.Run();
 return 0;

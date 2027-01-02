@@ -26,34 +26,16 @@ internal sealed partial class RunChain(
     private static readonly TimeSpan Line = TimeSpan.FromSeconds(4);
     private static readonly string Container = Guid.NewGuid().ToString("N")[..6];
 
-    private bool IsTestSite => configuration["VERCEL_ENV"] == "preview";
-
     /// <param name="seconds">How long each run begins new lines.</param>
     /// <param name="last">How many seconds the last line of each run takes on top.</param>
-    public static async Task<Results<Ok<string>, NotFound>> StartAsync(
-        RunChain chain, int runs = 3, int seconds = 10, int last = 0)
+    public static async Task<Ok<string>> StartAsync(RunChain chain, int runs = 3, int seconds = 10, int last = 0)
     {
-        if (!chain.IsTestSite)
-        {
-            return TypedResults.NotFound();
-        }
-
-        var plan = new Plan(
-            Guid.NewGuid().ToString("N")[..6],
-            1,
-            Math.Clamp(runs, 1, MostRuns),
-            Math.Clamp(seconds, 0, LongestRun),
-            Math.Clamp(last, 0, LongestRun));
+        var plan = new Plan(Guid.NewGuid().ToString("N")[..6], 1, runs, seconds, last).WithinLimits();
         return TypedResults.Ok(await chain.BeginAsync(plan) ? $"Chain {plan.Chain} has begun" : "It didn't begin");
     }
 
     public static async Task<IResult> RunAsync([AsParameters] Plan plan, HttpContext context, RunChain chain)
     {
-        if (!chain.IsTestSite)
-        {
-            return TypedResults.NotFound();
-        }
-
         if (!chain.Knows(context.Request.Headers.Authorization.ToString()))
         {
             return TypedResults.Unauthorized();
@@ -62,7 +44,7 @@ internal sealed partial class RunChain(
         // The run before this one waits only for the first bytes.
         await context.Response.WriteAsync("Begun\n", CancellationToken.None);
         await context.Response.Body.FlushAsync(CancellationToken.None);
-        await chain.WorkAsync(plan, context.RequestAborted);
+        await chain.WorkAsync(plan.WithinLimits(), context.RequestAborted);
         return TypedResults.Empty;
     }
 
@@ -141,5 +123,14 @@ internal sealed partial class RunChain(
     [LoggerMessage(LogLevel.Error, "{Setting} isn't an address")]
     private partial void LogNoAddress(string setting);
 
-    internal sealed record Plan(string Chain, int Number, int Of, int Seconds, int Last);
+    internal sealed record Plan(string Chain, int Number, int Of, int Seconds, int Last)
+    {
+        public Plan WithinLimits() => this with
+        {
+            Number = Math.Max(Number, 1),
+            Of = Math.Clamp(Of, 1, MostRuns),
+            Seconds = Math.Clamp(Seconds, 0, LongestRun),
+            Last = Math.Clamp(Last, 0, LongestRun),
+        };
+    }
 }
