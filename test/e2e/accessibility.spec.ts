@@ -458,7 +458,12 @@ test('the admin panel', async ({ page, isMobile }) => {
           recording: { ...recording, says: 'Čia yra dovana.', meaning: 'This is a present.' },
           isSpoken: true,
         },
-      ].map((one) => ({ addedAt: '2026-12-12T10:00:00Z', isSpoken: false, ...one })),
+      ].map((one) => ({
+        addedAt: '2026-12-12T10:00:00Z',
+        isSpoken: false,
+        reads: 'Čia yra dovana. Dovana.',
+        ...one,
+      })),
     }),
   );
   await page.route('**/api/admin/recordings/credits', (route) =>

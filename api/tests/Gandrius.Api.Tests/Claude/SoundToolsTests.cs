@@ -68,6 +68,20 @@ public sealed class SoundToolsTests(ReleasedCourse released) : IClassFixture<Rel
     }
 
     [PostgresFact]
+    public async Task ARecordingSaysWhatWasTypedForIt()
+    {
+        var typed = await MakeAsync("Kur mano knyga?", reads: "Kur mano knyGA?");
+        var fromElsewhere = await MakeAsync("Kur mano knyga?");
+        await released.Database.ExecuteAsync($"DELETE FROM course.recording_orders WHERE hash = '{fromElsewhere}'");
+
+        var sounds = await _claude.UseAsync("get_sounds", new { show = "not-checked", topicId = "kambarys" });
+        var recordings = sounds.GetProperty("texts").EnumerateArray().Single(each => Text(each, "lt") == "Kur mano knyga?").GetProperty("recordings");
+        Assert.Equal(
+            [(fromElsewhere, null), (typed, "Kur mano knyGA?")],
+            recordings.EnumerateArray().Select(one => (Text(one, "hash"), Text(one, "reads"))));
+    }
+
+    [PostgresFact]
     public async Task AWordThatFailedBeforeIsStillFoundOnceItSoundsRight()
     {
         var first = await MakeAsync("stalas");
@@ -185,10 +199,11 @@ public sealed class SoundToolsTests(ReleasedCourse released) : IClassFixture<Rel
         Assert.Contains("get_course has them", await _claude.FailAsync("get_sounds", new { show = "silent", topicId = "nowhere" }), StringComparison.Ordinal);
     }
 
-    private async Task<string> MakeAsync(string text, string voice = "rima")
+    private async Task<string> MakeAsync(string text, string voice = "rima", string? reads = null)
     {
+        reads ??= text;
         using var response = await _zigmante.Browser.PostAsJsonAsync(
-            "/api/admin/recordings", new { id = Guid.NewGuid(), text, voice, way = "alone", reads = text, credits = text.Length });
+            "/api/admin/recordings", new { id = Guid.NewGuid(), text, voice, way = "alone", reads, credits = reads.Length });
         response.EnsureSuccessStatusCode();
         return Text((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("recording"), "hash")!;
     }

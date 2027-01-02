@@ -14,8 +14,18 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
         var played = await database.FindPlayedAsync(place, cancellationToken);
         var rows = await database.RecordingsFor(place).AsNoTracking()
             .OrderByDescending(recording => recording.AddedAt).ThenBy(recording => recording.Hash)
+            .Select(recording => new
+            {
+                Recording = recording,
+                Reads = database.RecordingOrders.Where(order => order.Hash == recording.Hash)
+                    .OrderBy(order => order.At).Select(order => order.Reads).FirstOrDefault(),
+            })
             .ToListAsync(cancellationToken);
-        return [.. rows.Select(row => new KeptRecording(row.ToRecording(), row.AddedAt, row.Hash == played))];
+        return
+        [
+            .. rows.Select(row => new KeptRecording(
+                row.Recording.ToRecording(), row.Recording.AddedAt, row.Recording.Hash == played, row.Reads)),
+        ];
     }
 
     public async Task<ILookup<string, KeptRecording>> ListAllAsync(CancellationToken cancellationToken)
@@ -26,11 +36,13 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
             {
                 Recording = row,
                 IsSpoken = database.Spoken.Any(spoken => spoken.Text == row.Text && spoken.Hash == row.Hash),
+                Reads = database.RecordingOrders.Where(order => order.Hash == row.Hash)
+                    .OrderBy(order => order.At).Select(order => order.Reads).FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
         return rows.ToLookup(
             row => row.Recording.Text,
-            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken));
+            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken, row.Reads));
     }
 
     public async Task<ILookup<SoundPlace, KeptRecording>> ListInTalksAsync(
@@ -46,11 +58,13 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
                 IsSpoken = database.SpokenByVoice.Any(chosen => chosen.Text == row.Text && chosen.Voice == row.Voice)
                     ? database.SpokenByVoice.Any(chosen => chosen.Hash == row.Hash)
                     : database.Spoken.Any(spoken => spoken.Hash == row.Hash),
+                Reads = database.RecordingOrders.Where(order => order.Hash == row.Hash)
+                    .OrderBy(order => order.At).Select(order => order.Reads).FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
         return rows.ToLookup(
             row => new SoundPlace(row.Recording.Text, row.Recording.Voice),
-            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken));
+            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken, row.Reads));
     }
 
     public async Task<IReadOnlyDictionary<string, NewRecordings>> FindNewAsync(CancellationToken cancellationToken)

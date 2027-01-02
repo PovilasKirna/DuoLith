@@ -1998,6 +1998,8 @@ export interface components {
       addedAt: string;
       /** @description Whether learners hear it now. */
       isSpoken: boolean;
+      /** @description What was typed for the voice to read. Null when it wasn't made in the panel. */
+      reads: null | string;
     };
     /** @enum {unknown} */
     RecordingProblem: 'no-credits' | 'refused' | 'no-answer' | 'not-cut' | 'not-saved';

@@ -178,7 +178,16 @@ function Recordings({ entry }: { entry: Entry }) {
             name={id}
             before={<Play one={one} />}
             title={nameOf(one.recording)}
-            detail={one.isSpoken ? 'In the course now' : <Details one={one} />}
+            detail={
+              one.isSpoken ? (
+                <>
+                  In the course now
+                  <Typed one={one} />
+                </>
+              ) : (
+                <Details one={one} />
+              )
+            }
             checked={one === chosen}
             onChange={() => setPicked(one.recording.hash)}
           />
@@ -268,7 +277,8 @@ function Play({ one: { recording } }: { one: RecordingOfText }) {
   return <PlayButton text={nameOf(recording)} play={() => sound.playFile(recording.hash)} />;
 }
 
-function Details({ one: { recording, addedAt } }: { one: RecordingOfText }) {
+function Details({ one }: { one: RecordingOfText }) {
+  const { recording, addedAt } = one;
   const { said } = useCheck();
   const check = said.soundOf(recording.hash);
   return (
@@ -280,9 +290,18 @@ function Details({ one: { recording, addedAt } }: { one: RecordingOfText }) {
           {capital(recording.says)}
         </span>
       )}
+      <Typed one={one} />
     </span>
   );
 }
+
+/** What was typed for the voice, to compare two tries. A whole sentence is there already. */
+const Typed = ({ one: { recording, reads } }: { one: RecordingOfText }) =>
+  reads && !recording.says ? (
+    <span className="block">
+      The voice read: <span lang="lt">{reads}</span>
+    </span>
+  ) : null;
 
 const InTheCourse = () => (
   <span className="flex flex-none items-center gap-1.5 rounded-lg bg-right px-3 py-1.5 font-semibold text-right-ink">
