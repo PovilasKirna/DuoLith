@@ -176,9 +176,10 @@ function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verd
     case 'tapHear':
       return <>It means “{item.en}”</>;
     case 'typing':
+      // The note is about missing marks, and has the sentence with its marks.
       return (
         <>
-          <span lang="lt">{closed(lt)}</span> {closed(capital(item.en))}
+          {!verdict.note && <span lang="lt">{closed(lt)}</span>} {closed(capital(item.en))}
         </>
       );
     case 'sentence':

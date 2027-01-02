@@ -11,7 +11,12 @@ import type { Item } from '@/types';
 /* Runs the first version of the app next to this one. Delete this test together with app/. */
 
 type Original = {
-  judge(text: string, line: { lt: string; alt?: string }, strict: boolean, heard: boolean): object;
+  judge(
+    text: string,
+    line: { lt: string; alt?: string },
+    strict: boolean,
+    heard: boolean,
+  ): { ok: boolean; note?: string };
   norm(text: string): string;
   fold(text: string): string;
   gapOf(line: { lt: string }): { pre: string; stem: string; end: string; post: string };
@@ -67,6 +72,8 @@ test('marks a broad set of answers to every line as the first version did', { ti
       for (const strict of [false, true])
         for (const heard of [false, true]) {
           const before = original.judge(text, line, strict, heard);
+          // It said “Right.” here too, which now only stands above the note.
+          if (before.note) before.note = before.note.replace(/^Right\. /, '');
           const { showAnswer: _, ...now } = judge.lithuanian(text, item, { strict, heard });
           compared++;
           if (JSON.stringify(now) !== JSON.stringify(before))

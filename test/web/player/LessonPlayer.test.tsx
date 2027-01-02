@@ -110,6 +110,13 @@ test('Enter in the text field checks, and the typed line is said once afterwards
   await waitFor(() => expect(sound.say).toHaveBeenCalledExactlyOnceWith('g-labas'));
 });
 
+test('missing marks are right, and the sentence is there once', async () => {
+  show({ type: 'typing', itemId: 'p-geros', heard: false });
+  await userEvent.type(screen.getByLabelText('Your answer'), 'aciu geros dienos{Enter}');
+  const bar = (await screen.findByText('Puiku!')).closest('[role=status]');
+  expect(bar).toHaveTextContent('Puiku! Thank you! Have a nice day! Watch the letters: Ačiū! Geros dienos!');
+});
+
 test('a wrong picture is followed by the right word', async () => {
   const { sound } = show(picture);
   await keyboard('1{Enter}');
