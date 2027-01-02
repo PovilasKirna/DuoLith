@@ -1,10 +1,10 @@
 import { atTheCafe } from '@test/helpers/engine';
-import { fakeSound, renderWith } from '@test/helpers/fakes';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { fakeProgress, fakeSound, renderWith } from '@test/helpers/fakes';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { LinesPlayed, Sound } from '@/app/services';
+import { type LinesPlayed, type Services, ServicesProvider, type Sound } from '@/app/services';
 import { createCourse } from '@/engine/course';
 import { LessonPlayer } from '@/player/LessonPlayer';
 import type { Attempt, Step, StepOf, TalkWay, Verdict } from '@/types';
@@ -47,10 +47,14 @@ function withSound(recordings: (string | null)[] = ['a', 'b', 'c', 'd']) {
   };
 }
 
-type Props = { step: Step; onCheck?: (verdict: Verdict, attempt: Attempt) => void };
+type Props = {
+  step: Step;
+  onCheck?: (verdict: Verdict, attempt: Attempt) => void;
+  onPauseListening?: () => void;
+};
 
 /** Stands in for the lesson, and keeps the verdict. */
-function Host({ step, onCheck }: Props) {
+function Host({ step, onCheck, onPauseListening = () => {} }: Props) {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   return (
     <LessonPlayer
@@ -68,15 +72,27 @@ function Host({ step, onCheck }: Props) {
       }}
       onContinue={() => {}}
       onQuit={() => {}}
-      onPauseListening={() => {}}
+      onPauseListening={onPauseListening}
     />
   );
 }
 
-function show(step: Step, sound: Sound, talk = atTheCafe) {
+const pausedListening = () => fakeProgress({ noListeningUntil: Date.now() + 60_000 });
+
+/** Keeps the pause too, as the store of the app does. */
+function PausingHost({ services, step }: { services: Services; step: Step }) {
+  const [progress, setProgress] = useState(services.progress);
+  return (
+    <ServicesProvider services={{ ...services, progress }}>
+      <Host step={step} onPauseListening={() => setProgress(pausedListening())} />
+    </ServicesProvider>
+  );
+}
+
+function show(step: Step, sound: Sound, talk = atTheCafe, progress = fakeProgress()) {
   const onCheck = vi.fn();
   const course = createCourse({ levels: [], items: [talk] });
-  renderWith(<Host step={step} onCheck={onCheck} />, { course, sound });
+  renderWith(<Host step={step} onCheck={onCheck} />, { course, sound, progress });
   return onCheck;
 }
 
@@ -187,10 +203,25 @@ test('a reply in the middle hides what comes after it, until the answer', async 
 });
 
 test('someone who can’t listen now reads it, without a speaker', () => {
-  const { sound } = withSound();
-  show(reply('written'), sound);
-  expect(screen.getByText('Su pienu ar be pieno?')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Listen|Su pienu/ })).not.toBeInTheDocument();
+  for (const recordings of [
+    ['a', 'b', 'c', 'd'],
+    [null, 'b', 'c', 'd'],
+  ]) {
+    show(reply('written'), withSound(recordings).sound, atTheCafe, pausedListening());
+    expect(screen.getByText('Su pienu ar be pieno?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Listen|Su pienu/ })).not.toBeInTheDocument();
+    cleanup();
+  }
+});
+
+test('it doesn’t start any more once they say that they can’t listen now', async () => {
+  const { sound, playLines } = withSound();
+  const course = createCourse({ levels: [], items: [atTheCafe] });
+  const { services } = renderWith(<br />, { course, sound });
+  render(<PausingHost services={services} step={about('heard')} />);
+  await click(button('Can’t listen now'));
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  expect(playLines).not.toHaveBeenCalled();
 });
 
 test('when one line has no recording, nothing plays by itself, and the others can be tapped', async () => {

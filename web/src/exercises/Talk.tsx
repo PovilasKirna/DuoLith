@@ -1,5 +1,5 @@
 import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
-import { useCourse, useSound } from '@/app/services';
+import { useCourse, useProgress, useSound } from '@/app/services';
 import { markTalk } from '@/engine/judge';
 import { cn } from '@/lib/cn';
 import type { ExerciseProps, Talk as TalkItem, TalkQuestion } from '@/types';
@@ -15,6 +15,9 @@ export function Talk({ step, verdict, onReady }: ExerciseProps<'talk'> | Exercis
   const talk = useCourse().item(step.itemId) as TalkItem;
   const asked = talk.questions[step.question] as TalkQuestion;
   const sound = useSound();
+  const [openedAt] = useState(Date.now);
+  /** Also when they say so while the talk is on the screen, which then stays behind the message. */
+  const cannotListen = (useProgress().progress.noListeningUntil ?? 0) > openedAt;
   const [picked, setPicked] = useState<string | null>(null);
   const isOver = !!verdict;
   const isReply = step.type === 'reply';
@@ -24,10 +27,14 @@ export function Talk({ step, verdict, onReady }: ExerciseProps<'talk'> | Exercis
   const hasSound = step.way !== 'written';
 
   const count = isOver ? talk.turns.length : (missing ?? talk.turns.length);
-  const { speech, playing, isMissing, sayLine } = useTalkSound(talk.id, count, hasSound && !isOver);
+  const { speech, playing, isMissing, sayLine } = useTalkSound(
+    talk.id,
+    count,
+    hasSound && !isOver && !cannotListen,
+  );
   const isHidden = step.way === 'heard' && !isOver && !isMissing;
-  /** When only some lines have a recording, those can be heard. Someone who can't listen now gets no speakers. */
-  const canPlay = (at: number) => !!recordings[at] && (hasSound || !recordings.every(Boolean));
+  /** When only some lines have a recording, those can be heard. */
+  const canPlay = (at: number) => !!recordings[at] && !cannotListen;
 
   const rightAnswer = useRef<HTMLElement | null>(null);
   useEffect(() => {

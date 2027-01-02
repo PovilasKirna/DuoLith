@@ -358,6 +358,8 @@ describe('a talk', () => {
   test('passes over a recording that says more than the line', () => {
     const more = new Map(inText).set('be pieno prašau', usual('rima', 'a1', 'Arbatos be pieno, prašau.'));
     expect(makeTalk(more).linesOf(atTheCafe.id)[3]).toBeNull();
+    const untold = new Map(inText).set('be pieno prašau', { ...usual('rima', 'a1'), way: 'sentence' });
+    expect(makeTalk(untold).linesOf(atTheCafe.id)[3]).toBeNull();
   });
 
   test('loads its recordings with those of the lesson', () => {

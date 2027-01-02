@@ -7,7 +7,13 @@ import { playEffect } from './effects';
 import { silentWav } from './silence';
 
 /** `hash` names the file. `says` and `meaning` are there when it says more than the text. */
-export type Recording = { hash: string; voice?: string; says?: string | null; meaning?: string | null };
+export type Recording = {
+  hash: string;
+  voice?: string;
+  way?: string;
+  says?: string | null;
+  meaning?: string | null;
+};
 
 /** By the words they say, so that "katė" also serves "kat[ė]". */
 export type Recordings = ReadonlyMap<string, Recording>;
@@ -89,7 +95,8 @@ export function createSound({
       const voice = item.people.find(({ name }) => name === who)?.voice ?? '';
       const text = normalise(lt);
       const usual = recordings.get(text);
-      const fits = usual?.voice === voice && !usual.says;
+      // One in a sentence says more, also when nobody has written down what.
+      const fits = usual?.voice === voice && usual.way !== 'sentence' && !usual.says;
       return voiceRecordings.get(spokenBy(voice, text)) ?? (fits ? usual.hash : null);
     });
   }
