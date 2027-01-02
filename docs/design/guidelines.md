@@ -41,6 +41,7 @@ The pages that the build writes as finished HTML have a layout of their own: the
 - **At the top:** a page with something to fill in or read. **In the middle:** a message with the stork (`Message`).
 - **On a page to read** (`pages/LongRead`), such as what we save, a wide window has room beside the text. There, Back is to the left of the title, with its word, and stays in view while the text scrolls. On a phone it's at the top, as everywhere.
 - **A form is the whole page** (`onSubmit`), so its button is at the bottom too. A phone's keyboard can cover that button. That's why the keyboard's own key has to do the same, and why six digits send themselves.
+- **A lesson fits above the keyboard** (`layout/useKeyboard`). While it's open, the question, the field, the Lithuanian letters and Check are smaller and stay in view, and the stork makes room. Write sizes for this with `keyboard:`.
 
 ## Pictures
 
@@ -173,6 +174,7 @@ Editors work here for an hour, mostly on a computer, with many lines at once. So
 
 - `test/web/ui/registry.test.ts`: a full page is a `Screen`, and pages don't make their own buttons or fields, or change a button's size, padding or letters.
 - `test/web/player/moments.test.tsx`: which moment comes when, and that it doesn't come twice. `test/web/moments/` has how it ends.
+- `test/e2e/app.spec.ts`: every exercise fits an iPhone, and typing fits above its keyboard.
 - `test/e2e/accessibility.spec.ts` opens every page, dialog and moment. Add new ones there. On each it checks:
   - contrast, names and roles, in light and dark;
   - with `test/e2e/buttons.ts`, that a group has one main button at most, that it's the lowest, and that links are the highest;

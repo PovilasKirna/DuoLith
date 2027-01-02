@@ -1,12 +1,12 @@
 # Four kinds of steps, and gold
 
-Agreed on 30 December 2026: the four kinds, their numbers of lessons, and gold.
+Built. Agreed on 30 December 2026: the four kinds, their numbers of lessons, and gold. The course has no Practice sentences yet.
 
 The idea behind it is in [How Gandrius teaches](../learning.md). This is how we build it.
 
 ## Why
 
-Each circle on the path is one lesson of about 8 exercises today, and then it's done. That's enough to meet five lines, not to know them. All circles are the same, and there's nothing to come back for.
+Before this, each circle on the path was one lesson of about 8 exercises, and then it was done. That's enough to meet five lines, not to know them. All circles were the same, and there was nothing to come back for.
 
 **This does:** give each circle a kind (New, Reminder, Practice, Test) and as many lessons as that kind needs. A circle can be turned to gold.
 

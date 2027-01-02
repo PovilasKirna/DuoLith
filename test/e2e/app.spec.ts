@@ -706,6 +706,168 @@ test('every exercise fits an iPhone without scrolling', async ({ page, isMobile 
   expect(met.size).toBeGreaterThan(7);
 });
 
+/** Opens and closes the keyboard of a phone. A browser in a test has none, so this covers the page as an iPhone does. */
+async function fakeKeyboard(page: Page) {
+  await page.addInitScript(() => {
+    const view = window.visualViewport as VisualViewport;
+    const left = { height: 0, offsetTop: 0 };
+    const { get: height } = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height') ?? {};
+    Object.defineProperty(view, 'height', { get: () => left.height || height?.call(view) });
+    Object.defineProperty(view, 'offsetTop', { get: () => left.offsetTop });
+    Object.assign(window, {
+      leave: (height: number, offsetTop: number) => {
+        Object.assign(left, { height, offsetTop });
+        view.dispatchEvent(new Event('resize'));
+      },
+    });
+  });
+  type Leave = { leave: (height: number, offsetTop: number) => void };
+  const leave = (height: number, offsetTop: number) =>
+    page.evaluate(([h, top]) => (window as unknown as Leave).leave(h, top), [height, offsetTop] as const);
+  const lesson = page.locator('[data-keyboard]');
+  return {
+    async open(height: number, offsetTop: number) {
+      await leave(height, offsetTop);
+      await expect(lesson).toHaveCSS('height', `${height}px`);
+      await expect(lesson).toHaveCSS('top', `${offsetTop}px`);
+    },
+    async close() {
+      await leave(0, 0);
+      await expect(lesson).toHaveCount(0);
+    },
+  };
+}
+
+/** Nothing of them is cut off, by the window or by what they scroll in. */
+async function expectWhole(page: Page, size: string, ...others: Locator[]) {
+  const letters = page.getByRole('group', { name: 'Lithuanian letters' }).getByRole('button');
+  for (const part of [page.getByLabel('Your answer'), ...(await letters.all()), ...others])
+    await expect(part, size).toBeInViewport({ ratio: 1, timeout: 1000 });
+}
+
+const questionOn = (page: Page) => page.getByRole('main').locator('button[aria-label=Listen], p[lang=en]');
+
+/** Where the parts that someone types with are, from the top of the window. */
+async function typingParts(page: Page) {
+  const main = page.getByRole('main');
+  const edges = async (part: Locator) => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error('Nothing to measure');
+    return { top: box.y, bottom: box.y + box.height, left: box.x, right: box.x + box.width };
+  };
+  const letters = await main.getByRole('group', { name: 'Lithuanian letters' }).getByRole('button').all();
+  return {
+    question: await edges(questionOn(page)),
+    field: await edges(page.getByLabel('Your answer')),
+    letters: await Promise.all(letters.map(edges)),
+    check: await edges(page.getByRole('button', { name: 'Check', exact: true })),
+  };
+}
+
+/** Goes through a lesson with right answers, and stops at the first of both exercises with typing. */
+async function atTyping(page: Page, look: (title: string) => Promise<void>) {
+  const met = new Set<string>();
+  await page.goto('/lesson/labas-r');
+  await expect(page.getByRole('button', { name: 'Quit lesson' })).toBeVisible();
+  while (met.size < 2 && (await inLesson(page))) {
+    const title = await page.getByRole('main').getByRole('heading', { level: 1 }).innerText();
+    if (title.startsWith('Type ') && !met.has(title)) {
+      met.add(title);
+      await page.getByLabel('Your answer').focus();
+      await look(title);
+    }
+    await answer(page);
+    await press(page, 'Continue');
+  }
+  expect([...met].sort()).toEqual(['Type it in Lithuanian', 'Type what you hear']);
+}
+
+test('typing leaves the question, the letters and Check above the keyboard', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  const keyboard = await fakeKeyboard(page);
+  // A phone that doesn't let the line play by itself, so that the hint is there too.
+  await page.addInitScript(() => {
+    const { get: state } = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state') ?? {};
+    const { play } = HTMLMediaElement.prototype;
+    const refuses = () => document.documentElement.dataset.silent;
+    Object.defineProperty(BaseAudioContext.prototype, 'state', {
+      get() {
+        return refuses() ? 'suspended' : state?.call(this);
+      },
+    });
+    HTMLMediaElement.prototype.play = function () {
+      return refuses() ? Promise.reject(new Error('Refused')) : play.call(this);
+    };
+    speechSynthesis.getVoices = () => [];
+  });
+  await atTyping(page, async (title) => {
+    if (title === 'Type what you hear') {
+      await page.evaluate(() => Object.assign(document.documentElement.dataset, { silent: 'yes' }));
+      await page.getByRole('button', { name: 'Listen', exact: true }).click();
+      await expect(page.getByText('Tap the speaker to listen')).toBeVisible();
+      await page.evaluate(() => delete document.documentElement.dataset.silent);
+    }
+    // The window, and what the keyboard leaves of it: an app on the home screen, Safari, and the smallest phones.
+    // The phone pushes the page up to show the field, or leaves it where it is.
+    for (const [width, height, left] of [
+      [402, 812, 442],
+      [390, 664, 370],
+      [375, 547, 290],
+      [320, 568, 300],
+    ] as const)
+      for (const top of [height - left, 0]) {
+        const size = `${title}, ${width} by ${left}, from ${top}`;
+        await page.setViewportSize({ width, height });
+        await keyboard.open(left, top);
+        await expectWhole(page, size, questionOn(page));
+        const { question, field, letters, check } = await typingParts(page);
+        for (const part of [question, field, ...letters, check]) {
+          expect(part.top, size).toBeGreaterThanOrEqual(top);
+          expect(part.bottom, size).toBeLessThanOrEqual(top + left);
+          expect(part.left, size).toBeGreaterThanOrEqual(0);
+          expect(part.right, size).toBeLessThanOrEqual(width);
+        }
+        expect(letters.length).toBe(9);
+        expect(new Set(letters.map((letter) => letter.top)).size, size).toBe(1);
+        await keyboard.close();
+        await expect(page.getByText('Your answer'), size).toBeInViewport({ ratio: 1 });
+      }
+  });
+});
+
+test('the field and the letters stay in view when a keyboard grows, and on a phone on its side', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Only for phones');
+  const keyboard = await fakeKeyboard(page);
+  await atTyping(page, async (title) => {
+    // First with room for everything, and then with a bar of suggestions.
+    for (const [width, height, before, after, letters] of [
+      [375, 547, 380, 250, '16px'],
+      [375, 547, 380, 250, '20px'],
+      [844, 390, 200, 120, '16px'],
+    ] as const) {
+      const size = `${title}, ${width} by ${after}, letters of ${letters}`;
+      await page.setViewportSize({ width, height });
+      await page.evaluate(
+        (size) => Object.assign(document.documentElement.style, { fontSize: size }),
+        letters,
+      );
+      await keyboard.open(before, 0);
+      await keyboard.open(after, 0);
+      await expectWhole(page, size);
+      // The rest is a swipe away.
+      const check = page.getByRole('button', { name: 'Check', exact: true });
+      await check.scrollIntoViewIfNeeded();
+      expect((await typingParts(page)).check.bottom, size).toBeLessThanOrEqual(after);
+      await keyboard.close();
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('style'));
+    await page.setViewportSize({ width: 412, height: 839 });
+  });
+});
+
 test('on a small phone, a card leaves its step in view', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Only for phones');
   await page.setViewportSize({ width: 320, height: 568 });

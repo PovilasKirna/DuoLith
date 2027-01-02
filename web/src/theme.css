@@ -7,6 +7,8 @@
 /* A phone on its side, a page that is zoomed in, or very large letters: rem grows with the letters that people choose.
  * Buttons that stay in view would leave no room for the rest. */
 @custom-variant low (@media (height <= 30rem));
+/* While a phone's keyboard covers half of the page. Only inside something with data-keyboard: see layout/useKeyboard. */
+@custom-variant keyboard (&:where([data-keyboard] *));
 
 /* The palette from the design canvas. Components use the names, so dark mode only changes this block. */
 :root {

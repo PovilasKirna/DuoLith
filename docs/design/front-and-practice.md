@@ -1,6 +1,6 @@
 # A front page, and more ways to practise
 
-Agreed, 31 December 2026. We build it in [this order](#order-of-work-one-pull-request-each). What the owner decided is [at the end](#what-the-owner-decided).
+Agreed, 31 December 2026. All of the [order of work](#order-of-work-one-pull-request-each) is built, except for what there is [more to learn](#more-to-learn). So the course has no tables, pairs, prices or times yet. What the owner decided is [at the end](#what-the-owner-decided).
 
 **This does:** show visitors what Gandrius is, with an exercise they can try at once, and bring them here from a search. Then it gives learners what they miss today: a page for each word, a view of which endings they know, five new exercises, cards, and a way to tell us about a mistake.
 
