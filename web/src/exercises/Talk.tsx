@@ -24,7 +24,8 @@ export function Talk({ step, verdict, onReady }: ExerciseProps<'talk'> | Exercis
   /** The line after the one to reply to. They're counted from 1, so its place is the same number. */
   const missing = isReply ? asked.replyTo : null;
   const recordings = sound.linesOf(talk.id);
-  const hasSound = step.way !== 'written';
+  /** A lesson can be older than its recordings. When one is gone since, they read it. */
+  const hasSound = step.way !== 'written' && recordings.every(Boolean);
 
   const count = isOver ? talk.turns.length : (missing ?? talk.turns.length);
   const { speech, playing, isMissing, sayLine } = useTalkSound(
@@ -32,7 +33,7 @@ export function Talk({ step, verdict, onReady }: ExerciseProps<'talk'> | Exercis
     count,
     hasSound && !isOver && !cannotListen,
   );
-  const isHidden = step.way === 'heard' && !isOver && !isMissing;
+  const isHidden = step.way === 'heard' && hasSound && !isOver && !isMissing;
   /** When only some lines have a recording, those can be heard. */
   const canPlay = (at: number) => !!recordings[at] && !cannotListen;
 

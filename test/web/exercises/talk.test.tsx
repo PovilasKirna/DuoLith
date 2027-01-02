@@ -233,6 +233,12 @@ test('when one line has no recording, nothing plays by itself, and the others ca
   expect(playLines.mock.calls.map(([hashes]) => hashes)).toEqual([['b']]);
 });
 
+test('when a recording is gone since the lesson began, the text is there', () => {
+  show(about('heard'), withSound([null, 'b', 'c', 'd']).sound);
+  expect(screen.getByText('Ko norėtumėte?')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: WHOLE })).not.toBeInTheDocument();
+});
+
 test('a device that refuses gets a hint, and then the first tap plays all of it', async () => {
   const { sound, playLines, end } = withSound();
   show(about('heard'), sound);
