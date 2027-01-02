@@ -10,6 +10,8 @@ internal static class YamlFile
         .WithNamingConvention(NullNamingConvention.Instance)
         .WithEnforceRequiredMembers()
         .WithEnforceNullability()
+        // Otherwise the last one replaces the others, and nobody notices.
+        .WithDuplicateKeyChecking()
         .Build();
 
     /// <exception cref="InvalidDataException">It doesn't have the expected shape. The message names the file.</exception>
@@ -18,7 +20,7 @@ internal static class YamlFile
         using var reader = File.OpenText(path);
         try
         {
-            return Yaml.Deserialize<T>(reader);
+            return Yaml.Deserialize<T?>(reader) ?? throw new InvalidDataException($"{path}: is empty");
         }
         catch (YamlException problem)
         {

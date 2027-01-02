@@ -4,7 +4,7 @@ import { plain } from '@/engine/text';
 import { Speaker } from '@/exercises/Speaker';
 import type { Speech } from '@/exercises/speech';
 import { cn } from '@/lib/cn';
-import type { Item, Step, Verdict } from '@/types';
+import type { Item, Step, Talk, Verdict } from '@/types';
 import { Icon, type IconName } from '@/ui/Icon';
 
 const praises = ['Puiku!', 'Teisingai!', 'Šaunu!'];
@@ -42,6 +42,12 @@ export function AnswerFeedback({ step, verdict, comesBack, goldIsGone, praise, s
     >
       {item ? <Answer step={step} item={item} verdict={verdict} /> : <PairsFound step={step} />}
       {verdict.note && <> {verdict.note}</>}
+      {verdict.noteLt && (
+        <>
+          {' '}
+          <span lang="lt">{verdict.noteLt}</span>
+        </>
+      )}
       {more && (
         <>
           {' '}
@@ -104,12 +110,32 @@ function PairsFound({ step }: { step: Step }) {
   return <>All {numbers[count] ?? count} pairs found.</>;
 }
 
+/** The line with what it means, or the answer about the talk. */
+function TalkAnswer({ step, talk, isRight }: { step: Step; talk: Talk; isRight: boolean }) {
+  const asked = 'question' in step ? talk.questions[step.question] : undefined;
+  if (!asked) return null;
+  const line = asked.replyTo === null ? undefined : talk.turns[asked.replyTo];
+  if (!isRight)
+    return (
+      <>
+        It’s <b lang={line && 'lt'}>{closed(asked.answer)}</b>
+      </>
+    );
+  if (!line) return <>{closed(asked.answer)}</>;
+  return (
+    <>
+      <b lang="lt">{closed(line.lt)}</b> {closed(line.en)}
+    </>
+  );
+}
+
 const closed = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verdict }) {
   // Their notes say it all.
   if (step.type === 'table' || step.type === 'pair') return null;
+  if (item.kind === 'talk') return <TalkAnswer step={step} talk={item} isRight={verdict.ok} />;
   const lt = plain(item.lt);
   if (step.type === 'number')
     return (
@@ -156,9 +182,10 @@ function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verd
     case 'tapHear':
       return <>It means “{item.en}”</>;
     case 'typing':
+      // When only marks are missing, the sentence is in the note.
       return (
         <>
-          <span lang="lt">{closed(lt)}</span> {closed(capital(item.en))}
+          {!verdict.noteLt && <span lang="lt">{closed(lt)}</span>} {closed(capital(item.en))}
         </>
       );
     case 'sentence':

@@ -193,3 +193,26 @@ test('more than 200 lines are too many', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('At most 200 lines at once.');
   expect(screen.getByRole('button', { name: /^Add/ })).toBeDisabled();
 });
+
+test('a talk in a list is shown by its name, with who says what', async () => {
+  await open();
+  await paste(`Practice 1
+Talk: At the café
+  person: Ona, rima
+  person: The waiter, zilvinas
+  The waiter: Ko norėtumėte? = What would you like?
+  Ona: Norėčiau arbatos. = I’d like some tea.
+  reply to: 1
+  wrong: Labas!
+  wrong: Ko norėtumėte?`);
+
+  const practice = await part('Practice 1');
+  expect(practice.getByText('At the café')).toBeInTheDocument();
+  expect(practice.getByText('Norėčiau arbatos.').closest('p')).toHaveTextContent('Ona: Norėčiau arbatos.');
+  expect(practice.getByText('One question')).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: 'Add one line' }));
+  await waitFor(() => expect(server.added).toHaveLength(1));
+  expect(server.added[0]).toMatchObject([
+    { lesson: 1, isPractice: true, line: { kind: 'talk', en: 'At the café' } },
+  ]);
+});

@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { type AdminLine, type CreditsUsed, PanelClosed, readCredits } from '@/api/admin';
+import { type CreditsUsed, PanelClosed, readCredits } from '@/api/admin';
 import { useIsWide } from '@/layout/useMedia';
 import { Button, Buttons } from '@/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/Dialog';
 import { Problem } from '@/ui/Problem';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { useCheck } from './CheckData';
+import type { Entry } from './entries';
 import { inCredits } from './order';
 import { useAdmin } from './useAdmin';
 import { priceOfAll, toMake } from './useMany';
@@ -14,15 +15,15 @@ import { priceOfAll, toMake } from './useMany';
 const ASK_ABOVE = 500;
 
 type Options = {
-  lines: AdminLine[];
+  entries: Entry[];
   /** Whether this list is about sounds, and this person may make them. */
   isWanted: boolean;
   /** Not while the list on the screen is still the one from before a change. */
   isReady: boolean;
 };
 
-/** Making a recording for each of these lines. The parts stand in different places of the page. */
-export function useMakeMany({ lines, isWanted, isReady }: Options) {
+/** Making a recording for each of these. The parts stand in different places of the page. */
+export function useMakeMany({ entries, isWanted, isReady }: Options) {
   const wide = useIsWide();
   const { close } = useAdmin();
   const { many, said } = useCheck();
@@ -42,7 +43,7 @@ export function useMakeMany({ lines, isWanted, isReady }: Options) {
     if (isWanted && !isRunning) load();
   }, [isWanted, isRunning, tries]);
 
-  const left = toMake(lines, said);
+  const left = toMake(entries, said);
   const price = priceOfAll(left);
   const known = credits !== 'failed' && credits;
   const canMake = known ? known.canMake : false;

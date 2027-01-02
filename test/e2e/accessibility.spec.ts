@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
-import type { Pair, SaidNumber, Table } from '../../web/src/types';
+import { devices, expect, type Page, test } from '@playwright/test';
+import type { Pair, SaidNumber, Table, Talk } from '../../web/src/types';
 import { checkButtons } from './buttons';
 import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment, teach } from './learner';
 
@@ -583,7 +583,8 @@ test('the keys for Claude in the admin panel', async ({ page }) => {
   await inspect(page, 'ending a key');
 });
 
-test('the course in the admin panel', async ({ page, isMobile }) => {
+/** Two topics with everything that a line can have, and six more for the levels. */
+async function openCourseInPanel(page: Page) {
   const { account } = await openAccount(page);
   Object.assign(account, { hasRole: true });
   await page.route('**/api/admin/me', (route) =>
@@ -643,6 +644,10 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   );
   await page.goto('/admin/course');
   await expect(page.getByRole('heading', { name: 'Lesson 2' })).toBeVisible();
+}
+
+test('the course in the admin panel', async ({ page, isMobile }) => {
+  await openCourseInPanel(page);
   await inspect(page, 'a topic of the course');
   if (!isMobile) await expect(page.getByRole('link', { name: 'Level 7' })).toBeVisible();
   await press(page, 'Problems');
@@ -670,7 +675,8 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   const pair = suniMatoKate;
   const number = puseKeturiu;
   await page.route('**/api/admin/lines/preview', (route) => {
-    const line = { table, pair, number }[route.request().postDataJSON().line.kind as string] ?? written;
+    const line =
+      { table, pair, number, talk: atTheCafe }[route.request().postDataJSON().line.kind as string] ?? written;
     return route.fulfill({ json: { finished: { id: 'new-line', ...line }, problems: [] } });
   });
   await page.getByRole('link', { name: 'Add a line' }).click();
@@ -702,6 +708,111 @@ test('the course in the admin panel', async ({ page, isMobile }) => {
   await page.getByRole('textbox', { name: /^In digits/ }).fill(puseKeturiu.shows);
   await expect(page.getByRole('heading', { name: puseKeturiu.question })).toBeVisible();
   await inspect(page, 'a new number');
+});
+
+test('a new talk in the admin panel', async ({ page }) => {
+  await openCourseInPanel(page);
+  await page.route('**/api/admin/lines/preview', (route) =>
+    route.fulfill({ json: { finished: atTheCafe, problems: [] } }),
+  );
+  await page.getByRole('link', { name: 'Add a line' }).click();
+  await press(page, 'Short talk');
+  await page.getByRole('textbox', { name: /^What it’s called/ }).fill(atTheCafe.en);
+  await page.getByRole('button', { name: 'Add a question' }).click();
+  await page.getByRole('button', { name: 'Add a line' }).click();
+  for (const [at, { lt, en }] of atTheCafe.turns.slice(0, 3).entries()) {
+    const line = page.getByRole('group', { name: `Line ${at + 1}` });
+    await line.getByRole('textbox', { name: 'Lithuanian' }).fill(lt);
+    await line.getByRole('textbox', { name: 'English' }).fill(en);
+  }
+  for (const number of [1, 2, 3])
+    for (const text of await page
+      .getByRole('group', { name: `Question ${number}` })
+      .getByRole('textbox')
+      .all())
+      await text.fill('Be pieno, prašau.');
+  await expect(page.getByRole('region', { name: 'What does Ona say?' })).toBeVisible();
+  await inspect(page, 'a new talk');
+});
+
+test('a talk in Check, and the sound of its lines', async ({ page, isMobile }) => {
+  await openCourseInPanel(page);
+  const at = '2026-12-30T10:00:00Z';
+  const [id, topicId] = [atTheCafe.id, 'maistas'];
+  const turns = atTheCafe.turns.map(({ who, lt, en }, place) => {
+    const voice = place % 2 ? 'rima' : 'zilvinas';
+    const recording = place ? { text: lt, hash: `${place}`.repeat(64), voice, way: 'alone' } : null;
+    return { who, lt, en, voice, recording, newRecordings: 0, newest: null };
+  });
+  const talk = {
+    ...{
+      id,
+      topicId,
+      version: 1,
+      kind: 'talk',
+      lt: atTheCafe.lt,
+      en: atTheCafe.en,
+      textHash: 'a'.repeat(64),
+    },
+    ...{ recording: null, newRecordings: 0, newest: null, change: 'new', problems: [], isHeld: false },
+    ...{ isOut: false, talk: { turns, questions: atTheCafe.questions } },
+  };
+  const topic = {
+    id: topicId,
+    name: 'Ką aš mėgstu valgyti?',
+    translation: 'What do I like to eat?',
+    level: 1,
+  };
+  const topics = [{ ...topic, grammar: '', lessons: [[]], practice: [[id]], problems: [], state: 'live' }];
+  const check = { lineId: id, subject: 'sound', note: 'too fast', by: 'Jonas', isMine: false, at };
+  const rights = ['check-lines', 'edit-course', 'make-recordings'];
+  const { kind, lt, en, people, questions } = atTheCafe;
+  const answers: Record<string, unknown> = {
+    me: { learner: LEARNER, name: 'Ona', role: 'admin', rights },
+    lines: { topics, lines: [talk], editing: 'on' },
+    checks: [{ ...check, id: '1', hash: '2'.repeat(64), isRight: false }],
+    recordings: [],
+    'recordings/credits': { canMake: true, used: [] },
+    [`lines/${id}`]: {
+      ...{ id, topicId, version: 1, isHeld: false, isOut: false, finished: atTheCafe, live: null },
+      ...{ change: 'new', problems: [], usedIn: [{ topicId, lesson: 1, isPractice: true }], history: [] },
+      written: { kind, lt, en, people, turns: atTheCafe.turns, questions },
+      editing: 'on',
+    },
+    'lines/preview': { finished: atTheCafe, problems: [] },
+    changes: {
+      live: { number: 14, since: at },
+      lines: [{ line: talk, live: null, changes: [], by: 'Jonas', isGone: false, waits: false }],
+      ...{ seen: 'seen-1', isSame: false, topics: [], newWords: [], problems: [], editing: 'on' },
+    },
+    releases: [],
+  };
+  await page.route('**/api/admin/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/admin/', '');
+    return path in answers ? route.fulfill({ json: answers[path] }) : route.fallback();
+  });
+
+  await page.goto('/admin/check');
+  await expect(page.getByRole('heading', { name: 'At the café' })).toBeVisible();
+  await inspect(page, 'the text of a talk in Check');
+  await press(page, 'The text is right');
+  await expect(page.getByRole('button', { name: 'Sound is wrong' })).toBeVisible();
+  await inspect(page, 'the sound of a line of a talk in Check');
+  await page.goto('/admin/check/list?show=all');
+  await expect(page.getByRole('row')).toHaveCount(6);
+  await inspect(page, 'a talk in the list');
+  await page.getByRole('link', { name: `the recordings of ${turns[0]?.lt}` }).click();
+  if (isMobile) await press(page, 'Change how it’s made');
+  await expect(page.getByText('Voice: Žilvinas')).toBeVisible();
+  await inspect(page, 'how to make a recording for a talk');
+
+  await page.goto(`/admin/course/line/${id}`);
+  await expect(page.getByText('Learners hear the talk once')).toBeVisible();
+  await inspect(page, 'a talk in the course');
+
+  await page.goto('/admin/releases');
+  await expect(page.getByRole('list', { name: 'The talk' })).toBeVisible();
+  await inspect(page, 'a new talk before a release');
 });
 
 test('many lines at once in the admin panel', async ({ page }) => {
@@ -754,10 +865,15 @@ test('many lines at once in the admin panel', async ({ page }) => {
         'gerti = to drink\n  time: present\n' +
         '[Šunį] mato katė. = The cat [sees] the dog.\n  who: katė\n  whom: šuo\n' +
         'Pusė keturių. = Half past three.\n  shows: 3:30\n' +
-        'Practice 1\nMano brrolis yra gydytojas. = My brother is a doctor.\nsesuo',
+        'Practice 1\nMano brrolis yra gydytojas. = My brother is a doctor.\nsesuo\n' +
+        'Talk: At the café\n  person: The waiter, zilvinas\n  person: Ona, rima\n' +
+        '  The waiter: Ko norėtumėte? = What would you like?\n  Ona: Norėčiau arbatos. = I’d like some tea.\n' +
+        '  question: What does Ona want? = Tea\n  wrong: Coffee\n  wrong: Milk\n' +
+        '  reply to: 1\n  wrong: Štai jūsų sąskaita.\n  wrong: Ko norėtumėte?',
     );
   await expect(page.getByText('There already')).toBeVisible();
   await expect(page.getByText('Time: Present', { exact: true })).toBeVisible();
+  await expect(page.getByText('At the café', { exact: true })).toBeVisible();
   await inspect(page, 'a list with problems');
 });
 
@@ -1731,6 +1847,98 @@ test('a price and a time', async ({ page }) => {
   await answer(page);
   await expect(page.getByText('Not quite')).toHaveCount(0);
   await inspect(page, 'what time is it?, answered');
+});
+
+/** The same as for the other exercises, in app.spec.ts: everything is in view in Safari on a usual iPhone. */
+async function expectToFitAnIPhone(page: Page) {
+  const usual = page.viewportSize();
+  await page.setViewportSize(devices['iPhone 15'].viewport);
+  const hidden = () => page.getByRole('main').evaluate((main) => main.scrollHeight - main.clientHeight);
+  await expect.poll(hidden).toBe(0);
+  if (usual) await page.setViewportSize(usual);
+}
+
+const atTheCafe: Talk = {
+  kind: 'talk',
+  id: 't-kavineje',
+  lt: 'Ko norėtumėte? Norėčiau arbatos. Su pienu ar be pieno? Be pieno, prašau.',
+  en: 'At the café',
+  people: [
+    { name: 'The waiter', voice: 'zilvinas' },
+    { name: 'Ona', voice: 'rima' },
+  ],
+  turns: [
+    { who: 'The waiter', lt: 'Ko norėtumėte?', en: 'What would you like?' },
+    { who: 'Ona', lt: 'Norėčiau arbatos.', en: 'I’d like some tea.' },
+    { who: 'The waiter', lt: 'Su pienu ar be pieno?', en: 'With milk or without milk?' },
+    { who: 'Ona', lt: 'Be pieno, prašau.', en: 'Without milk, please.' },
+  ],
+  questions: [
+    {
+      question: 'What does Ona want?',
+      answer: 'Tea without milk',
+      wrong: ['Tea with milk', 'Coffee without milk'],
+      replyTo: null,
+    },
+    {
+      question: 'What does Ona say?',
+      answer: 'Be pieno, prašau.',
+      wrong: ['Štai jūsų sąskaita.', 'Ko norėtumėte?'],
+      replyTo: 3,
+    },
+  ],
+};
+
+test('a talk to read along, and one to reply to', async ({ page, isMobile }) => {
+  teach(atTheCafe);
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const text = (await answer.text()).replaceAll('"2d-desimt-euru"', '"t-kavineje"');
+    const swapped = JSON.parse(text, (_, each) => {
+      if (['parduotuve-p1', 'parduotuve-r'].includes(each?.id)) return { ...each, itemIds: [atTheCafe.id] };
+      return each?.id === atTheCafe.id ? atTheCafe : each;
+    });
+    await route.fulfill({ response: answer, json: swapped });
+  });
+  await page.route('**/api/recordings/talks', (route) =>
+    route.fulfill({
+      json: [
+        { text: 'ko norėtumėte', voice: 'zilvinas', hash: 'c'.repeat(64) },
+        { text: 'norėčiau arbatos', voice: 'rima', hash: 'd'.repeat(64) },
+        { text: 'su pienu ar be pieno', voice: 'zilvinas', hash: 'e'.repeat(64) },
+        { text: 'be pieno prašau', voice: 'rima', hash: 'f'.repeat(64) },
+      ],
+    }),
+  );
+  await page.goto('/lesson/parduotuve-p1');
+  await expect(page.getByRole('heading', { name: 'What does Ona want?' })).toBeVisible();
+  await inspect(page, 'a talk');
+  if (isMobile) await expectToFitAnIPhone(page);
+  await answerWrongly(page);
+  await expect(page.getByText('I’d like some tea.')).toBeVisible();
+  await inspect(page, 'a talk, answered');
+  await answerNext(page);
+
+  await page.goto('/lesson/parduotuve-r');
+  await expect(page.getByRole('heading', { name: 'What does Ona say?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Listen to The waiter' })).toHaveCount(2);
+  await inspect(page, 'a reply');
+  if (isMobile) await expectToFitAnIPhone(page);
+  // On the smallest phone, the talk has to scroll to it.
+  const usual = page.viewportSize();
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await answerWrongly(page);
+  await expect(page.getByRole('button', { name: /^Be pieno, prašau/ })).toBeInViewport({ ratio: 1 });
+  if (isMobile && usual) await page.setViewportSize(usual);
+  await inspect(page, 'a reply, answered');
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await press(page, 'Can’t listen now');
+  await press(page, 'Continue');
+  await expect(page.getByText('Su pienu ar be pieno?')).toBeVisible();
+  await inspect(page, 'a reply, in writing');
+  await answer(page);
+  await expect(page.getByText('Not quite')).toHaveCount(0);
 });
 
 test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {

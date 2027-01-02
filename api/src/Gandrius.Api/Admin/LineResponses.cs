@@ -41,7 +41,19 @@ internal sealed record AdminLine(
     [property: Description("Compared with what learners have now.")] LineChange Change,
     [property: Description("Not ready yet, so the next release leaves it as it is.")] bool IsHeld,
     [property: Description("Taken out of the course. Lessons still say where it was.")] bool IsOut,
-    [property: Description("What would stop a release.")] IReadOnlyList<string> Problems);
+    [property: Description("What would stop a release.")] IReadOnlyList<string> Problems,
+    [property: Description("Only for a talk, which has no recording of its own.")] AdminTalk? Talk);
+
+internal sealed record AdminTalk(
+    IReadOnlyList<AdminTurn> Turns,
+    [property: Description("As learners get them. None while the talk has a problem.")] IReadOnlyList<Course.TalkQuestion> Questions);
+
+/// <param name="Voice">Null while nobody in the talk has that name, or a voice that there is.</param>
+/// <param name="Recording">What learners hear now: the one that was chosen for talks, or the usual one of the text if it has this voice.</param>
+/// <param name="NewRecordings">How many in this voice are newer than that one, for someone to choose from.</param>
+/// <param name="Newest">The last of those. Null when there are none.</param>
+internal sealed record AdminTurn(
+    string Who, string Lt, string En, Voice? Voice, Recording? Recording, int NewRecordings, Recording? Newest);
 
 internal enum AdminLineKind
 {
@@ -51,6 +63,7 @@ internal enum AdminLineKind
     Table,
     Pair,
     Number,
+    Talk,
 }
 
 /// <param name="Version">To send back with a change, so that nobody writes over someone else's.</param>
@@ -100,6 +113,7 @@ internal sealed record LinePreview(Item? Finished, IReadOnlyList<LineProblem> Pr
 [JsonDerivedType(typeof(WrittenTable), "table")]
 [JsonDerivedType(typeof(WrittenPair), "pair")]
 [JsonDerivedType(typeof(WrittenNumber), "number")]
+[JsonDerivedType(typeof(WrittenTalk), "talk")]
 internal abstract record WrittenLine(string En)
 {
     public const string Limits = "A line has text on both sides, at most 200 letters in each, and at most 20 answers or tiles.";
@@ -209,4 +223,41 @@ internal sealed record WrittenNumber(string Lt, string En, string Shows) : Writt
     protected override IEnumerable<string> Texts => [Lt, Shows];
 
     protected override LineContent ToContent() => new Domain.Course.Number(Tidy(Lt), Tidy(En), Tidy(Shows));
+}
+
+/// <param name="En">What it's called: "At the café".</param>
+internal sealed record WrittenTalk(
+    string En,
+    IReadOnlyList<Course.TalkPerson> People,
+    IReadOnlyList<Course.TalkTurn> Turns,
+    IReadOnlyList<WrittenQuestion> Questions) : WrittenLine(En)
+{
+    // A null that got into a list is refused, as in a drill.
+    protected override IEnumerable<string> Texts =>
+    [
+        .. People.SelectMany(person => new[] { person?.Name ?? "", person?.Voice ?? "" }),
+        .. Turns.SelectMany(turn => new[] { turn?.Who ?? "", turn?.Lt ?? "", turn?.En ?? "" }),
+        .. Questions.SelectMany(question => question?.Texts ?? [""]),
+    ];
+
+    protected override IEnumerable<IReadOnlyCollection<object?>> Lists =>
+        [People, Turns, Questions, .. Questions.Select(question => question?.Wrong ?? [])];
+
+    protected override LineContent ToContent() => new Domain.Course.Talk(
+        Tidy(En),
+        [.. People.Select(person => new Domain.Course.TalkPerson(Tidy(person.Name), Tidy(person.Voice)))],
+        [.. Turns.Select(turn => new Domain.Course.TalkTurn(Tidy(turn.Who), Tidy(turn.Lt), Tidy(turn.En)))],
+        [
+            .. Questions.Select<WrittenQuestion, Domain.Course.TalkQuestion>(question => question.ReplyTo is { } line
+                ? new ReplyQuestion(line, [.. question.Wrong.Select(Tidy)])
+                : new MeaningQuestion(Tidy(question.Question!), Tidy(question.Answer!), [.. question.Wrong.Select(Tidy)])),
+        ]);
+}
+
+/// <param name="ReplyTo">The line before the one that's asked for, from 1. Null for a question about the talk.</param>
+/// <param name="Question">In English. It doesn't count when a line is asked for, and neither does the answer.</param>
+internal sealed record WrittenQuestion(
+    IReadOnlyList<string> Wrong, int? ReplyTo = null, string? Question = null, string? Answer = null)
+{
+    internal IEnumerable<string> Texts => ReplyTo is null ? [Question ?? "", Answer ?? "", .. Wrong] : Wrong;
 }

@@ -10,6 +10,11 @@
           ["w-teta"]
         ],
         "practice": [["p-1", "p-2", "p-3", "p-4", "p-5"], ["p-6", "p-7", "p-8", "p-9"], []]
+      },
+      {
+        "id": "kavine",
+        "lessons": [["w-kava", "d-kava"], ["w-arbata"]],
+        "practice": [["s-kavineje"], ["p-31", "s-draugai"]]
       }
     ],
     [
@@ -132,6 +137,37 @@
       ]
     },
 
+    { "id": "kavine-1", "name": "Lesson 1", "kind": "new", "parts": 3, "itemIds": ["w-kava", "d-kava"] },
+    {
+      "id": "kavine-p1",
+      "name": "Practice 1",
+      "kind": "variations",
+      "parts": 2,
+      "itemIds": ["w-kava", "d-kava", "s-kavineje"]
+    },
+    {
+      "id": "kavine-b",
+      "name": "Reminder",
+      "kind": "reminder",
+      "parts": 2,
+      "itemIds": ["w-mama", "p-mama", "d-mama", "w-1", "w-2", "w-3", "w-4", "w-5", "d-brolis", "w-teta"]
+    },
+    { "id": "kavine-2", "name": "Lesson 2", "kind": "new", "parts": 3, "itemIds": ["w-arbata"] },
+    {
+      "id": "kavine-p2",
+      "name": "Practice 2",
+      "kind": "variations",
+      "parts": 2,
+      "itemIds": ["p-31", "s-draugai", "w-kava", "d-kava"]
+    },
+    {
+      "id": "kavine-r",
+      "name": "Review",
+      "kind": "review",
+      "parts": 1,
+      "itemIds": ["w-kava", "d-kava", "w-arbata", "s-kavineje", "p-31", "s-draugai"]
+    },
+
     { "id": "darbai-1", "name": "Lesson 1", "kind": "new", "parts": 3, "itemIds": ["w-darbas"] },
     {
       "id": "darbai-p1",
@@ -166,7 +202,7 @@
       "name": "Reminder",
       "kind": "reminder",
       "parts": 2,
-      "itemIds": ["w-mama", "p-mama", "d-mama", "w-1", "w-2", "w-3", "w-4", "w-5", "d-brolis", "w-teta"]
+      "itemIds": ["w-kava", "d-kava", "w-arbata"]
     },
     {
       "id": "darbai-r",

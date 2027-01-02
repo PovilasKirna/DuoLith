@@ -1,6 +1,7 @@
 using Gandrius.Application.Admin;
 using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
+using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
 using Gandrius.Tests.Support;
 
@@ -90,7 +91,7 @@ public sealed class MarkReadyTests
             Task.FromResult<IReadOnlyList<LatestCheck>>(Said);
 
         public Task SaveAsync(
-            Guid by, IReadOnlyList<Check> checks, IReadOnlyList<Guid> takenBack, IReadOnlyDictionary<Guid, string> chosenFor, DateTimeOffset at, CancellationToken cancellationToken) =>
+            Guid by, IReadOnlyList<Check> checks, IReadOnlyList<Guid> takenBack, IReadOnlyDictionary<Guid, SoundPlace> chosenFor, DateTimeOffset at, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 

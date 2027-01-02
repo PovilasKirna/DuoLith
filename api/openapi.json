@@ -53,6 +53,33 @@
         }
       }
     },
+    "/api/recordings/talks": {
+      "get": {
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "The recordings that were chosen for the lines of talks, at most one for each text and voice. A line without one plays the recording of its text, if that has the right voice and says nothing more.",
+        "operationId": "GetRecordingsForTalks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Recording"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          }
+        }
+      }
+    },
     "/api/reports": {
       "post": {
         "tags": [
@@ -3019,13 +3046,21 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Every recording of a text, the newest first.",
+        "summary": "Every recording that a text can play, the newest first.",
         "operationId": "GetRecordingsOf",
         "parameters": [
           {
             "name": "text",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inTalksBy",
+            "in": "query",
+            "description": "Only what the lines of talks with this voice can play, such as rima.",
             "schema": {
               "type": "string"
             }
@@ -3061,6 +3096,16 @@
                   "items": {
                     "$ref": "#/components/schemas/RecordingOfText"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -4333,7 +4378,8 @@
           "change",
           "isHeld",
           "isOut",
-          "problems"
+          "problems",
+          "talk"
         ],
         "type": "object",
         "properties": {
@@ -4408,6 +4454,17 @@
               "type": "string"
             },
             "description": "What would stop a release."
+          },
+          "talk": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only for a talk, which has no recording of its own.",
+                "$ref": "#/components/schemas/AdminTalk"
+              }
+            ]
           }
         }
       },
@@ -4418,7 +4475,8 @@
           "drill",
           "table",
           "pair",
-          "number"
+          "number",
+          "talk"
         ]
       },
       "AdminLines": {
@@ -4443,6 +4501,28 @@
           },
           "editing": {
             "$ref": "#/components/schemas/EditingState"
+          }
+        }
+      },
+      "AdminTalk": {
+        "required": [
+          "turns",
+          "questions"
+        ],
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTurn"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkQuestion"
+            },
+            "description": "As learners get them. None while the talk has a problem."
           }
         }
       },
@@ -4502,6 +4582,63 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AdminTurn": {
+        "required": [
+          "who",
+          "lt",
+          "en",
+          "voice",
+          "recording",
+          "newRecordings",
+          "newest"
+        ],
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "voice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Voice"
+              }
+            ]
+          },
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
+          },
+          "newRecordings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Recording"
+              }
+            ]
           }
         }
       },
@@ -4735,6 +4872,17 @@
               "string"
             ],
             "description": "The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings."
+          },
+          "inTalksBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "When it's chosen for the lines of talks with this voice, and for nothing else.",
+                "$ref": "#/components/schemas/Voice"
+              }
+            ]
           }
         }
       },
@@ -4843,6 +4991,17 @@
           },
           "hash": {
             "type": "string"
+          },
+          "inTalksBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "When it's for the lines of talks with this voice, and for nothing else.",
+                "$ref": "#/components/schemas/Voice"
+              }
+            ]
           }
         }
       },
@@ -5505,6 +5664,9 @@
               }
             ]
           },
+          "isInTalks": {
+            "type": "boolean"
+          },
           "lineId": {
             "type": [
               "null",
@@ -5611,6 +5773,9 @@
           },
           {
             "$ref": "#/components/schemas/ItemNumber"
+          },
+          {
+            "$ref": "#/components/schemas/ItemTalk"
           }
         ],
         "discriminator": {
@@ -5621,7 +5786,8 @@
             "drill": "#/components/schemas/ItemDrill",
             "table": "#/components/schemas/ItemTable",
             "pair": "#/components/schemas/ItemPair",
-            "number": "#/components/schemas/ItemNumber"
+            "number": "#/components/schemas/ItemNumber",
+            "talk": "#/components/schemas/ItemTalk"
           }
         }
       },
@@ -5879,6 +6045,52 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemTalk": {
+        "required": [
+          "people",
+          "turns",
+          "questions",
+          "id",
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "talk"
+            ],
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkPerson"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkTurn"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkQuestion"
             }
           },
           "id": {
@@ -6204,6 +6416,9 @@
           "whom",
           "swapped",
           "shows",
+          "people",
+          "turns",
+          "questions",
           "ready",
           "name",
           "grammar",
@@ -7864,6 +8079,70 @@
           }
         }
       },
+      "TalkPerson": {
+        "required": [
+          "name",
+          "voice"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string"
+          }
+        }
+      },
+      "TalkQuestion": {
+        "required": [
+          "question",
+          "answer",
+          "wrong",
+          "replyTo"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "wrong": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "replyTo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TalkTurn": {
+        "required": [
+          "who",
+          "lt",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
       "Topic": {
         "required": [
           "id",
@@ -8164,6 +8443,9 @@
           },
           {
             "$ref": "#/components/schemas/WrittenLineWrittenNumber"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenTalk"
           }
         ],
         "discriminator": {
@@ -8175,7 +8457,8 @@
             "frame": "#/components/schemas/WrittenLineFrameDrill",
             "table": "#/components/schemas/WrittenLineWrittenTable",
             "pair": "#/components/schemas/WrittenLineWrittenPair",
-            "number": "#/components/schemas/WrittenLineWrittenNumber"
+            "number": "#/components/schemas/WrittenLineWrittenNumber",
+            "talk": "#/components/schemas/WrittenLineWrittenTalk"
           }
         }
       },
@@ -8369,6 +8652,44 @@
           }
         }
       },
+      "WrittenLineWrittenTalk": {
+        "required": [
+          "people",
+          "turns",
+          "questions",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "talk"
+            ],
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkPerson"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkTurn"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WrittenQuestion"
+            }
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
       "WrittenLineWrittenWord": {
         "required": [
           "lt",
@@ -8393,6 +8714,39 @@
           },
           "en": {
             "type": "string"
+          }
+        }
+      },
+      "WrittenQuestion": {
+        "required": [
+          "wrong"
+        ],
+        "type": "object",
+        "properties": {
+          "wrong": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "replyTo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

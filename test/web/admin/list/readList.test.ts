@@ -97,11 +97,14 @@ test.each([
   ['labas = hello\nsyllables:', 'There’s nothing after “syllables:”.'],
   ['Turiu {brolis}. = I have a brother.\nrule: turėti', 'Its gap has to look like this: {brolis:acc}.'],
   ['Turiu {brolis:acc}. = I have a brother.', 'It needs one rule under it, such as “rule: turėti”.'],
-  ['Practice 1\nlabas = hello', 'Only phrases go into Practice. They end with “.”, “?” or “!”.'],
+  ['Practice 1\nlabas = hello', 'Only phrases and talks go into Practice. Phrases end with “.”, “?” or “!”.'],
   ['labas = hello\nsyllables: LA-bas\nsyllables: la-BAS', 'It has “syllables:” twice.'],
   ['gerti = to drink\ntime: now', 'A table can have these times: present, past, future, used to, would.'],
   ['Labas. = Hello.\nshows: 5\nalso: Sveiki.', 'A price, a time or a number can’t have “also:”.'],
-  ['Practice 1\nPenki. = Five.\nshows: 5', 'Only phrases go into Practice. They end with “.”, “?” or “!”.'],
+  [
+    'Practice 1\nPenki. = Five.\nshows: 5',
+    'Only phrases and talks go into Practice. Phrases end with “.”, “?” or “!”.',
+  ],
   [
     '[Šunį] mato katė. = The cat [sees] the dog.\nwho: katė',
     'It needs “who:” and “whom:” under it, such as “who: katė”.',
@@ -135,3 +138,115 @@ test('a word is replaced in the Lithuanian, not in the English', () => {
     'Rima valgo. = Geria, she drinks.\n  also: Ji valgo.\n- wrong tiles: valgo\n  syllables: geria\nvalgo\tgeria',
   );
 });
+
+const TALK = `Talk: At the café
+  person: The waiter, Žilvinas
+  person: Ona, rima
+  The waiter: Ko norėtumėte? = What would you like?
+  Ona: Norėčiau arbatos. = I’d like some tea.
+  question: What does Ona want? = Tea
+  wrong: Coffee
+  wrong: Milk, with sugar
+  reply to: 1
+  wrong: Štai jūsų sąskaita.
+  wrong: Ko norėtumėte?`;
+
+test('a talk has its people, its lines and its questions under it', () => {
+  const found = read(`Practice 2\n${TALK}\n\nMėgstu duoną. = I like bread.\n  also: Aš mėgstu duoną.`);
+  const place = { lesson: 2, isPractice: true };
+  expect(found).toMatchObject([
+    { number: 2, text: 'Talk: At the café', place },
+    { number: 14, place, line: { kind: 'phrase', alternatives: ['Aš mėgstu duoną.'] } },
+  ]);
+  expect(found[0]?.line).toEqual({
+    ...{ kind: 'talk', en: 'At the café' },
+    people: [
+      { name: 'The waiter', voice: 'zilvinas' },
+      { name: 'Ona', voice: 'rima' },
+    ],
+    turns: [
+      { who: 'The waiter', lt: 'Ko norėtumėte?', en: 'What would you like?' },
+      { who: 'Ona', lt: 'Norėčiau arbatos.', en: 'I’d like some tea.' },
+    ],
+    questions: [
+      {
+        replyTo: null,
+        question: 'What does Ona want?',
+        answer: 'Tea',
+        wrong: ['Coffee', 'Milk, with sugar'],
+      },
+      { replyTo: 1, question: null, answer: null, wrong: ['Štai jūsų sąskaita.', 'Ko norėtumėte?'] },
+    ],
+  });
+});
+
+test('two talks can follow each other, and a heading ends the last one', () => {
+  const found = read(`Practice 1\n${TALK}\n${TALK}\nLesson 2:\nbrolis = brother`);
+  expect(found.map(({ line }) => line?.kind)).toEqual(['talk', 'talk', 'word']);
+  expect(found[2]?.place).toEqual({ lesson: 2, isPractice: false });
+});
+
+test('after an empty line, a phrase with a colon isn’t something that someone says in the talk', () => {
+  const [first = '', ...rest] = TALK.split('\n  question');
+  const inParts = [first, ...rest].join('\n\n  question');
+  const found = read(
+    `Practice 1\n${inParts}\n\nONA: Ačiū! = Thanks!\n\nSusitinkame 3:30. = We’re meeting at 3:30.`,
+  );
+  expect(found).toMatchObject([
+    { line: { turns: [{}, {}, { who: 'ONA', lt: 'Ačiū!' }], questions: [{}, {}] } },
+    { line: { kind: 'phrase', lt: 'Susitinkame 3:30.', en: 'We’re meeting at 3:30.' } },
+  ]);
+});
+
+test('a name that is wrong stays in its talk, so that it can be corrected', () => {
+  const [found, ...others] = read(`Practice 1\n${TALK.replace('  Ona:', '  Onna:')}`);
+  expect(found).toMatchObject({ line: { turns: [{ who: 'The waiter' }, { who: 'Onna' }] } });
+  expect(others).toEqual([]);
+});
+
+test.each([
+  ['person: Ona', 'A person needs a name and a voice'],
+  ['question: What does Ona want?', 'A question needs its answer'],
+  ['reply to: the waiter', 'needs the number of a line'],
+  ['wrong: Tea', 'has to stand under “question:”'],
+  ['Ona: Labas!', '“Ona:” needs the Lithuanian'],
+  [`Ona: ${'a'.repeat(201)} = Hello`, 'longer than 200 letters'],
+  [`reply to: 1\nwrong: ${'a'.repeat(150)} = ${'a'.repeat(150)}`, 'longer than 200 letters'],
+  ['reply to: 1\nwrong:', 'nothing after “wrong:”'],
+])('a talk with “%s” says what is missing', (own, why) => {
+  expect(linesOf(`Practice 1\nTalk: Hello\n${own}`)).toEqual([expect.stringContaining(why)]);
+});
+
+test('a talk doesn’t go into a lesson', () => {
+  expect(linesOf(TALK)).toEqual(['A talk only goes into Practice.']);
+});
+
+test('a word is replaced in the lines and the wrong replies of a talk, not in its English', () => {
+  const talk = (word: string, capital: string) =>
+    `Ona: ${capital}! = Ačiu!
+question: Is it ačiu? = Yes
+wrong: No, ačiu
+reply to: 1
+wrong: Ne, ${word}.
+question: And now? = Ačiu
+wrong: Not ačiu`;
+  expect(replaceInList(talk('ačiu', 'Ačiu'), 'ačiu', 'ačiū')).toBe(talk('ačiū', 'Ačiū'));
+});
+
+test('the names in a talk stay, also when the word is one', () => {
+  const list = (word: string) => `person: Ona, rima
+Ona: Aš esu ${word}. = I’m Ona.
+Čia: ${word}. = Here: Ona.`;
+  expect(replaceInList(list('Ona'), 'Ona', 'Onutė')).toBe(list('Onutė'));
+});
+
+test.each(['\t', '-\t', '  '])(
+  'a line can start with tabs or spaces when a word is replaced: %j',
+  (start) => {
+    const list = (word: string) =>
+      ['person: Ona, rima', `Ona:\t${word}! = ačiu`, `${word} = ačiu`, `${word}\tačiu\t`, `also: ${word}`]
+        .map((line) => start + line)
+        .join('\r\n');
+    expect(replaceInList(list('ačiu'), 'ačiu', 'ačiū')).toBe(list('ačiū'));
+  },
+);

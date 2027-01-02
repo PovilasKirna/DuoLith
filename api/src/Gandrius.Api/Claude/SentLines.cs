@@ -23,7 +23,8 @@ internal static partial class SentLines
         table: a verb in all persons. "lt" is its infinitive, and "form" its time as in a frame, such as "prs".
         pair: who does it to whom. "lt" such as "[Šunį] mato katė.", "en" such as "The cat [sees] the dog.", and "who" and "whom" with the ids of two lines of words that have a picture.
         number: a price, a time or a number. "shows" is what it means in digits: "15 €", "3:30" or "15".
-        "lesson" counts from 1. With "isPractice", a phrase goes into the Practice sentences after that lesson, and not into the lesson.
+        talk: a short talk between two people, only for Practice. "en" is what it's called, such as "At the café". "people" are two, each with a "name" in English, such as "The waiter", and a "voice": "rima" for a woman or "zilvinas" for a man. "turns" are two to four lines, each with "who" says it, "lt" and "en". "questions" are two or three, and learners get one of them each time. One about the talk has "question" and "answer" in English, and two "wrong" answers about the same things, such as "Tea with milk" when it's "Tea without milk". At least one asks for a missing line: "replyTo" is the number of the line before it, from 1, where the other person speaks next, and "wrong" has two Lithuanian lines that nobody could say there. No answer can come twice in a talk.
+        "lesson" counts from 1. With "isPractice", a phrase or a talk goes into the Practice after that lesson, and not into the lesson.
         """;
 
     private const int MostLines = 200;
@@ -46,9 +47,10 @@ internal static partial class SentLines
             throw new McpException($"Nothing was done, because line {number} can't be read. {WrittenLine.Limits}");
         }
 
-        if (line.IsPractice && line.Line is not WrittenPhrase)
+        if (!line.IsInTheRightPlace)
         {
-            throw new McpException($"Nothing was done, because line {number} isn't a phrase. Only those go into Practice.");
+            throw new McpException(
+                $"Nothing was done, because line {number} is in the wrong place. Only phrases and talks go into Practice, and talks only there.");
         }
 
         return new PlacedLine(line.Lesson, line.IsPractice, content);

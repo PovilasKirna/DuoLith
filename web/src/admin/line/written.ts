@@ -8,14 +8,27 @@ export const MAX_LENGTH = 200;
 export const MOST_TEXTS = 20;
 
 /** The Lithuanian as it's written, which has a gap when it's a drill. */
-export const lithuanianOf = (line: WrittenLine) => (line.kind === 'frame' ? line.frame : line.lt);
+export function lithuanianOf(line: WrittenLine): string {
+  if (line.kind === 'talk') return line.turns.map(({ lt }) => lt).join(' ');
+  return line.kind === 'frame' ? line.frame : line.lt;
+}
+
+export type WrittenTalk = Extract<WrittenLine, { kind: 'talk' }>;
+export type WrittenQuestion = WrittenTalk['questions'][number];
+
+/** Whether a question of a talk asks for a line of it, and not about what it says. */
+export const isReply = ({ replyTo }: WrittenQuestion) => typeof replyTo === 'number';
 
 /** The server puts the fields in an order of its own. One without a value is the same as one that isn't there. */
 const inOrder = (line: WrittenLine) =>
-  JSON.stringify(
-    Object.entries(line)
-      .filter(([, value]) => value !== null)
-      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  JSON.stringify(line, (_, part) =>
+    part && typeof part === 'object' && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part)
+            .filter(([, value]) => value !== null)
+            .sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : part,
   );
 export const isSame = (one: WrittenLine, other: WrittenLine) => inOrder(one) === inOrder(other);
 
@@ -27,6 +40,12 @@ export function isFilledIn(line: WrittenLine): boolean {
   if (line.kind === 'drill') texts.push(line.tip, ...line.options.map(({ text }) => text));
   if (line.kind === 'pair') texts.push(line.who, line.whom);
   if (line.kind === 'number') texts.push(line.shows);
+  if (line.kind === 'talk') {
+    texts.push(...line.people.map(({ name }) => name));
+    texts.push(...line.turns.flatMap(({ who, lt, en }) => [who, lt, en]));
+    for (const asked of line.questions)
+      texts.push(...asked.wrong, ...(isReply(asked) ? [] : [asked.question ?? '', asked.answer ?? '']));
+  }
   return texts.every((text) => text.trim());
 }
 
@@ -58,6 +77,14 @@ export function replaceWord(line: WrittenLine, wrong: string, right: string): Wr
       };
     case 'frame':
       return { ...line, frame: fix(line.frame) };
+    case 'talk':
+      return {
+        ...line,
+        turns: line.turns.map((turn) => ({ ...turn, lt: fix(turn.lt) })),
+        questions: line.questions.map((asked) =>
+          isReply(asked) ? { ...asked, wrong: asked.wrong.map(fix) } : asked,
+        ),
+      };
   }
 }
 

@@ -80,6 +80,8 @@ Most sections look like this, with 15 or 16 lessons:
 
 **How much is it? What time is it?** Someone says a price or a time, and learners pick it. The wrong prices sound alike: 5, 15, 50 and 55. The wrong times have the hour before or after it, because *pusė keturių* is half past three. The same works for a number alone.
 
+**A short talk** is the last exercise of a Practice that has one, and of the test. Two people say two to four lines, such as in a café. Then there's a question about it, *What does Ona want?*, or one line is missing and learners pick what to say. The first time they read along while it plays. After that they only hear it, and each lesson asks another question. It's in the place of one of the 8 exercises, and a lesson never has more than one. [The design](design/short-talks.md) has all of it.
+
 Reminder and Practice go from tiles to hearing and writing in the same way.
 
 **The last lesson can be the hard one:** longer, without tiles, and with lines from earlier steps. Without a mistake, the step turns gold. The test is always the hard one. Gold means one thing only: you did this without help and without a mistake. So it never goes away, and nothing else gives it.
@@ -156,6 +158,14 @@ So today, someone who finishes level 7 has met the grammar of B1 and a little of
 - **It's about something.** "Is grandma at home?" is better than "The grandma has the table."
 - **About five for each New step,** spread over its patterns. So about ten for a section.
 
+**For short talks,** in levels 3 and 4:
+
+- **Something happens in it.** Someone orders, asks the way or says what hurts.
+- **Each line fits the level,** as any sentence does. Only words that were taught by then, also in the wrong replies.
+- **The wrong answers are about the same things.** "Tea with milk" makes people listen. "A red car" doesn't.
+- **A wrong reply is wrong for everybody.** *Su pienu, prašau* isn't what Ona says, but it's a good answer to the waiter. So it can't be a wrong one.
+- **One for each section,** in its last Practice.
+
 ## What brings things back
 
 - **In the lesson:** what someone got wrong comes again at the end of the same lesson.
@@ -175,5 +185,5 @@ The numbers of lessons on this page are our first choice. Change them when the a
 
 ## Later
 
-- **Dialogues:** short talks with questions about them, such as ordering in a café. Their [design](design/short-talks.md) is agreed, and not built yet.
+- **Short talks in the course:** the exercise is there, but nobody has written a talk yet. Their [design](design/short-talks.md) says what comes before the first one.
 - **Speaking:** say it and get a score. See the [plan](plan.md).

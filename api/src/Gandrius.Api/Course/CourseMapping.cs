@@ -90,6 +90,16 @@ internal static class CourseMapping
             line.Id, pair.Text, pair.Translation, pair.Swapped, pair.Question, pair.Who, pair.Whom, pair.Tip, DrillForm.Accusative),
         FinishedNumber number => new Number(
             line.Id, number.Text, number.Translation, number.Shows, number.Decoys, number.Question, number.Tip),
+        Domain.Course.Talk talk => new Talk(
+            line.Id,
+            talk.ToWrittenText(),
+            talk.Translation,
+            [.. talk.People.Select(person => new TalkPerson(person.Name, person.Voice))],
+            [.. talk.Turns.Select(turn => new TalkTurn(turn.Who, turn.Text, turn.Translation))],
+            [
+                .. talk.Questions.Select(question => new TalkQuestion(
+                    talk.TextOf(question), talk.AnswerTo(question), question.Wrong, (question as ReplyQuestion)?.ReplyTo)),
+            ]),
         _ => throw new UnreachableException($"Release line {line.Id} isn't finished"),
     };
 }

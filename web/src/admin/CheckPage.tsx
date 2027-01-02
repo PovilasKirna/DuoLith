@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import type { AdminLine, Recording } from '@/api/admin';
+import type { Recording } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { useLessonKeys } from '@/exercises/keys';
 import { PageFooter } from '@/layout/Frame';
@@ -14,10 +14,12 @@ import { AdminHeader } from './AdminFrame';
 import { useCheck, WaitingNotice } from './CheckData';
 import { TopicSelect, useChoice } from './ChoiceFields';
 import type { Subject } from './checkbook';
-import { type Choice, chosen, goOnAfter, linesIn } from './choice';
+import { type Choice, chosen, entriesIn, goOnAfter } from './choice';
+import { type Entry, isTalk } from './entries';
 import { NoteDialog } from './NoteDialog';
+import { TalkShown } from './TalkShown';
 import { useAdmin } from './useAdmin';
-import { capital, inWords, KINDS, oldInWords, saidBy, voiceName, wrongWords } from './words';
+import { capital, inWords, kindOf, oldInWords, saidBy, voiceName, wrongWords } from './words';
 
 const LOAD_AHEAD = 3;
 
@@ -37,7 +39,7 @@ export function CheckPage() {
 
 /** What was just found wrong. It can still be explained or taken back, while the next line is there already. */
 type Found = {
-  line: AdminLine;
+  entry: Entry;
   recording: Recording | null;
   subject: Subject;
   ids: string[];
@@ -46,11 +48,14 @@ type Found = {
 };
 
 function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void }) {
-  const { lines, topics, book, said, noteChosen } = useCheck();
+  const { entries, topics, book, said, noteChosen } = useCheck();
   // Fixed from the start. Otherwise a line would be gone as soon as it's checked, and nobody could go back to it.
   const [queue] = useState(() => {
-    const found = chosen({ lines, topics }, choice, said);
-    return choice.show ? found : goOnAfter({ lines, topics }, found, said.lastLineId);
+    // A line of a talk without a recording has nothing to say something about.
+    const found = chosen({ entries, topics }, choice, said).filter(
+      (one) => one.about !== 'sound' || said.heardIn(one),
+    );
+    return choice.show ? found : goOnAfter({ entries, topics }, found, said.lastLineId);
   });
   const [place, setPlace] = useState(0);
   const [found, setFound] = useState<Found | null>(null);
@@ -58,26 +63,25 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
   const wide = useIsWide();
   const id = useId();
   // A recording can have been made since. Then the line has a sound now.
-  const isHere = (one?: AdminLine) => (other: AdminLine) => other.id === one?.id;
-  const line = lines.find(isHere(queue[place])) ?? queue[place];
+  const entry = entries.find(({ id }) => id === queue[place]?.id) ?? queue[place];
 
   const goOn = () => {
     // Two lines can share a recording, so checking one can finish another that comes later.
     const { stateOf } = book.getSnapshot();
-    const isDone = (one?: AdminLine) => !choice.show && !!one && !stateOf(one).isLeft;
+    const isDone = (one?: Entry) => !choice.show && !!one && !stateOf(one).isLeft;
     let next = place + 1;
     while (isDone(queue[next])) next++;
     setPlace(next);
   };
-  const checkRight = (one: AdminLine, recording: Recording | null) => {
+  const checkRight = (one: Entry, recording: Recording | null) => {
     book.check(one, { text: { isRight: true }, sound: { isRight: true } }, recording);
     if (recording && recording !== one.recording) noteChosen(one, recording);
     setFound(null);
     goOn();
   };
-  const checkWrong = (one: AdminLine, recording: Recording | null, subject: Subject) => {
+  const checkWrong = (one: Entry, recording: Recording | null, subject: Subject) => {
     const ids = book.check(one, { [subject]: { isRight: false } }, recording);
-    setFound({ line: one, recording, subject, ids, place });
+    setFound({ entry: one, recording, subject, ids, place });
     goOn();
   };
   const undo = ({ ids, place: before }: Found) => {
@@ -88,13 +92,13 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
   const addNote = (note: string) => {
     setNoting(false);
     if (!found) return;
-    const ids = book.check(found.line, { [found.subject]: { isRight: false, note } }, found.recording);
+    const ids = book.check(found.entry, { [found.subject]: { isRight: false, note } }, found.recording);
     book.takeBack(found.ids);
     setFound({ ...found, ids, note });
   };
 
   // Going through what's left counts all of the topic, and anything else only what was asked for.
-  const all = linesIn({ lines, topics }, choice);
+  const all = entriesIn({ entries, topics }, choice);
   const [done, total] =
     choice.show || choice.words
       ? [Math.min(place + 1, queue.length), queue.length]
@@ -123,13 +127,13 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
       </div>
       <WaitingNotice />
       {found && <FoundWrong found={found} onNote={() => setNoting(true)} onUndo={() => undo(found)} />}
-      {line ? (
-        <OneLine
+      {entry ? (
+        <OneEntry
           key={place}
-          line={line}
+          entry={entry}
           ahead={queue.slice(place + 1, place + 1 + LOAD_AHEAD)}
-          onRight={(recording) => checkRight(line, recording)}
-          onWrong={(subject, recording) => checkWrong(line, recording, subject)}
+          onRight={(recording) => checkRight(entry, recording)}
+          onWrong={(subject, recording) => checkWrong(entry, recording, subject)}
           onSkip={goOn}
           onBack={() => setPlace(Math.max(0, place - 1))}
         />
@@ -142,7 +146,7 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
       )}
       {found && isNoting && (
         <NoteDialog
-          line={found.line}
+          line={found.entry}
           title={`Why is the ${found.subject} wrong?`}
           first={found.note}
           onSave={addNote}
@@ -154,14 +158,14 @@ function Listening({ choice, onAgain }: { choice: Choice; onAgain: () => void })
 }
 
 function FoundWrong({ found, onNote, onUndo }: { found: Found; onNote: () => void; onUndo: () => void }) {
-  const { line, subject, note } = found;
+  const { entry, subject, note } = found;
   const { me } = useAdmin();
   const wide = useIsWide();
   return (
     <div className="mx-auto flex w-full max-w-155 items-center gap-3 rounded-2xl bg-soft px-4 py-1.5 tiny:gap-1 tiny:px-3 text-sm">
       <p role="status" className="min-w-0 flex-1">
-        <b lang="lt" className="block truncate">
-          {line.lt}
+        <b lang={isTalk(entry) ? undefined : 'lt'} className="block truncate">
+          {isTalk(entry) ? entry.en : entry.lt}
         </b>{' '}
         <span className="block truncate">
           {capital(wrongWords[subject])}
@@ -171,7 +175,7 @@ function FoundWrong({ found, onNote, onUndo }: { found: Found; onNote: () => voi
       {/* A phone has no room for it. There, the list leads to the line. */}
       {wide && subject === 'text' && me.rights.includes('edit-course') && (
         <Button asChild variant="link" size="sm" className="shrink-0">
-          <Link to="/admin/course/line/$lineId" params={{ lineId: line.id }}>
+          <Link to="/admin/course/line/$lineId" params={{ lineId: entry.lineId }}>
             Correct it
           </Link>
         </Button>
@@ -186,10 +190,10 @@ function FoundWrong({ found, onNote, onUndo }: { found: Found; onNote: () => voi
   );
 }
 
-type OneLineProps = {
-  line: AdminLine;
+type OneEntryProps = {
+  entry: Entry;
   /** Their recordings are loaded already, so that they play at once. */
-  ahead: AdminLine[];
+  ahead: Entry[];
   onRight: (heard: Recording | null) => void;
   onWrong: (subject: Subject, heard: Recording | null) => void;
   onSkip: () => void;
@@ -199,7 +203,7 @@ type OneLineProps = {
 /** Keys that a focused button or list uses itself. */
 const OWN_KEYS = ['Enter', ' ', 'ArrowLeft'];
 
-function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps) {
+function OneEntry({ entry, ahead, onRight, onWrong, onSkip, onBack }: OneEntryProps) {
   const { topics, said } = useCheck();
   const sound = useSound();
   const wide = useIsWide();
@@ -207,11 +211,12 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
   const [heard, setHeard] = useState<string | null>(null);
   const presses = useRef(0);
   const [problem, setProblem] = useState<string | null>(null);
-  const recording = said.heardIn(line);
-  const isNew = !!recording && recording !== line.recording;
-  const state = said.stateOf(line);
-  const old = line.recording ? oldInWords(said.soundOf(line.recording.hash)) : null;
-  const topic = topics.find(({ id }) => id === line.topicId);
+  const recording = said.heardIn(entry);
+  const hasText = entry.about !== 'sound';
+  const isNew = !!recording && recording !== entry.recording;
+  const state = said.stateOf(entry);
+  const old = entry.recording ? oldInWords(said.soundOf(entry.recording.hash)) : null;
+  const topic = topics.find(({ id }) => id === entry.topicId);
 
   async function play() {
     if (!recording) return;
@@ -253,7 +258,7 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
     const press = {
       ' ': play,
       Enter: sayRight,
-      t: () => onWrong('text', recording),
+      t: hasText ? () => onWrong('text', recording) : undefined,
       s: recording ? () => onWrong('sound', recording) : undefined,
       k: onSkip,
       ArrowLeft: onBack,
@@ -283,30 +288,37 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
             }}
           >
             <span className="sr-only">
-              Listen to <span lang="lt">{line.lt}</span>
+              Listen to <span lang="lt">{entry.lt}</span>
             </span>
             <Icon name="vol" size={54} />
           </Button>
         ) : (
-          <p className="text-muted">This line has no sound yet.</p>
+          entry.about !== 'text' && <p className="text-muted">This line has no sound yet.</p>
         )}
         <h2
           ref={heading}
           tabIndex={-1}
-          lang="lt"
+          lang={isTalk(entry) ? undefined : 'lt'}
           className="text-balance text-3xl leading-tight font-bold wrap-anywhere outline-none tiny:text-2xl"
         >
-          {line.lt}
+          {isTalk(entry) ? entry.en : entry.lt}
         </h2>
-        <p className="text-balance text-xl leading-snug">{line.en}</p>
+        {entry.talk ? (
+          <div className="w-full max-w-lg">
+            <TalkShown {...entry.talk} />
+          </div>
+        ) : (
+          <p className="text-balance text-xl leading-snug">{entry.en}</p>
+        )}
         <p className="text-sm text-muted">
-          {KINDS[line.kind]}
+          {kindOf(entry)}
           {topic && (
             <>
               {' in “'}
               <span lang="lt">{topic.name}</span>”
             </>
           )}
+          {isTalk(entry) && <span className="block">Each line comes later for its sound.</span>}
           {recording && !recording.says && (
             <span className="block">Said by {voiceName(recording.voice)}</span>
           )}
@@ -322,7 +334,7 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
         </p>
         {(state.text || state.sound) && (
           <Said by={saidBy(state)}>
-            {inWords(state, isNew ? 'a new one' : recording ? 'the usual one' : 'nothing')}
+            {inWords(state, isNew ? 'a new one' : recording ? 'the usual one' : 'nothing', entry.about)}
           </Said>
         )}
       </div>
@@ -332,9 +344,11 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
           {!wide && skip}
           <div className="flex gap-3 tiny:gap-2">
             {wide && skip}
-            <Button variant="secondary" size="half" onClick={() => onWrong('text', recording)}>
-              Text is wrong
-            </Button>
+            {hasText && (
+              <Button variant="secondary" size="half" onClick={() => onWrong('text', recording)}>
+                Text is wrong
+              </Button>
+            )}
             {recording && (
               <Button variant="secondary" size="half" onClick={() => onWrong('sound', recording)}>
                 Sound is wrong
@@ -343,10 +357,10 @@ function OneLine({ line, ahead, onRight, onWrong, onSkip, onBack }: OneLineProps
           </div>
           <Button onClick={sayRight}>
             <Icon name="check" size={22} weight={3} />
-            {recording ? 'Both are right' : 'The text is right'}
+            {!hasText ? 'The sound is right' : recording ? 'Both are right' : 'The text is right'}
           </Button>
         </Buttons>
-        {wide && <Keys hasSound={!!recording} />}
+        {wide && <Keys hasText={hasText} hasSound={!!recording} />}
       </Always>
     </div>
   );
@@ -366,7 +380,7 @@ function Said({ by, children }: { by: string | null; children: string }) {
   );
 }
 
-function Keys({ hasSound }: { hasSound: boolean }) {
+function Keys({ hasText, hasSound }: { hasText: boolean; hasSound: boolean }) {
   const key = (name: string, does: ReactNode) => (
     <span>
       <kbd className="rounded-lg border-2 border-line px-1.5 font-sans font-semibold">{name}</kbd> {does}
@@ -375,8 +389,8 @@ function Keys({ hasSound }: { hasSound: boolean }) {
   return (
     <p className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted">
       {hasSound && key('Space', 'hear it')}
-      {key('Enter', hasSound ? 'both right' : 'text is right')}
-      {key('T', 'text')}
+      {key('Enter', !hasText ? 'sound is right' : hasSound ? 'both right' : 'text is right')}
+      {hasText && key('T', 'text')}
       {hasSound && key('S', 'sound')}
       {key('K', 'skip')}
       {key('←', 'back')}

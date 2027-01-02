@@ -38,6 +38,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/recordings/talks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The recordings that were chosen for the lines of talks, at most one for each text and voice. A line without one plays the recording of its text, if that has the right voice and says nothing more. */
+    get: operations['GetRecordingsForTalks'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/reports': {
     parameters: {
       query?: never;
@@ -872,7 +889,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Every recording of a text, the newest first. */
+    /** Every recording that a text can play, the newest first. */
     get: operations['GetRecordingsOf'];
     put?: never;
     /**
@@ -1248,13 +1265,19 @@ export interface components {
       isOut: boolean;
       /** @description What would stop a release. */
       problems: string[];
+      talk: null | components['schemas']['AdminTalk'];
     };
     /** @enum {unknown} */
-    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table' | 'pair' | 'number';
+    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table' | 'pair' | 'number' | 'talk';
     AdminLines: {
       topics: components['schemas']['AdminTopic'][];
       lines: components['schemas']['AdminLine'][];
       editing: components['schemas']['EditingState'];
+    };
+    AdminTalk: {
+      turns: components['schemas']['AdminTurn'][];
+      /** @description As learners get them. None while the talk has a problem. */
+      questions: components['schemas']['TalkQuestion'][];
     };
     AdminTopic: {
       id: string;
@@ -1267,6 +1290,16 @@ export interface components {
       practice: string[][];
       state: components['schemas']['TopicState'];
       problems: string[];
+    };
+    AdminTurn: {
+      who: string;
+      lt: string;
+      en: string;
+      voice: null | components['schemas']['Voice'];
+      recording: null | components['schemas']['Recording'];
+      /** Format: int32 */
+      newRecordings: number;
+      newest: null | components['schemas']['Recording'];
     };
     AnswerConflict: {
       isEditingOff: boolean;
@@ -1333,6 +1366,7 @@ export interface components {
       note?: null | string;
       /** @description The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings. */
       chosenFor?: null | string;
+      inTalksBy?: null | components['schemas']['Voice'];
     };
     CheckResponse: {
       /** Format: uuid */
@@ -1366,6 +1400,7 @@ export interface components {
       lineId: string;
       text: string;
       hash: string;
+      inTalksBy?: null | components['schemas']['Voice'];
     };
     CodeResponse: {
       result: components['schemas']['CodeResult'];
@@ -1545,6 +1580,7 @@ export interface components {
       roleAfter?: null | components['schemas']['Role'];
       recordingBefore?: null | components['schemas']['Recording'];
       recordingAfter?: null | components['schemas']['Recording'];
+      isInTalks?: boolean;
       lineId?: null | string;
       topicId?: null | string;
       changes?: null | components['schemas']['FieldChange'][];
@@ -1581,7 +1617,8 @@ export interface components {
       | components['schemas']['ItemDrill']
       | components['schemas']['ItemTable']
       | components['schemas']['ItemPair']
-      | components['schemas']['ItemNumber'];
+      | components['schemas']['ItemNumber']
+      | components['schemas']['ItemTalk'];
     ItemDrill: {
       /** @enum {string} */
       kind: 'drill';
@@ -1641,6 +1678,16 @@ export interface components {
       form: components['schemas']['DrillForm'];
       forms: string[];
       decoys: string[];
+      id: string;
+      lt: string;
+      en: string;
+    };
+    ItemTalk: {
+      /** @enum {string} */
+      kind: 'talk';
+      people: components['schemas']['TalkPerson'][];
+      turns: components['schemas']['TalkTurn'][];
+      questions: components['schemas']['TalkQuestion'][];
       id: string;
       lt: string;
       en: string;
@@ -1741,6 +1788,9 @@ export interface components {
       | 'whom'
       | 'swapped'
       | 'shows'
+      | 'people'
+      | 'turns'
+      | 'questions'
       | 'ready'
       | 'name'
       | 'grammar'
@@ -2246,6 +2296,22 @@ export interface components {
       /** Format: int32 */
       louder: number;
     };
+    TalkPerson: {
+      name: string;
+      voice: string;
+    };
+    TalkQuestion: {
+      question: string;
+      answer: string;
+      wrong: string[];
+      /** Format: int32 */
+      replyTo: null | number;
+    };
+    TalkTurn: {
+      who: string;
+      lt: string;
+      en: string;
+    };
     Topic: {
       id: string;
       name: string;
@@ -2329,7 +2395,8 @@ export interface components {
       | components['schemas']['WrittenLineFrameDrill']
       | components['schemas']['WrittenLineWrittenTable']
       | components['schemas']['WrittenLineWrittenPair']
-      | components['schemas']['WrittenLineWrittenNumber'];
+      | components['schemas']['WrittenLineWrittenNumber']
+      | components['schemas']['WrittenLineWrittenTalk'];
     WrittenLineFrameDrill: {
       /** @enum {string} */
       kind: 'frame';
@@ -2378,12 +2445,27 @@ export interface components {
       form: string;
       en: string;
     };
+    WrittenLineWrittenTalk: {
+      /** @enum {string} */
+      kind: 'talk';
+      people: components['schemas']['TalkPerson'][];
+      turns: components['schemas']['TalkTurn'][];
+      questions: components['schemas']['WrittenQuestion'][];
+      en: string;
+    };
     WrittenLineWrittenWord: {
       /** @enum {string} */
       kind: 'word';
       lt: string;
       syllables?: null | string;
       en: string;
+    };
+    WrittenQuestion: {
+      wrong: string[];
+      /** Format: int32 */
+      replyTo?: null | number;
+      question?: null | string;
+      answer?: null | string;
     };
     WrittenTopic: {
       name: string;
@@ -2434,6 +2516,33 @@ export interface operations {
     };
   };
   GetRecordings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Recording'][];
+        };
+      };
+      /** @description Not Modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GetRecordingsForTalks: {
     parameters: {
       query?: never;
       header?: never;
@@ -4934,6 +5043,8 @@ export interface operations {
     parameters: {
       query: {
         text: string;
+        /** @description Only what the lines of talks with this voice can play, such as rima. */
+        inTalksBy?: string;
       };
       header?: never;
       path?: never;
@@ -4948,6 +5059,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['RecordingOfText'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */

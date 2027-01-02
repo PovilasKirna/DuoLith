@@ -167,7 +167,7 @@ internal sealed record TopicMade(string Id);
 internal sealed record LineListRequest(IReadOnlyList<LineInList> Lines)
 {
     public const string Limits =
-        "A list has 1 to 200 lines, but no drills with their own choices, and only phrases go into Practice. " + WrittenLine.Limits;
+        "A list has 1 to 200 lines, but no drills with their own choices. Only phrases and talks go into Practice, and talks only there. " + WrittenLine.Limits;
 
     private const int MostLines = 200;
 
@@ -182,10 +182,10 @@ internal sealed record LineListRequest(IReadOnlyList<LineInList> Lines)
             return false;
         }
 
-        foreach (var (lesson, isPractice, line) in Lines)
+        foreach (var placed in Lines)
         {
-            if (!(isPractice ? line is WrittenPhrase : line is not HandDrill)
-                || !line.TryRead(out var content))
+            var (lesson, isPractice, line) = placed;
+            if (!placed.IsInTheRightPlace || line is HandDrill || !line.TryRead(out var content))
             {
                 return false;
             }
@@ -199,7 +199,10 @@ internal sealed record LineListRequest(IReadOnlyList<LineInList> Lines)
 
 /// <param name="Lesson">From 1.</param>
 /// <param name="IsPractice">For the Practice sentences after that lesson, not for the lesson itself.</param>
-internal sealed record LineInList(int Lesson, bool IsPractice, WrittenLine Line);
+internal sealed record LineInList(int Lesson, bool IsPractice, WrittenLine Line)
+{
+    internal bool IsInTheRightPlace => IsPractice ? Line is WrittenPhrase or WrittenTalk : Line is not WrittenTalk;
+}
 
 /// <param name="Number">Without those that their lesson had already.</param>
 internal sealed record LinesAdded(int Number);

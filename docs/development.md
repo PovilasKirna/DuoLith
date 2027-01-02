@@ -100,7 +100,7 @@ export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
 dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
 dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
 dotnet run --project src/Gandrius.Api -- import ../../..   # makes the draft equal to course/ and rules/
-dotnet run --project src/Gandrius.Api -- import-recordings ../../..   # gives each text without a recording the one in course/recordings.yaml
+dotnet run --project src/Gandrius.Api -- import-recordings ../../..   # gives each text without a recording the one in course/recordings.yaml, and the lines of talks those in recordings-by-voice.yaml
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
 dotnet run --project src/Gandrius.Api -- deploy ../../..   # those four together, while other deployments wait
 dotnet run --project src/Gandrius.Api -- compare ../../.. ../../source.json # whether course/ and rules/ are the same as a version
@@ -204,7 +204,24 @@ Numbers:
   Shows: '3:30'
 ```
 
-`Lessons` says what each New step teaches. `Practice` has the sentences that are only in the step after it, one list for each New step and `[]` for none:
+A [talk](design/short-talks.md) is two to four lines between two people, and two or three questions about it. Each has one right answer and two wrong ones. At least one question asks for a reply, and its right answer is the line after the one in `Reply to`. Learners don't get talks yet, so don't add one to the course:
+
+```yaml
+Talks:
+- Id: 3s-kavineje
+  Translation: At the café
+  People:
+  - { Name: The waiter, Voice: zilvinas }
+  - { Name: Ona, Voice: rima }
+  Turns:
+  - { Who: The waiter, Phrase: 'Ko norėtumėte?', Translation: 'What would you like?' }
+  - { Who: Ona, Phrase: Norėčiau arbatos., Translation: I’d like some tea. }
+  Questions:
+  - { Question: 'What does Ona want?', Answer: Some tea, Wrong: [Some coffee, The bill] }
+  - { Reply to: 1, Wrong: ['Štai jūsų sąskaita.', 'Su pienu ar be pieno?'] }
+```
+
+`Lessons` says what each New step teaches. `Practice` has the sentences and talks that are only in the step after it, one list for each New step and `[]` for none:
 
 ```yaml
 Lessons:

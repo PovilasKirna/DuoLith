@@ -46,8 +46,8 @@ internal static class ReleaseEndpoints
     {
         var next = await review.ExecuteAsync(cancellationToken);
         var changes = review.Compare(next);
-        var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
-        var newOnes = await choices.FindNewAsync(cancellationToken);
+        var sounds = await LineSounds.ReadAsync(
+            recordings, choices, [.. changes.Lines.Select(each => each.Line), .. changes.Gone], cancellationToken);
         var editors = await editor.FindLastEditorsAsync(cancellationToken);
         return TypedResults.Ok(new CourseChanges(
             next.Live is { } live ? new LiveVersion(live.Number, live.Since) : null,
@@ -67,8 +67,8 @@ internal static class ReleaseEndpoints
             await editing.FindStateAsync(cancellationToken)));
 
         CourseChange ToChange(ComparedLine line, bool waits, bool isGone) => new(
-            line.ToLine(spoken, newOnes),
-            line.Live?.Lithuanian.First(),
+            line.ToLine(sounds),
+            line.Live?.ToWrittenText(),
             line.Differences,
             editors.GetValueOrDefault(line.Written.Id),
             waits,

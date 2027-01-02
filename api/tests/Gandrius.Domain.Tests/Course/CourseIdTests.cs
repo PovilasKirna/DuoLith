@@ -1,4 +1,5 @@
 using Gandrius.Domain.Course;
+using Gandrius.Tests.Support;
 
 namespace Gandrius.Domain.Tests.Course;
 
@@ -13,6 +14,7 @@ public sealed class CourseIdTests
         { new Table("gerti", "to drink", "prs"), "4t-gerti-prs" },
         { new Pair("[Šunį] mato katė.", "The cat [sees] the dog.", "w-kate", "w-suo"), "4r-suni-mato-kate" },
         { new Number("Penkiolika eurų.", "Fifteen euros.", "15 €"), "4n-penkiolika-euru" },
+        { Talks.AtTheCafe, "4s-at-the-cafe" },
         { new Word("…", "…"), "4w" },
     };
 

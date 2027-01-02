@@ -10,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { useCheck } from '../CheckData';
 import { LineBadges } from '../CourseLines';
+import { entriesOf } from '../entries';
 import { capital, KINDS } from '../words';
 import { Finished } from './Finished';
 import { LineConflict } from './LineConflict';
@@ -19,6 +20,7 @@ import { LineLayout, Messages, Notice, Unchecked } from './LineLayout';
 import { LineProblems } from './LineProblems';
 import { LineSound } from './LineSound';
 import { LineTries } from './LineTries';
+import { TalkSounds } from './TalkSounds';
 import { type LineEditing, useLine } from './useLine';
 import { usePreview } from './usePreview';
 import { isFilledIn, replaceWord, whereIn } from './written';
@@ -144,7 +146,7 @@ function Editor({ line, listed, written, topics, editing }: Props) {
       heading={<span lang="lt">{listed.lt}</span>}
       detail={`${KINDS[listed.kind]} in ${whereIn(line, topics)}.${last ? ` ${capital(inWords(last))}.` : ''}`}
       topic={topic}
-      badges={<LineBadges line={listed} state={said.stateOf(listed)} />}
+      badges={<LineBadges line={listed} state={said.stateOfLine(listed)} />}
       messages={messages}
       about={
         <>
@@ -153,7 +155,15 @@ function Editor({ line, listed, written, topics, editing }: Props) {
         </>
       }
       buttons={buttons}
-      fields={<LineFields line={written} onChange={editing.write} isFixed={isFixed || isBusy} />}
+      fields={
+        // A field can hold on to something that couldn't go into the text. That goes when the saved text comes back.
+        <LineFields
+          key={editing.replaced}
+          line={written}
+          onChange={editing.write}
+          isFixed={isFixed || isBusy}
+        />
+      }
       found={
         <LineProblems
           problems={problems}
@@ -172,7 +182,13 @@ function Editor({ line, listed, written, topics, editing }: Props) {
           onChange={editing.write}
         />
       }
-      sound={<LineSound line={listed} isUnsaved={isUnsaved} />}
+      sound={
+        listed.talk ? (
+          <TalkSounds line={listed} isUnsaved={isUnsaved} />
+        ) : (
+          entriesOf(listed).map((entry) => <LineSound key={entry.id} entry={entry} isUnsaved={isUnsaved} />)
+        )
+      }
       tries={<LineTries id={line.id} />}
       links={links}
     >

@@ -195,6 +195,55 @@ test('a number goes into a list of its own, and stays a text', () => {
   );
 });
 
+test('a talk goes into a list of its own, with its people, its lines and its questions', () => {
+  const content = {
+    kind: 'talk',
+    translation: 'At the café',
+    people: [
+      { name: 'The waiter', voice: 'zilvinas' },
+      { name: 'Ona', voice: 'rima' },
+    ],
+    turns: [
+      { who: 'The waiter', text: 'Su pienu?', translation: 'With milk?' },
+      { who: 'Ona', text: 'Be pieno.', translation: 'Without milk.' },
+    ],
+    questions: [
+      { kind: 'meaning', question: 'What does Ona want?', answer: 'Tea', wrong: ['Milk', 'Coffee'] },
+      { kind: 'reply', replyTo: 1, wrong: ['Labas.', 'Ačiū.'] },
+    ],
+  };
+  files.writeCourse(root, { ...SOURCE, lines: [...SOURCE.lines, { id: 's-1', topicId: 'raides', content }] });
+  assert.equal(
+    text(TOPIC),
+    `${LETTERS}Talks:
+  - Id: s-1
+    Translation: At the café
+    People:
+      - Name: The waiter
+        Voice: zilvinas
+      - Name: Ona
+        Voice: rima
+    Turns:
+      - Who: The waiter
+        Phrase: Su pienu?
+        Translation: With milk?
+      - Who: Ona
+        Phrase: Be pieno.
+        Translation: Without milk.
+    Questions:
+      - Question: What does Ona want?
+        Answer: Tea
+        Wrong:
+          - Milk
+          - Coffee
+      - Reply to: 1
+        Wrong:
+          - Labas.
+          - Ačiū.
+`,
+  );
+});
+
 test('a table goes into a list of its own', () => {
   const table = { kind: 'table', text: 'būti', translation: 'to be', form: 'prs' };
   files.writeCourse(root, {
@@ -247,6 +296,29 @@ test('a text gets the recording that it has on the live site, and one that is no
   assert.match(
     text('course/recordings.yaml'),
     /^#.*\n#.*\nnaujas: \{hash: b, voice: alice\}\nšuo: \{hash: c, voice: rima\}\n$/,
+  );
+});
+
+test('the line of a talk gets one for each voice, in a file that is only there when it is needed', () => {
+  const file = path.join(root, 'course/recordings-by-voice.yaml');
+  files.addRecordingsByVoice(root, []);
+  assert.equal(fs.existsSync(file), false);
+
+  const one = (voice, hash) => ({ text: 'šuo', hash, voice, way: 'alone', number: null });
+  files.addRecordingsByVoice(root, [one('zilvinas', 'a'), one('rima', 'b')]);
+  files.addRecordingsByVoice(root, [one('zilvinas', 'c')]);
+  assert.match(
+    text('course/recordings-by-voice.yaml'),
+    /^(#.*\n){2}šuo: \[\{hash: b, voice: rima, way: alone\}, \{hash: c, voice: zilvinas, way: alone\}\]\n$/,
+  );
+});
+
+test('a line of a talk can be a word that JavaScript knows too', () => {
+  const recording = { text: 'constructor', hash: 'a', voice: 'rima', way: 'alone', number: null };
+  files.addRecordingsByVoice(root, [recording]);
+  assert.match(
+    text('course/recordings-by-voice.yaml'),
+    /\nconstructor: \[\{hash: a, voice: rima, way: alone\}\]\n$/,
   );
 });
 

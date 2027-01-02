@@ -4,6 +4,8 @@ import { Button } from '@/ui/Button';
 import { Changes } from '../ChangedLine';
 import { useCheck } from '../CheckData';
 import { Badge } from '../CourseLines';
+import { hasSilence } from '../entries';
+import { TalkShown } from '../TalkShown';
 import { KINDS } from '../words';
 
 type Props = {
@@ -87,6 +89,11 @@ function Texts({ change: { line, live, changes } }: { change: CourseChange }) {
         )}
       </p>
       {line.change === 'new' && <p>{line.en}</p>}
+      {line.change === 'new' && line.talk && (
+        <div className="max-w-xl py-2">
+          <TalkShown {...line.talk} />
+        </div>
+      )}
       <Changes changes={rest} />
     </div>
   );
@@ -119,7 +126,7 @@ function Badges({ change: { line } }: { change: CourseChange }) {
           Problem
         </Badge>
       )}
-      {!line.recording && (
+      {hasSilence(line) && (
         <Badge look="yellow" icon="mute">
           No sound
         </Badge>

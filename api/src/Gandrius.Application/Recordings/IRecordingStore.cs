@@ -6,8 +6,19 @@ public interface IRecordingStore
     /// <returns>The recording that each text plays, in the order of the texts.</returns>
     Task<IReadOnlyList<Recording>> ListSpokenAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// A talk has two voices, and plays each text in the voice of the person who says it. These are the ones that were chosen
+    /// for that, and nothing else plays them.
+    /// </summary>
+    /// <returns>At most one for each text and voice, in the order of the texts.</returns>
+    Task<IReadOnlyList<Recording>> ListSpokenByVoiceAsync(CancellationToken cancellationToken);
+
     /// <summary>Lets each text play its recording, unless it has one by now. That one stays.</summary>
+    /// <param name="byVoice">The same for a text in one voice.</param>
     /// <returns>How many were added.</returns>
     Task<int> AddMissingAsync(
-        IReadOnlyList<Recording> recordings, DateTimeOffset at, CancellationToken cancellationToken);
+        IReadOnlyList<Recording> recordings,
+        IReadOnlyList<Recording> byVoice,
+        DateTimeOffset at,
+        CancellationToken cancellationToken);
 }

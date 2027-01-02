@@ -6,10 +6,11 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import type { Speech } from './speech';
 
+/** The ring of the large one stays clear of the slow speaker next to it, and of the hint under it. */
 const sizes = {
-  small: { button: 'icon', icon: 24 },
-  medium: { button: 'icon-lg', icon: 30 },
-  large: { button: 'icon-xl', icon: 60 },
+  small: { button: 'icon', icon: 24, ring: 1.4 },
+  medium: { button: 'icon-lg', icon: 30, ring: 1.4 },
+  large: { button: 'icon-xl', icon: 60, ring: 1.2 },
 } as const;
 
 type Props = {
@@ -17,15 +18,17 @@ type Props = {
   speech: Speech;
   size?: keyof typeof sizes;
   slow?: boolean;
+  /** When “Listen” doesn't say enough. */
+  label?: string;
 };
 
-export function Speaker({ itemId, speech, size = 'small', slow = false }: Props) {
-  const { button, icon } = sizes[size];
+export function Speaker({ itemId, speech, size = 'small', slow = false, label }: Props) {
+  const { button, icon, ring } = sizes[size];
   return (
     <Button
       variant="info"
       size={button}
-      aria-label={slow ? 'Listen slowly' : 'Listen'}
+      aria-label={label ?? (slow ? 'Listen slowly' : 'Listen')}
       onClick={() => speech.say(itemId, { slow })}
     >
       {!slow && speech.plays > 0 && (
@@ -34,7 +37,7 @@ export function Speaker({ itemId, speech, size = 'small', slow = false }: Props)
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-[inherit] border-4 border-baltic"
           initial={{ opacity: 0.5, scale: 1 }}
-          animate={{ opacity: 0, scale: 1.4 }}
+          animate={{ opacity: 0, scale: ring }}
           transition={{ duration: 0.5, ease: 'easeOut', repeat: 1 }}
         />
       )}

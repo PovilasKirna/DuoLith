@@ -41,6 +41,7 @@ const items = ITEMS.map((i) => {
     const { shows, decoys, question, tip } = i;
     return { kind: 'number', ...base, shows, decoys, question, tip };
   }
+  if (i.k === 's') return { kind: 'talk', ...base, people: i.people, turns: i.turns, questions: i.questions };
   // A form's name can hold a comma ("jis, ji and jie form"), so named options are cut only before the next name.
   const options = i.opts
     .split(i.opts.includes('=') ? /,(?=[^,]*=)/ : ',')
@@ -52,10 +53,12 @@ const items = ITEMS.map((i) => {
 const drills = new Set(
   items.filter(({ kind }) => ['drill', 'table', 'pair', 'number'].includes(kind)).map(({ id }) => id),
 );
+const talks = new Set(items.filter(({ kind }) => kind === 'talk').map(({ id }) => id));
 const written = BOOKS.flatMap((b, n) => b.t.filter((t) => t.ls).map((t) => ({ ...t, level: n + 1 })));
 const steps = stepsOf(
   written.map(({ id, level, ls, pr }) => ({ id, level, lessons: ls, practice: pr })),
   (id) => drills.has(id),
+  (id) => talks.has(id),
 );
 const levels = BOOKS.map((b, n) => ({
   number: n + 1,

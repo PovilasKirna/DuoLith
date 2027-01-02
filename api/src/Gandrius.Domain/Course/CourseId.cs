@@ -35,6 +35,8 @@ public static partial class CourseId
             Table table => ("t", $"{table.Text} {table.Form}"),
             Pair pair => ("r", pair.Lithuanian.First()),
             Number number => ("n", number.Text),
+            // Two talks can start with the same words.
+            Talk talk => ("s", talk.Translation),
             _ => throw new ArgumentException($"No id for a {content.GetType().Name}", nameof(content)),
         };
         var words = InPlainLetters(text);

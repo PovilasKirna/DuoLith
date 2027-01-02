@@ -52,7 +52,7 @@ internal static class InsightEndpoints
         [
             .. (await insights.ListLinesAsync(weeks, cancellationToken)).Select(each => new HardLineResponse(
                 each.Line.Id,
-                each.Line.Content.Lithuanian.First(),
+                each.Line.Content.ToWrittenText(),
                 each.Line.Content.Translation,
                 each.Topic.Name,
                 each.Level,

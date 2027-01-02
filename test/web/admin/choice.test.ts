@@ -6,7 +6,7 @@ const letters = line('a', 'Ačiū', 'Thank you', 'raides');
 const present = line('b', 'Tai yra dovana.', 'This is a present.');
 const question = silent(line('c', 'Kada tavo gimtadienis?', 'When is your birthday?'));
 const rain = line('d', 'Lyja.', 'It’s raining.', 'orai');
-const course = { topics, lines: [letters, present, question, rain] };
+const course = { topics, entries: [letters, present, question, rain] };
 
 const wrong = saved('1', 'b', 'sound', { isRight: false });
 const stateOf = ({ id }: { id: string }) => ({
@@ -50,7 +50,7 @@ test('a level, a topic, and the start of words in both languages', () => {
 });
 
 test('it goes on after the last one, and then comes back to the ones before', () => {
-  const order = (last: string | null) => goOnAfter(course, course.lines, last).map(({ id }) => id);
+  const order = (last: string | null) => goOnAfter(course, course.entries, last).map(({ id }) => id);
   expect(order('b')).toEqual(['c', 'd', 'a', 'b']);
   expect(order(null)).toEqual(['a', 'b', 'c', 'd']);
   expect(order('gone')).toEqual(['a', 'b', 'c', 'd']);

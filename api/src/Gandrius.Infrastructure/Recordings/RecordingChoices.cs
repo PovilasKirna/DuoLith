@@ -9,18 +9,33 @@ namespace Gandrius.Infrastructure.Recordings;
 
 internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingChoices
 {
-    public async Task<IReadOnlyList<KeptRecording>> ListAsync(string text, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<KeptRecording>> ListAsync(SoundPlace place, CancellationToken cancellationToken)
+    {
+        var played = await database.FindPlayedAsync(place, cancellationToken);
+        var rows = await database.RecordingsFor(place).AsNoTracking()
+            .OrderByDescending(recording => recording.AddedAt).ThenBy(recording => recording.Hash)
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(row => new KeptRecording(row.ToRecording(), row.AddedAt, row.Hash == played))];
+    }
+
+    public async Task<ILookup<SoundPlace, KeptRecording>> ListInTalksAsync(
+        IReadOnlyCollection<string> texts, CancellationToken cancellationToken)
     {
         var rows = await database.Recordings.AsNoTracking()
-            .Where(recording => recording.Text == text)
-            .OrderByDescending(recording => recording.AddedAt).ThenBy(recording => recording.Hash)
-            .Select(recording => new
+            .Where(row => texts.Contains(row.Text) && row.Says == null && row.Way != RecordingWay.Sentence)
+            .OrderByDescending(row => row.AddedAt).ThenBy(row => row.Hash)
+            .Select(row => new
             {
-                Recording = recording,
-                IsSpoken = database.Spoken.Any(spoken => spoken.Text == text && spoken.Hash == recording.Hash),
+                Recording = row,
+                // Without a choice for the voice, a talk plays what the text plays everywhere else.
+                IsSpoken = database.SpokenByVoice.Any(chosen => chosen.Text == row.Text && chosen.Voice == row.Voice)
+                    ? database.SpokenByVoice.Any(chosen => chosen.Hash == row.Hash)
+                    : database.Spoken.Any(spoken => spoken.Hash == row.Hash),
             })
             .ToListAsync(cancellationToken);
-        return [.. rows.Select(row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken))];
+        return rows.ToLookup(
+            row => new SoundPlace(row.Recording.Text, row.Recording.Voice),
+            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken));
     }
 
     public async Task<IReadOnlyDictionary<string, NewRecordings>> FindNewAsync(CancellationToken cancellationToken)
@@ -36,17 +51,17 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
     }
 
     public Task<bool> ChooseAsync(
-        string text, string hash, string lineId, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
+        SoundPlace place, string hash, string lineId, Guid by, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             RecordingStore.SpokenLock,
             async cancellation =>
             {
-                if (!await database.Recordings.AnyAsync(row => row.Text == text && row.Hash == hash, cancellation))
+                if (!await database.RecordingsFor(place).AnyAsync(row => row.Hash == hash, cancellation))
                 {
                     return false;
                 }
 
-                await database.LetSpeakAsync(text, hash, by, at, cancellation);
+                await database.LetSpeakAsync(place, hash, by, at, cancellation);
 
                 // Always after the other one. Without it, a check that's being saved now would be missed.
                 const long checkLock = CheckStore.CheckLock;

@@ -6,6 +6,7 @@ import { Card, CardTitle } from '@/ui/Card';
 import { Icon } from '@/ui/Icon';
 import { Input } from '@/ui/Input';
 import { useCheck } from '../CheckData';
+import { hasSilence } from '../entries';
 import { Field } from '../Field';
 import { placeOf } from '../problems';
 import { useAdmin } from '../useAdmin';
@@ -29,7 +30,7 @@ export function ReleaseCard({ number, changes, going, isBusy, note, setNote, rel
   const id = useId();
   const { me } = useAdmin();
   const { seen, isSame, editing } = changes;
-  const silent = going.filter(({ line }) => line.change !== 'taken-out' && !line.recording).length;
+  const silent = going.filter(({ line }) => line.change !== 'taken-out' && hasSilence(line)).length;
   const mayRelease = me.rights.includes('release');
   return (
     <Card className="gap-4">

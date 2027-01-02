@@ -46,6 +46,9 @@ public sealed record HistoryEntry(
 
     public Recording? RecordingAfter { get; init; }
 
+    /// <summary>The recording was chosen for talks, and the text plays another one everywhere else.</summary>
+    public bool IsInTalks { get; init; }
+
     /// <summary>When it was about one line.</summary>
     public string? LineId { get; init; }
 

@@ -73,6 +73,8 @@ function answerOf({ exercise, given }: Mistake, item: Item, course: Course): Ans
       ? { how: 'picked', text: picked.lt, lang: 'lt', why: markPicture(item, picked).note }
       : { how: 'picked', text: picked.en, lang: 'en', why: markMeaning(item, picked).note };
   }
+  // A talk is more than one line, so there's no single one to show here.
+  if (item.kind === 'talk') return null;
   if (item.kind === 'drill' && (exercise === 'ending' || exercise === 'letter'))
     return {
       how: 'picked',

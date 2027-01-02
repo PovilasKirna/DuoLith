@@ -84,3 +84,13 @@ internal sealed class SpokenRow
 
     public required string Hash { get; set; }
 }
+
+/// <summary>The recording that a text plays in a talk, for the person with this voice.</summary>
+internal sealed class SpokenByVoiceRow
+{
+    public required string Text { get; init; }
+
+    public required Voice Voice { get; init; }
+
+    public required string Hash { get; set; }
+}

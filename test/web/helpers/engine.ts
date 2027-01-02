@@ -4,7 +4,19 @@ import { createCourse } from '@/engine/course';
 import type { Random } from '@/engine/random';
 import type { StepContext } from '@/engine/steps';
 import { findTopic } from '@/layout/coursePath';
-import type { CourseData, Drill, ItemId, Lesson, Pair, Phrase, Play, SaidNumber, Table, Word } from '@/types';
+import type {
+  CourseData,
+  Drill,
+  ItemId,
+  Lesson,
+  Pair,
+  Phrase,
+  Play,
+  SaidNumber,
+  Table,
+  Talk,
+  Word,
+} from '@/types';
 
 /** What a drill trains comes from the rules in C#, and the file doesn't have it. These are the ones that tests ask about. */
 const trains: Record<ItemId, Pick<Drill, 'form' | 'use'>> = {
@@ -151,6 +163,37 @@ export const puseKeturiu: SaidNumber = {
   decoys: ['4:30', '4:00', '3:00'],
   question: 'What time is it?',
   tip: 'It says that half of the fourth hour has gone.',
+};
+
+export const atTheCafe: Talk = {
+  kind: 'talk',
+  id: '3s-kavineje',
+  lt: 'Ko norėtumėte? Norėčiau arbatos. Su pienu ar be pieno? Be pieno, prašau.',
+  en: 'At the café',
+  people: [
+    { name: 'The waiter', voice: 'zilvinas' },
+    { name: 'Ona', voice: 'rima' },
+  ],
+  turns: [
+    { who: 'The waiter', lt: 'Ko norėtumėte?', en: 'What would you like?' },
+    { who: 'Ona', lt: 'Norėčiau arbatos.', en: 'I’d like some tea.' },
+    { who: 'The waiter', lt: 'Su pienu ar be pieno?', en: 'With milk or without milk?' },
+    { who: 'Ona', lt: 'Be pieno, prašau.', en: 'Without milk, please.' },
+  ],
+  questions: [
+    {
+      question: 'What does Ona want?',
+      answer: 'Tea without milk',
+      wrong: ['Tea with milk', 'Coffee without milk'],
+      replyTo: null,
+    },
+    {
+      question: 'What does Ona say?',
+      answer: 'Be pieno, prašau.',
+      wrong: ['Štai jūsų sąskaita.', 'Ko norėtumėte?'],
+      replyTo: 3,
+    },
+  ],
 };
 
 export const answered = (itemId: ItemId, ok: boolean, repeat = false): GivenAnswer & { repeat: boolean } => ({

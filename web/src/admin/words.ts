@@ -1,5 +1,6 @@
 import type { AdminLine, SavedCheck } from '@/api/admin';
 import type { LineState, Subject } from './checkbook';
+import type { Entry } from './entries';
 
 export const capital = (words: string) => words.slice(0, 1).toUpperCase() + words.slice(1);
 
@@ -10,7 +11,11 @@ export const KINDS: Record<AdminLine['kind'], string> = {
   table: 'Table',
   pair: 'Who and whom',
   number: 'Price, time or number',
+  talk: 'Talk',
 };
+
+/** What kind of thing it is, as an editor would call it. */
+export const kindOf = ({ kind, inTalksBy }: Entry) => (inTalksBy ? 'Line of a talk' : KINDS[kind]);
 
 /** The kinds of exercise, as an editor would call them. */
 export const EXERCISES: Record<string, string> = {
@@ -27,10 +32,12 @@ export const EXERCISES: Record<string, string> = {
   table: 'Table',
   pair: 'Who and whom',
   number: 'Number',
+  talk: 'Talk',
+  reply: 'Reply',
   match: 'Pairs',
 };
 
-const NOT_IN_LITHUANIAN = ['meaning', 'pair', 'number'];
+const NOT_IN_LITHUANIAN = ['meaning', 'pair', 'number', 'talk'];
 /** Of an answer. */
 export const languageOf = (exercise: string) => (NOT_IN_LITHUANIAN.includes(exercise) ? undefined : 'lt');
 
@@ -46,10 +53,11 @@ const UNCHECKED = {
   'a new one': 'new sound to hear',
 };
 
-/** What counts for a line, in words. */
+/** What counts for it, in words. */
 export function inWords(
   { text, sound }: LineState,
   heard: 'nothing' | 'the usual one' | 'a new one',
+  about: Entry['about'],
 ): string {
   const wrong = [text, sound].filter((check) => check?.isRight === false);
   if (wrong.length) {
@@ -58,6 +66,8 @@ export function inWords(
     );
     return capital(parts.join('. The '));
   }
+  if (about === 'text') return text ? 'Text is right' : 'Not checked';
+  if (about === 'sound') return capital(sound ? 'sound is right' : UNCHECKED[heard]);
   if (text && sound) return 'Both are right';
   if (text) return `Text is right, ${UNCHECKED[heard]}`;
   if (sound) return 'Sound is right, text not checked';

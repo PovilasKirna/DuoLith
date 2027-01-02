@@ -102,6 +102,8 @@ From top to bottom:
 - While something is on its way, all the buttons wait. The page says what went wrong right under the field, or above the buttons if there is no field.
 - **When something will be gone,** the button for it is red (`destructive`), and the way back is the main button under it. Then nobody deletes anything by pressing where they always press. Say what will be gone.
 - Green and red are also for right and wrong answers, blue is for anything that makes a sound, and `dark` is for amber backgrounds.
+- **What someone says in a talk is a speech bubble** (`ui/TalkBubble`). It's blue while it's heard, and a tap plays it. Each of the two people has a side.
+- **What plays by itself plays once,** and never without a speaker next to it to hear it again.
 - **One outline, never two.** Something chosen already has a coloured border, so the focus makes that border thicker instead of drawing a ring around it (`ui/Choice`).
 - **No scrollbar of the system inside a page.** A menu, a dialog or a panel uses `ui/ScrollArea`, whose thin bar only shows while someone scrolls. A page has a thin one in our colour.
 - **On a phone, only what's between the bars scrolls** (`layout/Frame`). The page itself never moves, also when someone drags past its end. Buttons that stay in view go in a `PageFooter`. A computer scrolls as a whole next to the menu, so that the scrollbar is at the edge of the window, and so does a low window.

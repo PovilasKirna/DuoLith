@@ -20,14 +20,16 @@ const nameOf = (form) => {
 
 // What the build makes of the course, because that has the drills with their endings and no lines that wait.
 const { items } = JSON.parse(read('web/src/content/course.json')),
-  textOf = new Map(items.map(({ id, lt }) => [id, lt.replace(/[[\]]/g, '')])),
+  textsOf = new Map(
+    items.map(({ id, lt, turns = [{ lt }] }) => [id, turns.map((said) => said.lt.replace(/[[\]]/g, ''))]),
+  ),
   known = new Set();
 for (const [i, name] of Y.load(read('course/course.yaml')).Modules.entries()) {
   const sentences = [];
   for (const file of Y.load(read(`course/${name}/module.yaml`)).Skills) {
     const { Lessons, Practice = [] } = Y.load(read(`course/${name}/skills/${file}`));
-    for (const id of [...Lessons, ...Practice].flat()) {
-      const words = wordsIn(textOf.get(id) ?? '');
+    for (const text of [...Lessons, ...Practice].flat().flatMap((id) => textsOf.get(id) ?? [])) {
+      const words = wordsIn(text);
       for (const word of words) known.add(nameOf(word));
       if (words.length > 1) sentences.push(words.length);
     }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isSame, replaceWord, whereIn } from '@/admin/line/written';
+import { isSame, replaceWord, type WrittenTalk, whereIn } from '@/admin/line/written';
 import type { LineToEdit, WrittenLine } from '@/api/admin';
 import { topics } from '../lines';
 
@@ -35,6 +35,18 @@ test('the order of the fields doesn’t matter', () => {
   const { en, ...rest } = PHRASE;
   expect(isSame({ en, ...rest }, PHRASE)).toBe(true);
   expect(isSame({ ...PHRASE, decoys: [] }, PHRASE)).toBe(false);
+});
+
+test('the order of the fields inside a talk doesn’t matter either, but the order of its questions does', () => {
+  const asked = { replyTo: null, question: 'What is it?', answer: 'Tea', wrong: ['Milk', 'Coffee'] };
+  const reply = { replyTo: 1, question: null, answer: null, wrong: ['Ačiū.', 'Labas.'] };
+  const talk = (...questions: WrittenTalk['questions']): WrittenTalk => ({
+    ...{ kind: 'talk', en: 'At the café', people: [], turns: [] },
+    questions,
+  });
+  const other = { wrong: ['Milk', 'Coffee'], answer: 'Tea', question: 'What is it?' };
+  expect(isSame(talk(asked, reply), talk(other, { wrong: reply.wrong, replyTo: 1 }))).toBe(true);
+  expect(isSame(talk(asked, reply), talk(reply, asked))).toBe(false);
 });
 
 test('it says where a line is used', () => {

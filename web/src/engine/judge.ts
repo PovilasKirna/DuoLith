@@ -1,5 +1,5 @@
 import type { Judge } from '@/app/services';
-import type { Drill, Item, Pair, SaidNumber, Verdict, Word } from '@/types';
+import type { Drill, Item, Pair, SaidNumber, TalkQuestion, Verdict, Word } from '@/types';
 import { fold, normalise, plain } from './text';
 
 const acceptedAnswers = (item: Item) => [
@@ -43,7 +43,7 @@ export const judge: Judge = {
       return { ok: true, showAnswer: true };
 
     const almost = strict ? undefined : accepted.find((answer) => onlyMissesMarks(text, answer));
-    if (almost) return { ok: true, note: `Right. Watch the letters: ${almost}`, showAnswer: true };
+    if (almost) return { ok: true, note: 'Watch the letters:', noteLt: almost, showAnswer: true };
 
     const note = wrongEndingNote(text, plain(item.lt));
     return { ok: false, ...(note && { note }), showAnswer: true };
@@ -95,6 +95,8 @@ export function markMeaning(word: Word, picked: Word): Verdict {
 
 /** The tip explains it either way, because half of the guesses are right. */
 export const markPair = (pair: Pair, picked: string): Verdict => ({ ok: picked === pair.en, note: pair.tip });
+
+export const markTalk = ({ answer }: TalkQuestion, picked: string): Verdict => ({ ok: picked === answer });
 
 export const markNumber = (number: SaidNumber, picked: string): Verdict => ({
   ok: picked === number.shows,

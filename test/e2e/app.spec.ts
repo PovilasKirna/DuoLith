@@ -782,10 +782,8 @@ async function atTyping(page: Page, look: (title: string) => Promise<void>) {
   expect([...met].sort()).toEqual(['Type it in Lithuanian', 'Type what you hear']);
 }
 
-test('typing leaves the question, the letters and Check above the keyboard', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Only for phones');
-  const keyboard = await fakeKeyboard(page);
-  // A phone that doesn't let the line play by itself, so that the hint is there too.
+/** Lets a test refuse to play, as a phone does before the first tap. The hint to tap the speaker comes then. */
+async function refuseSound(page: Page) {
   await page.addInitScript(() => {
     const { get: state } = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state') ?? {};
     const { play } = HTMLMediaElement.prototype;
@@ -800,12 +798,23 @@ test('typing leaves the question, the letters and Check above the keyboard', asy
     };
     speechSynthesis.getVoices = () => [];
   });
+  return (refuses: boolean) =>
+    page.evaluate((silent) => {
+      if (silent) document.documentElement.dataset.silent = 'yes';
+      else delete document.documentElement.dataset.silent;
+    }, refuses);
+}
+
+test('typing leaves the question, the letters and Check above the keyboard', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only for phones');
+  const keyboard = await fakeKeyboard(page);
+  const silence = await refuseSound(page);
   await atTyping(page, async (title) => {
     if (title === 'Type what you hear') {
-      await page.evaluate(() => Object.assign(document.documentElement.dataset, { silent: 'yes' }));
+      await silence(true);
       await page.getByRole('button', { name: 'Listen', exact: true }).click();
       await expect(page.getByText('Tap the speaker to listen')).toBeVisible();
-      await page.evaluate(() => delete document.documentElement.dataset.silent);
+      await silence(false);
     }
     // The window, and what the keyboard leaves of it: an app on the home screen, Safari, and the smallest phones.
     // The phone pushes the page up to show the field, or leaves it where it is.
@@ -963,6 +972,55 @@ test('the mark on a letter never covers it', async ({ page }) => {
   ] as const) {
     await page.setViewportSize({ width, height });
     expect(await room(), `${width} by ${height}`).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('the ring of the speaker stays clear of the slow one and of the hint', async ({ page }) => {
+  const silence = await refuseSound(page);
+  // One has the speakers next to each other, and the other has them under each other on a phone.
+  for (const [lesson, title] of [
+    ['raides-r', 'Which letter do you hear?'],
+    ['labas-r', 'Type what you hear'],
+  ]) {
+    await page.goto(`/lesson/${lesson}`);
+    const heading = page.getByRole('main').getByRole('heading', { level: 1 });
+    await expect(heading).toBeVisible();
+    while ((await heading.innerText()) !== title) {
+      await answer(page);
+      await press(page, 'Continue');
+    }
+    await silence(true);
+    const speaker = page.getByRole('button', { name: 'Listen', exact: true });
+    await speaker.click();
+    await expect(page.getByText('Tap the speaker to listen')).toBeVisible();
+    const room = await speaker.evaluate(async (button: HTMLElement) => {
+      const hint = [...document.querySelectorAll('p')].find(({ textContent }) =>
+        textContent?.startsWith('Tap the'),
+      );
+      const words = document.createRange();
+      words.selectNodeContents(hint as Element);
+      const slow = document.querySelector('[aria-label="Listen slowly"]') as Element;
+      // How far the ring can go to the right or down. Measured first, because the hint goes away for a moment at a tap.
+      const rest = button.getBoundingClientRect();
+      const [toSlow, toHint] = [slow, words].map((other) => {
+        const { left, top } = other.getBoundingClientRect();
+        return Math.max(left - rest.right, top - rest.bottom);
+      }) as [number, number];
+      let reach = 0;
+      button.click();
+      // The ring grows for half a second, twice.
+      const end = performance.now() + 900;
+      while (performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        const ring = button.querySelector('span')?.getBoundingClientRect();
+        const at = button.getBoundingClientRect();
+        if (ring) reach = Math.max(reach, ring.right - at.right, ring.bottom - at.bottom);
+      }
+      return { reach, toSlow, toHint };
+    });
+    expect(room.reach, title).toBeGreaterThan(5);
+    expect(room.toSlow, title).toBeGreaterThan(room.reach);
+    expect(room.toHint, title).toBeGreaterThan(room.reach);
   }
 });
 

@@ -95,6 +95,7 @@ internal sealed record CaseForms(
 [JsonDerivedType(typeof(Table), "table")]
 [JsonDerivedType(typeof(Pair), "pair")]
 [JsonDerivedType(typeof(Number), "number")]
+[JsonDerivedType(typeof(Talk), "talk")]
 internal abstract record Item(string Id, string Lt, string En);
 
 /// <param name="Syllables">Null until somebody has said which one is louder.</param>
@@ -154,6 +155,29 @@ internal sealed record Pair(
 /// <param name="Tip">Null when there's nothing to say about it.</param>
 internal sealed record Number(
     string Id, string Lt, string En, string Shows, IReadOnlyList<string> Decoys, string Question, string? Tip) : Item(Id, Lt, En);
+
+/// <summary>A short talk. Each lesson asks one of its questions.</summary>
+/// <param name="Lt">Everything that's said in it.</param>
+/// <param name="En">What it's called: "At the café".</param>
+internal sealed record Talk(
+    string Id,
+    string Lt,
+    string En,
+    IReadOnlyList<TalkPerson> People,
+    IReadOnlyList<TalkTurn> Turns,
+    IReadOnlyList<TalkQuestion> Questions) : Item(Id, Lt, En);
+
+/// <param name="Name">In English: "The waiter".</param>
+/// <param name="Voice">Who reads it aloud, such as "rima".</param>
+internal sealed record TalkPerson(string Name, string Voice);
+
+/// <param name="Who">The name of one of the people.</param>
+internal sealed record TalkTurn(string Who, string Lt, string En);
+
+/// <param name="Question">In English.</param>
+/// <param name="Answer">In Lithuanian when it's a reply, and in English otherwise. The wrong ones too.</param>
+/// <param name="ReplyTo">The line before the one that's asked for, from 1. Null for a question about the talk.</param>
+internal sealed record TalkQuestion(string Question, string Answer, IReadOnlyList<string> Wrong, int? ReplyTo);
 
 /// <param name="Versions">Those that are known the way they were written, from the first to the last.</param>
 /// <param name="Live">Null before the first release.</param>

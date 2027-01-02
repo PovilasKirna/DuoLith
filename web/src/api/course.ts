@@ -11,6 +11,7 @@ const KINDS: readonly string[] = [
   'table',
   'pair',
   'number',
+  'talk',
 ] satisfies Item['kind'][];
 const knownIn = (items: Schema<'Item'>[]) => items.filter((item): item is Item => KINDS.includes(item.kind));
 

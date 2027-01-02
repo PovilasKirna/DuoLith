@@ -23,7 +23,8 @@ import { Finished } from './Finished';
 import { LineFields } from './LineFields';
 import { LineLayout, Messages, Notice, Unchecked } from './LineLayout';
 import { LineProblems } from './LineProblems';
-import { placesIn, readPlace } from './places';
+import { placeFor, placesIn, readPlace } from './places';
+import { EMPTY_TALK } from './talk';
 import { findUnsaved, keepUnsaved, type Unsaved } from './unsaved';
 import { usePreview } from './usePreview';
 import { useStayOnPage } from './useStayOnPage';
@@ -38,10 +39,11 @@ const KINDS: Record<Kind, string> = {
   table: 'Table of a verb',
   pair: 'Who and whom',
   number: 'Price, time or number',
+  talk: 'Short talk',
 };
 /** What was written as another kind of line, for someone who goes back to it. */
-type Others = { lines: Partial<Record<Kind, WrittenLine>>; lt: string };
-const NO_OTHERS: Others = { lines: {}, lt: '' };
+type Others = { lines: Partial<Record<Kind, WrittenLine>>; lt: string; en: string };
+const NO_OTHERS: Others = { lines: {}, lt: '', en: '' };
 const EMPTY: { [K in Kind]: Extract<WrittenLine, { kind: K }> } = {
   word: { kind: 'word', lt: '', en: '', syllables: null },
   phrase: { kind: 'phrase', lt: '', en: '', alternatives: [], decoys: [] },
@@ -56,8 +58,9 @@ const EMPTY: { [K in Kind]: Extract<WrittenLine, { kind: K }> } = {
   table: { kind: 'table', lt: '', en: '', form: 'prs' },
   pair: { kind: 'pair', lt: '', en: '', who: '', whom: '' },
   number: { kind: 'number', lt: '', en: '', shows: '' },
+  talk: EMPTY_TALK,
 };
-type Draft = Unsaved & { others?: Others };
+type Draft = Unsaved & { others?: Partial<Others> };
 /** The rules only need an id that no line has. */
 const NEW = 'new-line';
 // The answer can get lost after the line was added.
@@ -85,7 +88,9 @@ function NewLine({ topic }: { topic: AdminTopic }) {
   const [draft, setDraft] = useState<Draft>(
     () => findUnsaved(me.learner, key) ?? { version: 0, written: EMPTY.phrase },
   );
-  const { written, place = 'lesson-1', others = NO_OTHERS } = draft;
+  const { written } = draft;
+  const others = { ...NO_OTHERS, ...draft.others };
+  const place = placeFor(written.kind, draft.place ?? 'lesson-1');
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [words, setWords] = useState(0);
@@ -195,7 +200,7 @@ function NewLine({ topic }: { topic: AdminTopic }) {
               value={place}
               onChange={({ target }) => setDraft({ ...draft, place: target.value })}
             >
-              {placesIn(topic).map(({ value, name }) => (
+              {placesIn(topic, written.kind).map(({ value, name }) => (
                 <option key={value} value={value}>
                   {name}
                 </option>
@@ -221,12 +226,16 @@ function NewLine({ topic }: { topic: AdminTopic }) {
   );
 }
 
-/** The same texts as another kind of line. Only an ending drill has its Lithuanian in parts, so that waits meanwhile. */
+/**
+ * The same texts as another kind of line. An ending drill has its Lithuanian in parts, and a talk has many texts of its
+ * own, so what they don't use waits meanwhile.
+ */
 function asKind(written: WrittenLine, kind: Kind, others: Others): Pick<Draft, 'written' | 'others'> {
-  const lt = written.kind === 'frame' ? others.lt : written.lt;
-  const next = { ...EMPTY[kind], ...others.lines[kind], en: written.en } as WrittenLine;
+  const lt = written.kind === 'frame' || written.kind === 'talk' ? others.lt : written.lt;
+  const en = written.kind === 'talk' ? others.en : written.en;
+  const next = { ...EMPTY[kind], ...others.lines[kind] } as WrittenLine;
   return {
-    written: next.kind === 'frame' ? next : { ...next, lt },
-    others: { lines: { ...others.lines, [written.kind]: written, [kind]: undefined }, lt },
+    written: next.kind === 'talk' ? next : next.kind === 'frame' ? { ...next, en } : { ...next, lt, en },
+    others: { lines: { ...others.lines, [written.kind]: written, [kind]: undefined }, lt, en },
   };
 }

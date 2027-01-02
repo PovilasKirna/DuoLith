@@ -1,6 +1,7 @@
-import type { AdminLine, AdminTopic } from '@/api/admin';
+import type { AdminTopic } from '@/api/admin';
 import { fold } from '@/engine/text';
 import type { Snapshot } from './checkbook';
+import { type Entry, isSilent } from './entries';
 
 const SHOWN = ['left', 'text', 'sound', 'silent', 'all'] as const;
 export type Shown = (typeof SHOWN)[number];
@@ -33,47 +34,48 @@ export function readChoice({ level, topic, show, words }: Record<string, unknown
   };
 }
 
-type Course = { topics: AdminTopic[]; lines: AdminLine[] };
+type Course = { topics: AdminTopic[]; entries: Entry[] };
 
-/** The lines of the level or the topic, whether they're checked or not. */
-export function linesIn({ topics, lines }: Course, { level, topic }: Pick<Choice, 'level' | 'topic'>) {
-  if (topic) return lines.filter((line) => line.topicId === topic);
-  if (!level) return lines;
+/** What belongs to the level or the topic, whether they're checked or not. */
+export function entriesIn({ topics, entries }: Course, { level, topic }: Pick<Choice, 'level' | 'topic'>) {
+  if (topic) return entries.filter((entry) => entry.topicId === topic);
+  if (!level) return entries;
   const inLevel = new Set(topics.filter((one) => one.level === level).map(({ id }) => id));
-  return lines.filter((line) => inLevel.has(line.topicId));
+  return entries.filter((entry) => inLevel.has(entry.topicId));
 }
 
 export function chosen(
   course: Course,
   choice: Choice,
   { stateOf, soundOf }: Pick<Snapshot, 'stateOf' | 'soundOf'>,
-): AdminLine[] {
+): Entry[] {
   const typed = fold(choice.words ?? '')
     .split(' ')
     .filter(Boolean);
-  const isShown = (line: AdminLine) => {
+  const isShown = (entry: Entry) => {
     if (choice.show === 'all') return true;
-    if (choice.show === 'silent') return !line.recording;
-    const state = stateOf(line);
+    if (choice.show === 'silent') return isSilent(entry);
+    const state = stateOf(entry);
     if (choice.show === 'text') return state.text?.isRight === false;
     // Learners still hear the wrong one, also when there's a new one to listen to.
     if (choice.show === 'sound')
-      return [state.sound, line.recording && soundOf(line.recording.hash)].some(
+      return [state.sound, entry.recording && soundOf(entry.recording.hash)].some(
         (sound) => sound?.isRight === false,
       );
     return state.isLeft;
   };
-  const hasWords = ({ lt, en }: AdminLine) => {
+  const hasWords = ({ lt, en }: Entry) => {
     const words = fold(`${lt} ${en}`).split(' ');
     return typed.every((start) => words.some((word) => word.startsWith(start)));
   };
-  return linesIn(course, choice).filter((line) => hasWords(line) && isShown(line));
+  return entriesIn(course, choice).filter((entry) => hasWords(entry) && isShown(entry));
 }
 
-/** The same lines, beginning after the one that was checked last, and coming back to the ones before it. */
-export function goOnAfter(course: Course, lines: AdminLine[], lastLineId: string | null): AdminLine[] {
-  const places = new Map(course.lines.map(({ id }, place) => [id, place]));
+/** The same ones, beginning after the line that was checked last, and coming back to the ones before it. */
+export function goOnAfter(course: Course, entries: Entry[], lastLineId: string | null): Entry[] {
+  const places = new Map(course.entries.map(({ id }, place) => [id, place]));
+  // Of a talk, that's its text. The lines after it that are done aren't left any more.
   const last = places.get(lastLineId ?? '') ?? -1;
-  const isLater = ({ id }: AdminLine) => (places.get(id) ?? 0) > last;
-  return [...lines.filter(isLater), ...lines.filter((line) => !isLater(line))];
+  const isLater = ({ id }: Entry) => (places.get(id) ?? 0) > last;
+  return [...entries.filter(isLater), ...entries.filter((entry) => !isLater(entry))];
 }

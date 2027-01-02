@@ -4,6 +4,7 @@ using System.Text.Json;
 using Gandrius.Application.Admin;
 using Gandrius.Application.Course;
 using Gandrius.Application.Recordings;
+using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Checks;
 using Gandrius.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -116,7 +117,7 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
             .OrderByDescending(row => row.Id)
             .ToListAsync(cancellationToken);
         var hashes = changes.Where(row => row.Kind == ChangeKind.RecordingChosen)
-            .SelectMany(row => new[] { ValueOf(row.Before, "hash"), ValueOf(row.After, "hash") })
+            .SelectMany(row => new[] { StoredChange.ValueOf(row.Before, "hash"), StoredChange.ValueOf(row.After, "hash") })
             .Distinct().ToList();
         var recordings = await database.Recordings.AsNoTracking()
             .Where(row => hashes.Contains(row.Hash))
@@ -141,8 +142,9 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
                 ChangeKind.RecordingChosen => entry with
                 {
                     About = course.ByText.GetValueOrDefault(change.Subject)?.Text ?? change.Subject,
-                    RecordingBefore = recordings.GetValueOrDefault(ValueOf(change.Before, "hash") ?? Nothing),
-                    RecordingAfter = recordings.GetValueOrDefault(ValueOf(change.After, "hash") ?? Nothing),
+                    RecordingBefore = recordings.GetValueOrDefault(StoredChange.ValueOf(change.Before, "hash") ?? Nothing),
+                    RecordingAfter = recordings.GetValueOrDefault(StoredChange.ValueOf(change.After, "hash") ?? Nothing),
+                    IsInTalks = change.ReadVoiceInTalks() is not null,
                 },
                 ChangeKind.WordAllowed => entry with { About = change.Subject },
                 ChangeKind.TopicAdded or ChangeKind.TopicChanged => entry with
@@ -234,22 +236,28 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
         if (await releases.FindLiveAsync(cancellationToken) is not { } live
             || await releases.FindAsync(live.Number, cancellationToken) is not { } release)
         {
-            return new LiveLines([]);
+            return new LiveLines([], []);
         }
 
+        var lines = (
+            from level in release.Course.Levels
+            from topic in level.Topics
+            from line in release.Course.LinesOf(release.Course.FindTopic(topic.Id)!)
+            select (Line: line, Live: new LiveLine(
+                line.Id,
+                line.Content.ToWrittenText(),
+                line.Content.Translation,
+                topic.Id,
+                topic.Name,
+                topic.Translation))).ToList();
         return new LiveLines(
-        [
-            .. from level in release.Course.Levels
-               from topic in level.Topics
-               from line in release.Course.LinesOf(release.Course.FindTopic(topic.Id)!)
-               select new LiveLine(
-                   line.Id,
-                   line.Content.Lithuanian.First(),
-                   line.Content.Translation,
-                   topic.Id,
-                   topic.Name,
-                   topic.Translation),
-        ]);
+            [.. lines.Select(each => each.Live)],
+            [
+                .. from each in lines
+                   where each.Line.Content is Talk
+                   from turn in ((Talk)each.Line.Content).Turns
+                   select each.Live with { Text = turn.Text, Translation = turn.Translation },
+            ]);
     }
 
     /// <summary>Whether each word is in one of the texts. Capitals and accents don't matter.</summary>
@@ -277,22 +285,20 @@ internal sealed class PanelHistory(GandriusDbContext database, IReleaseStore rel
     };
 
     private static Role? RoleOf(string? json) =>
-        Enum.TryParse<Role>(ValueOf(json, "role"), out var role) ? role : null;
-
-    private static string? ValueOf(string? json, string name) =>
-        json is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(json)?.GetValueOrDefault(name);
+        Enum.TryParse<Role>(StoredChange.ValueOf(json, "role"), out var role) ? role : null;
 
     private sealed record LiveLine(
         string Id, string Text, string Translation, string TopicId, string Topic, string TopicTranslation);
 
     /// <summary>What learners have now. An older text is still found by what was said, but without its English.</summary>
-    private sealed class LiveLines(IReadOnlyList<LiveLine> lines)
+    /// <param name="turns">What the people in talks say. Each has a recording of its own.</param>
+    private sealed class LiveLines(IReadOnlyList<LiveLine> lines, IReadOnlyList<LiveLine> turns)
     {
         // A line can be in more than one topic, and two lines can have the same text. The first one counts.
         public Dictionary<string, LiveLine> ById { get; } =
             lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id);
 
         public Dictionary<string, LiveLine> ByText { get; } =
-            lines.DistinctBy(line => SpokenText.KeyOf(line.Text)).ToDictionary(line => SpokenText.KeyOf(line.Text));
+            lines.Concat(turns).DistinctBy(line => SpokenText.KeyOf(line.Text)).ToDictionary(line => SpokenText.KeyOf(line.Text));
     }
 }

@@ -14,6 +14,21 @@ const WRITTEN: Phrase = {
   alternatives: ['Mėgstu ledus.'],
   decoys: ['ledai', 'nori'],
 };
+const TALK: Extract<WrittenLine, { kind: 'talk' }> = {
+  ...{ kind: 'talk', en: 'At the café' },
+  people: [
+    { name: 'Ona', voice: 'rima' },
+    { name: 'Jonas', voice: 'zilvinas' },
+  ],
+  turns: [
+    { who: 'Ona', lt: 'Labas. Ko nori?', en: 'Hi. What do you want?' },
+    { who: 'Jonas', lt: 'Arbatos.', en: 'Some tea.' },
+  ],
+  questions: [
+    { replyTo: null, question: 'What does Jonas want?', answer: 'Tea', wrong: ['Milk', 'Coffee'] },
+    { replyTo: 1, question: null, answer: null, wrong: ['Ačiū.', 'Labas.'] },
+  ],
+};
 const RULES: DrillRule[] = [
   { name: 'be', reason: 'be (without) takes the genitive', forms: ['gen'] },
   { name: 'su', reason: 'su (with) takes the instrumental', forms: ['ins'] },
@@ -100,13 +115,13 @@ async function open({
     return status === 204 ? new Response(null, { status }) : Response.json(json ?? {}, { status });
   });
   const page = await renderAt('/admin/course/line/ledus', { wide, account: fakeAccount(null).service });
-  await screen.findByRole('textbox', { name: 'English' });
+  await screen.findAllByRole('textbox', { name: 'English' });
   return page;
 }
 
-const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
+const field = (name: string | RegExp) => screen.getByRole<HTMLInputElement>('textbox', { name });
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
-async function rewrite(name: string, text: string) {
+async function rewrite(name: string | RegExp, text: string) {
   await userEvent.clear(field(name));
   await userEvent.type(field(name), text);
 }
@@ -570,4 +585,32 @@ test('a wrong tile that the sentence has itself is pointed out', async () => {
   await press('Add to wrong tiles');
   await userEvent.type(field('Wrong tiles: one more'), 'ledus{Enter}');
   expect(screen.getByText(/ledus is in the sentence/)).toBeInTheDocument();
+});
+
+test('going back to the saved talk also takes away a name that couldn’t be used', async () => {
+  server.line = lineWith({}, TALK);
+  await open();
+  await rewrite('The first person', 'Jonas');
+  expect(screen.getByText(/Both can’t have the same name/)).toBeInTheDocument();
+  await press('Go back to the saved text');
+
+  expect(field('The first person')).toHaveValue('Ona');
+  expect(screen.queryByText(/Both can’t have the same name/)).not.toBeInTheDocument();
+});
+
+test('two versions of a talk show where each of its lines ends', async () => {
+  const moved = ['Labas.', 'Ko nori? Arbatos.'];
+  const theirs = { ...TALK, turns: TALK.turns.map((turn, at) => ({ ...turn, lt: moved[at] ?? '' })) };
+  server.line = lineWith({}, TALK);
+  server.onChange = () => ({
+    status: 409,
+    json: { isEditingOff: false, line: lineWith({ version: 9 }, theirs) },
+  });
+  await open();
+  await rewrite(/^What it’s called/, 'In the café');
+  await press('Save');
+
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByText('Labas. Ko nori? / Arbatos.')).toBeInTheDocument();
+  expect(dialog.getByText('Labas. / Ko nori? Arbatos.')).toBeInTheDocument();
 });
