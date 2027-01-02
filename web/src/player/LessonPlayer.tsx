@@ -1,5 +1,5 @@
 import { MotionConfig, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCourse, useProgress, useSound } from '@/app/services';
 import { attemptOf } from '@/engine/attempt';
 import { Exercise, type ExerciseType } from '@/exercises/Exercise';
@@ -48,6 +48,9 @@ export type LessonPlayerProps = {
   onPauseListening: () => void;
 };
 
+/** With less room above the keyboard, as on a phone on its side, the bars scroll with the exercise. */
+const LOW = 230;
+
 /** Another step in place of the given one, chosen by the learner. It ends when `position` moves on. */
 type Detour = { position: number; step: Step | null; paused: boolean; screen: number };
 
@@ -77,11 +80,11 @@ export function LessonPlayer(props: LessonPlayerProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        data-keyboard={above ? 'open' : undefined}
+        data-keyboard={above ? (above.height < LOW ? 'low' : 'open') : undefined}
         // Follows what the phone shows, so that the question isn't pushed out of view.
         style={above ?? undefined}
         className={cn(
-          'flex flex-col overflow-hidden bg-ground text-ink',
+          'flex flex-col overflow-hidden bg-ground text-ink data-[keyboard=low]:overflow-y-auto',
           above ? 'fixed inset-x-0' : 'h-dvh',
         )}
       >
@@ -109,7 +112,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
             answerId={props.answerId}
             goldIsGone={props.goldIsGone}
             paused={!!here?.paused}
-            hasKeyboard={!!above}
+            heightAboveKeyboard={above?.height}
             onCheck={props.onCheck}
             onContinue={goOn}
             onPauseListening={pauseListening}
@@ -129,8 +132,8 @@ type StepScreenProps = Pick<
   praise: number;
   /** Shows that listening is off instead of taking an answer. */
   paused: boolean;
-  /** A phone's keyboard is open. */
-  hasKeyboard: boolean;
+  /** Only while a phone's keyboard is open. */
+  heightAboveKeyboard?: number;
   onPauseListening: () => void;
   onTypeInstead: () => void;
 };
@@ -144,7 +147,7 @@ function StepScreen({
   answerId,
   goldIsGone,
   paused,
-  hasKeyboard,
+  heightAboveKeyboard,
   onCheck,
   onContinue,
   onPauseListening,
@@ -173,10 +176,14 @@ function StepScreen({
   useEffect(() => {
     if (result !== undefined) sound.effect(result ? 'right' : 'wrong');
   }, [sound, result]);
-  // On the smallest phones, the title goes out of view and not the field.
-  useEffect(() => {
-    if (hasKeyboard) main.current?.scrollTo?.({ top: main.current.scrollHeight });
-  }, [hasKeyboard]);
+  // Where not everything fits, the field and the letters stay in view. A keyboard can also grow, by a bar with suggestions.
+  useLayoutEffect(() => {
+    const exercise = main.current;
+    const lesson = exercise?.parentElement;
+    if (!heightAboveKeyboard || !exercise || !lesson) return;
+    exercise.scrollTop = exercise.scrollHeight;
+    lesson.scrollTop = exercise.offsetTop + exercise.offsetHeight - lesson.clientHeight;
+  }, [heightAboveKeyboard]);
   const speech = useSpeech();
   // After the right or wrong sound, not over it.
   useSayOnce(speech, verdict && lineAfterAnswer(step, verdict), verdict?.ok ? 330 : 480);
@@ -202,7 +209,10 @@ function StepScreen({
   const tone = paused ? 'paused' : !verdict ? 'open' : verdict.ok ? 'right' : 'wrong';
   return (
     <>
-      <main ref={main} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <main
+        ref={main}
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden in-data-[keyboard=low]:flex-none in-data-[keyboard=low]:overflow-visible"
+      >
         <div className="mx-auto flex min-h-full max-w-[65rem] flex-col gap-3 px-[20px] pt-3 short:gap-1.5 short:pt-1.5 md:justify-center md:gap-2.5 md:py-8 keyboard:gap-1 keyboard:py-0">
           <StepLabel repeat={repeat} isNew={isNew} />
           <div inert={paused} className="flex flex-1 flex-col md:flex-none">

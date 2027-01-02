@@ -48,7 +48,7 @@ export function SpeakerHint({ speech, className }: { speech: Speech; className?:
   const show = speech.state === 'refused' || speech.state === 'repeat';
   return (
     <div role="status" className={cn('text-base text-muted', className)}>
-      {show && <p className="pt-3">Tap the speaker to listen</p>}
+      {show && <p className="pt-3 keyboard:pt-0 keyboard:pl-3">Tap the speaker to listen</p>}
     </div>
   );
 }
@@ -64,7 +64,8 @@ export function Speakers({
   stacked?: boolean;
 }) {
   return (
-    <div>
+    // Above a keyboard, there's no room for the hint under the speakers.
+    <div className="keyboard:flex keyboard:items-center">
       <div
         className={cn(
           'flex gap-[14px]',
