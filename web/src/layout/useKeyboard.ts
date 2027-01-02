@@ -8,9 +8,9 @@ const LOWEST_KEYBOARD = 150;
 
 function measure(): AboveKeyboard | null {
   const view = window.visualViewport;
-  // Someone who zooms in sees less of the page too. Then it stays as it is.
-  if (!view || view.scale > 1.01) return null;
-  const covered = document.documentElement.clientHeight - view.height;
+  if (!view) return null;
+  // Someone who zooms in sees less of the page too, but that isn't covered.
+  const covered = document.documentElement.clientHeight - view.height * view.scale;
   return covered > LOWEST_KEYBOARD ? { top: view.offsetTop, height: view.height } : null;
 }
 

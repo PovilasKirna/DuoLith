@@ -724,15 +724,28 @@ async function fakeKeyboard(page: Page) {
   type Leave = { leave: (height: number, offsetTop: number) => void };
   const leave = (height: number, offsetTop: number) =>
     page.evaluate(([h, top]) => (window as unknown as Leave).leave(h, top), [height, offsetTop] as const);
-  return { open: leave, close: () => leave(0, 0) };
+  const lesson = page.locator('[data-keyboard]');
+  return {
+    async open(height: number, offsetTop: number) {
+      await leave(height, offsetTop);
+      await expect(lesson).toHaveCSS('height', `${height}px`);
+      await expect(lesson).toHaveCSS('top', `${offsetTop}px`);
+    },
+    async close() {
+      await leave(0, 0);
+      await expect(lesson).toHaveCount(0);
+    },
+  };
 }
 
 /** Nothing of them is cut off, by the window or by what they scroll in. */
-async function expectWhole(page: Page, size: string) {
+async function expectWhole(page: Page, size: string, ...others: Locator[]) {
   const letters = page.getByRole('group', { name: 'Lithuanian letters' }).getByRole('button');
-  for (const part of [page.getByLabel('Your answer'), ...(await letters.all())])
+  for (const part of [page.getByLabel('Your answer'), ...(await letters.all()), ...others])
     await expect(part, size).toBeInViewport({ ratio: 1, timeout: 1000 });
 }
+
+const questionOn = (page: Page) => page.getByRole('main').locator('button[aria-label=Listen], p[lang=en]');
 
 /** Where the parts that someone types with are, from the top of the window. */
 async function typingParts(page: Page) {
@@ -744,7 +757,7 @@ async function typingParts(page: Page) {
   };
   const letters = await main.getByRole('group', { name: 'Lithuanian letters' }).getByRole('button').all();
   return {
-    question: await edges(main.locator('button[aria-label=Listen], p[lang=en]')),
+    question: await edges(questionOn(page)),
     field: await edges(page.getByLabel('Your answer')),
     letters: await Promise.all(letters.map(edges)),
     check: await edges(page.getByRole('button', { name: 'Check', exact: true })),
@@ -806,8 +819,7 @@ test('typing leaves the question, the letters and Check above the keyboard', asy
         const size = `${title}, ${width} by ${left}, from ${top}`;
         await page.setViewportSize({ width, height });
         await keyboard.open(left, top);
-        await expect(page.locator('[data-keyboard]'), size).toHaveCount(1);
-        await expectWhole(page, size);
+        await expectWhole(page, size, questionOn(page));
         const { question, field, letters, check } = await typingParts(page);
         for (const part of [question, field, ...letters, check]) {
           expect(part.top, size).toBeGreaterThanOrEqual(top);
@@ -831,26 +843,27 @@ test('the field and the letters stay in view when a keyboard grows, and on a pho
   const keyboard = await fakeKeyboard(page);
   await atTyping(page, async (title) => {
     // First with room for everything, and then with a bar of suggestions.
-    for (const [width, height, before, after] of [
-      [375, 547, 380, 250],
-      [844, 390, 200, 120],
+    for (const [width, height, before, after, letters] of [
+      [375, 547, 380, 250, '16px'],
+      [375, 547, 380, 250, '20px'],
+      [844, 390, 200, 120, '16px'],
     ] as const) {
-      const size = `${title}, ${width} by ${after}`;
+      const size = `${title}, ${width} by ${after}, letters of ${letters}`;
       await page.setViewportSize({ width, height });
+      await page.evaluate(
+        (size) => Object.assign(document.documentElement.style, { fontSize: size }),
+        letters,
+      );
       await keyboard.open(before, 0);
       await keyboard.open(after, 0);
       await expectWhole(page, size);
-      const { field, letters } = await typingParts(page);
-      for (const part of [field, ...letters]) {
-        expect(part.top, size).toBeGreaterThanOrEqual(0);
-        expect(part.bottom, size).toBeLessThanOrEqual(after);
-      }
       // The rest is a swipe away.
       const check = page.getByRole('button', { name: 'Check', exact: true });
       await check.scrollIntoViewIfNeeded();
       expect((await typingParts(page)).check.bottom, size).toBeLessThanOrEqual(after);
       await keyboard.close();
     }
+    await page.evaluate(() => document.documentElement.removeAttribute('style'));
     await page.setViewportSize({ width: 412, height: 839 });
   });
 });

@@ -39,6 +39,9 @@ test('the bars of a browser and zooming in are no keyboard', () => {
   expect(result.current).toBeNull();
   change('resize', { height: WINDOW / 2, scale: 2 });
   expect(result.current).toBeNull();
+  // But it can open while someone is zoomed in.
+  change('resize', { height: 220 });
+  expect(result.current).toEqual({ top: 0, height: 220 });
 });
 
 test('a browser that can’t tell has no keyboard', () => {

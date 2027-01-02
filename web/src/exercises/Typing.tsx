@@ -68,7 +68,7 @@ export function Typing({ step, verdict, onReady }: ExerciseProps<'typing'>) {
             readOnly={!!verdict}
             aria-invalid={verdict ? !verdict.ok : undefined}
             onChange={(event) => change(event.target.value)}
-            className={verdict?.ok ? 'border-meadow' : undefined}
+            className={verdict?.ok ? 'border-meadow outline-meadow' : undefined}
           />
         </Reaction>
         <fieldset

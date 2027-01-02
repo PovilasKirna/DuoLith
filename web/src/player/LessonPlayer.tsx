@@ -48,9 +48,6 @@ export type LessonPlayerProps = {
   onPauseListening: () => void;
 };
 
-/** With less room above the keyboard, as on a phone on its side, the bars scroll with the exercise. */
-const LOW = 230;
-
 /** Another step in place of the given one, chosen by the learner. It ends when `position` moves on. */
 type Detour = { position: number; step: Step | null; paused: boolean; screen: number };
 
@@ -80,12 +77,12 @@ export function LessonPlayer(props: LessonPlayerProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        data-keyboard={above ? (above.height < LOW ? 'low' : 'open') : undefined}
+        data-keyboard={above ? 'open' : undefined}
         // Follows what the phone shows, so that the question isn't pushed out of view.
         style={above ?? undefined}
         className={cn(
-          'flex flex-col overflow-hidden bg-ground text-ink data-[keyboard=low]:overflow-y-auto',
-          above ? 'fixed inset-x-0' : 'h-dvh',
+          'flex flex-col bg-ground text-ink',
+          above ? 'fixed inset-x-0 overflow-x-hidden overflow-y-auto' : 'h-dvh overflow-hidden',
         )}
       >
         <TopBar
@@ -211,7 +208,8 @@ function StepScreen({
     <>
       <main
         ref={main}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden in-data-[keyboard=low]:flex-none in-data-[keyboard=low]:overflow-visible"
+        // Above a keyboard, it's never lower than a field with its letters. On a phone on its side, the bars scroll away.
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden keyboard:min-h-26 keyboard:shrink-0"
       >
         <div className="mx-auto flex min-h-full max-w-[65rem] flex-col gap-3 px-[20px] pt-3 short:gap-1.5 short:pt-1.5 md:justify-center md:gap-2.5 md:py-8 keyboard:gap-1 keyboard:py-0">
           <StepLabel repeat={repeat} isNew={isNew} />
