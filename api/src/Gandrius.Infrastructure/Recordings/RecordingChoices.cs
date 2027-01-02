@@ -18,6 +18,21 @@ internal sealed class RecordingChoices(GandriusDbContext database) : IRecordingC
         return [.. rows.Select(row => new KeptRecording(row.ToRecording(), row.AddedAt, row.Hash == played))];
     }
 
+    public async Task<ILookup<string, KeptRecording>> ListAllAsync(CancellationToken cancellationToken)
+    {
+        var rows = await database.Recordings.AsNoTracking()
+            .OrderByDescending(row => row.AddedAt).ThenBy(row => row.Hash)
+            .Select(row => new
+            {
+                Recording = row,
+                IsSpoken = database.Spoken.Any(spoken => spoken.Text == row.Text && spoken.Hash == row.Hash),
+            })
+            .ToListAsync(cancellationToken);
+        return rows.ToLookup(
+            row => row.Recording.Text,
+            row => new KeptRecording(row.Recording.ToRecording(), row.Recording.AddedAt, row.IsSpoken));
+    }
+
     public async Task<ILookup<SoundPlace, KeptRecording>> ListInTalksAsync(
         IReadOnlyCollection<string> texts, CancellationToken cancellationToken)
     {

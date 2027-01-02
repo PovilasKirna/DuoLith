@@ -116,6 +116,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
       valid.flatMap(({ chosenFor, inTalksBy, hash }) => (chosenFor ? placeOf(hash, inTalksBy) : [])),
     );
     const soundOf = (hash: string) => counting.get(keyOf('sound', hash, ''));
+    // The server has the same rule for Claude: IsShown in SoundTools.cs.
     const heardIn = ({ recording, newest }: Entry) =>
       newest && (!recording || soundOf(recording.hash)?.isRight === false) ? newest : recording;
     const stateOf = (entry: Entry): LineState => {
