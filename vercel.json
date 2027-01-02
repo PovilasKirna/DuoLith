@@ -22,7 +22,8 @@
     "api": {
       "root": "api/",
       "runtime": "container",
-      "entrypoint": "Dockerfile"
+      "entrypoint": "Dockerfile",
+      "bindings": [{ "type": "service", "service": "api", "format": "url", "env": "API_INTERNAL_URL" }]
     }
   },
   "schedules": {
