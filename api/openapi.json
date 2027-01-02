@@ -6282,6 +6282,9 @@
           "whom",
           "swapped",
           "shows",
+          "people",
+          "turns",
+          "questions",
           "ready",
           "name",
           "grammar",
@@ -8306,6 +8309,9 @@
           },
           {
             "$ref": "#/components/schemas/WrittenLineWrittenNumber"
+          },
+          {
+            "$ref": "#/components/schemas/WrittenLineWrittenTalk"
           }
         ],
         "discriminator": {
@@ -8317,7 +8323,8 @@
             "frame": "#/components/schemas/WrittenLineFrameDrill",
             "table": "#/components/schemas/WrittenLineWrittenTable",
             "pair": "#/components/schemas/WrittenLineWrittenPair",
-            "number": "#/components/schemas/WrittenLineWrittenNumber"
+            "number": "#/components/schemas/WrittenLineWrittenNumber",
+            "talk": "#/components/schemas/WrittenLineWrittenTalk"
           }
         }
       },
@@ -8511,6 +8518,44 @@
           }
         }
       },
+      "WrittenLineWrittenTalk": {
+        "required": [
+          "people",
+          "turns",
+          "questions",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "talk"
+            ],
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkPerson"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkTurn"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WrittenQuestion"
+            }
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
       "WrittenLineWrittenWord": {
         "required": [
           "lt",
@@ -8535,6 +8580,39 @@
           },
           "en": {
             "type": "string"
+          }
+        }
+      },
+      "WrittenQuestion": {
+        "required": [
+          "wrong"
+        ],
+        "type": "object",
+        "properties": {
+          "wrong": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "replyTo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Gandrius.Domain.Course;
 
 /// <summary>A short talk between two people, and questions about it. Learners hear it and answer one of them each time.</summary>
@@ -16,6 +18,29 @@ public sealed record Talk(
     /// <summary>The wrong replies too, because learners read them.</summary>
     public override IEnumerable<string> Lithuanian =>
         [.. Turns.Select(turn => turn.Text), .. Questions.OfType<ReplyQuestion>().SelectMany(question => question.Wrong)];
+
+    /// <summary>All of its lines, one after the other.</summary>
+    public override string ToWrittenText() => string.Join(' ', Turns.Select(turn => turn.Text));
+
+    /// <summary>
+    /// One mark counts for all of it. As JSON, because it has to say where each text ends: a sentence that moves to the next
+    /// line, or from a wrong answer to the right one, needs a new check. Whose voice it is, can only be heard.
+    /// </summary>
+    public override string ToCheckedTranslation()
+    {
+        string[][] parts =
+        [
+            [Translation],
+            .. Turns.Select(turn => new[] { turn.Who, turn.Text, turn.Translation }),
+            .. Questions.Select(question => question switch
+            {
+                ReplyQuestion reply => (string[])["reply", $"{reply.ReplyTo}", .. reply.Wrong],
+                MeaningQuestion meaning => ["meaning", meaning.Question, meaning.Answer, .. meaning.Wrong],
+                _ => throw new InvalidOperationException($"Nobody can check a {question.GetType().Name}"),
+            }),
+        ];
+        return JsonSerializer.Serialize(parts);
+    }
 
     /// <summary>What learners read over the talk. Only for a talk without problems, like the answer.</summary>
     public string TextOf(TalkQuestion question) => question switch

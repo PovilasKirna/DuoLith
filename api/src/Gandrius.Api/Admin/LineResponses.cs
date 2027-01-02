@@ -101,6 +101,7 @@ internal sealed record LinePreview(Item? Finished, IReadOnlyList<LineProblem> Pr
 [JsonDerivedType(typeof(WrittenTable), "table")]
 [JsonDerivedType(typeof(WrittenPair), "pair")]
 [JsonDerivedType(typeof(WrittenNumber), "number")]
+[JsonDerivedType(typeof(WrittenTalk), "talk")]
 internal abstract record WrittenLine(string En)
 {
     public const string Limits = "A line has text on both sides, at most 200 letters in each, and at most 20 answers or tiles.";
@@ -210,4 +211,41 @@ internal sealed record WrittenNumber(string Lt, string En, string Shows) : Writt
     protected override IEnumerable<string> Texts => [Lt, Shows];
 
     protected override LineContent ToContent() => new Domain.Course.Number(Tidy(Lt), Tidy(En), Tidy(Shows));
+}
+
+/// <param name="En">What it's called: "At the café".</param>
+internal sealed record WrittenTalk(
+    string En,
+    IReadOnlyList<Course.TalkPerson> People,
+    IReadOnlyList<Course.TalkTurn> Turns,
+    IReadOnlyList<WrittenQuestion> Questions) : WrittenLine(En)
+{
+    // A null that got into a list is refused, as in a drill.
+    protected override IEnumerable<string> Texts =>
+    [
+        .. People.SelectMany(person => new[] { person?.Name ?? "", person?.Voice ?? "" }),
+        .. Turns.SelectMany(turn => new[] { turn?.Who ?? "", turn?.Lt ?? "", turn?.En ?? "" }),
+        .. Questions.SelectMany(question => question?.Texts ?? [""]),
+    ];
+
+    protected override IEnumerable<IReadOnlyCollection<object?>> Lists =>
+        [People, Turns, Questions, .. Questions.Select(question => question?.Wrong ?? [])];
+
+    protected override LineContent ToContent() => new Domain.Course.Talk(
+        Tidy(En),
+        [.. People.Select(person => new Domain.Course.TalkPerson(Tidy(person.Name), Tidy(person.Voice)))],
+        [.. Turns.Select(turn => new Domain.Course.TalkTurn(Tidy(turn.Who), Tidy(turn.Lt), Tidy(turn.En)))],
+        [
+            .. Questions.Select<WrittenQuestion, Domain.Course.TalkQuestion>(question => question.ReplyTo is { } line
+                ? new ReplyQuestion(line, [.. question.Wrong.Select(Tidy)])
+                : new MeaningQuestion(Tidy(question.Question!), Tidy(question.Answer!), [.. question.Wrong.Select(Tidy)])),
+        ]);
+}
+
+/// <param name="ReplyTo">The line before the one that's asked for, from 1. Null for a question about the talk.</param>
+/// <param name="Question">In English. It doesn't count when a line is asked for, and neither does the answer.</param>
+internal sealed record WrittenQuestion(
+    IReadOnlyList<string> Wrong, int? ReplyTo = null, string? Question = null, string? Answer = null)
+{
+    internal IEnumerable<string> Texts => ReplyTo is null ? [Question ?? "", Answer ?? "", .. Wrong] : Wrong;
 }

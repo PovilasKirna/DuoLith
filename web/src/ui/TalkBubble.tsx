@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { cn } from '@/lib/cn';
 import { Icon } from './Icon';
 
@@ -12,9 +12,20 @@ const looks = {
   wrong: 'border-brick bg-wrong text-wrong-ink',
 };
 
+export type Side = 'left' | 'right';
+
+/** Whoever speaks first is on the left. Their name is only over the first thing that each of them says. */
+export function placeIn(turns: { who: string }[], at: number): { side: Side; isFirst: boolean } {
+  const who = turns[at]?.who;
+  return {
+    side: who === turns[0]?.who ? 'left' : 'right',
+    isFirst: turns.findIndex((turn) => turn.who === who) === at,
+  };
+}
+
 type Props = {
   /** Each of the two people has a side. */
-  side: 'left' | 'right';
+  side: Side;
   look?: keyof typeof looks;
   /** For a line whose text is hidden. */
   label?: string;
@@ -45,3 +56,28 @@ export function TalkBubble({ side, look = 'usual', label, onSay, children }: Pro
     </button>
   );
 }
+
+type TurnProps = {
+  who: string;
+  side: Side;
+  isFirst: boolean;
+  ref?: Ref<HTMLLIElement>;
+  /** One bubble, or two when the one that was picked is wrong. */
+  children: ReactNode;
+};
+
+/** One line in the list of a talk, with the name of whoever says it. */
+export const TalkTurn = ({ who, side, isFirst, ref, children }: TurnProps) => (
+  <li ref={ref} className="flex scroll-mb-3 flex-col gap-1">
+    <span
+      className={cn(
+        'px-1.5 text-sm leading-none font-semibold text-muted',
+        side === 'right' && 'self-end',
+        !isFirst && 'sr-only',
+      )}
+    >
+      {who}
+    </span>
+    {children}
+  </li>
+);

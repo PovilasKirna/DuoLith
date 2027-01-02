@@ -92,7 +92,7 @@ internal static class CourseMapping
             line.Id, number.Text, number.Translation, number.Shows, number.Decoys, number.Question, number.Tip),
         Domain.Course.Talk talk => new Talk(
             line.Id,
-            string.Join(' ', talk.Turns.Select(turn => turn.Text)),
+            talk.ToWrittenText(),
             talk.Translation,
             [.. talk.People.Select(person => new TalkPerson(person.Name, person.Voice))],
             [.. talk.Turns.Select(turn => new TalkTurn(turn.Who, turn.Text, turn.Translation))],

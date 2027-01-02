@@ -1,4 +1,4 @@
-import { gerti, puseKeturiu, suniMatoKate } from '@test/helpers/engine';
+import { atTheCafe, gerti, puseKeturiu, suniMatoKate } from '@test/helpers/engine';
 import { fakeAccount } from '@test/helpers/fakes';
 import { renderAt } from '@test/helpers/renderAt';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
@@ -50,6 +50,7 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
         const made = {
           table: { form: 'present', forms: gerti.forms, decoys: ['gerk'] },
           pair: { swapped: suniMatoKate.swapped, question: suniMatoKate.question, tip: suniMatoKate.tip },
+          talk: { questions: atTheCafe.questions },
           number: { decoys: puseKeturiu.decoys, question: puseKeturiu.question, tip: puseKeturiu.tip },
         }[body.line.kind as string];
         return answer({ finished: { id: 'new-line', ...body.line, ...made }, problems: server.problems });
@@ -57,7 +58,7 @@ async function open({ path = '/admin/course?topic=maistas', wide = true } = {}) 
       server.added.push(body);
       if (server.status !== 200)
         return Response.json({ isEditingOff: server.status === 409, line: null }, { status: server.status });
-      server.lines = [...server.lines, listed(ID, body.line.lt, body.line.en, 'maistas')];
+      server.lines = [...server.lines, listed(ID, body.line.lt ?? '', body.line.en, 'maistas')];
       return answer(lineOf(body.line));
     }
     const [last] = server.added.slice(-1);
@@ -187,6 +188,76 @@ test('a table needs a verb and a time, and shows the forms that the rules make',
   await press('Add it');
   await waitFor(() => expect(server.added).toHaveLength(1));
   expect(server.added[0]?.line).toEqual({ kind: 'table', lt: 'gerti', en: 'to drink', form: 'pst' });
+});
+
+test('a talk goes into Practice, with its people, its lines and its questions', async () => {
+  await openForm();
+  await write('Labas', 'Hello');
+  await press('Short talk');
+  expect(screen.getByRole('combobox', { name: 'Where it goes' })).toHaveValue('practice-1');
+  const title = field(/^What it’s called/);
+  expect(title).toHaveValue('');
+  await userEvent.type(title, 'At the café');
+  const fill = async (group: string, texts: Record<string, string>) => {
+    const part = within(screen.getByRole('group', { name: group }));
+    for (const [name, text] of Object.entries(texts))
+      await userEvent.type(part.getByRole('textbox', { name }), text);
+  };
+
+  // On the way to another name, it's the same as the other one for a moment.
+  const first = field('The first person');
+  await userEvent.clear(first);
+  await userEvent.type(first, 'Jonas');
+  expect(screen.getByText(/Both can’t have the same name/)).toBeInTheDocument();
+  await userEvent.type(first, ' B');
+  expect(screen.queryByText(/Both can’t have the same name/)).not.toBeInTheDocument();
+  await fill('Line 1', { Lithuanian: 'Ko norėtumėte?', English: 'What would you like?' });
+  await fill('Line 2', { Lithuanian: 'Arbatos.', English: 'Some tea.' });
+  await fill('Question 1', {
+    'Question, in English': 'What is it?',
+    ...{ 'Right answer': 'Tea', 'Wrong answer 1': 'Milk', 'Wrong answer 2': 'Coffee' },
+  });
+  expect(screen.getByRole('button', { name: 'Add it' })).toBeDisabled();
+  await fill('Question 2', {
+    'Wrong line 1, in Lithuanian': 'Ačiū.',
+    'Wrong line 2, in Lithuanian': 'Labas.',
+  });
+
+  expect(await screen.findByRole('region', { name: 'What does Ona want?' })).toHaveTextContent(
+    'Tea without milk, right',
+  );
+  await press('Add it');
+  await waitFor(() => expect(server.added).toHaveLength(1));
+  expect(server.added[0]).toEqual({
+    ...{ topicId: 'maistas', lesson: 1, isPractice: true, isHeld: false },
+    line: {
+      ...{ kind: 'talk', en: 'At the café' },
+      people: [
+        { name: 'Jonas B', voice: 'rima' },
+        { name: 'Jonas', voice: 'zilvinas' },
+      ],
+      turns: [
+        { who: 'Jonas B', lt: 'Ko norėtumėte?', en: 'What would you like?' },
+        { who: 'Jonas', lt: 'Arbatos.', en: 'Some tea.' },
+      ],
+      questions: [
+        { replyTo: null, question: 'What is it?', answer: 'Tea', wrong: ['Milk', 'Coffee'] },
+        { replyTo: 1, question: '', answer: '', wrong: ['Ačiū.', 'Labas.'] },
+      ],
+    },
+  });
+});
+
+test('nothing is lost on the way to a talk and back', async () => {
+  await openForm();
+  await write('Labas', 'Hello');
+  await press('Short talk');
+  await userEvent.type(field(/^What it’s called/), 'At home');
+  await press('Word');
+  expect(field('Lithuanian')).toHaveValue('Labas');
+  expect(field('English')).toHaveValue('Hello');
+  await press('Short talk');
+  expect(field(/^What it’s called/)).toHaveValue('At home');
 });
 
 test('nothing is lost on the way to a drill and back', async () => {

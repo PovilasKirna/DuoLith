@@ -28,4 +28,26 @@ public sealed class LineMappingTests
 
         Assert.Equal(kind, $"{gone.ToLine([], new Dictionary<string, NewRecordings>()).Kind}");
     }
+
+    [Fact]
+    public void ATalkIsTheSameAfterItWasWrittenInThePanel()
+    {
+        Assert.True(Talks.AtTheCafe.ToWritten().TryRead(out var content));
+
+        Assert.Equal(CourseJson.Write<LineContent>(Talks.AtTheCafe), CourseJson.Write(content));
+    }
+
+    [Theory]
+    [InlineData(null, "Who?", "Ona")]
+    [InlineData(1, null, null)]
+    public void AQuestionNeedsOnlyItsOwnTexts(int? replyTo, string? question, string? answer)
+    {
+        Assert.True(With(new WrittenQuestion(["Ne."], replyTo, question, answer)).TryRead(out _));
+        Assert.False(With(new WrittenQuestion([" "], replyTo, question, answer)).TryRead(out _));
+        Assert.False(With(new WrittenQuestion(["Ne."], Question: question)).TryRead(out _));
+        Assert.False(With(null!).TryRead(out _));
+
+        static WrittenLine With(WrittenQuestion asked) =>
+            ((WrittenTalk)Talks.AtTheCafe.ToWritten()) with { Questions = [asked] };
+    }
 }

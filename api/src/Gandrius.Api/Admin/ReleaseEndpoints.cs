@@ -68,7 +68,7 @@ internal static class ReleaseEndpoints
 
         CourseChange ToChange(ComparedLine line, bool waits, bool isGone) => new(
             line.ToLine(spoken, newOnes),
-            line.Live?.Lithuanian.First(),
+            line.Live?.ToWrittenText(),
             line.Differences,
             editors.GetValueOrDefault(line.Written.Id),
             waits,

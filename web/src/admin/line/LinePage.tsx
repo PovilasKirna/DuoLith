@@ -153,7 +153,15 @@ function Editor({ line, listed, written, topics, editing }: Props) {
         </>
       }
       buttons={buttons}
-      fields={<LineFields line={written} onChange={editing.write} isFixed={isFixed || isBusy} />}
+      fields={
+        // A field can hold on to something that couldn't go into the text. That goes when the saved text comes back.
+        <LineFields
+          key={editing.replaced}
+          line={written}
+          onChange={editing.write}
+          isFixed={isFixed || isBusy}
+        />
+      }
       found={
         <LineProblems
           problems={problems}
@@ -172,7 +180,8 @@ function Editor({ line, listed, written, topics, editing }: Props) {
           onChange={editing.write}
         />
       }
-      sound={<LineSound line={listed} isUnsaved={isUnsaved} />}
+      // Each line of a talk has a sound of its own.
+      sound={listed.kind !== 'talk' && <LineSound line={listed} isUnsaved={isUnsaved} />}
       tries={<LineTries id={line.id} />}
       links={links}
     >

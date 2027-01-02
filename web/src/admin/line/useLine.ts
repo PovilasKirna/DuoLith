@@ -30,6 +30,8 @@ export function useLine(id: string) {
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [news, setNews] = useState('');
+  /** Goes up when a saved text takes the place of what was on the screen. */
+  const [replaced, setReplaced] = useState(0);
   /** Goes up when the dictionary has learned a word. */
   const [words, setWords] = useState(0);
 
@@ -58,6 +60,11 @@ export function useLine(id: string) {
     setUnsaved(
       isSame(written, saved.written) ? null : { version: unsaved?.version ?? saved.version, written },
     );
+  }
+
+  function dropUnsaved() {
+    setUnsaved(null);
+    setReplaced((now) => now + 1);
   }
 
   async function run(ask: () => Promise<void>) {
@@ -94,7 +101,7 @@ export function useLine(id: string) {
     run(async () => {
       if (!current) return;
       accept(await changeLine(id, version, current, isHeld), { kind: 'save', isHeld }, (after) => {
-        setUnsaved(null);
+        dropUnsaved();
         setNews(newsAfter(after));
       });
     });
@@ -119,12 +126,13 @@ export function useLine(id: string) {
     problem,
     news,
     words,
+    replaced,
     /** As it's on the screen. */
     written: current,
     isUnsaved,
     write,
     save: (isHeld: boolean) => saved && save(unsaved?.version ?? saved.version, isHeld),
-    undo: () => setUnsaved(null),
+    undo: dropUnsaved,
     takeOut: (isOut: boolean) => saved && takeOut(saved.version, isOut),
     allow: (word: string) =>
       run(async () => {
@@ -145,7 +153,7 @@ export function useLine(id: string) {
     takeTheirs: () => {
       if (!conflict) return;
       setLine(conflict.line);
-      setUnsaved(null);
+      dropUnsaved();
       setConflict(null);
       void refresh();
     },

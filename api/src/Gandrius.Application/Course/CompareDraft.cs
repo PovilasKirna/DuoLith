@@ -82,10 +82,10 @@ public sealed record ComparedLine(
     IReadOnlyList<CourseProblem> Problems)
 {
     /// <summary>What someone reads who checks it: with the right ending, or with the gap when the rules can't fill it.</summary>
-    public string Text => Finished?.Lithuanian.First() ?? Written.Content.ToWrittenText();
+    public string Text => (Finished ?? Written.Content).ToWrittenText();
 
     /// <summary>What a check of the text names.</summary>
-    public string TextHash => CheckedText.HashOf(Text, Written.Content.Translation, Written.Edition);
+    public string TextHash => CheckedText.HashOf(Text, Written.Content.ToCheckedTranslation(), Written.Edition);
 
     private bool LooksTheSame => Finished is not null && CourseJson.Write(Finished) == CourseJson.Write(Live);
 

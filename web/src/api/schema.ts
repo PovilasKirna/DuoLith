@@ -1769,6 +1769,9 @@ export interface components {
       | 'whom'
       | 'swapped'
       | 'shows'
+      | 'people'
+      | 'turns'
+      | 'questions'
       | 'ready'
       | 'name'
       | 'grammar'
@@ -2373,7 +2376,8 @@ export interface components {
       | components['schemas']['WrittenLineFrameDrill']
       | components['schemas']['WrittenLineWrittenTable']
       | components['schemas']['WrittenLineWrittenPair']
-      | components['schemas']['WrittenLineWrittenNumber'];
+      | components['schemas']['WrittenLineWrittenNumber']
+      | components['schemas']['WrittenLineWrittenTalk'];
     WrittenLineFrameDrill: {
       /** @enum {string} */
       kind: 'frame';
@@ -2422,12 +2426,27 @@ export interface components {
       form: string;
       en: string;
     };
+    WrittenLineWrittenTalk: {
+      /** @enum {string} */
+      kind: 'talk';
+      people: components['schemas']['TalkPerson'][];
+      turns: components['schemas']['TalkTurn'][];
+      questions: components['schemas']['WrittenQuestion'][];
+      en: string;
+    };
     WrittenLineWrittenWord: {
       /** @enum {string} */
       kind: 'word';
       lt: string;
       syllables?: null | string;
       en: string;
+    };
+    WrittenQuestion: {
+      wrong: string[];
+      /** Format: int32 */
+      replyTo?: null | number;
+      question?: null | string;
+      answer?: null | string;
     };
     WrittenTopic: {
       name: string;
