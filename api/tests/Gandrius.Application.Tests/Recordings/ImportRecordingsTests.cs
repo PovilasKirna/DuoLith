@@ -138,6 +138,9 @@ public sealed class ImportRecordingsTests
             SpokenByVoice.AddRange(byVoice);
             return Task.FromResult(recordings.Count + byVoice.Count);
         }
+
+        public Task AddAsync(SentRecording sent, DateTimeOffset at, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FakeFiles : IRecordingFiles

@@ -21,6 +21,9 @@ internal sealed class Mp3Frames
 
     public int Count => _starts.Count - 1;
 
+    /// <summary>Whether nothing else comes after the last one.</summary>
+    public bool IsWhole => _starts[^1] == _file.Length;
+
     /// <returns>Null when it isn't an mp3 with 44,100 samples a second, as the ones we order are.</returns>
     public static Mp3Frames? Read(ReadOnlyMemory<byte> file)
     {
