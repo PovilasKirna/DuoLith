@@ -1,4 +1,4 @@
-import type { Course, Sound } from '@/app/services';
+import type { Course, LinesPlayed, Sound } from '@/app/services';
 import { normalise, plain } from '@/engine/text';
 import { isAppleMobile } from '@/lib/device';
 import type { Item, ItemId } from '@/types';
@@ -44,6 +44,8 @@ const RESUME_WAIT_MS = 400;
 const PAUSE_BETWEEN_LINES_MS = 450;
 /** A second of sound takes 350 kB once it's decoded, and someone can listen to a thousand recordings in a row. */
 const MOST_DECODED = 100;
+/** What a browser says when it waits for a tap. */
+const NOT_ALLOWED = 'NotAllowedError';
 
 /** Without this, the ringer switch of an iPhone also mutes the lesson. Only Safari has it. */
 function playLikeMedia() {
@@ -113,7 +115,7 @@ export function createSound({
     // Outside a tap, resume() can stay pending for ever.
     if (audio.state !== 'running')
       await Promise.race([audio.resume(), new Promise((resolve) => setTimeout(resolve, RESUME_WAIT_MS))]);
-    if (audio.state !== 'running') throw new Error(`Sound is ${audio.state}`);
+    if (audio.state !== 'running') throw new DOMException(`Sound is ${audio.state}`, NOT_ALLOWED);
     return audio;
   }
 
@@ -200,21 +202,27 @@ export function createSound({
     }
   }
 
-  async function playRecording(hash: string, slow: boolean): Promise<boolean> {
+  /** @returns `missing` when it isn't there or can't be played at all, so another tap wouldn't help. */
+  async function tryToPlay(hash: string, slow: boolean): Promise<LinesPlayed> {
     const mine = turn;
     const withWebAudio = () => playWithWebAudio(hash, mine);
     const withElement = () => playWithElement(hash, mine, slow ? SLOW : 1);
     // Only the element can slow down without lowering the voice. On iPhones it also ignores the ringer switch.
     const ways = slow || isAppleMobile() ? [withElement, withWebAudio] : [withWebAudio, withElement];
+    let isRefused = false;
     for (const play of ways) {
       try {
         await play();
-        return true;
-      } catch {}
+        return 'played';
+      } catch (error) {
+        if (error instanceof DOMException && error.name === NOT_ALLOWED) isRefused = true;
+      }
     }
     // A failure no longer matters when a newer sound has taken over.
-    return mine !== turn;
+    if (mine !== turn) return 'played';
+    return isRefused ? 'refused' : 'missing';
   }
+  const playRecording = async (hash: string, slow: boolean) => (await tryToPlay(hash, slow)) === 'played';
 
   function stop() {
     turn++;
@@ -239,7 +247,8 @@ export function createSound({
         onEnd = resolve;
       });
       onLine?.(at);
-      if (!(await playRecording(hash, slow))) return 'refused';
+      const result = await tryToPlay(hash, slow);
+      if (result !== 'played') return result;
       await end;
     }
     return 'played';

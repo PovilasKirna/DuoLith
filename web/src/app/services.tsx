@@ -74,7 +74,7 @@ type LineOptions = {
   /** Called with the place of each line that starts. */
   onLine?: (at: number) => void;
 };
-/** `refused`: the device wouldn't play them. `missing`: one of them didn't load, so none was played. */
+/** `refused`: the device wouldn't play them. `missing`: one of them isn't there, or can't be played on any device. */
 export type LinesPlayed = 'played' | 'refused' | 'missing';
 
 export interface Sound {

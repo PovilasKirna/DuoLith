@@ -12,6 +12,8 @@ const later = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 class FakeAudio {
   static refuses = false;
+  /** When the file isn't a sound. */
+  static cannotRead = false;
   static last: FakeAudio;
   src = '';
   paused = true;
@@ -24,6 +26,7 @@ class FakeAudio {
   }
   play() {
     if (FakeAudio.refuses) return refused();
+    if (FakeAudio.cannotRead) return Promise.reject(new DOMException('Not a sound', 'NotSupportedError'));
     this.paused = false;
     log.push(`element ${this.src} x${this.playbackRate}`);
     return Promise.resolve();
@@ -101,6 +104,7 @@ beforeEach(() => {
   listening = vi.spyOn(window, 'addEventListener');
   log.length = 0;
   FakeAudio.refuses = false;
+  FakeAudio.cannotRead = false;
   FakeAudioContext.state = 'running';
   FakeAudioContext.ends = false;
   fetched.mockClear();
@@ -391,5 +395,16 @@ describe('a talk', () => {
     FakeAudio.refuses = true;
     FakeAudioContext.state = 'suspended';
     expect(await makeTalk().playLines(['a1', 'b2'])).toBe('refused');
+  });
+
+  test('a file that isn’t a sound is missing, because another tap wouldn’t help', async () => {
+    class CannotDecode extends FakeAudioContext {
+      override decodeAudioData = () => Promise.reject(new DOMException('Not a sound', 'EncodingError'));
+    }
+    vi.stubGlobal('AudioContext', CannotDecode);
+    FakeAudio.cannotRead = true;
+    expect(await makeTalk().playLines(['a1'])).toBe('missing');
+    FakeAudio.refuses = true;
+    expect(await makeTalk().playLines(['a1'])).toBe('refused');
   });
 });
