@@ -144,6 +144,16 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
     }
 
     [PostgresFact]
+    public async Task ATalkCanBeTriedInPractice()
+    {
+        var talk = new { lesson = 2, isPractice = true, line = TalkEndpointsTests.TalkOf("At home") };
+
+        var tried = await _claude.UseAsync("try_lines", new { topicId = "maistas", lines = new[] { talk } });
+
+        Assert.Equal("""{"new":1,"alreadyThere":[],"problems":[]}""", tried.GetRawText());
+    }
+
+    [PostgresFact]
     public async Task AListThatCannotBeReadSaysWhichLineItIs()
     {
         var good = Word("stalas", "table");
@@ -152,7 +162,8 @@ public sealed class CourseToolsTests(ReleasedCourse released) : IClassFixture<Re
         Assert.Contains("Line 2 can't be read", await TryAsync(good, In(1, new { lt = "stalas", en = "table" })), StringComparison.Ordinal);
         Assert.Contains("Line 3 can't be read", await TryAsync(good, good, In(1, new { kind = "poem", lt = "stalas", en = "table" })), StringComparison.Ordinal);
         Assert.Contains("Line 1 can't be read", await TryAsync(In(1, new { kind = "phrase", lt = "Čia stalas.", en = "Here's a table." })), StringComparison.Ordinal);
-        Assert.Contains("line 1 isn't a phrase", await TryAsync(new { lesson = 1, isPractice = true, line = new { kind = "word", lt = "stalas", en = "table" } }), StringComparison.Ordinal);
+        Assert.Contains("line 1 is in the wrong place", await TryAsync(new { lesson = 1, isPractice = true, line = new { kind = "word", lt = "stalas", en = "table" } }), StringComparison.Ordinal);
+        Assert.Contains("line 1 is in the wrong place", await TryAsync(In(1, TalkEndpointsTests.TalkOf("At home"))), StringComparison.Ordinal);
         Assert.Contains("at most 200", await TryAsync([.. Enumerable.Repeat(good, 201)]), StringComparison.Ordinal);
         Assert.Contains("doesn't have all these lessons", await TryAsync(In(3, new { kind = "word", lt = "stalas", en = "table" })), StringComparison.Ordinal);
         Assert.Contains("get_course has the ids", await _claude.FailAsync("get_topic", new { id = "nowhere" }), StringComparison.Ordinal);

@@ -17,7 +17,18 @@ Pusė keturių. = Half past three.
 Practice 1
 Mėgstu duoną. = I like bread.
   also: Aš mėgstu duoną.
-  wrong tiles: pieną, sūris`;
+  wrong tiles: pieną, sūris
+Talk: At the café
+  person: The waiter, zilvinas
+  person: Ona, rima
+  The waiter: Ko norėtumėte? = What would you like?
+  Ona: Norėčiau arbatos. = I’d like some tea.
+  question: What does Ona want? = Tea
+  wrong: Coffee
+  wrong: Milk
+  reply to: 1
+  wrong: Štai jūsų sąskaita.
+  wrong: Ko norėtumėte?`;
 
 /** The form of a list, for whoever writes it or asks an AI to. */
 export function HowToWrite() {
@@ -35,6 +46,11 @@ export function HowToWrite() {
         </li>
         <li>With a time under it, it’s the table of a verb.</li>
         <li>With digits after “shows”, it’s a price, a time or a number.</li>
+        <li>
+          A talk only goes into Practice. It has two people, two to four lines, and two or three questions.
+          “reply to” has the number of the line before the one that’s missing. Leave an empty line after a
+          talk.
+        </li>
         <li>Two columns from a spreadsheet work too.</li>
       </ul>
       {rules !== 'failed' && rules.length > 0 && (
