@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Gandrius.Api.Admin;
 using Gandrius.Application.Admin;
-using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using ModelContextProtocol;
@@ -20,7 +19,7 @@ internal sealed class EditTools(
     ITopicEditor topics,
     ICourseEditor editor,
     MarkReady markReady,
-    ICheckStore checks,
+    ReadChecks checks,
     ICourseGrammar grammar,
     TimeProvider clock)
 {
@@ -182,11 +181,11 @@ internal sealed class EditTools(
         EditResult.NotFound => throw NoLine(id),
         EditResult.OnlyByAPerson => throw new McpException(
             "Nothing was done. Learners have this line or have had it, so only a person can take it out, in the panel."),
-        _ => new ChangedLine(
-            result == EditResult.Done,
-            LineDetails.Of(
-                await FindLineAsync(id, cancellationToken), (await checks.ListLatestAsync(cancellationToken)).OfTexts())),
+        _ => await ShowAsync(result == EditResult.Done, await FindLineAsync(id, cancellationToken), cancellationToken),
     };
+
+    private async Task<ChangedLine> ShowAsync(bool isDone, ComparedLine line, CancellationToken cancellationToken) =>
+        new(isDone, LineDetails.Of(line, await checks.ExecuteAsync([line], cancellationToken)));
 
     private async Task<ComparedLine> FindLineAsync(string id, CancellationToken cancellationToken) =>
         (await compare.ExecuteAsync(cancellationToken)).Lines.FirstOrDefault(line => line.Written.Id == id) ?? throw NoLine(id);

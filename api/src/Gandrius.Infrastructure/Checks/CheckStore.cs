@@ -64,8 +64,7 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
     /// <summary>A phone can have been offline for hours, and others can have listened to it in the meantime.</summary>
     private async Task<bool> StillCountsAsync(Check check, SoundPlace place, CancellationToken cancellationToken)
     {
-        var sounds = database.Checks.Where(row => row.Subject == CheckSubject.Sound
-            && !database.ChecksTakenBack.Any(undone => undone.CheckId == row.Id && undone.By == row.By));
+        var sounds = SoundsThatCount();
         var soundsRight = await sounds
             .Where(row => row.Hash == check.Hash)
             .OrderByDescending(row => row.At).ThenByDescending(row => row.Number)
@@ -110,4 +109,17 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
             .ToListAsync(cancellationToken);
         return [.. rows.Select(row => new LatestCheck(row.Check.ToCheck(), row.Check.By, row.Name))];
     }
+
+    public async Task<IReadOnlyList<Check>> ListWrongSoundsAsync(CancellationToken cancellationToken)
+    {
+        var rows = await SoundsThatCount().AsNoTracking()
+            .Where(row => !row.IsRight)
+            .OrderByDescending(row => row.At).ThenByDescending(row => row.Number)
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(row => row.ToCheck())];
+    }
+
+    private IQueryable<StoredCheck> SoundsThatCount() =>
+        database.Checks.Where(row => row.Subject == CheckSubject.Sound
+            && !database.ChecksTakenBack.Any(undone => undone.CheckId == row.Id && undone.By == row.By));
 }

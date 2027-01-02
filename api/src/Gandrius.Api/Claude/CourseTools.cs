@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using Gandrius.Api.Admin;
-using Gandrius.Application.Checks;
 using Gandrius.Application.Course;
 using Gandrius.Domain.Course;
 using ModelContextProtocol;
@@ -10,7 +9,7 @@ namespace Gandrius.Api.Claude;
 
 /// <summary>What Claude can read. None of it changes anything.</summary>
 internal sealed class CourseTools(
-    CompareDraft compare, ICheckStore checks, ReviewRelease review, PreviewList preview, ICourseGrammar grammar, CourseEditing editing)
+    CompareDraft compare, ReadChecks checks, ReviewRelease review, PreviewList preview, ICourseGrammar grammar, CourseEditing editing)
 {
     [McpServerTool(Name = "get_course", Title = "See the course", ReadOnly = true, OpenWorld = false)]
     [Description(
@@ -42,6 +41,8 @@ internal sealed class CourseTools(
         "One topic with all its lines, as an editor writes them. \"after\" is the topic before it in its level, and is left out for the first. "
         + "Of each line: \"learners\" is what the next release does to it once it's ready (none means that they have it like this already), "
         + "\"reads\" is a drill with its ending filled in, and \"check\" is what a person said about the text as it is now: right, wrong, or nothing yet. "
+        + "\"sound\" is the same about the recording that learners hear, or of a talk about all of them, and get_sounds says more. "
+        + "\"note\" and \"soundNote\" are what's wrong, in their words. "
         + "\"topicId\" is there when another topic teaches the line. \"unplaced\" has lines that none of its lessons uses.")]
     public async Task<TopicDetails> GetTopicAsync(
         [Description("From get_course.")] string id, CancellationToken cancellationToken)
@@ -52,7 +53,7 @@ internal sealed class CourseTools(
             throw NoTopic(id);
         }
 
-        var texts = (await checks.ListLatestAsync(cancellationToken)).OfTexts();
+        var said = await checks.ExecuteAsync(compared.Lines, cancellationToken);
         var lines = compared.Lines.ToDictionary(line => line.Written.Id);
         var plan = TopicPlan.Of(topic, compared.Draft.Topics);
         var state = compared.StateOf(id);
@@ -80,7 +81,7 @@ internal sealed class CourseTools(
         IReadOnlyList<LineDetails> ReadAll(IReadOnlyList<string> ids) =>
             [
                 .. ids.Select(lines.GetValueOrDefault).OfType<ComparedLine>()
-                    .Select(line => LineDetails.Of(line, texts, seenIn: id)),
+                    .Select(line => LineDetails.Of(line, said, seenIn: id)),
             ];
     }
 
@@ -156,15 +157,17 @@ internal sealed record LineDetails(
     bool? IsOut,
     string? Check,
     string? Note,
+    string? Sound,
+    string? SoundNote,
     IReadOnlyList<string>? Problems)
 {
-    /// <param name="texts">What people said about the texts.</param>
+    /// <param name="said">What people said about the lines.</param>
     /// <param name="seenIn">The topic that someone is looking at. Null without one.</param>
-    public static LineDetails Of(
-        ComparedLine line, IReadOnlyDictionary<(string LineId, string Hash), Check> texts, string? seenIn = null)
+    public static LineDetails Of(ComparedLine line, LineChecks said, string? seenIn = null)
     {
         var written = line.Written;
-        var check = texts.GetValueOrDefault((written.Id, line.TextHash));
+        var check = said.OfText(line);
+        var sound = said.OfSound(line);
         return new LineDetails(
             written.Id,
             written.Version,
@@ -174,8 +177,10 @@ internal sealed record LineDetails(
             line.Change,
             IsReady: !written.IsHeld,
             IsOut: written.TakenOutAt is null ? null : true,
-            check is null ? null : check.IsRight ? "right" : "wrong",
+            check.InWords(),
             check?.Note?.Value,
+            sound.InWords(),
+            sound?.Note?.Value,
             line.Problems.Count == 0 ? null : [.. line.Problems.Select(problem => problem.Message)]);
     }
 }

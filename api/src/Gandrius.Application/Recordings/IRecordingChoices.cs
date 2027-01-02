@@ -6,6 +6,9 @@ public interface IRecordingChoices
     /// <returns>Every recording that it can play, the newest first.</returns>
     Task<IReadOnlyList<KeptRecording>> ListAsync(SoundPlace place, CancellationToken cancellationToken);
 
+    /// <returns>For each text, every recording there is of it, the newest first. The ones that are played are those of ordinary lines.</returns>
+    Task<ILookup<string, KeptRecording>> ListAllAsync(CancellationToken cancellationToken);
+
     /// <returns>
     /// For each of these texts and each voice, every recording that it can play in a talk, the newest first. One that says
     /// more than the text isn't among them, because that could give away another line.
