@@ -155,6 +155,8 @@ export type Verdict = {
   ok: boolean;
   /** One sentence of help, such as the grammar rule. */
   note?: string;
+  /** What the note ends with in Lithuanian. It's apart, so that a screen reader says it in Lithuanian. */
+  noteLt?: string;
   /** Show the full answer even when it was right. */
   showAnswer?: boolean;
 };

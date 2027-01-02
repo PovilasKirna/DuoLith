@@ -42,6 +42,12 @@ export function AnswerFeedback({ step, verdict, comesBack, goldIsGone, praise, s
     >
       {item ? <Answer step={step} item={item} verdict={verdict} /> : <PairsFound step={step} />}
       {verdict.note && <> {verdict.note}</>}
+      {verdict.noteLt && (
+        <>
+          {' '}
+          <span lang="lt">{verdict.noteLt}</span>
+        </>
+      )}
       {more && (
         <>
           {' '}
@@ -176,9 +182,10 @@ function Answer({ step, item, verdict }: { step: Step; item: Item; verdict: Verd
     case 'tapHear':
       return <>It means “{item.en}”</>;
     case 'typing':
+      // When only marks are missing, the sentence is in the note.
       return (
         <>
-          <span lang="lt">{closed(lt)}</span> {closed(capital(item.en))}
+          {!verdict.noteLt && <span lang="lt">{closed(lt)}</span>} {closed(capital(item.en))}
         </>
       );
     case 'sentence':
