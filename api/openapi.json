@@ -4418,7 +4418,8 @@
           "drill",
           "table",
           "pair",
-          "number"
+          "number",
+          "talk"
         ]
       },
       "AdminLines": {
@@ -5611,6 +5612,9 @@
           },
           {
             "$ref": "#/components/schemas/ItemNumber"
+          },
+          {
+            "$ref": "#/components/schemas/ItemTalk"
           }
         ],
         "discriminator": {
@@ -5621,7 +5625,8 @@
             "drill": "#/components/schemas/ItemDrill",
             "table": "#/components/schemas/ItemTable",
             "pair": "#/components/schemas/ItemPair",
-            "number": "#/components/schemas/ItemNumber"
+            "number": "#/components/schemas/ItemNumber",
+            "talk": "#/components/schemas/ItemTalk"
           }
         }
       },
@@ -5879,6 +5884,52 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemTalk": {
+        "required": [
+          "people",
+          "turns",
+          "questions",
+          "id",
+          "lt",
+          "en",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "talk"
+            ],
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkPerson"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkTurn"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TalkQuestion"
             }
           },
           "id": {
@@ -7861,6 +7912,70 @@
           "louder": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "TalkPerson": {
+        "required": [
+          "name",
+          "voice"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string"
+          }
+        }
+      },
+      "TalkQuestion": {
+        "required": [
+          "question",
+          "answer",
+          "wrong",
+          "replyTo"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "wrong": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "replyTo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TalkTurn": {
+        "required": [
+          "who",
+          "lt",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "lt": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
           }
         }
       },
