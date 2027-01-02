@@ -1,6 +1,6 @@
 # Short talks
 
-Agreed on 2 January 2027, and being built: [step 1](#order-of-work-one-pull-request-each) is there. Learners don't get any talks yet. What was decided is [at the end](#what-the-owner-decided).
+Agreed on 2 January 2027, and being built: [steps 1 and 2](#order-of-work-one-pull-request-each) are there. Learners don't get any talks yet. What was decided is [at the end](#what-the-owner-decided).
 
 **This does:** add talks of two to four lines between two people, such as ordering in a café, and questions about them. They're for levels 3 and 4, one in each section. It's the third row of [the goal we keep coming back to](../plan.md#a-goal-we-keep-coming-back-to).
 
@@ -180,7 +180,7 @@ Everything is added, nothing is changed or removed.
 | Endpoint | Change |
 | --- | --- |
 | `GET /api/course/{version}/items`, and the one for a lesson | The new kind `talk`, with its people, lines and questions |
-| `GET /api/recordings/talks` | New: the recording for each text and voice. It's apart from `GET /api/recordings`, because an old page knows only one for each text |
+| `GET /api/recordings/talks` | New: the recordings that were chosen for a text in a voice. The page finds the second rule's in `GET /api/recordings`. It's apart from that one, because an old page knows only one for each text |
 | `GET /api/admin/lines` and `/lines/{id}` | A talk has a recording for each of its lines |
 | `PUT /api/admin/spoken` | Takes a voice too, for a line of a talk |
 
@@ -189,8 +189,8 @@ Answers and reports need no change. The kinds of exercise are saved by name, and
 ## Order of work, one pull request each
 
 1. **The new kind of line in the API:** the files in `course/`, the course check, the steps, and the copy back to git. The website leaves it out.
-2. **The sound:** the table, the rule for which recording plays, and its endpoint. The nightly copy takes the choices along to git.
-3. **The exercise:** both kinds of questions, and where it comes in a lesson. `learning.md` and the guidelines change here too.
+2. **The sound:** the table and its endpoint. The nightly copy takes the choices along to git, in `course/recordings-by-voice.yaml`, and a new database starts with them.
+3. **The exercise:** both kinds of questions, the rule for which recording plays, and where it comes in a lesson. `learning.md` and the guidelines change here too.
 4. **The panel:** a page for a talk, its recordings, and Check.
 5. **"Add many", and Claude's tools.**
 

@@ -19,24 +19,46 @@ internal sealed class RecordingStore(GandriusDbContext database) : IRecordingSto
         return [.. rows.Select(row => row.ToRecording())];
     }
 
+    public async Task<IReadOnlyList<Recording>> ListSpokenByVoiceAsync(CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from spoken in database.SpokenByVoice
+            join recording in database.Recordings on spoken.Hash equals recording.Hash
+            orderby spoken.Text, spoken.Voice
+            select recording).AsNoTracking().ToListAsync(cancellationToken);
+        return [.. rows.Select(row => row.ToRecording())];
+    }
+
     public Task<int> AddMissingAsync(
-        IReadOnlyList<Recording> recordings, DateTimeOffset at, CancellationToken cancellationToken) =>
+        IReadOnlyList<Recording> recordings,
+        IReadOnlyList<Recording> byVoice,
+        DateTimeOffset at,
+        CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             SpokenLock,
             async cancellation =>
             {
                 var spoken = await database.Spoken.Select(row => row.Text).ToHashSetAsync(cancellation);
                 var missing = recordings.Where(recording => !spoken.Contains(recording.Text)).ToList();
-                var hashes = missing.Select(recording => recording.Hash).ToList();
+                var spokenByVoice = (await database.SpokenByVoice.Select(row => new { row.Text, row.Voice }).ToListAsync(cancellation))
+                    .Select(row => (row.Text, row.Voice)).ToHashSet();
+                var missingByVoice = byVoice
+                    .Where(recording => !spokenByVoice.Contains((recording.Text, recording.Voice))).ToList();
+
+                // A recording can be on both lists.
+                var all = missing.Concat(missingByVoice).DistinctBy(recording => recording.Hash).ToList();
+                var hashes = all.Select(recording => recording.Hash).ToList();
                 var known = await database.Recordings
                     .Where(row => hashes.Contains(row.Hash)).Select(row => row.Hash)
                     .ToHashSetAsync(cancellation);
-                database.AddRange(missing
+                database.AddRange(all
                     .Where(recording => !known.Contains(recording.Hash))
                     .Select(recording => StoredRecording.From(recording, at)));
                 database.AddRange(missing.Select(recording => new SpokenRow { Text = recording.Text, Hash = recording.Hash }));
+                database.AddRange(missingByVoice.Select(
+                    recording => new SpokenByVoiceRow { Text = recording.Text, Voice = recording.Voice, Hash = recording.Hash }));
                 await database.SaveChangesAsync(cancellation);
-                return missing.Count;
+                return missing.Count + missingByVoice.Count;
             },
             cancellationToken);
 }

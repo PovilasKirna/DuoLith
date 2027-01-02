@@ -1220,6 +1220,30 @@ namespace Gandrius.Infrastructure.Database.Migrations
                     b.ToTable("settings_changes", "progress");
                 });
 
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.SpokenByVoiceRow", b =>
+                {
+                    b.Property<string>("Text")
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<string>("Voice")
+                        .HasColumnType("text")
+                        .HasColumnName("voice");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hash");
+
+                    b.HasKey("Text", "Voice")
+                        .HasName("pk_spoken_by_voice");
+
+                    b.HasIndex("Text", "Voice", "Hash")
+                        .HasDatabaseName("ix_spoken_by_voice_text_voice_hash");
+
+                    b.ToTable("spoken_by_voice", "course");
+                });
+
             modelBuilder.Entity("Gandrius.Infrastructure.Recordings.SpokenRow", b =>
                 {
                     b.Property<string>("Text")
@@ -1345,6 +1369,9 @@ namespace Gandrius.Infrastructure.Database.Migrations
 
                     b.HasAlternateKey("Text", "Hash")
                         .HasName("ak_recordings_text_hash");
+
+                    b.HasAlternateKey("Text", "Voice", "Hash")
+                        .HasName("ak_recordings_text_voice_hash");
 
                     b.ToTable("recordings", "course");
                 });
@@ -1773,6 +1800,17 @@ namespace Gandrius.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_settings_changes_learners_learner_id");
+                });
+
+            modelBuilder.Entity("Gandrius.Infrastructure.Recordings.SpokenByVoiceRow", b =>
+                {
+                    b.HasOne("Gandrius.Infrastructure.Recordings.StoredRecording", null)
+                        .WithMany()
+                        .HasForeignKey("Text", "Voice", "Hash")
+                        .HasPrincipalKey("Text", "Voice", "Hash")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_spoken_by_voice_recordings_text_voice_hash");
                 });
 
             modelBuilder.Entity("Gandrius.Infrastructure.Recordings.SpokenRow", b =>

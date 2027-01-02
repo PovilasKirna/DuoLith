@@ -42,6 +42,36 @@ public sealed class RecordingListTests : IDisposable
             StringComparison.Ordinal);
 
     [Fact]
+    public void ATextCanHaveOneForEachVoice()
+    {
+        Assert.Empty(RecordingList.ReadByVoice(_folder.FullName));
+
+        var recordings = ReadByVoice($$"""
+            katė:
+              - { hash: {{Abc.Hash}}, voice: rima, way: alone }
+              - { hash: {{Abc.Hash}}, voice: zilvinas, way: words-before }
+            """);
+
+        Assert.Equal(
+            [
+                new Recording("katė", Abc.Hash, Voice.Rima, RecordingWay.Alone),
+                new Recording("katė", Abc.Hash, Voice.Zilvinas, RecordingWay.WordsBefore),
+            ],
+            recordings);
+    }
+
+    [Theory]
+    [InlineData("{ hash: HASH, voice: rima, way: list }, { hash: HASH, voice: rima, way: alone }", "has two recordings by rima")]
+    [InlineData("{ hash: HASH, voice: rima, way: sentence, says: Čia katė., meaning: A cat. }", "says more than that")]
+    [InlineData("{ hash: abc, voice: rima, way: alone }", "recordings-by-voice.yaml: \"katė\" needs the SHA-256")]
+    public void SaysWhatIsWrongWithOneForATalk(string recordings, string problem) =>
+        Assert.Contains(
+            problem,
+            Assert.Throws<InvalidDataException>(
+                () => ReadByVoice($"katė: [{recordings.Replace("HASH", Abc.Hash, StringComparison.Ordinal)}]")).Message,
+            StringComparison.Ordinal);
+
+    [Fact]
     public void FindsASoundByItsVoiceAndNumber()
     {
         Directory.CreateDirectory(Path.Combine(_folder.FullName, "voice", "alice"));
@@ -66,8 +96,19 @@ public sealed class RecordingListTests : IDisposable
 
     private IReadOnlyList<Recording> Read(string list)
     {
-        Directory.CreateDirectory(Path.Combine(_folder.FullName, "course"));
-        File.WriteAllText(Path.Combine(_folder.FullName, "course", "recordings.yaml"), list);
+        Write("recordings.yaml", list);
         return RecordingList.Read(_folder.FullName);
+    }
+
+    private IReadOnlyList<Recording> ReadByVoice(string list)
+    {
+        Write("recordings-by-voice.yaml", list);
+        return RecordingList.ReadByVoice(_folder.FullName);
+    }
+
+    private void Write(string file, string list)
+    {
+        Directory.CreateDirectory(Path.Combine(_folder.FullName, "course"));
+        File.WriteAllText(Path.Combine(_folder.FullName, "course", file), list);
     }
 }

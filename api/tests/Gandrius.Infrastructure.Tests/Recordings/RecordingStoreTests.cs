@@ -35,15 +35,29 @@ public sealed class RecordingStoreTests : DatabaseTest
     [PostgresFact]
     public async Task TwoAtTheSameTimeAddEachTextOnce()
     {
-        var added = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => AddAsync(Cat, Dog)));
+        var added = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => AddAsync([Cat, Dog], [Dog])));
 
-        Assert.Equal(2, added.Sum());
+        Assert.Equal(3, added.Sum());
+    }
+
+    [PostgresFact]
+    public async Task ATalkHasOneForEachVoiceAndOtherLinesDoNotPlayIt()
+    {
+        Recording byRima = new("šuo", "d2", Voice.Rima, RecordingWay.Alone),
+            byZilvinas = new("šuo", "d3", Voice.Zilvinas, RecordingWay.Alone);
+
+        // Will's is on both lists.
+        Assert.Equal(4, await AddAsync([Dog], [byZilvinas, byRima, Dog]));
+        Assert.Equal(0, await AddAsync([], [byRima with { Hash = "d4" }]));
+
+        Assert.Equal([Dog], await ListAsync());
+        Assert.Equal([byRima, Dog, byZilvinas], await ListByVoiceAsync());
     }
 
     [PostgresFact]
     public async Task TheDatabaseKeepsRecordingsAndWhoseTheyAre()
     {
-        await AddAsync(Cat, Dog);
+        await AddAsync([Cat, Dog], [Dog]);
 
         foreach (var (sql, state) in ((string, string)[])
             [
@@ -51,15 +65,21 @@ public sealed class RecordingStoreTests : DatabaseTest
                 ("DELETE FROM course.recordings", PostgresErrorCodes.IntegrityConstraintViolation),
                 ("TRUNCATE course.recordings CASCADE", PostgresErrorCodes.IntegrityConstraintViolation),
                 ("UPDATE course.spoken SET hash = 'c1' WHERE text = 'šuo'", PostgresErrorCodes.ForeignKeyViolation),
+                ("UPDATE course.spoken_by_voice SET voice = 'Rima'", PostgresErrorCodes.ForeignKeyViolation),
             ])
         {
             Assert.Equal(state, (await Assert.ThrowsAsync<PostgresException>(() => Database.ExecuteAsync(sql))).SqlState);
         }
     }
 
-    private Task<int> AddAsync(params Recording[] recordings) =>
-        RunAsync<IRecordingStore, int>(store => store.AddMissingAsync(recordings, Now, default));
+    private Task<int> AddAsync(params Recording[] recordings) => AddAsync(recordings, []);
+
+    private Task<int> AddAsync(Recording[] recordings, Recording[] byVoice) =>
+        RunAsync<IRecordingStore, int>(store => store.AddMissingAsync(recordings, byVoice, Now, default));
 
     private Task<IReadOnlyList<Recording>> ListAsync() =>
         RunAsync<IRecordingStore, IReadOnlyList<Recording>>(store => store.ListSpokenAsync(default));
+
+    private Task<IReadOnlyList<Recording>> ListByVoiceAsync() =>
+        RunAsync<IRecordingStore, IReadOnlyList<Recording>>(store => store.ListSpokenByVoiceAsync(default));
 }

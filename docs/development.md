@@ -100,7 +100,7 @@ export TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres
 dotnet run --project src/Gandrius.Api                # http://localhost:5104/api/health
 dotnet run --project src/Gandrius.Api -- migrate     # brings the tables up to date
 dotnet run --project src/Gandrius.Api -- import ../../..   # makes the draft equal to course/ and rules/
-dotnet run --project src/Gandrius.Api -- import-recordings ../../..   # gives each text without a recording the one in course/recordings.yaml
+dotnet run --project src/Gandrius.Api -- import-recordings ../../..   # gives each text without a recording the one in course/recordings.yaml, and the lines of talks those in recordings-by-voice.yaml
 dotnet run --project src/Gandrius.Api -- release     # checks the draft and makes it the live version
 dotnet run --project src/Gandrius.Api -- deploy ../../..   # those four together, while other deployments wait
 dotnet run --project src/Gandrius.Api -- compare ../../.. ../../source.json # whether course/ and rules/ are the same as a version

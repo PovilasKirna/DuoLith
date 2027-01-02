@@ -8,7 +8,10 @@ namespace Gandrius.Infrastructure.Recordings;
 /// The recordings, and which one each text plays. The migration adds what a model can't say: a recording can only be added.
 /// </summary>
 internal sealed class RecordingTables
-    : IEntityTypeConfiguration<StoredRecording>, IEntityTypeConfiguration<SpokenRow>, IEntityTypeConfiguration<StoredOrder>
+    : IEntityTypeConfiguration<StoredRecording>,
+        IEntityTypeConfiguration<SpokenRow>,
+        IEntityTypeConfiguration<SpokenByVoiceRow>,
+        IEntityTypeConfiguration<StoredOrder>
 {
     private const string Schema = "course";
 
@@ -29,6 +32,19 @@ internal sealed class RecordingTables
         builder.HasOne<StoredRecording>().WithMany()
             .HasForeignKey(spoken => new { spoken.Text, spoken.Hash })
             .HasPrincipalKey(recording => new { recording.Text, recording.Hash })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<SpokenByVoiceRow> builder)
+    {
+        builder.ToTable("spoken_by_voice", Schema);
+        builder.HasKey(spoken => new { spoken.Text, spoken.Voice });
+        builder.Property(spoken => spoken.Voice).HasConversion<string>();
+
+        // With the voice in it too, nobody can speak with the voice of someone else.
+        builder.HasOne<StoredRecording>().WithMany()
+            .HasForeignKey(spoken => new { spoken.Text, spoken.Voice, spoken.Hash })
+            .HasPrincipalKey(recording => new { recording.Text, recording.Voice, recording.Hash })
             .OnDelete(DeleteBehavior.Restrict);
     }
 

@@ -299,6 +299,20 @@ test('a text gets the recording that it has on the live site, and one that is no
   );
 });
 
+test('the line of a talk gets one for each voice, in a file that is only there when it is needed', () => {
+  const file = path.join(root, 'course/recordings-by-voice.yaml');
+  files.addRecordingsByVoice(root, []);
+  assert.equal(fs.existsSync(file), false);
+
+  const one = (voice, hash) => ({ text: 'šuo', hash, voice, way: 'alone', number: null });
+  files.addRecordingsByVoice(root, [one('zilvinas', 'a'), one('rima', 'b')]);
+  files.addRecordingsByVoice(root, [one('zilvinas', 'c')]);
+  assert.match(
+    text('course/recordings-by-voice.yaml'),
+    /^(#.*\n){2}šuo: \[\{hash: b, voice: rima, way: alone\}, \{hash: c, voice: zilvinas, way: alone\}\]\n$/,
+  );
+});
+
 test('the version is remembered', () => {
   assert.equal(files.readVersion(root), null);
   files.writeVersion(root, { Newest: 13, Live: 11 });
