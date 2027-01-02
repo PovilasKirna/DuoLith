@@ -29,6 +29,7 @@ Why things are the way they are, one decision per file. [0001](0001-record-decis
 | [0023](0023-finished-pages.md) | The build writes the public pages as finished HTML |
 | [0024](0024-claude-has-a-key.md) | Claude works on the course with a key, and can't release |
 | [0025](0025-a-domain-of-its-own.md) | Gandrius moves to gandrius.lt |
+| [0026](0026-runs-that-start-each-other.md) | Long work is done in runs that start each other |
 
 ## Template
 

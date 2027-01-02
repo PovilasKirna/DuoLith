@@ -1,6 +1,6 @@
 # Making many recordings in the background
 
-Agreed, 2 January 2027. Nothing is built yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
+Agreed, 2 January 2027. [The trial](../adr/0026-runs-that-start-each-other.md) worked, and nothing else is built yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
 
 ## Why
 
@@ -52,13 +52,13 @@ sequenceDiagram
 
 **Starting the next run.** A run first gives the list back, and then starts the next one. The next one takes the list, answers that it has begun, and keeps the request open while it works. The one before it waits only for that first answer. If it doesn't come, it tries twice more, and then leaves the list to the hourly schedule.
 
-**The last line of a run can be a slow one.** ElevenLabs gets 45 seconds to answer, and the store three tries of 15 seconds each. So a run that begins no more lines after a minute can still need over two and a half. A request has to be allowed to stay open for that long, or the sound is paid and lost. The trial measures it, and if it's less, a run stops beginning lines earlier.
+**The last line of a run can be a slow one.** ElevenLabs gets 45 seconds to answer, and the store three tries of 15 seconds each. So a run that begins no more lines after a minute can still need over two and a half. Vercel cuts a request off after [five minutes](../adr/0026-runs-that-start-each-other.md#what-the-trial-showed), and then the sound would be paid and lost. A minute and two and a half leave enough room, but a run may not begin lines for much longer than that.
 
 **Stopping.** "Stop" is a wish on the list, not its end. The run reads it under the same lock with which it writes down the next order, so nothing is ordered after it. The list ends when the line in hand is finished, or counts as lost. Until then no other list can start.
 
 **Never paid twice.** Each line on the list has the id of its order from the beginning. `recording_orders` takes each id once, and the order is written down before anything is paid. If the server dies in the middle, that line counts as "no answer" after two minutes, as it does today, and the next run goes on with the next one. Nothing is ordered again by itself.
 
-**The secret.** A run needs `CRON_SECRET`, which Vercel's schedule sends already. Without it, it's a 401. Our own request sends it too, so its address comes from the settings of the deployment and **never from the request that came in**. Otherwise someone could have the secret sent to a site of their own.
+**The secret.** A run needs `CRON_SECRET`, which Vercel's schedule sends already. Without it, it's a 401. Our own request sends it too, so its address comes from the settings of the deployment and **never from the request that came in**. Otherwise someone could have the secret sent to a site of their own. The test site is behind a Vercel sign-in, and [a token from Vercel](../adr/0026-runs-that-start-each-other.md#decision) gets the request past it.
 
 ## Not wasting credits
 
@@ -127,13 +127,7 @@ The hourly schedule wakes the database for about five minutes. The [reminders](r
 
 ## Steps, one pull request each
 
-1. **Try out the chain on the test site,** with pretend work and no credits, for 20 minutes. This is the one part we don't know. It has to show:
-   - that a run goes on after the request that started it has ended;
-   - how long a request may stay open, and that a slow last line of two and a half minutes is still saved and starts the next run;
-   - that the server reaches its own address on the test site;
-   - that the chain survives a deployment.
-
-   Then a decision record. If it fails, we look at the queue before anything else is built.
+1. *Done:* **try out the chain on the test site,** with pretend work and no credits. It works, and [decision 26](../adr/0026-runs-that-start-each-other.md) says what it showed.
 2. The two tables, the run and the schedule. Tests: two runs at once, a run that was given up for dead and comes back, a server that dies before and after paying, a stop while a line is being made, no credits, a key that goes missing, three problems in a row, also when one of them is a dead server, and an admin who becomes an editor.
 3. The four endpoints of the panel. Tests: the same list twice, two lists at once, another price, and someone without the right.
 4. Check uses them, and `useMany` goes. The board "Recordings that sound wrong" shows the new states first. Tests: closing the page and coming back, a list from someone else, and a second list that starts right after the first.
