@@ -180,6 +180,9 @@ test('on a phone, the lowest button is always the next step, and never pays by a
   expect(lowest()).toHaveTextContent('Use this one');
   await press('Use this one');
   await waitFor(() => expect(lowest()).toHaveTextContent('Back to the list'));
+  expect(
+    screen.getByRole('radio', { name: /^Rima\s*In the course now\s*The voice read: Tortas\./ }),
+  ).toBeChecked();
   expect(orders).toHaveLength(1);
 });
 
