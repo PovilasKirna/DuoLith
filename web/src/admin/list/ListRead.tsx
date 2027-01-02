@@ -3,7 +3,7 @@ import { Card, CardTitle } from '@/ui/Card';
 import { Badge } from '../CourseLines';
 import { timeName } from '../line/frame';
 import { nameOf } from '../line/places';
-import { lithuanianOf } from '../line/written';
+import { lithuanianOf, type WrittenTalk } from '../line/written';
 import { capital, KINDS } from '../words';
 import type { ReadLine } from './readList';
 
@@ -42,10 +42,16 @@ function Read({ line, found }: { line: WrittenLine; found?: PreviewInList }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 wrap-anywhere">
-        <p lang="lt" className="font-semibold">
-          {lithuanianOf(line)}
-        </p>
-        <p className="text-muted">{line.en}</p>
+        {line.kind === 'talk' ? (
+          <ReadTalk talk={line} />
+        ) : (
+          <>
+            <p lang="lt" className="font-semibold">
+              {lithuanianOf(line)}
+            </p>
+            <p className="text-muted">{line.en}</p>
+          </>
+        )}
         {line.kind === 'number' && <p className="text-sm text-muted">Shows {line.shows}</p>}
         {line.kind === 'table' && <p className="text-sm text-muted">Time: {timeName(line.form)}</p>}
         {found?.problems.map(({ message }) => (
@@ -62,6 +68,21 @@ function Read({ line, found }: { line: WrittenLine; found?: PreviewInList }) {
     </div>
   );
 }
+
+const ReadTalk = ({ talk: { en, turns, questions } }: { talk: WrittenTalk }) => (
+  <>
+    <p className="font-semibold">{en}</p>
+    {turns.map(({ who, lt }, at) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: two lines can be the same, and they don't change places.
+      <p key={at} className="text-muted">
+        {who}: <span lang="lt">{lt}</span>
+      </p>
+    ))}
+    <p className="text-sm text-muted">
+      {questions.length === 1 ? 'One question' : `${questions.length} questions`}
+    </p>
+  </>
+);
 
 const NotRead = ({ number, text, why }: ReadLine) => (
   <div className="wrap-anywhere">

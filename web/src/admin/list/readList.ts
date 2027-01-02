@@ -2,6 +2,7 @@ import type { AdminLine, WrittenLine } from '@/api/admin';
 import { readFrame, startsSentence, TIMES, writeFrame } from '../line/frame';
 import type { Place } from '../line/places';
 import { MAX_LENGTH, MOST_TEXTS, replaceIn } from '../line/written';
+import { type Extra, readTalkHeading, readTalkLine, talkOf } from './readTalk';
 
 /* Many lines as one text, the way someone writes them down or an AI makes them:
 
@@ -11,7 +12,9 @@ import { MAX_LENGTH, MOST_TEXTS, replaceIn } from '../line/written';
    Turiu {brolis:acc}. = I have a brother.
      rule: turėti
    Pusė keturių. = Half past three.
-     shows: 3:30 */
+     shows: 3:30
+
+   `readTalk.ts` has what a talk looks like. */
 
 /** As many as the server takes at once. */
 export const MOST_LINES = 200;
@@ -37,7 +40,9 @@ type Draft = {
   number: number;
   text: string;
   place: Place;
-  extras: { name: string; value: string }[];
+  extras: Extra[];
+  /** What it's called, when it's a talk. Then `extras` are all the lines under it. */
+  talk?: string;
   /** For a line that isn't one, such as a heading of a lesson that isn't there. */
   why?: string;
 };
@@ -50,25 +55,39 @@ type Draft = {
 export function readList(text: string, first: Place, lessons: number, pictures: Picture[]): ReadLine[] {
   const drafts: Draft[] = [];
   let place = first;
+  /** The talk that the next lines can belong to. */
+  let talk: Draft | null = null;
   for (const [at, whole] of text.split(/\r?\n/).entries()) {
     const own = whole.trim().replace(BULLET, '');
     if (!own) continue;
     const start = { number: at + 1, text: own, place, extras: [] };
     const heading = HEADING.exec(own);
     const extra = EXTRA.exec(own);
-    if (heading) {
+    const called = readTalkHeading(own);
+    const ofTalk = talk && readTalkLine(own);
+    if (called) {
+      talk = { ...start, talk: called };
+      drafts.push(talk);
+    } else if (heading) {
+      talk = null;
       const lesson = Number(heading[2]);
       const isThere = lesson >= 1 && lesson <= lessons;
       if (isThere) place = { lesson, isPractice: heading[1]?.toLowerCase() === 'practice' };
       else drafts.push({ ...start, why: `This topic has no lesson ${lesson}.` });
+    } else if (talk && ofTalk) {
+      talk.extras.push(ofTalk);
     } else if (extra) {
       const above = drafts.at(-1);
       if (above) above.extras.push({ name: extra[1]?.toLowerCase() ?? '', value: extra[2]?.trim() ?? '' });
       else drafts.push({ ...start, why: 'There’s no line above it that it belongs to.' });
-    } else drafts.push(start);
+    } else {
+      talk = null;
+      drafts.push(start);
+    }
   }
-  return drafts.map(({ extras, why, ...start }) => {
-    const read = why ?? lineOf(start.text, start.place, extras, pictures);
+  return drafts.map(({ extras, why, talk, ...start }) => {
+    const readTalk = (called: string) => (start.place.isPractice ? talkOf(called, extras) : ONLY_PRACTICE);
+    const read = why ?? (talk ? readTalk(talk) : lineOf(start.text, start.place, extras, pictures));
     return typeof read === 'string' ? { ...start, line: null, why: read } : { ...start, line: read };
   });
 }
@@ -172,7 +191,8 @@ function pairOf(
 }
 
 const NAMES_OF_TIMES = TIMES.map(({ name }) => name.toLowerCase()).join(', ');
-const ONLY_PHRASES = 'Only phrases go into Practice. They end with “.”, “?” or “!”.';
+const ONLY_PHRASES = 'Only phrases and talks go into Practice. Phrases end with “.”, “?” or “!”.';
+const ONLY_PRACTICE = 'A talk only goes into Practice.';
 
 function misplaced(extras: Draft['extras'], what: string, allowed: string[]): string | undefined {
   const wrong = extras.find(({ name }) => !allowed.includes(name));
@@ -184,8 +204,9 @@ export const replaceInList = (text: string, wrong: string, right: string) =>
   text
     .split('\n')
     .map((whole) => {
-      if (/^(also|wrong tiles)\s*:/i.test(whole.trim().replace(BULLET, '')))
-        return replaceIn(whole, wrong, right);
+      const own = whole.trim().replace(BULLET, '');
+      if (/^(also|wrong tiles|wrong)\s*:/i.test(own)) return replaceIn(whole, wrong, right);
+      if (/^question\s*:/i.test(own)) return whole;
       const at = whole.search(whole.includes('\t') ? /\t/ : /=/);
       return at < 0 ? whole : replaceIn(whole.slice(0, at), wrong, right) + whole.slice(at);
     })

@@ -10,14 +10,15 @@ namespace Gandrius.Api.Tests.Admin;
 public sealed class TalkEndpointsTests(ReleasedCourse released) : IClassFixture<ReleasedCourse>, IDisposable
 {
     /// <summary>Only with words that the course teaches before it.</summary>
-    private static object TalkOf(string title) => new
+    /// <param name="firstLine">A list doesn't add a talk again when it has the same lines as one that's there.</param>
+    internal static object TalkOf(string title, string firstLine = "Ar mėgsti pieną?") => new
     {
         kind = "talk",
         en = title,
         people = new[] { new { name = "Ona", voice = "rima" }, new { name = "Jonas", voice = "zilvinas" } },
         turns = new[]
         {
-            new { who = "Ona", lt = "Ar mėgsti pieną?", en = "Do you like milk?" },
+            new { who = "Ona", lt = firstLine, en = "Do you like milk?" },
             new { who = "Jonas", lt = "Man patinka obuoliai.", en = "I like apples." },
         },
         questions = new object[]
@@ -111,6 +112,26 @@ public sealed class TalkEndpointsTests(ReleasedCourse released) : IClassFixture<
 
         static string? HashOf(JsonElement from, string name) =>
             from.GetProperty(name) is { ValueKind: not JsonValueKind.Null } recording ? Text(recording, "hash") : null;
+    }
+
+    [PostgresFact]
+    public async Task AListCanHaveTalksButOnlyInPractice()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Editor);
+        const string Lines = "/api/admin/topics/maistas/lines";
+
+        using var misplaced = await ona.Browser.PostAsJsonAsync(Lines, ListOf(isPractice: false));
+        Assert.Equal(HttpStatusCode.BadRequest, misplaced.StatusCode);
+        using var tried = await ona.Browser.PostAsJsonAsync($"{Lines}/preview", ListOf(isPractice: true));
+        Assert.Equal("""[{"isNew":true,"problems":[]}]""", await tried.Content.ReadAsStringAsync());
+
+        using var added = await ona.Browser.PostAsJsonAsync(Lines, ListOf(isPractice: true));
+        Assert.Equal(1, (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("number").GetInt32());
+        using var again = await ona.Browser.PostAsJsonAsync($"{Lines}/preview", ListOf(isPractice: true));
+        Assert.Equal("""[{"isNew":false,"problems":[]}]""", await again.Content.ReadAsStringAsync());
+        await TakeOutAsync(ona, await ona.Browser.GetFromJsonAsync<JsonElement>("/api/admin/lines/1s-at-the-zoo"));
+
+        static object ListOf(bool isPractice) => new { lines = new[] { new { lesson = 2, isPractice, line = TalkOf("At the zoo", "Ar mėgsti duoną?") } } };
     }
 
     private static Task<HttpResponseMessage> AddAsync(Panel.Person person, object line, bool isPractice) =>

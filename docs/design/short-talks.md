@@ -1,6 +1,6 @@
 # Short talks
 
-Agreed on 2 January 2027, and being built: [steps 1 to 3](#order-of-work-one-pull-request-each) are there. Learners don't get any talks yet. What was decided is [at the end](#what-the-owner-decided).
+Agreed on 2 January 2027, and [all five steps](#order-of-work-one-pull-request-each) are built. Learners don't get any talks yet, because nobody has written one. What was decided is [at the end](#what-the-owner-decided).
 
 **This does:** add talks of two to four lines between two people, such as ordering in a café, and questions about them. They're for levels 3 and 4, one in each section. It's the third row of [the goal we keep coming back to](../plan.md#a-goal-we-keep-coming-back-to).
 

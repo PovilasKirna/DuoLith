@@ -865,10 +865,15 @@ test('many lines at once in the admin panel', async ({ page }) => {
         'gerti = to drink\n  time: present\n' +
         '[Šunį] mato katė. = The cat [sees] the dog.\n  who: katė\n  whom: šuo\n' +
         'Pusė keturių. = Half past three.\n  shows: 3:30\n' +
-        'Practice 1\nMano brrolis yra gydytojas. = My brother is a doctor.\nsesuo',
+        'Practice 1\nMano brrolis yra gydytojas. = My brother is a doctor.\nsesuo\n' +
+        'Talk: At the café\n  person: The waiter, zilvinas\n  person: Ona, rima\n' +
+        '  The waiter: Ko norėtumėte? = What would you like?\n  Ona: Norėčiau arbatos. = I’d like some tea.\n' +
+        '  question: What does Ona want? = Tea\n  wrong: Coffee\n  wrong: Milk\n' +
+        '  reply to: 1\n  wrong: Štai jūsų sąskaita.\n  wrong: Ko norėtumėte?',
     );
   await expect(page.getByText('There already')).toBeVisible();
   await expect(page.getByText('Time: Present', { exact: true })).toBeVisible();
+  await expect(page.getByText('At the café', { exact: true })).toBeVisible();
   await inspect(page, 'a list with problems');
 });
 
