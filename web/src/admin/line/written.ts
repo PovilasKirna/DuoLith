@@ -21,10 +21,14 @@ export const isReply = ({ replyTo }: WrittenQuestion) => typeof replyTo === 'num
 
 /** The server puts the fields in an order of its own. One without a value is the same as one that isn't there. */
 const inOrder = (line: WrittenLine) =>
-  JSON.stringify(
-    Object.entries(line)
-      .filter(([, value]) => value !== null)
-      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  JSON.stringify(line, (_, part) =>
+    part && typeof part === 'object' && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part)
+            .filter(([, value]) => value !== null)
+            .sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : part,
   );
 export const isSame = (one: WrittenLine, other: WrittenLine) => inOrder(one) === inOrder(other);
 

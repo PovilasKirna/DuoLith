@@ -76,6 +76,19 @@ public sealed class LineDifferenceTests
     }
 
     [Fact]
+    public void ShowsASentenceThatMovesToTheNextLineOfATalk()
+    {
+        var talk = Talks.AtTheCafe;
+        var (first, second) = (talk.Turns[0], talk.Turns[1]);
+
+        Assert.Equal(
+            [new FieldChange(LineField.Lithuanian, "Labas. Ačiū. / Viso gero.", "Labas. / Ačiū. Viso gero.")],
+            LineDifference.Between(
+                talk with { Turns = [first with { Text = "Labas. Ačiū." }, second with { Text = "Viso gero." }] },
+                talk with { Turns = [first with { Text = "Labas." }, second with { Text = "Ačiū. Viso gero." }] }));
+    }
+
+    [Fact]
     public void NamesWhatANumberShows()
     {
         var number = new Number("Pusė keturių.", "Half past three.", "4:30");

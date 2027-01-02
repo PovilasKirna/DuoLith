@@ -102,7 +102,8 @@ public static class LineDifference
             },
             Talk talk => new()
             {
-                [LineField.Lithuanian] = talk.ToWrittenText(),
+                // It shows where each line ends, because a sentence can move from one to the next.
+                [LineField.Lithuanian] = string.Join(" / ", talk.Turns.Select(turn => turn.Text)),
                 [LineField.People] = string.Join(", ", talk.People.Select(person => $"{person.Name} ({person.Voice})")),
                 [LineField.Turns] = string.Join(" / ", talk.Turns.Select(turn => $"{turn.Who}: {turn.Translation}")),
                 [LineField.Questions] = string.Join(" / ", talk.Questions.Select(InWords)),

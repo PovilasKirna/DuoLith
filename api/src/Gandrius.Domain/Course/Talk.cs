@@ -20,12 +20,15 @@ public sealed record Talk(
     /// <summary>All of its lines, one after the other.</summary>
     public override string ToWrittenText() => string.Join(' ', Turns.Select(turn => turn.Text));
 
-    /// <summary>One mark counts for all of it. Whose voice it is, can only be heard.</summary>
+    /// <summary>
+    /// One mark counts for all of it. Each line has its Lithuanian again, because the whole text doesn't say where one ends.
+    /// Whose voice it is, can only be heard.
+    /// </summary>
     public override string ToCheckedTranslation() => string.Join(
         '\n',
         [
             Translation,
-            .. Turns.Select(turn => $"{turn.Who}: {turn.Translation}"),
+            .. Turns.Select(turn => $"{turn.Who}: {turn.Text}\n{turn.Translation}"),
             .. Questions.Select(question => question switch
             {
                 ReplyQuestion reply => string.Join('\n', [$"{reply.ReplyTo}", .. reply.Wrong]),

@@ -59,7 +59,7 @@ function Text({ title, line, other }: { title: string; line: WrittenLine; other:
     <section className="flex min-w-0 flex-col gap-1.5 rounded-2xl border-2 border-line p-4 leading-snug wrap-anywhere">
       <h3 className="font-bold">{title}</h3>
       <p lang="lt" className="text-lg">
-        {lithuanianOf(line)}
+        {line.kind === 'talk' ? line.turns.map(({ lt }) => lt).join(' / ') : lithuanianOf(line)}
       </p>
       {Object.entries(rest).map(
         ([name, text]) =>

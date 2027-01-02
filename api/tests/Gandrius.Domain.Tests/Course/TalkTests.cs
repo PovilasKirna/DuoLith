@@ -27,6 +27,17 @@ public sealed class TalkTests
             questions.Select(question => (Talk.TextOf(question), Talk.AnswerTo(question))));
     }
 
+    [Fact]
+    public void ASentenceThatMovesToTheNextLineAsksForANewCheck()
+    {
+        var (first, second) = (Talk.Turns[0], Talk.Turns[1]);
+        var before = Talk with { Turns = [first with { Text = "Labas. Ačiū." }, second with { Text = "Viso gero." }] };
+        var after = Talk with { Turns = [first with { Text = "Labas." }, second with { Text = "Ačiū. Viso gero." }] };
+
+        Assert.Equal(before.ToWrittenText(), after.ToWrittenText());
+        Assert.NotEqual(before.ToCheckedTranslation(), after.ToCheckedTranslation());
+    }
+
     public static TheoryData<Talk, string[]> Refused => new()
     {
         { Talk, [] },
