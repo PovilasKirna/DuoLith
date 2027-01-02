@@ -86,6 +86,9 @@ public sealed class AddSoundToolTests(ReleasedCourse released) : IClassFixture<R
         var sound = NewMp3();
         var address = await AskAsync("langas", sound);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(address, sound)).Status);
+
+        // It's there, so the store isn't asked again.
+        _panel!.Voices.TakesFiles = false;
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(address, sound)).Status);
 
         Assert.Single(await ListAsync("langas"));

@@ -31,6 +31,12 @@ public sealed class AddRecording(IRecordingStore recordings, ISoundReader sounds
             return AddProblem.AnotherFile;
         }
 
+        // Each time that a file is saved counts towards the store's limit.
+        if (await recordings.HasAsync(sent.Recording, cancellationToken))
+        {
+            return null;
+        }
+
         // First the file. A row without one would be silent.
         await files.SaveAsync(file, cancellationToken);
         await recordings.AddAsync(sent, clock.GetUtcNow(), cancellationToken);

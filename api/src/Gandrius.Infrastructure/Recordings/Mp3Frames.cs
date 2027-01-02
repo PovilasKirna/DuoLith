@@ -29,11 +29,12 @@ internal sealed class Mp3Frames
     {
         var frames = new Mp3Frames(file);
         var bytes = file.Span;
-        var at = SkipTags(bytes);
+        var first = SkipTags(bytes);
+        var at = first;
         while (LengthOfFrame(bytes[at..]) is { } length && at + length <= bytes.Length)
         {
             // The first can be a list of numbers about the whole file, which a shorter one makes wrong.
-            if (frames._starts.Count > 0 || !HoldsNumbers(bytes.Slice(at, length)))
+            if (at != first || !HoldsNumbers(bytes.Slice(at, length)))
             {
                 frames._starts.Add(at);
             }

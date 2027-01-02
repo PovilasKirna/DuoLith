@@ -74,6 +74,10 @@ internal sealed class RecordingStore(GandriusDbContext database) : IRecordingSto
             },
             cancellationToken);
 
+    public Task<bool> HasAsync(Recording recording, CancellationToken cancellationToken) =>
+        database.Recordings.AnyAsync(
+            row => row.Hash == recording.Hash && row.Text == recording.Text && row.Voice == recording.Voice, cancellationToken);
+
     public Task AddAsync(SentRecording sent, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.InLockedTransactionAsync(
             SpokenLock,
