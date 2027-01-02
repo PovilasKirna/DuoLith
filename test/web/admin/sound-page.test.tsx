@@ -18,10 +18,12 @@ type Options = {
   made?: Partial<RecordingMade>;
   sound?: Partial<Sound>;
   wide?: boolean;
+  /** Someone found it right, so the page isn't opened from the list of those that sound wrong. */
+  rightNote?: string;
 };
 
 /** The page for "tortas", which has one recording that sounds wrong. */
-async function open({ rights, canMake = true, made, sound, wide = true }: Options = {}) {
+async function open({ rights, canMake = true, made, sound, wide = true, rightNote }: Options = {}) {
   const orders: RecordingOrder[] = [];
   const chosen: object[] = [];
   let spoken = first;
@@ -44,7 +46,9 @@ async function open({ rights, canMake = true, made, sound, wide = true }: Option
         rights: rights ?? ['check-lines', 'make-recordings'],
       },
       '/api/admin/lines': { topics, lines: [{ ...CAKE, recording: spoken }] },
-      '/api/admin/checks': [saved('1', 't', 'sound', { isRight: false, note: 'like English' })],
+      '/api/admin/checks': [
+        saved('1', 't', 'sound', { isRight: !!rightNote, note: rightNote ?? 'like English' }),
+      ],
       '/api/admin/recordings': [
         { recording: first, addedAt: '2026-12-12T10:00:00Z', isSpoken: true, reads: null },
       ],
@@ -52,12 +56,12 @@ async function open({ rights, canMake = true, made, sound, wide = true }: Option
     };
     return Response.json(answers[pathname]);
   });
-  const page = await renderAt('/admin/check/list?show=sound', {
+  const page = await renderAt(rightNote ? '/admin/check/sound/t' : '/admin/check/list?show=sound', {
     wide,
     sound,
     account: fakeAccount(null).service,
   });
-  if (!rights)
+  if (!rights && !rightNote)
     await userEvent.click(
       await screen.findByRole('link', { name: `${wide ? 'Open' : 'Make one'} the recordings of tortas` }),
     );
@@ -103,6 +107,17 @@ test('a new one is made for the price on the button, played, and only then chose
 
   await userEvent.click(screen.getByRole('link', { name: 'Back to the list: Sounds wrong' }));
   expect(await screen.findByText('0 lines')).toBeInTheDocument();
+});
+
+test('a note that’s under the title isn’t in the row as well', async () => {
+  await open();
+  expect(await screen.findByText('Jonas: “like English”')).toBeInTheDocument();
+  expect(screen.getByRole('listitem')).not.toHaveTextContent('like English');
+});
+
+test('a note that isn’t under the title is in the row, also for the one in the course', async () => {
+  await open({ rightNote: 'a bit fast' });
+  expect(await screen.findByRole('listitem')).toHaveTextContent(/Sounds right\s*a bit fast/);
 });
 
 test('another way, voice and sentence change the price, and a mistake costs nothing', async () => {

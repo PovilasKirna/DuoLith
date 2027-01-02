@@ -298,6 +298,8 @@ function Details({ one: { recording, reads, isSpoken }, entry, saysInTheCourse, 
   const { said } = useCheck();
   const check = said.soundOf(recording.hash);
   const { way, says } = recording;
+  // See Meaning. It only has what's wrong with the one in the course.
+  const isUnderTitle = check?.isRight === false && recording.hash === entry.recording?.hash;
   const isUsual = way !== 'list' && reads === readsFor(way, entry.lt);
   return (
     <>
@@ -323,8 +325,7 @@ function Details({ one: { recording, reads, isSpoken }, entry, saysInTheCourse, 
               {check.isRight ? 'Sounds right' : 'Sounds wrong'}
             </Tag>
           )}
-          {/* The note about the one in the course is under the title already. */}
-          {check?.note && !isSpoken && <span>{check.note}</span>}
+          {check?.note && !isUnderTitle && <span>{check.note}</span>}
         </span>
       )}
     </>
