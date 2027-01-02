@@ -69,6 +69,14 @@ export type CourseLoader = {
 
 export type SoundEffect = 'tap' | 'right' | 'wrong' | 'win';
 
+type LineOptions = {
+  slow?: boolean;
+  /** Called with the place of each line that starts. */
+  onLine?: (at: number) => void;
+};
+/** `refused`: the device wouldn't play them. `missing`: one of them didn't load, so none was played. */
+export type LinesPlayed = 'played' | 'refused' | 'missing';
+
 export interface Sound {
   canHear(id: ItemId): boolean;
   /** Plays a line. Resolves false when the device refused to play it. A new call stops the one before. */
@@ -78,6 +86,10 @@ export interface Sound {
   /** A short sound. Phones that can also vibrate. */
   effect(name: SoundEffect): void;
   preload(ids: ItemId[]): void;
+  /** The recording of each line of a talk, by the one who says it. Null for a line that has none in that voice. */
+  linesOf(talk: ItemId): (string | null)[];
+  /** Plays recordings after each other, with a short pause between them. Resolves when they've ended or something stopped them. */
+  playLines(hashes: string[], options?: LineOptions): Promise<LinesPlayed>;
   /** Plays a recording by its hash, also one that no line uses. Resolves like `say`. */
   playFile(hash: string): Promise<boolean>;
   preloadFiles(hashes: string[]): void;

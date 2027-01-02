@@ -1,20 +1,28 @@
 import type { Course, Sound } from '@/app/services';
 import { normalise, plain } from '@/engine/text';
 import { isAppleMobile } from '@/lib/device';
-import type { ItemId } from '@/types';
+import type { Item, ItemId } from '@/types';
 import { createDeviceVoice } from './device-voice';
 import { playEffect } from './effects';
 import { silentWav } from './silence';
 
 /** `hash` names the file. `says` and `meaning` are there when it says more than the text. */
-export type Recording = { hash: string; says?: string | null; meaning?: string | null };
+export type Recording = { hash: string; voice?: string; says?: string | null; meaning?: string | null };
 
 /** By the words they say, so that "katė" also serves "kat[ė]". */
 export type Recordings = ReadonlyMap<string, Recording>;
 
+/** The ones that were chosen for a voice, by `spokenBy`. Talks need them, because each person in it has one voice. */
+export type VoiceRecordings = ReadonlyMap<string, string>;
+
+/** @param text In the way that the list of recordings has it. */
+export const spokenBy = (voice: string, text: string) => `${voice}: ${text}`;
+
 type Options = {
   course: Pick<Course, 'item'>;
   recordings: Recordings;
+  /** A page without talks doesn't need them. */
+  voiceRecordings?: VoiceRecordings;
   /** Asked at every effect, so that the setting works at once. */
   effectsOn: () => boolean;
 };
@@ -27,6 +35,7 @@ type ClosableSound = Sound & {
 const SLOW = 0.7;
 const DEVICE_VOICE_RATE = 0.85;
 const RESUME_WAIT_MS = 400;
+const PAUSE_BETWEEN_LINES_MS = 450;
 /** A second of sound takes 350 kB once it's decoded, and someone can listen to a thousand recordings in a row. */
 const MOST_DECODED = 100;
 
@@ -49,7 +58,12 @@ function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Pr
 }
 
 /** Make one for the whole app: it keeps the recordings it has loaded, and listens for the tap that unlocks sound. */
-export function createSound({ course, recordings, effectsOn }: Options): ClosableSound {
+export function createSound({
+  course,
+  recordings,
+  voiceRecordings = new Map(),
+  effectsOn,
+}: Options): ClosableSound {
   const files = new Map<string, Promise<ArrayBuffer>>();
   const decoded = new Map<string, Promise<AudioBuffer>>();
   const deviceVoice = createDeviceVoice();
@@ -63,9 +77,22 @@ export function createSound({ course, recordings, effectsOn }: Options): Closabl
   let elementUnlocked = false;
   /** Goes up with every sound, so that one that is still loading can tell it is no longer wanted. */
   let turn = 0;
+  /** What waits for the end of this sound. */
+  let onEnd: (() => void) | undefined;
 
   const textOf = (id: ItemId) => plain(course.item(id).lt);
   const recordingOf = (id: ItemId) => recordings.get(normalise(textOf(id)));
+  /** A talk has one for each of its lines. They say that line and nothing more, or they could give an answer away. */
+  function linesOf(item: Item): (string | null)[] {
+    if (item.kind !== 'talk') return [];
+    return item.turns.map(({ who, lt }) => {
+      const voice = item.people.find(({ name }) => name === who)?.voice ?? '';
+      const text = normalise(lt);
+      const usual = recordings.get(text);
+      const fits = usual?.voice === voice && !usual.says;
+      return voiceRecordings.get(spokenBy(voice, text)) ?? (fits ? usual.hash : null);
+    });
+  }
 
   /** Throws in the few browsers without Web Audio. */
   function audioContext(): AudioContext {
@@ -128,6 +155,13 @@ export function createSound({ course, recordings, effectsOn }: Options): Closabl
     deviceVoice.stop();
   }
 
+  function ended(mine: number) {
+    if (mine !== turn) return;
+    const tell = onEnd;
+    onEnd = undefined;
+    tell?.();
+  }
+
   async function playWithWebAudio(hash: string, mine: number) {
     const buffer = await decode(hash);
     forgetOldest();
@@ -136,6 +170,7 @@ export function createSound({ course, recordings, effectsOn }: Options): Closabl
     source = audio.createBufferSource();
     source.buffer = buffer;
     source.connect(audio.destination);
+    source.onended = () => ended(mine);
     source.start();
   }
 
@@ -144,6 +179,7 @@ export function createSound({ course, recordings, effectsOn }: Options): Closabl
     if (mine !== turn) return;
     const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
     element.src = url;
+    element.onended = () => ended(mine);
     if (clipUrl) URL.revokeObjectURL(clipUrl);
     clipUrl = url;
     // A new source goes back to the default speed.
@@ -176,10 +212,39 @@ export function createSound({ course, recordings, effectsOn }: Options): Closabl
   function stop() {
     turn++;
     silencePlaying();
+    onEnd?.();
+    onEnd = undefined;
+  }
+
+  async function playLines(hashes: string[], slow: boolean, onLine?: (at: number) => void) {
+    stop();
+    const mine = turn;
+    try {
+      // All of them first, so that the talk doesn't stop in the middle.
+      await Promise.all(hashes.map(loadFile));
+    } catch {
+      return mine === turn ? 'missing' : 'played';
+    }
+    for (const [at, hash] of hashes.entries()) {
+      if (at) await new Promise((resolve) => setTimeout(resolve, PAUSE_BETWEEN_LINES_MS));
+      if (mine !== turn) break;
+      const end = new Promise<void>((resolve) => {
+        onEnd = resolve;
+      });
+      onLine?.(at);
+      if (!(await playRecording(hash, slow))) return 'refused';
+      await end;
+    }
+    return 'played';
   }
 
   return {
-    canHear: (id) => !!recordingOf(id) || deviceVoice.available(),
+    canHear(id) {
+      const item = course.item(id);
+      // The voice of a device can't be two people.
+      if (item.kind === 'talk') return linesOf(item).every(Boolean);
+      return !!recordingOf(id) || deviceVoice.available();
+    },
     async say(id, { slow = false } = {}) {
       stop();
       const recording = recordingOf(id);
@@ -191,6 +256,8 @@ export function createSound({ course, recordings, effectsOn }: Options): Closabl
       stop();
       return playRecording(hash, false);
     },
+    linesOf: (id) => linesOf(course.item(id)),
+    playLines: (hashes, { slow = false, onLine } = {}) => playLines(hashes, slow, onLine),
     preloadFiles(hashes) {
       for (const hash of hashes) loadFile(hash).catch(() => {});
     },
@@ -205,7 +272,8 @@ export function createSound({ course, recordings, effectsOn }: Options): Closabl
       } catch {}
     },
     preload(ids) {
-      const wanted = new Set(ids.flatMap((id) => recordingOf(id)?.hash ?? []));
+      const filesOf = (id: ItemId) => [recordingOf(id)?.hash, ...linesOf(course.item(id))];
+      const wanted = new Set(ids.flatMap(filesOf).filter((hash) => !!hash) as string[]);
       for (const hash of wanted) loadFile(hash).catch(() => {});
     },
     stop,

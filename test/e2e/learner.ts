@@ -126,7 +126,9 @@ async function rightOption(page: Page, title: string): Promise<string> {
     const number = find(said, (i) => i.kind === 'number' && sameWords(i.lt, said));
     return number.kind === 'number' ? number.shows : '';
   }
-  return rightEnding(page, shown);
+  const questions = items.flatMap((i) => (i.kind === 'talk' ? i.questions : []));
+  const asked = questions.find(({ question, answer }) => question === title && shown.includes(answer));
+  return asked ? asked.answer : rightEnding(page, shown);
 }
 
 /** The forms that are missing in the table on screen, from top to bottom. */

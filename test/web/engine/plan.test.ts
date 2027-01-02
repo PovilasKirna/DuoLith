@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import {
+  atTheCafe,
   contextWith,
   gerti,
   phraseItem,
@@ -12,7 +13,7 @@ import {
 import { describe, expect, test } from 'vitest';
 import { createCourse } from '@/engine/course';
 import { nextPlay, planLesson } from '@/engine/plan';
-import { buildSteps, type StepContext } from '@/engine/steps';
+import { buildSteps, type StepContext, withoutListening } from '@/engine/steps';
 import type { Drill, Item, ItemId, Lesson, LessonKind, Play } from '@/types';
 
 /* Two sections, with everything that a step can have. The name of a line says where it comes from. */
@@ -223,5 +224,80 @@ describe('the hard lesson', () => {
       expect(heard(false).length, lesson.id).toBeGreaterThan(0);
       expect(heard(true), lesson.id).toEqual([]);
     }
+  });
+});
+
+describe('a talk', () => {
+  const inPractice: Lesson = { ...steps.practice, itemIds: [...lines('one-d', 'one-s'), atTheCafe.id] };
+  const inTest: Lesson = { ...steps.test, itemIds: [...steps.test.itemIds, atTheCafe.id] };
+  const old = step('old-p1', 'variations', 2, [atTheCafe.id]);
+  const topics = [
+    topic('old', [old]),
+    topic('now', [steps.one, inPractice, steps.reminder, steps.two, steps.practiceTwo, inTest]),
+  ];
+  const withTalk = createCourse({
+    items: [...items, atTheCafe],
+    levels: [{ number: 1, name: 'One', topics }],
+  });
+  const asked = (lesson: Lesson, now: Play | null, context: Partial<StepContext> = {}) =>
+    buildSteps(lesson, now, contextWith({ course: withTalk, ...context }));
+  const isTalk = ({ type }: { type: string }) => type === 'talk' || type === 'reply';
+
+  test('is the last exercise of a Practice, in the place of another one', () => {
+    for (const part of [1, 2, 3]) {
+      const all = asked(inPractice, play(part, 3));
+      expect(all).toHaveLength(8);
+      expect(all.findIndex(isTalk)).toBe(7);
+    }
+    expect(asked(steps.practice, play(1, 3))).toHaveLength(8);
+  });
+
+  test('asks another question each time, and has its text only the first time', () => {
+    const last = (part: number) => asked(inPractice, play(part, 3)).at(-1);
+    const { questions } = atTheCafe;
+    expect(last(1)).toMatchObject({ type: 'talk', question: 0, way: 'along' });
+    expect(last(2)).toMatchObject({ type: 'reply', question: 1, way: 'heard' });
+    expect(last(3)).toMatchObject({ type: 'talk', question: 0, way: 'heard' });
+    const { answer = '', wrong = [] } = questions[1] ?? {};
+    expect(last(2)).toMatchObject({ options: expect.arrayContaining([answer, ...wrong]) });
+  });
+
+  test('comes last in the test too, which asks for the reply', () => {
+    const all = asked(inTest, play(1, 1, true));
+    expect(all.filter(isTalk)).toEqual([all.at(-1)]);
+    expect(all.at(-1)).toMatchObject({ type: 'reply', question: 1, way: 'heard' });
+  });
+
+  test('comes back in a Reminder when it is due, and never in the steps of the section after its own', () => {
+    const due = { dueItems: [atTheCafe.id, ...lines('one')] };
+    const all = asked(steps.reminder, play(1, 2), due);
+    expect(all).toHaveLength(8);
+    expect(all.at(-1)).toMatchObject({ itemId: atTheCafe.id, way: 'heard' });
+    expect(asked(steps.reminder, play(1, 2)).some(isTalk)).toBe(false);
+    for (const lesson of [steps.two, steps.practiceTwo])
+      expect(asked(lesson, play(3, 3, true), due).some(isTalk), lesson.id).toBe(false);
+  });
+
+  test('comes once on the Practise page, also when there are more, or nothing else', () => {
+    const practice = (itemIds: ItemId[]): Lesson => ({
+      ...steps.one,
+      id: 'practice',
+      kind: 'practice',
+      itemIds,
+    });
+    const another = { ...atTheCafe, id: 'another' };
+    const course = createCourse({ items: [...items, atTheCafe, another], levels: [] });
+    const both = practice([another.id, ...lines('one-s'), atTheCafe.id]);
+    const all = asked(both, null, { course });
+    expect(all.filter(isTalk)).toHaveLength(1);
+    expect(all.at(-1)).toMatchObject({ itemId: another.id });
+    expect(asked(practice([atTheCafe.id]), null, { course })).toHaveLength(1);
+  });
+
+  test('is in writing for someone who can’t listen, or when a line has no recording', () => {
+    for (const context of [{ listeningPaused: true }, { canHear: () => false }])
+      expect(asked(inPractice, play(1, 3), context).at(-1)).toMatchObject({ type: 'talk', way: 'written' });
+    const heard = asked(inPractice, play(2, 3)).at(-1);
+    expect(heard && withoutListening(heard)).toEqual({ ...heard, way: 'written' });
   });
 });

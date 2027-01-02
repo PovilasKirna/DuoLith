@@ -10,6 +10,7 @@ import {
   markPair,
   markPicture,
   markSpelling,
+  markTalk,
   splitDrill,
 } from '@/engine/judge';
 import { currentStep, progressShare, sessionReducer, startSession } from '@/engine/session';
@@ -27,6 +28,8 @@ import type {
   Step,
   StepType,
   Table,
+  Talk,
+  TalkQuestion,
   Verdict,
   Word,
 } from '@/types';
@@ -105,6 +108,11 @@ function answer(step: Step, right: boolean): Verdict {
     case 'number': {
       const number = item as SaidNumber;
       return markNumber(number, right ? number.shows : (number.decoys[0] ?? ''));
+    }
+    case 'talk':
+    case 'reply': {
+      const asked = (item as Talk).questions[step.question] as TalkQuestion;
+      return markTalk(asked, right ? asked.answer : (asked.wrong[0] ?? ''));
     }
     case 'card':
       throw new Error('Only a practice has cards');

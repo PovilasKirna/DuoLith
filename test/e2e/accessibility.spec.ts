@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
-import type { Pair, SaidNumber, Table } from '../../web/src/types';
+import { devices, expect, type Page, test } from '@playwright/test';
+import type { Pair, SaidNumber, Table, Talk } from '../../web/src/types';
 import { checkButtons } from './buttons';
 import { answer, answerWrongly, inLesson, listen, momentOn, playLesson, skipMoment, teach } from './learner';
 
@@ -1731,6 +1731,98 @@ test('a price and a time', async ({ page }) => {
   await answer(page);
   await expect(page.getByText('Not quite')).toHaveCount(0);
   await inspect(page, 'what time is it?, answered');
+});
+
+/** The same as for the other exercises, in app.spec.ts: everything is in view in Safari on a usual iPhone. */
+async function expectToFitAnIPhone(page: Page) {
+  const usual = page.viewportSize();
+  await page.setViewportSize(devices['iPhone 15'].viewport);
+  const hidden = () => page.getByRole('main').evaluate((main) => main.scrollHeight - main.clientHeight);
+  await expect.poll(hidden).toBe(0);
+  if (usual) await page.setViewportSize(usual);
+}
+
+const atTheCafe: Talk = {
+  kind: 'talk',
+  id: 't-kavineje',
+  lt: 'Ko norėtumėte? Norėčiau arbatos. Su pienu ar be pieno? Be pieno, prašau.',
+  en: 'At the café',
+  people: [
+    { name: 'The waiter', voice: 'zilvinas' },
+    { name: 'Ona', voice: 'rima' },
+  ],
+  turns: [
+    { who: 'The waiter', lt: 'Ko norėtumėte?', en: 'What would you like?' },
+    { who: 'Ona', lt: 'Norėčiau arbatos.', en: 'I’d like some tea.' },
+    { who: 'The waiter', lt: 'Su pienu ar be pieno?', en: 'With milk or without milk?' },
+    { who: 'Ona', lt: 'Be pieno, prašau.', en: 'Without milk, please.' },
+  ],
+  questions: [
+    {
+      question: 'What does Ona want?',
+      answer: 'Tea without milk',
+      wrong: ['Tea with milk', 'Coffee without milk'],
+      replyTo: null,
+    },
+    {
+      question: 'What does Ona say?',
+      answer: 'Be pieno, prašau.',
+      wrong: ['Štai jūsų sąskaita.', 'Ko norėtumėte?'],
+      replyTo: 3,
+    },
+  ],
+};
+
+test('a talk to read along, and one to reply to', async ({ page, isMobile }) => {
+  teach(atTheCafe);
+  await page.route(/\/api\/course/, async (route) => {
+    const answer = await route.fetch();
+    const text = (await answer.text()).replaceAll('"2d-desimt-euru"', '"t-kavineje"');
+    const swapped = JSON.parse(text, (_, each) => {
+      if (['parduotuve-p1', 'parduotuve-r'].includes(each?.id)) return { ...each, itemIds: [atTheCafe.id] };
+      return each?.id === atTheCafe.id ? atTheCafe : each;
+    });
+    await route.fulfill({ response: answer, json: swapped });
+  });
+  await page.route('**/api/recordings/talks', (route) =>
+    route.fulfill({
+      json: [
+        { text: 'ko norėtumėte', voice: 'zilvinas', hash: 'c'.repeat(64) },
+        { text: 'norėčiau arbatos', voice: 'rima', hash: 'd'.repeat(64) },
+        { text: 'su pienu ar be pieno', voice: 'zilvinas', hash: 'e'.repeat(64) },
+        { text: 'be pieno prašau', voice: 'rima', hash: 'f'.repeat(64) },
+      ],
+    }),
+  );
+  await page.goto('/lesson/parduotuve-p1');
+  await expect(page.getByRole('heading', { name: 'What does Ona want?' })).toBeVisible();
+  await inspect(page, 'a talk');
+  if (isMobile) await expectToFitAnIPhone(page);
+  await answerWrongly(page);
+  await expect(page.getByText('I’d like some tea.')).toBeVisible();
+  await inspect(page, 'a talk, answered');
+  await answerNext(page);
+
+  await page.goto('/lesson/parduotuve-r');
+  await expect(page.getByRole('heading', { name: 'What does Ona say?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Listen to The waiter' })).toHaveCount(2);
+  await inspect(page, 'a reply');
+  if (isMobile) await expectToFitAnIPhone(page);
+  // On the smallest phone, the talk has to scroll to it.
+  const usual = page.viewportSize();
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await answerWrongly(page);
+  await expect(page.getByRole('button', { name: /^Be pieno, prašau/ })).toBeInViewport({ ratio: 1 });
+  if (isMobile && usual) await page.setViewportSize(usual);
+  await inspect(page, 'a reply, answered');
+  await press(page, 'Continue');
+  await press(page, 'Continue');
+  await press(page, 'Can’t listen now');
+  await press(page, 'Continue');
+  await expect(page.getByText('Su pienu ar be pieno?')).toBeVisible();
+  await inspect(page, 'a reply, in writing');
+  await answer(page);
+  await expect(page.getByText('Not quite')).toHaveCount(0);
 });
 
 test('a wrong answer, a report, leaving a lesson, and going over what was missed', async ({ page }) => {

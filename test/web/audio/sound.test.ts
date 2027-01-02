@@ -1,5 +1,6 @@
+import { atTheCafe } from '@test/helpers/engine';
 import { afterEach, beforeEach, describe, expect, type MockInstance, test, vi } from 'vitest';
-import { createSound, type Recording, type Recordings } from '@/audio/sound';
+import { createSound, type Recording, type Recordings, spokenBy } from '@/audio/sound';
 import type { Item } from '@/types';
 
 /* Stand-ins for the parts of the browser that make sound, which jsdom doesn't have. */
@@ -40,6 +41,8 @@ const node = () => ({
 });
 class FakeAudioContext {
   static state = 'running';
+  /** Whether a sound comes to its end. */
+  static ends = false;
   state = FakeAudioContext.state;
   currentTime = 0;
   destination = {};
@@ -55,7 +58,12 @@ class FakeAudioContext {
     const source = {
       ...node(),
       buffer: '',
-      start: () => source.buffer !== 'silence' && log.push(`web ${source.buffer}`),
+      onended: () => {},
+      start: () => {
+        if (source.buffer === 'silence') return;
+        log.push(`web ${source.buffer}`);
+        if (FakeAudioContext.ends) setTimeout(() => source.onended());
+      },
       stop: () => log.push(`web stop ${source.buffer}`),
     };
     return source;
@@ -94,6 +102,7 @@ beforeEach(() => {
   log.length = 0;
   FakeAudio.refuses = false;
   FakeAudioContext.state = 'running';
+  FakeAudioContext.ends = false;
   fetched.mockClear();
   setBrowser('Linux', 0);
   vi.stubGlobal('Audio', FakeAudio);
@@ -315,4 +324,70 @@ test('a file plays by its name, and only what was heard last stays decoded', asy
   expect(decoded).not.toHaveBeenCalled();
   await sound.playFile('a1');
   expect(decoded).toHaveBeenCalledOnce();
+});
+
+describe('a talk', () => {
+  const item = () => atTheCafe;
+  const usual = (voice: string, hash: string, says: string | null = null): Recording => ({
+    hash,
+    voice,
+    says,
+  });
+  const inText = new Map([
+    ['ko norėtumėte', usual('jessica', 'jessica')],
+    ['norėčiau arbatos', usual('rima', 'b2')],
+    ['su pienu ar be pieno', usual('zilvinas', 'c3')],
+    ['be pieno prašau', usual('rima', 'a1')],
+  ]);
+  const chosen = new Map([[spokenBy('zilvinas', 'ko norėtumėte'), 'a1']]);
+  const makeTalk = (recordings: Recordings = inText, voiceRecordings = chosen) =>
+    createSound({ course: { item }, recordings, voiceRecordings, effectsOn: () => true });
+
+  test('plays what was chosen for a voice, or else what the text plays everywhere in that voice', () => {
+    expect(makeTalk().linesOf(atTheCafe.id)).toEqual(['a1', 'b2', 'c3', 'a1']);
+    expect(makeTalk().canHear(atTheCafe.id)).toBe(true);
+  });
+
+  test('can’t be heard when a line has no recording in its voice, also with a voice in the device', () => {
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'lt-LT' }], cancel() {} });
+    const sound = makeTalk(inText, new Map());
+    expect(sound.linesOf(atTheCafe.id)).toEqual([null, 'b2', 'c3', 'a1']);
+    expect(sound.canHear(atTheCafe.id)).toBe(false);
+  });
+
+  test('passes over a recording that says more than the line', () => {
+    const more = new Map(inText).set('be pieno prašau', usual('rima', 'a1', 'Arbatos be pieno, prašau.'));
+    expect(makeTalk(more).linesOf(atTheCafe.id)[3]).toBeNull();
+  });
+
+  test('loads its recordings with those of the lesson', () => {
+    makeTalk().preload([atTheCafe.id]);
+    expect(fetched.mock.calls.flat()).toEqual(['a1', 'b2', 'c3'].map((hash) => `/recordings/${hash}.mp3`));
+  });
+
+  test('its lines play after each other', async () => {
+    FakeAudioContext.ends = true;
+    const onLine = vi.fn();
+    expect(await makeTalk().playLines(['a1', 'b2', 'c3'], { onLine })).toBe('played');
+    expect(log.filter((entry) => /^web [A-Z]/.test(entry))).toEqual(['web KATE', 'web SUO', 'web NAMAS']);
+    expect(onLine.mock.calls).toEqual([[0], [1], [2]]);
+  });
+
+  test('another sound stops it', async () => {
+    const sound = makeTalk();
+    const talk = sound.playLines(['a1', 'b2']);
+    await later();
+    await sound.playFile('c3');
+    expect(await talk).toBe('played');
+    expect(log.filter((entry) => /^web [A-Z]/.test(entry))).toEqual(['web KATE', 'web NAMAS']);
+  });
+
+  test('says when the device refuses, and plays nothing when a line doesn’t load', async () => {
+    const onLine = vi.fn();
+    expect(await makeTalk().playLines(['a1', 'not-there'], { onLine })).toBe('missing');
+    expect(onLine).not.toHaveBeenCalled();
+    FakeAudio.refuses = true;
+    FakeAudioContext.state = 'suspended';
+    expect(await makeTalk().playLines(['a1', 'b2'])).toBe('refused');
+  });
 });

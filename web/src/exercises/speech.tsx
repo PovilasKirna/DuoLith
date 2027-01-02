@@ -17,13 +17,17 @@ import type { ItemId, Step, Verdict } from '@/types';
  *   letter, tapHear, heard typing, word, meaning,
  *   syllables, pair, heard number                  once, when the exercise opens
  *   sentence, typing                               once, after the answer
+ *   talk, reply                                    all its lines, a moment after the exercise opens
  *   picture                                        the word you pick; after a wrong pick, the right one
  *   ending, match                                  never
  */
 
 /** Exercises that can't be done without sound. */
 export const isListening = (step: Step) =>
-  step.type === 'letter' || step.type === 'tapHear' || ('heard' in step && step.heard);
+  step.type === 'letter' ||
+  step.type === 'tapHear' ||
+  ('heard' in step && step.heard) ||
+  ('way' in step && step.way === 'heard');
 
 /** The line to say once the answer is checked. */
 export function lineAfterAnswer(step: Step, verdict: Verdict): ItemId | null {

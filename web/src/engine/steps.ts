@@ -1,6 +1,19 @@
 import type { Course, ProgressStore, Sound } from '@/app/services';
 import art from '@/content/art.json';
-import type { Drill, Item, ItemId, Lesson, Pair, Phrase, Play, SaidNumber, Step, Table, Word } from '@/types';
+import type {
+  Drill,
+  Item,
+  ItemId,
+  Lesson,
+  Pair,
+  Phrase,
+  Play,
+  SaidNumber,
+  Step,
+  Table,
+  Talk,
+  Word,
+} from '@/types';
 import { splitDrill } from './judge';
 import { type Help, planLesson } from './plan';
 import { isKnown, strengthOf } from './progress';
@@ -115,7 +128,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
   const mix = <T>(list: readonly T[]) => shuffle(list, random);
   const canHear = (id: ItemId) => (byEar || !context.listeningPaused) && context.canHear(id);
 
-  const { lines, help, count } = planLesson(lesson, play, context);
+  const { lines, talk, help, count } = planLesson(lesson, play, context);
   const items = lines.map(course.item);
   const isWord = (item: Item): item is Word => item.kind === 'word';
   const words = items.filter(isWord);
@@ -188,6 +201,29 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
     heard: canHear(number.id),
   });
 
+  /** Practice asks its questions in turn, and a test asks for the reply. Anywhere else it can be any of them. */
+  const questionOf = ({ questions }: Talk) => {
+    if (lesson.kind === 'variations' && play) return (play.part - 1) % questions.length;
+    if (lesson.kind === 'review') return questions.findIndex(({ replyTo }) => replyTo !== null);
+    return Math.floor(random() * questions.length);
+  };
+  const talkSteps = (item?: Item): Step[] => {
+    if (item?.kind !== 'talk') return [];
+    const question = questionOf(item);
+    const asked = item.questions[question];
+    if (!asked) return [];
+    const isFirstTime = lesson.kind === 'variations' && play?.part === 1;
+    return [
+      {
+        type: asked.replyTo === null ? 'talk' : 'reply',
+        itemId: item.id,
+        question,
+        options: mix([asked.answer, ...asked.wrong]),
+        way: !canHear(item.id) ? 'written' : isFirstTime ? 'along' : 'heard',
+      },
+    ];
+  };
+
   const phraseSteps: Record<Help, (phrase: Phrase) => Step[]> = {
     meet: (phrase) => [
       meaningStep(phrase),
@@ -209,6 +245,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
     syllablesOf(word).length >= MIN_SYLLABLES;
   /** How to ask for a line: the first time, the second time, and so on. Every other phrase begins with the last. */
   const waysToAsk = (item: Item, position: number): Step[] => {
+    if (item.kind === 'talk') return talkSteps(item);
     if (item.kind === 'drill') return [drillStep(item), drillStep(item)];
     if (item.kind === 'table') return [tableStep(item), tableStep(item)];
     if (item.kind === 'pair') return [pairStep(item), pairStep(item)];
@@ -247,7 +284,7 @@ export function buildSteps(lesson: Lesson, play: Play | null, context: StepConte
   });
   const steps = rounds.flat().slice(0, Math.max(asked.length, count - match.length));
   steps.splice(MATCH_AT, 0, ...match);
-  return apart(steps);
+  return [...apart(steps), ...talkSteps(talk === undefined ? undefined : course.item(talk))];
 }
 
 /** The same exercise for someone who can't listen now. */
@@ -255,6 +292,7 @@ export function withoutListening(step: Step): Step {
   if (step.type === 'letter') return { ...step, type: 'ending' };
   if (step.type === 'tapHear') return { ...step, type: 'sentence' };
   if (step.type === 'typing' || step.type === 'number') return { ...step, heard: false };
+  if (step.type === 'talk' || step.type === 'reply') return { ...step, way: 'written' };
   return step;
 }
 
