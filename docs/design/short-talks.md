@@ -122,7 +122,7 @@ These go into [How Gandrius teaches](../learning.md#rules-for-the-content) once 
 - A word that isn't taught by that Practice, in a line or in a wrong reply.
 - A word that the dictionary doesn't have.
 - A talk in a New step. It's only for Practice.
-- A voice that isn't one of ours.
+- A voice other than Rima or Žilvinas.
 
 Whether a wrong reply is really wrong, only a person can say. Check shows the whole talk with its questions, and one mark counts for all of it. A change anywhere in it asks for a new one.
 

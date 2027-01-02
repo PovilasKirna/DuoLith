@@ -118,7 +118,7 @@ public sealed class TaughtWordsTests(TaughtWordsTests.RealWords real) : IClassFi
     [InlineData("Labas.", "rima")]
     [InlineData("Katė.", "rima", "s-1: not taught by lesson 1 of maistas: katė")]
     [InlineData("Arbatta.", "rima", "s-1: not in the dictionary: Arbatta", "s-1: not taught by lesson 1 of maistas: arbatta")]
-    [InlineData("Labas.", "ona", "s-1: Ona has the voice ona, which isn't one of ours")]
+    [InlineData("Labas.", "will", "s-1: Ona has the voice will, but talks have only rima and zilvinas")]
     public void ATalkUsesWordsThatWereTaughtAlsoInItsWrongReplies(string wrongReply, string voice, params string[] expected)
     {
         var talk = Talks.AtTheCafe;

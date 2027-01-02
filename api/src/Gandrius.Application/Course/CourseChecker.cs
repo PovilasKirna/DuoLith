@@ -10,8 +10,9 @@ namespace Gandrius.Application.Course;
 /// <summary>Fills in the drills of a draft and finds everything that would stop it from being released.</summary>
 public sealed partial class CourseChecker(ICourseGrammar grammar)
 {
-    /// <summary>As the course has them: "rima".</summary>
-    private static readonly HashSet<string> Voices = [.. Enum.GetNames<Voice>().Select(JsonNamingPolicy.CamelCase.ConvertName)];
+    /// <summary>The native speakers, as the course has them: "rima".</summary>
+    private static readonly HashSet<string> TalkVoices =
+        [.. new[] { Voice.Rima, Voice.Zilvinas }.Select(voice => JsonNamingPolicy.CamelCase.ConvertName(voice.ToString()))];
 
     public CourseCheck Check(CourseDraft draft)
     {
@@ -83,7 +84,7 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         }
         else if (content is Talk talk)
         {
-            var found = talk.FindProblems().Concat(FindUnknownVoices(talk)).ToList();
+            var found = talk.FindProblems().Concat(FindWrongVoices(talk)).ToList();
             problems.AddRange(found.Select(message => new CourseProblem(line.Id, message)));
             if (found.Count > 0)
             {
@@ -106,10 +107,10 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
         return new ReleasedLine(line.Id, content, Aim: aim);
     }
 
-    private static IEnumerable<string> FindUnknownVoices(Talk talk) =>
+    private static IEnumerable<string> FindWrongVoices(Talk talk) =>
         from person in talk.People
-        where !Voices.Contains(person.Voice)
-        select $"{person.Name} has the voice {person.Voice}, which isn't one of ours";
+        where !TalkVoices.Contains(person.Voice)
+        select $"{person.Name} has the voice {person.Voice}, but talks have only rima and zilvinas";
 
     /// <summary>
     /// The pictures have to show what the sentence says, and the right one of the two has it done to them. Each shows one of
