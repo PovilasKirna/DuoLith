@@ -1,6 +1,6 @@
 # Short talks
 
-A draft, 2 January 2027. The owner hasn't agreed to it yet. What has to be decided is [at the end](#for-the-owner-to-decide).
+Agreed on 2 January 2027, and not built yet. What was decided is [at the end](#what-the-owner-decided).
 
 **This does:** add talks of two to four lines between two people, such as ordering in a café, and questions about them. They're for levels 3 and 4, one in each section. It's the third row of [the goal we keep coming back to](../plan.md#a-goal-we-keep-coming-back-to).
 
@@ -30,7 +30,8 @@ There are two kinds of questions:
 - **For a reply, the talk stops before the missing line.** What comes after it would give it away.
 - **After the answer,** every line is there with its English. The answers that nobody picked go away, so there's room for it.
 - **The names over the bubbles are in English,** such as "The waiter". Nobody has to know *padavėjas* for this.
-- **The pictures above aren't on the [canvas](canvas/README.md) yet.** They go there once this is agreed, with the smallest phone, a computer and dark mode.
+- **The right line is always in view after an answer.** On a small phone the talk scrolls to it by itself.
+- **All states are on the [canvas](canvas/README.md),** on the page Exercises (`ExTalk…` and `ExReply…`): right, wrong, in writing, the smallest phone, a computer and dark mode.
 
 ## Where it comes
 
@@ -187,7 +188,7 @@ Answers and reports need no change. The kinds of exercise are saved by name, and
 
 1. **The new kind of line in the API:** the files in `course/`, the course check, the steps, and the copy back to git. The website leaves it out.
 2. **The sound:** the table, the rule for which recording plays, and its endpoint. The nightly copy takes the choices along to git.
-3. **The exercise:** both kinds of questions, where it comes in a lesson, and the boards on the canvas. `learning.md` and the guidelines change here too.
+3. **The exercise:** both kinds of questions, and where it comes in a lesson. `learning.md` and the guidelines change here too.
 4. **The panel:** a page for a talk, its recordings, and Check.
 5. **"Add many", and Claude's tools.**
 
@@ -195,12 +196,14 @@ Then [two releases](#tables), and the first talk, *At the café*. We look at how
 
 **Tests,** besides one for each case above: the shared cases for the steps, with a talk and no sentences; a talk that goes from the panel to a release and back to git as the same course; and the test learner, who has to answer both kinds of questions. Both go into the accessibility tests, in light and dark, and with the text hidden.
 
-## For the owner to decide
+## What the owner decided
 
-1. **Is a talk part of Practice and the test, without a step of its own?** I'd say yes. It needs no fifth kind of step, and nobody's progress changes.
-2. **Are the questions in English?** I'd say yes in levels 3 and 4. A question in Lithuanian tests the question as well as the talk. From level 5 on they could be in Lithuanian.
-3. **Are Rima and Žilvinas the voices of all talks?** I'd say yes. All of Žilvinas's lines have to be made.
-4. **Does a talk ask one question each time?** I'd say yes. Two in a row would need an exercise with two answers, and the lesson, the hearts and the history all count one.
+On 2 January 2027:
+
+1. **A talk is part of Practice and the test,** without a step of its own. It needs no fifth kind of step, and nobody's progress changes.
+2. **The questions are in English** in levels 3 and 4. A question in Lithuanian tests the question as well as the talk. From level 5 on they could be in Lithuanian.
+3. **Rima and Žilvinas are the voices of all talks.** All of Žilvinas's lines have to be made.
+4. **A talk asks one question each time.** Two in a row would need an exercise with two answers, and the lesson, the hearts and the history all count one.
 
 ## Considered instead
 
