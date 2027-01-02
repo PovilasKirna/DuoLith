@@ -14,7 +14,7 @@ internal static partial class StepPlan
 
     /// <param name="before">The topic before it, also when that is in another level. Null for the first of the course.</param>
     public static IEnumerable<Lesson> StepsOf(
-        ReleasedTopic topic, int level, ReleasedTopic? before, Func<string, bool> isDrill)
+        ReleasedTopic topic, int level, ReleasedTopic? before, Func<string, bool> isDrill, Func<string, bool> isTalk)
     {
         Lesson Step(string part, string name, LessonKind kind, int parts, IEnumerable<string> lineIds) =>
             new($"{topic.Id}-{part}", name, kind, parts, [.. lineIds.Distinct()], topic.Id, level);
@@ -25,10 +25,13 @@ internal static partial class StepPlan
             var number = index + 1;
             yield return Step($"{number}", $"Lesson {number}", LessonKind.New, taught.Count < ManyLines ? 3 : 4, taught);
 
-            var sentences = topic.Practice.ElementAtOrDefault(index) ?? [];
+            // A talk comes on top of what the step has without it, and isn't repeated in the ones after it.
+            var practice = topic.Practice.ElementAtOrDefault(index) ?? [];
+            var talks = practice.Where(isTalk);
+            var sentences = practice.Where(id => !isTalk(id)).ToList();
             var own = sentences.Count > 0 ? [.. sentences, .. taught.Where(isDrill)] : taught;
             var parts = Math.Min(MostPracticeParts, 2 + (sentences.Count / SentencesForAnotherPart));
-            yield return Step($"p{number}", $"Practice {number}", LessonKind.Variations, parts, [.. own, .. practised]);
+            yield return Step($"p{number}", $"Practice {number}", LessonKind.Variations, parts, [.. own, .. talks, .. practised]);
             practised.AddRange(own);
 
             if (index == 0 && before is not null)

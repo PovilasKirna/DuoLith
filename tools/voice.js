@@ -56,6 +56,8 @@ let turn = 0;
 B.forEach((bk, n) => {
   for (const t of bk.t)
     for (const id of [...t.ls, ...(t.pr || [])].flat()) {
+      // Each person in a talk has a voice of their own, and those recordings are made in the panel.
+      if (m.get(id).k === 's') continue;
       const lt = m.get(id).lt,
         k = key(lt);
       if (met.has(k)) continue;

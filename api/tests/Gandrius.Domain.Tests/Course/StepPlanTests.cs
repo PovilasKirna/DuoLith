@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gandrius.Domain.Course;
+using Gandrius.Tests.Support;
 
 namespace Gandrius.Domain.Tests.Course;
 
@@ -38,8 +39,12 @@ public sealed class StepPlanTests
 
     private static string Write(SharedStep step) => JsonSerializer.Serialize(step, Json);
 
-    private static LineContent ContentOf(string id) =>
-        id.StartsWith('d') ? new WrittenDrill("[a]", "", [], "") : new Word(id, id);
+    private static LineContent ContentOf(string id) => id[0] switch
+    {
+        'd' => new WrittenDrill("[a]", "", [], ""),
+        's' => Talks.AtTheCafe,
+        _ => new Word(id, id),
+    };
 
     private sealed record SharedCases(SharedTopic[][] Levels, SharedStep[] Steps);
 

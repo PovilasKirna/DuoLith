@@ -114,6 +114,28 @@ public sealed class TaughtWordsTests(TaughtWordsTests.RealWords real) : IClassFi
         return new CourseChecker(real.Grammar).Check(draft).Problems.Select(problem => problem.ToString());
     }
 
+    [Theory]
+    [InlineData("Labas.", "rima")]
+    [InlineData("Katė.", "rima", "s-1: not taught by lesson 1 of maistas: katė")]
+    [InlineData("Arbatta.", "rima", "s-1: not in the dictionary: Arbatta", "s-1: not taught by lesson 1 of maistas: arbatta")]
+    [InlineData("Labas.", "will", "s-1: Ona has the voice will, but talks have only rima and zilvinas")]
+    public void ATalkUsesWordsThatWereTaughtAlsoInItsWrongReplies(string wrongReply, string voice, params string[] expected)
+    {
+        var talk = Talks.AtTheCafe;
+        var draft = SmallCourse.Create(
+            new Line("p-taught", "maistas", 4, new Phrase(string.Join(' ', talk.Lithuanian.Append("Labas.")), "", [], [])),
+            new Line("s-1", "maistas", 5, talk with
+            {
+                People = [talk.People[0], talk.People[1] with { Voice = voice }],
+                Questions = [talk.Questions[0], new ReplyQuestion(3, [wrongReply, "Ko norėtumėte?"])],
+            }));
+        draft = draft with { Lexicon = draft.Lexicon with { Verbs = real.Verbs } };
+        draft.Topics[0].ArrangeLessons([["p-taught"]]);
+        draft.Topics[0].ArrangePractice([["s-1"]]);
+
+        Assert.Equal(expected, new CourseChecker(real.Grammar).Check(draft).Problems.Select(problem => problem.ToString()));
+    }
+
     public sealed class RealWords
     {
         internal GrammarRulesAdapter Grammar { get; } = new(new LithuanianDictionary());

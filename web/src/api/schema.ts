@@ -1250,7 +1250,7 @@ export interface components {
       problems: string[];
     };
     /** @enum {unknown} */
-    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table' | 'pair' | 'number';
+    AdminLineKind: 'word' | 'phrase' | 'drill' | 'table' | 'pair' | 'number' | 'talk';
     AdminLines: {
       topics: components['schemas']['AdminTopic'][];
       lines: components['schemas']['AdminLine'][];
@@ -1581,7 +1581,8 @@ export interface components {
       | components['schemas']['ItemDrill']
       | components['schemas']['ItemTable']
       | components['schemas']['ItemPair']
-      | components['schemas']['ItemNumber'];
+      | components['schemas']['ItemNumber']
+      | components['schemas']['ItemTalk'];
     ItemDrill: {
       /** @enum {string} */
       kind: 'drill';
@@ -1641,6 +1642,16 @@ export interface components {
       form: components['schemas']['DrillForm'];
       forms: string[];
       decoys: string[];
+      id: string;
+      lt: string;
+      en: string;
+    };
+    ItemTalk: {
+      /** @enum {string} */
+      kind: 'talk';
+      people: components['schemas']['TalkPerson'][];
+      turns: components['schemas']['TalkTurn'][];
+      questions: components['schemas']['TalkQuestion'][];
       id: string;
       lt: string;
       en: string;
@@ -2245,6 +2256,22 @@ export interface components {
       parts: string[];
       /** Format: int32 */
       louder: number;
+    };
+    TalkPerson: {
+      name: string;
+      voice: string;
+    };
+    TalkQuestion: {
+      question: string;
+      answer: string;
+      wrong: string[];
+      /** Format: int32 */
+      replyTo: null | number;
+    };
+    TalkTurn: {
+      who: string;
+      lt: string;
+      en: string;
     };
     Topic: {
       id: string;

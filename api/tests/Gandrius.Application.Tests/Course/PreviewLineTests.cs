@@ -17,7 +17,7 @@ public sealed class PreviewLineTests
 
         Assert.Empty(fine.Problems);
         Assert.Equal(new Word("kava", "a coffee"), fine.Finished);
-        Assert.Contains("maistas: Practice uses p-skanu, which isn't a phrase", broken.Problems.Select(problem => problem.Message));
+        Assert.Contains("maistas: Practice uses p-skanu, which isn't a phrase or a talk", broken.Problems.Select(problem => problem.Message));
     }
 
     [Fact]

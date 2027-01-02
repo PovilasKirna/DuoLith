@@ -1,6 +1,6 @@
 # Short talks
 
-Agreed on 2 January 2027, and not built yet. What was decided is [at the end](#what-the-owner-decided).
+Agreed on 2 January 2027, and being built: [step 1](#order-of-work-one-pull-request-each) is there. Learners don't get any talks yet. What was decided is [at the end](#what-the-owner-decided).
 
 **This does:** add talks of two to four lines between two people, such as ordering in a café, and questions about them. They're for levels 3 and 4, one in each section. It's the third row of [the goal we keep coming back to](../plan.md#a-goal-we-keep-coming-back-to).
 
@@ -121,6 +121,8 @@ These go into [How Gandrius teaches](../learning.md#rules-for-the-content) once 
 - The same answer twice in one talk. Insights only see which answer was given, so it also has to say which question it was.
 - A word that isn't taught by that Practice, in a line or in a wrong reply.
 - A word that the dictionary doesn't have.
+- A talk in a New step. It's only for Practice.
+- A voice other than Rima or Žilvinas.
 
 Whether a wrong reply is really wrong, only a person can say. Check shows the whole talk with its questions, and one mark counts for all of it. A change anywhere in it asks for a new one.
 

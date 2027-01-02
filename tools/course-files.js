@@ -98,6 +98,21 @@ const topicFile = ({ id, description, lessons, practice }, lines) => {
       Translation: translation,
       Shows: shows,
     })),
+    Talks: all(['talk'], (Id, { translation, people, turns, questions }) => ({
+      Id,
+      Translation: translation,
+      People: people.map(({ name, voice }) => ({ Name: name, Voice: voice })),
+      Turns: turns.map(({ who, text, translation }) => ({
+        Who: who,
+        Phrase: text,
+        Translation: translation,
+      })),
+      Questions: questions.map(({ kind, question, answer, replyTo, wrong }) =>
+        kind === 'reply'
+          ? { 'Reply to': replyTo, Wrong: wrong }
+          : { Question: question, Answer: answer, Wrong: wrong },
+      ),
+    })),
     Lessons: lessons,
     Practice: practice,
   });

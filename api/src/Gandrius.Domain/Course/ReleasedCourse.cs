@@ -5,7 +5,7 @@ namespace Gandrius.Domain.Course;
 public sealed record ReleasedLevel(int Number, string Name, IReadOnlyList<ReleasedTopic> Topics);
 
 /// <param name="Lessons">Line ids of each New step.</param>
-/// <param name="Practice">Line ids of the sentences to practise after each New step. Older releases have none.</param>
+/// <param name="Practice">Line ids of the sentences and talks to practise after each New step. Older releases have none.</param>
 public sealed record ReleasedTopic(
     string Id,
     string Name,
@@ -103,11 +103,12 @@ public sealed class ReleasedCourse
     private static List<Lesson> StepsOf(IReadOnlyList<ReleasedLevel> levels, IReadOnlyList<ReleasedLine> lines)
     {
         var drills = lines.Where(line => line.Content is WrittenDrill or FilledTable or FinishedPair or FinishedNumber).Select(line => line.Id).ToHashSet();
+        var talks = lines.Where(line => line.Content is Talk).Select(line => line.Id).ToHashSet();
         var topics = levels.SelectMany(level => level.Topics, (level, topic) => (Level: level.Number, Topic: topic)).ToList();
         return
         [
             .. topics.SelectMany((each, i) =>
-                StepPlan.StepsOf(each.Topic, each.Level, i > 0 ? topics[i - 1].Topic : null, drills.Contains)),
+                StepPlan.StepsOf(each.Topic, each.Level, i > 0 ? topics[i - 1].Topic : null, drills.Contains, talks.Contains)),
         ];
     }
 }

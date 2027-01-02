@@ -2,5 +2,7 @@ import type { ItemId, Lesson } from '../web/src/types';
 
 type Topic = { id: string; level: number; lessons: ItemId[][]; practice?: ItemId[][] };
 
-declare function stepsOf(topics: Topic[], isDrill: (id: ItemId) => boolean): Lesson[][];
+type Is = (id: ItemId) => boolean;
+
+declare function stepsOf(topics: Topic[], isDrill: Is, isTalk: Is): Lesson[][];
 export = stepsOf;

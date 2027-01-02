@@ -64,6 +64,7 @@ public static partial class CourseFiles
         .. file.Tables.Select(table => ((TopicFile.LineEntry)table, (LineContent)new Table(table.Word, table.Translation, table.Form))),
         .. file.Pairs.Select(pair => ((TopicFile.LineEntry)pair, (LineContent)new Pair(pair.Phrase, pair.Translation, pair.Who, pair.Whom))),
         .. file.Numbers.Select(number => ((TopicFile.LineEntry)number, (LineContent)new Number(number.Phrase, number.Translation, number.Shows))),
+        .. file.Talks.Select(talk => ((TopicFile.LineEntry)talk, (LineContent)ToTalk(talk, path))),
     ];
 
     private static LineContent ToDrill(TopicFile.DrillEntry drill, string path) => drill switch
@@ -73,6 +74,19 @@ public static partial class CourseFiles
             new WrittenDrill(text, drill.Translation, [.. drill.Options.Select(ToOption)], tip, drill.Syllables),
         _ => throw new InvalidDataException($"{path}: {drill.Id} needs Frame and Rule, or Phrase, Options and Tip"),
     };
+
+    private static Talk ToTalk(TopicFile.TalkEntry talk, string path) => new Talk(
+        talk.Translation,
+        [.. talk.People.Select(person => new TalkPerson(person.Name, person.Voice))],
+        [.. talk.Turns.Select(turn => new TalkTurn(turn.Who, turn.Phrase, turn.Translation))],
+        [
+            .. talk.Questions.Select(asked => asked switch
+            {
+                { ReplyTo: { } line, Question: null, Answer: null } => (TalkQuestion)new ReplyQuestion(line, asked.Wrong),
+                { ReplyTo: null, Question: { } question, Answer: { } answer } => new MeaningQuestion(question, answer, asked.Wrong),
+                _ => throw new InvalidDataException($"{path}: each question of {talk.Id} needs Question and Answer, or Reply to"),
+            }),
+        ]);
 
     /// <summary>"žiai = plural", or only "š".</summary>
     private static DrillOption ToOption(string option) =>
