@@ -51,9 +51,11 @@ type Reward = {
 
 // The type that TypeScript works out has every id and day in the file as a property.
 const shared = file as unknown as SharedCases;
+const neither = () => false;
 const steps = stepsOf(
   shared.topics.map((topic) => ({ ...topic, level: 1 })),
-  () => false,
+  neither,
+  neither,
 );
 const topics = shared.topics.map(({ id }, i) => {
   return { id, name: '', translation: '', grammar: '', lessons: steps[i] ?? [] };

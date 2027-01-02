@@ -3,7 +3,8 @@ const fs = require('node:fs'),
   path = require('node:path'),
   Y = require('js-yaml'),
   R = require('../rules/lt.js'),
-  finishNumber = require('./numbers.js');
+  finishNumber = require('./numbers.js'),
+  finishTalk = require('./talks.js');
 const root = path.join(__dirname, '..'),
   rd = (p) => Y.load(fs.readFileSync(path.join(root, p), 'utf8'));
 const lex = rd('rules/lexicon.yaml'),
@@ -302,7 +303,7 @@ for (const mod of course.Modules) {
       !src[S.Source.replace(/\.\d+$/, '')]
     )
       errs.push(`${S.Id}: unknown source ${S.Source}`);
-    for (const kind of ['New words', 'Phrases', 'Drills', 'Tables', 'Pairs', 'Numbers'])
+    for (const kind of ['New words', 'Phrases', 'Drills', 'Tables', 'Pairs', 'Numbers', 'Talks'])
       s[kind] = (s[kind] || []).filter((line) => !line['Not ready'] || !waiting.add(line.Id));
     const push = (o) => {
       if (ids.has(o.id)) errs.push(`duplicate id ${o.id}`);
@@ -358,6 +359,12 @@ for (const mod of course.Modules) {
       } catch (e) {
         errs.push(`${S.Id}/${Id}: ${e.message}`);
       }
+    for (const d of s.Talks)
+      try {
+        push({ id: d.Id, k: 's', ...finishTalk(d) });
+      } catch (e) {
+        errs.push(`${S.Id}/${d.Id}: ${e.message}`);
+      }
     if (s.Lessons) t.ls = s.Lessons;
     if (s.Practice) t.pr = s.Practice;
   }
@@ -386,7 +393,8 @@ for (const o of ITEMS) {
     if (!op.includes(e)) errs.push(`${o.id}: answer missing from options`);
     if (new Set(op).size < op.length) errs.push(`${o.id}: repeated option`);
   }
-  for (const w of [o.lt.replace(/[[\]]/g, ''), o.alt || '', ...(o.forms || [])]
+  const replies = (o.questions || []).filter(({ replyTo }) => replyTo).flatMap(({ wrong }) => wrong);
+  for (const w of [o.lt.replace(/[[\]]/g, ''), o.alt || '', ...(o.forms || []), ...replies]
     .join(' ')
     .split(/[^\p{L}]+/u)
     .filter(Boolean))

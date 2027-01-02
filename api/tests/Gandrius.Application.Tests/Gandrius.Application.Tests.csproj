@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="../Support/FakeGrammar.cs" LinkBase="Support" />
     <Compile Include="../Support/SmallCourse.cs" LinkBase="Support" />
+    <Compile Include="../Support/Talks.cs" LinkBase="Support" />
   </ItemGroup>
 
   <ItemGroup>

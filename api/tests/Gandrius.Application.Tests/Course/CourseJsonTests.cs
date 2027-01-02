@@ -21,6 +21,7 @@ public sealed class CourseJsonTests
             pair.Finish(),
             number,
             number.Finish(),
+            Talks.AtTheCafe,
         ];
         foreach (var content in SmallCourse.Create().Lines.Select(line => line.Content).Concat(others))
         {

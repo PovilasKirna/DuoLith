@@ -109,6 +109,44 @@ public sealed class CourseFilesTests : IDisposable
         Assert.True(CourseFiles.Read(_folder.FullName).Lines.Single(line => line.Id == "waits").IsHeld);
     }
 
+    [Fact]
+    public void ReadsATalk()
+    {
+        WriteTopic("kz1.7", "[]", TalkWith("{ Reply to: 3, Wrong: [Štai jūsų sąskaita., Ko norėtumėte?] }"));
+
+        var talk = CourseFiles.Read(_folder.FullName).Lines.Single(line => line.Id == "s-kavineje").Content;
+
+        Assert.Equal(CourseJson.Write<LineContent>(Talks.AtTheCafe), CourseJson.Write(talk));
+    }
+
+    [Theory]
+    [InlineData("{ Question: What?, Wrong: [] }")]
+    [InlineData("{ Question: What?, Answer: That, Reply to: 3, Wrong: [] }")]
+    public void AQuestionIsEitherAboutTheTalkOrForTheReply(string question)
+    {
+        WriteTopic("kz1.7", "[]", TalkWith(question));
+
+        var error = Assert.Throws<InvalidDataException>(() => CourseFiles.Read(_folder.FullName));
+
+        Assert.Contains("s-kavineje needs Question and Answer, or Reply to", error.Message, StringComparison.Ordinal);
+    }
+
+    private static string TalkWith(string question) =>
+        $$"""
+        Talks:
+        - Id: s-kavineje
+          Translation: At the café
+          People: [{ Name: The waiter, Voice: zilvinas }, { Name: Ona, Voice: rima }]
+          Turns:
+          - { Who: The waiter, Phrase: 'Ko norėtumėte?', Translation: 'What would you like?' }
+          - { Who: Ona, Phrase: Norėčiau arbatos., Translation: I’d like some tea. }
+          - { Who: The waiter, Phrase: 'Su pienu ar be pieno?', Translation: 'With milk or without milk?' }
+          - { Who: Ona, Phrase: 'Be pieno, prašau.', Translation: 'Without milk, please.' }
+          Questions:
+          - { Question: 'What does Ona want?', Answer: Tea without milk, Wrong: [Tea with milk, Coffee without milk] }
+          - {{question}}
+        """;
+
     // The same numbers as tools/build.js prints.
     [Fact]
     public void ReadsTheWholeRealCourse()

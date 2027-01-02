@@ -49,9 +49,11 @@ internal sealed class TopicFile
 
     public List<NumberEntry> Numbers { get; init; } = [];
 
+    public List<TalkEntry> Talks { get; init; } = [];
+
     public List<List<string>> Lessons { get; init; } = [];
 
-    /// <summary>For each lesson, the phrases that are only there to practise what it teaches.</summary>
+    /// <summary>For each lesson, the phrases and talks that are only there to practise what it teaches.</summary>
     public List<List<string>> Practice { get; init; } = [];
 
     internal sealed class TopicHeader
@@ -116,6 +118,44 @@ internal sealed class TopicFile
         public required string Phrase { get; init; }
 
         public required string Shows { get; init; }
+    }
+
+    internal sealed class TalkEntry : LineEntry
+    {
+        public required List<PersonEntry> People { get; init; }
+
+        public required List<TurnEntry> Turns { get; init; }
+
+        public required List<QuestionEntry> Questions { get; init; }
+    }
+
+    internal sealed class PersonEntry
+    {
+        public required string Name { get; init; }
+
+        public required string Voice { get; init; }
+    }
+
+    internal sealed class TurnEntry
+    {
+        public required string Who { get; init; }
+
+        public required string Phrase { get; init; }
+
+        public required string Translation { get; init; }
+    }
+
+    /// <summary>Either Question and Answer, or Reply to.</summary>
+    internal sealed class QuestionEntry
+    {
+        public string? Question { get; init; }
+
+        public string? Answer { get; init; }
+
+        [YamlMember(Alias = "Reply to")]
+        public int? ReplyTo { get; init; }
+
+        public required List<string> Wrong { get; init; }
     }
 
     /// <summary>Either Frame and Rule, or Phrase, Options and Tip.</summary>

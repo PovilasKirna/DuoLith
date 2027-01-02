@@ -54,8 +54,9 @@ public sealed record CourseDraft(
     }
 
     /// <summary>
-    /// Each topic has its words first, then its phrases, then its drills, its tables, its pairs and its numbers, as the files in course/ do. A line
-    /// that was added in the panel comes last in its topic otherwise, and then the copy in git would be a different course.
+    /// Each topic has its words first, then its phrases, then its drills, its tables, its pairs, its numbers and its talks,
+    /// as the files in course/ do. A line that was added in the panel comes last in its topic otherwise, and then the copy in
+    /// git would be a different course.
     /// </summary>
     private static IEnumerable<Line> InFileOrder(IEnumerable<Line> lines) =>
         lines.GroupBy(line => line.TopicId).SelectMany(topic => topic.OrderBy(line => line.Content switch
@@ -65,6 +66,7 @@ public sealed record CourseDraft(
             Table => 3,
             Pair => 4,
             Number => 5,
+            Talk => 6,
             _ => 2,
         }));
 
@@ -86,7 +88,8 @@ public sealed record CourseDraft(
     public IEnumerable<CourseProblem> FindProblems()
     {
         var lineIds = Lines.Select(line => line.Id).ToHashSet();
-        var sentenceIds = Lines.Where(line => line.Content is Phrase).Select(line => line.Id).ToHashSet();
+        var talkIds = Lines.Where(line => line.Content is Talk).Select(line => line.Id).ToHashSet();
+        var practiceIds = Lines.Where(line => line.Content is Phrase).Select(line => line.Id).Concat(talkIds).ToHashSet();
         return
         [
             .. Repeated(Lines.Select(line => line.Id)).Select(id => new CourseProblem(id, "repeated line id")),
@@ -94,12 +97,12 @@ public sealed record CourseDraft(
             .. Lines.Select(line => line.Id).Concat(Topics.Select(topic => topic.Id))
                 .Where(id => id.Length > CourseId.MaxLengthInCourse)
                 .Select(id => new CourseProblem(id, $"id longer than {CourseId.MaxLengthInCourse} characters")),
-            .. Topics.SelectMany(topic => FindLessonProblems(topic, lineIds)),
-            .. Topics.Where(topic => topic.Practice.Count > 0).SelectMany(topic => FindPracticeProblems(topic, sentenceIds)),
+            .. Topics.SelectMany(topic => FindLessonProblems(topic, lineIds, talkIds)),
+            .. Topics.Where(topic => topic.Practice.Count > 0).SelectMany(topic => FindPracticeProblems(topic, practiceIds)),
         ];
     }
 
-    private static IEnumerable<CourseProblem> FindLessonProblems(Topic topic, HashSet<string> lineIds)
+    private static IEnumerable<CourseProblem> FindLessonProblems(Topic topic, HashSet<string> lineIds, HashSet<string> talkIds)
     {
         foreach (var (index, lesson) in topic.Lessons.Index())
         {
@@ -114,6 +117,11 @@ public sealed record CourseDraft(
                 yield return new CourseProblem(topic.Id, $"{name} uses unknown line {id}");
             }
 
+            foreach (var id in lesson.Where(talkIds.Contains))
+            {
+                yield return new CourseProblem(topic.Id, $"{name} uses the talk {id}, which can only be in Practice");
+            }
+
             foreach (var id in Repeated(lesson))
             {
                 yield return new CourseProblem(topic.Id, $"{name} repeats line {id}");
@@ -121,7 +129,7 @@ public sealed record CourseDraft(
         }
     }
 
-    private static IEnumerable<CourseProblem> FindPracticeProblems(Topic topic, HashSet<string> sentenceIds)
+    private static IEnumerable<CourseProblem> FindPracticeProblems(Topic topic, HashSet<string> practiceIds)
     {
         if (topic.Practice.Count != topic.Lessons.Count)
         {
@@ -130,9 +138,9 @@ public sealed record CourseDraft(
         }
 
         var practised = topic.Practice.SelectMany(ids => ids).ToList();
-        foreach (var id in practised.Where(id => !sentenceIds.Contains(id)))
+        foreach (var id in practised.Where(id => !practiceIds.Contains(id)))
         {
-            yield return new CourseProblem(topic.Id, $"Practice uses {id}, which isn't a phrase");
+            yield return new CourseProblem(topic.Id, $"Practice uses {id}, which isn't a phrase or a talk");
         }
 
         foreach (var id in Repeated(practised.Concat(topic.Lessons.SelectMany(ids => ids).Distinct())).Intersect(practised))

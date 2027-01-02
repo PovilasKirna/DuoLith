@@ -1,4 +1,5 @@
 using Gandrius.Domain.Course;
+using Gandrius.Tests.Support;
 
 namespace Gandrius.Domain.Tests.Course;
 
@@ -44,6 +45,8 @@ public sealed class CourseDraftTests
         {
             Lines =
             [
+                new Line("s-1", "a", 0, Talks.AtTheCafe),
+                new Line("n-1", "a", 0, new Number("Trys.", "Three.", "3")),
                 new Line("p-1", "a", 0, new Phrase("a", "a", [], [])),
                 new Line("w-1", "a", 1, new Word("a", "a")),
                 new Line("w-2", "a", 2, new Word("a", "a")),
@@ -51,11 +54,11 @@ public sealed class CourseDraftTests
                 new Line("w-3", "b", 0, new Word("a", "a")),
             ],
         };
-        draft.Lines[3].Hold(true);
+        draft.Lines[5].Hold(true);
 
         var release = draft.ForRelease(new Dictionary<string, LineContent> { ["w-held"] = new Word("a", "a") });
 
-        Assert.Equal(["w-1", "w-2", "w-held", "p-1", "w-3"], release.Lines.Select(line => line.Id));
+        Assert.Equal(["w-1", "w-2", "w-held", "p-1", "n-1", "s-1", "w-3"], release.Lines.Select(line => line.Id));
     }
 
     [Fact]
@@ -142,8 +145,17 @@ public sealed class CourseDraftTests
     [Fact]
     public void FindsPracticeThatIsNoPhrase() =>
         Assert.Equal(
-            ["a: Practice uses w-9, which isn't a phrase", "a: Practice uses p-9, which isn't a phrase"],
+            ["a: Practice uses w-9, which isn't a phrase or a talk", "a: Practice uses p-9, which isn't a phrase or a talk"],
             PracticeProblems(["w-9"], ["p-9"]));
+
+    [Fact]
+    public void ATalkIsOnlyForPractice()
+    {
+        Assert.Empty(PracticeProblems(["p-1", "s-1"], ["s-2"]));
+        Assert.Equal(
+            ["a: lesson 1 uses the talk s-1, which can only be in Practice"],
+            Problems([Topic("a", ["w-1", "s-1"])], ["w-1", "s-1"]));
+    }
 
     [Fact]
     public void FindsPracticeThatWasThereBefore() =>
@@ -155,7 +167,7 @@ public sealed class CourseDraftTests
     {
         var topic = new Topic(
             "a", 1, 0, new TopicDescription("a", "a", "", "intro"), [["w-1", "p-0"], ["w-2"]], practice);
-        return Problems([topic], ["w-1", "w-2", "w-9", "p-0", "p-1", "p-2"]);
+        return Problems([topic], ["w-1", "w-2", "w-9", "p-0", "p-1", "p-2", "s-1", "s-2"]);
     }
 
     private static IEnumerable<string> Problems(IReadOnlyList<Topic> topics, string[] lineIds) =>
@@ -167,8 +179,12 @@ public sealed class CourseDraftTests
         [.. lineIds.Select((id, i) => new Line(id, "a", i, ContentOf(id)))],
         CourseLexicon.Empty);
 
-    private static LineContent ContentOf(string id) =>
-        id.StartsWith('p') ? new Phrase(id, id, [], []) : new Word(id, id);
+    private static LineContent ContentOf(string id) => id[0] switch
+    {
+        'p' => new Phrase(id, id, [], []),
+        's' => Talks.AtTheCafe,
+        _ => new Word(id, id),
+    };
 
     private static Topic Topic(string id, params string[][] lessons) =>
         new(id, 1, 0, new TopicDescription(id, id, "", "intro"), lessons, []);

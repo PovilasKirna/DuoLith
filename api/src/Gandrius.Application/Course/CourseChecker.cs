@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
 using Gandrius.Domain.Grammar;
 using Gandrius.Domain.Grammar.Drills;
@@ -8,6 +10,9 @@ namespace Gandrius.Application.Course;
 /// <summary>Fills in the drills of a draft and finds everything that would stop it from being released.</summary>
 public sealed partial class CourseChecker(ICourseGrammar grammar)
 {
+    /// <summary>As the course has them: "rima".</summary>
+    private static readonly HashSet<string> Voices = [.. Enum.GetNames<Voice>().Select(JsonNamingPolicy.CamelCase.ConvertName)];
+
     public CourseCheck Check(CourseDraft draft)
     {
         var (lines, problems) = CheckLines(draft);
@@ -76,6 +81,15 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 
             content = number.Finish();
         }
+        else if (content is Talk talk)
+        {
+            var found = talk.FindProblems().Concat(FindUnknownVoices(talk)).ToList();
+            problems.AddRange(found.Select(message => new CourseProblem(line.Id, message)));
+            if (found.Count > 0)
+            {
+                return null;
+            }
+        }
         else if (content is WrittenDrill byHand && byHand.FindAnswer()?.Name is { } name && grammar.FormNamed(name) is { } form)
         {
             aim = new DrillAim(form, Use: null);
@@ -91,6 +105,11 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
 
         return new ReleasedLine(line.Id, content, Aim: aim);
     }
+
+    private static IEnumerable<string> FindUnknownVoices(Talk talk) =>
+        from person in talk.People
+        where !Voices.Contains(person.Voice)
+        select $"{person.Name} has the voice {person.Voice}, which isn't one of ours";
 
     /// <summary>
     /// The pictures have to show what the sentence says, and the right one of the two has it done to them. Each shows one of
@@ -144,14 +163,14 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
     }
 
     /// <summary>
-    /// A Practice sentence is made of words that its New step teaches, or one before it. A table and a pair teach
+    /// A Practice sentence or a talk is made of words that its New step teaches, or one before it. A table and a pair teach
     /// nothing new either: their words have come by then, and a drill of their form.
     /// </summary>
     private IEnumerable<CourseProblem> FindUntaughtWords(CourseDraft draft, IEnumerable<ReleasedLine> lines)
     {
         var finished = lines.DistinctBy(line => line.Id).ToDictionary(line => line.Id);
         var textOf = finished.Values.Where(line => line.Content is not FilledTable)
-            .ToDictionary(line => line.Id, line => line.Content.Lithuanian.First());
+            .ToDictionary(line => line.Id, TextOf);
         // A drill that the rules can't finish is a problem already. It still teaches its words.
         foreach (var line in draft.Lines)
         {
@@ -197,6 +216,10 @@ public sealed partial class CourseChecker(ICourseGrammar grammar)
             }
         }
     }
+
+    /// <summary>What a line says. Learners also have to understand the wrong replies of a talk.</summary>
+    private static string TextOf(ReleasedLine line) =>
+        line.Content is Talk talk ? string.Join(' ', talk.Lithuanian) : line.Content.Lithuanian.First();
 
     private static IEnumerable<string> WordsIn(string text) => LettersOnly().Matches(text).Select(match => match.Value);
 

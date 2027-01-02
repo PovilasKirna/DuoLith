@@ -10,6 +10,7 @@ export const KINDS: Record<AdminLine['kind'], string> = {
   table: 'Table',
   pair: 'Who and whom',
   number: 'Price, time or number',
+  talk: 'Talk',
 };
 
 /** The kinds of exercise, as an editor would call them. */

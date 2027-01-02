@@ -195,6 +195,55 @@ test('a number goes into a list of its own, and stays a text', () => {
   );
 });
 
+test('a talk goes into a list of its own, with its people, its lines and its questions', () => {
+  const content = {
+    kind: 'talk',
+    translation: 'At the café',
+    people: [
+      { name: 'The waiter', voice: 'zilvinas' },
+      { name: 'Ona', voice: 'rima' },
+    ],
+    turns: [
+      { who: 'The waiter', text: 'Su pienu?', translation: 'With milk?' },
+      { who: 'Ona', text: 'Be pieno.', translation: 'Without milk.' },
+    ],
+    questions: [
+      { kind: 'meaning', question: 'What does Ona want?', answer: 'Tea', wrong: ['Milk', 'Coffee'] },
+      { kind: 'reply', replyTo: 1, wrong: ['Labas.', 'Ačiū.'] },
+    ],
+  };
+  files.writeCourse(root, { ...SOURCE, lines: [...SOURCE.lines, { id: 's-1', topicId: 'raides', content }] });
+  assert.equal(
+    text(TOPIC),
+    `${LETTERS}Talks:
+  - Id: s-1
+    Translation: At the café
+    People:
+      - Name: The waiter
+        Voice: zilvinas
+      - Name: Ona
+        Voice: rima
+    Turns:
+      - Who: The waiter
+        Phrase: Su pienu?
+        Translation: With milk?
+      - Who: Ona
+        Phrase: Be pieno.
+        Translation: Without milk.
+    Questions:
+      - Question: What does Ona want?
+        Answer: Tea
+        Wrong:
+          - Milk
+          - Coffee
+      - Reply to: 1
+        Wrong:
+          - Labas.
+          - Ačiū.
+`,
+  );
+});
+
 test('a table goes into a list of its own', () => {
   const table = { kind: 'table', text: 'būti', translation: 'to be', form: 'prs' };
   files.writeCourse(root, {

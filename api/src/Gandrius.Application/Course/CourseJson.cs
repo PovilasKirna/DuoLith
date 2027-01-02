@@ -20,7 +20,7 @@ public static class CourseJson
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameLineKinds, ReadLaterKinds, LeaveOutComputed, LeaveOutEmptyPractice, LeaveOutMissingDetails } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NameKinds, ReadLaterKinds, LeaveOutComputed, LeaveOutEmptyPractice, LeaveOutMissingDetails } },
     };
 
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
@@ -30,7 +30,7 @@ public static class CourseJson
     public static string HashOf(ReleasedCourse course) =>
         Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(course, Options)));
 
-    private static void NameLineKinds(JsonTypeInfo type)
+    private static void NameKinds(JsonTypeInfo type)
     {
         if (type.Type == typeof(LineContent))
         {
@@ -50,6 +50,19 @@ public static class CourseJson
                     new JsonDerivedType(typeof(FinishedPair), "finishedPair"),
                     new JsonDerivedType(typeof(Number), "number"),
                     new JsonDerivedType(typeof(FinishedNumber), "finishedNumber"),
+                    new JsonDerivedType(typeof(Talk), "talk"),
+                },
+            };
+        }
+        else if (type.Type == typeof(TalkQuestion))
+        {
+            type.PolymorphismOptions = new JsonPolymorphismOptions
+            {
+                TypeDiscriminatorPropertyName = "kind",
+                DerivedTypes =
+                {
+                    new JsonDerivedType(typeof(MeaningQuestion), "meaning"),
+                    new JsonDerivedType(typeof(ReplyQuestion), "reply"),
                 },
             };
         }

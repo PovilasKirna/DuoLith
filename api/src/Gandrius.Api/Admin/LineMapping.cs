@@ -73,6 +73,7 @@ internal static class LineMapping
                 Domain.Course.Table or FilledTable => AdminLineKind.Table,
                 Domain.Course.Pair or FinishedPair => AdminLineKind.Pair,
                 Domain.Course.Number or FinishedNumber => AdminLineKind.Number,
+                Domain.Course.Talk => AdminLineKind.Talk,
                 _ => throw NotKnown(content),
             },
             line.Text,

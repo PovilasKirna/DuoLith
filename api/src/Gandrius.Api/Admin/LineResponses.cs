@@ -51,6 +51,7 @@ internal enum AdminLineKind
     Table,
     Pair,
     Number,
+    Talk,
 }
 
 /// <param name="Version">To send back with a change, so that nobody writes over someone else's.</param>
