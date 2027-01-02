@@ -115,6 +115,7 @@ test('missing marks are right, and the sentence is there once', async () => {
   await userEvent.type(screen.getByLabelText('Your answer'), 'aciu geros dienos{Enter}');
   const bar = (await screen.findByText('Puiku!')).closest('[role=status]');
   expect(bar).toHaveTextContent('Puiku! Thank you! Have a nice day! Watch the letters: Ačiū! Geros dienos!');
+  expect(screen.getByText('Ačiū! Geros dienos!')).toHaveAttribute('lang', 'lt');
 });
 
 test('a wrong picture is followed by the right word', async () => {

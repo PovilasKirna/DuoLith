@@ -15,7 +15,8 @@ describe('Lithuanian answers', () => {
   test('forgives missing marks, and says so', () => {
     expect(judge.lithuanian('aciu mama', thanks)).toEqual({
       ok: true,
-      note: 'Watch the letters: Ačiū, mama!',
+      note: 'Watch the letters:',
+      noteLt: 'Ačiū, mama!',
       showAnswer: true,
     });
     expect(judge.lithuanian('aciu mama', thanks, { strict: true }).ok).toBe(false);

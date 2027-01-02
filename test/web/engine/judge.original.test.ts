@@ -74,7 +74,8 @@ test('marks a broad set of answers to every line as the first version did', { ti
           const before = original.judge(text, line, strict, heard);
           // It said “Right.” here too, which now only stands above the note.
           if (before.note) before.note = before.note.replace(/^Right\. /, '');
-          const { showAnswer: _, ...now } = judge.lithuanian(text, item, { strict, heard });
+          const { ok, note, noteLt } = judge.lithuanian(text, item, { strict, heard });
+          const now = { ok, ...(note && { note: noteLt ? `${note} ${noteLt}` : note }) };
           compared++;
           if (JSON.stringify(now) !== JSON.stringify(before))
             differences.push(`${item.id} ${JSON.stringify({ text, strict, heard, before, now })}`);

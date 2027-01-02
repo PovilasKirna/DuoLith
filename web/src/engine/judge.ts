@@ -43,7 +43,7 @@ export const judge: Judge = {
       return { ok: true, showAnswer: true };
 
     const almost = strict ? undefined : accepted.find((answer) => onlyMissesMarks(text, answer));
-    if (almost) return { ok: true, note: `Watch the letters: ${almost}`, showAnswer: true };
+    if (almost) return { ok: true, note: 'Watch the letters:', noteLt: almost, showAnswer: true };
 
     const note = wrongEndingNote(text, plain(item.lt));
     return { ok: false, ...(note && { note }), showAnswer: true };

@@ -79,6 +79,12 @@ function Try({ item, way, onAgain }: Props) {
               {verdict.ok ? 'Right' : 'Wrong'}
             </b>
             {verdict.note && `. ${verdict.note}`}
+            {verdict.noteLt && (
+              <>
+                {' '}
+                <span lang="lt">{verdict.noteLt}</span>
+              </>
+            )}
             {!verdict.ok && !verdict.note && (
               <>
                 : it’s <span lang={isMeaning ? undefined : 'lt'}>{right}</span>
