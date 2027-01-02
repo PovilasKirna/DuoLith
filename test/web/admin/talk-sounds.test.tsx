@@ -4,15 +4,24 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { AdminLine, NewCheck, RecordingOrder, SavedCheck } from '@/api/admin';
-import { ONA, saved, silent, talk, topics } from './lines';
+import { line, ONA, saved, silent, talk, topics, withNew } from './lines';
 
 /* A talk in Check: its text once, and the sound of each of its lines. */
 
 const FIRST = 'Ko norėtumėte?';
 
-type Options = { lines?: AdminLine[]; checks?: SavedCheck[]; wide?: boolean };
+type Options = {
+  lines?: AdminLine[];
+  /** What the server has once something was sent. */
+  linesAfter?: AdminLine[];
+  checks?: SavedCheck[];
+  wide?: boolean;
+};
 
-async function open(path: string, { lines = [talk], checks = [], wide = true }: Options = {}) {
+async function open(
+  path: string,
+  { lines = [talk], linesAfter = lines, checks = [], wide = true }: Options = {},
+) {
   const sent: NewCheck[] = [];
   const orders: RecordingOrder[] = [];
   const chosen: object[] = [];
@@ -44,7 +53,7 @@ async function open(path: string, { lines = [talk], checks = [], wide = true }: 
         ...{ learner: ONA, name: 'Ona', role: 'admin' },
         rights: ['check-lines', 'make-recordings'],
       },
-      '/api/admin/lines': { topics, lines },
+      '/api/admin/lines': { topics, lines: sent.length ? linesAfter : lines },
       '/api/admin/checks': checks,
       '/api/admin/recordings': [],
       '/api/admin/recordings/credits': { canMake: true, used: [] },
@@ -156,4 +165,14 @@ test('the list calls a talk by its name, and says what each part of it still nee
   expect(screen.getByText('No sound yet')).toHaveClass('text-muted');
   expect(rows[2]).toHaveTextContent('Sound is wrong');
   expect(rows[3]).toHaveTextContent('Sound not checked');
+});
+
+test('another recording for the rest of the course can take away the one that a talk played', async () => {
+  const tea = withNew(silent(line('tea', 'Norėčiau arbatos.', 'I’d like some tea.')));
+  const turns = talk.talk?.turns.map((turn, at) => (at === 1 ? { ...turn, recording: null } : turn)) ?? [];
+  const after = { ...talk, talk: talk.talk && { ...talk.talk, turns } };
+  const { go } = await open('/admin/check', { lines: [tea, talk], linesAfter: [tea, after] });
+  await press('Both are right');
+  await go('/admin/check/list?show=all');
+  await waitFor(() => expect(screen.getAllByText('No sound yet')).toHaveLength(2));
 });

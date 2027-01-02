@@ -14,7 +14,7 @@ import { browserStorage } from '@/engine/progress-store';
 import { ErrorPage } from '@/pages/ErrorPage';
 import { LoadingPage } from '@/pages/LoadingPage';
 import { type Checkbook, createCheckbook, type Snapshot } from './checkbook';
-import { type Entry, entriesOf, withChosen, withNew, withoutNew } from './entries';
+import { type Entry, entriesOf, mayChangeTalks, withChosen, withNew, withoutNew } from './entries';
 import { useAdmin } from './useAdmin';
 import { type Many, useMany } from './useMany';
 import { createWaitingRoom } from './waiting';
@@ -85,12 +85,15 @@ export function CheckData() {
   const change = (to: (lines: AdminLine[]) => AdminLine[]) =>
     setLoaded((now) => (now && now !== 'failed' ? { ...now, lines: to(now.lines) } : now));
   const noteNew: Loaded['noteNew'] = (entry, made) => change((lines) => withNew(lines, entry, made));
-  const noteChosen: Loaded['noteChosen'] = (entry, one) => change((lines) => withChosen(lines, entry, one));
   const many = useMany({ onMade: noteNew, onClosed: close });
 
   if (!loaded) return <LoadingPage as="div" />;
   if (loaded === 'failed') return <ErrorPage as="div" onRetry={() => location.reload()} />;
 
+  const noteChosen: Loaded['noteChosen'] = (entry, one) => {
+    change((lines) => withChosen(lines, entry, one));
+    if (mayChangeTalks(loaded.lines, entry)) loaded.book.readAgain();
+  };
   const reload = async () => {
     loaded.book.load(await readAgain());
   };

@@ -86,3 +86,11 @@ export const withChosen = (lines: AdminLine[], entry: Entry, recording: Recordin
     const isForAll = !entry.inTalksBy && !!inTalksBy && !played.recording && fits(inTalksBy, recording);
     return inTalksBy === entry.inTalksBy || isForAll ? { ...NO_SOUND, recording } : null;
   });
+
+/**
+ * Whether a choice for everywhere can change a talk that has a sound already. Only the server knows if that one was chosen
+ * for talks, and then it stays.
+ */
+export const mayChangeTalks = (lines: AdminLine[], { lt, inTalksBy }: Entry) =>
+  !inTalksBy &&
+  lines.some(({ talk }) => talk?.turns.some((turn) => turn.recording && hasSameWords(turn, { lt })));

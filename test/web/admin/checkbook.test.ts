@@ -194,3 +194,19 @@ test('one that was right before but isn’t what learners hear still has to be c
   ]);
   expect(state(withNew(cat))).toMatchObject({ isLeft: true, isWrong: false, sound: undefined });
 });
+
+test('asked to read again, it does so after sending, and once more for what was said in between', async () => {
+  const { book, send, read } = open();
+  read.mockImplementationOnce(async () => {
+    book.check(dog, right);
+    book.readAgain();
+    return [];
+  });
+  book.check(cat, right);
+  book.readAgain();
+  expect(read).not.toHaveBeenCalled();
+  await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+  await book.send();
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledTimes(2);
+});

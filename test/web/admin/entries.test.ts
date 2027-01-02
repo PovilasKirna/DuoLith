@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest';
-import { type Entry, entriesOf, hasSilence, withChosen, withNew, withoutNew } from '@/admin/entries';
+import {
+  type Entry,
+  entriesOf,
+  hasSilence,
+  mayChangeTalks,
+  withChosen,
+  withNew,
+  withoutNew,
+} from '@/admin/entries';
 import type { AdminLine, Recording } from '@/api/admin';
 import { line, silent, talk } from './lines';
 
@@ -60,4 +68,11 @@ test('one that was chosen for everywhere also fills a gap in a talk', () => {
   expect(inTalk(withChosen(course, ordinary, said('new', { voice: 'alice' })))?.recording).toBeNull();
   const own = withChosen(course, ofTalk, said('own'));
   expect(inTalk(withChosen(own, ordinary, said('new')))?.recording?.hash).toBe('own');
+});
+
+test('only a choice for everywhere can change a line of a talk that has a sound', () => {
+  expect(mayChangeTalks([tea, talk], ordinary)).toBe(true);
+  expect(mayChangeTalks([tea, talk], ofTalk)).toBe(false);
+  expect(mayChangeTalks(course, ordinary)).toBe(false);
+  expect(mayChangeTalks([tea, talk], { ...ordinary, lt: 'Ačiū.' })).toBe(false);
 });

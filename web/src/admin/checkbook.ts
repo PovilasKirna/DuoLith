@@ -70,7 +70,7 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
   const takenBack = new Set<string>();
   /**
    * Something was sent that was made in another tab or before a reload, or that had to wait, so others can have been
-   * first. Then only the server knows what counts now.
+   * first. Then only the server knows what counts now. It's also asked when only it knows what a choice has changed.
    */
   let isBehind = false;
   let isSending = false;
@@ -171,8 +171,9 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
         room.remove(batch.map(([name]) => name));
       }
       if (isBehind) {
-        load(await read());
+        // Before the answer, because something else can be said while it's on its way.
         isBehind = false;
+        load(await read());
       }
       hasFailed = false;
     } catch (error) {
@@ -234,6 +235,11 @@ export function createCheckbook({ me, saved, room, send, read, onClosed }: Optio
       void sendAll();
     },
     send: sendAll,
+    /** Reads everything again, once what was said has been sent. */
+    readAgain() {
+      isBehind = true;
+      void sendAll();
+    },
     load,
   };
 }
