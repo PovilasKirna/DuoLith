@@ -313,6 +313,15 @@ test('the line of a talk gets one for each voice, in a file that is only there w
   );
 });
 
+test('a line of a talk can be a word that JavaScript knows too', () => {
+  const recording = { text: 'constructor', hash: 'a', voice: 'rima', way: 'alone', number: null };
+  files.addRecordingsByVoice(root, [recording]);
+  assert.match(
+    text('course/recordings-by-voice.yaml'),
+    /\nconstructor: \[\{hash: a, voice: rima, way: alone\}\]\n$/,
+  );
+});
+
 test('the version is remembered', () => {
   assert.equal(files.readVersion(root), null);
   files.writeVersion(root, { Newest: 13, Live: 11 });

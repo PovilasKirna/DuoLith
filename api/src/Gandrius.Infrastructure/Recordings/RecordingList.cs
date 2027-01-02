@@ -32,7 +32,7 @@ public static partial class RecordingList
             .. YamlFile.Read<Dictionary<string, List<Entry>>>(path)
                 .SelectMany(entry => entry.Value.Select(one => ToRecording(path, entry.Key, one))),
         ];
-        if (recordings.Find(recording => recording.Says is not null) is { } longer)
+        if (recordings.Find(recording => recording.SaysMoreThanItsText()) is { } longer)
         {
             throw Wrong(path, longer.Text, "says more than that, which could give away a line of a talk");
         }

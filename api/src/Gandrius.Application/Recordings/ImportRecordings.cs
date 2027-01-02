@@ -29,9 +29,25 @@ public sealed class ImportRecordings(IRecordingStore recordings, IRecordingFiles
         }
 
         // The files go first, so that no text ever plays one that isn't there.
-        var saved = files.CanSave ? await SaveAsync([.. missing, .. missingByVoice], findSound, cancellationToken) : 0;
+        List<Recording> all = [.. missing, .. missingByVoice];
+        RefuseTwoWithOneSound(all);
+        var saved = files.CanSave ? await SaveAsync(all, findSound, cancellationToken) : 0;
         return new ImportedRecordings(
             await recordings.AddMissingAsync(missing, missingByVoice, clock.GetUtcNow(), cancellationToken), saved);
+    }
+
+    /// <summary>A recording can be on both lists, but then they have to say the same about it.</summary>
+    private static void RefuseTwoWithOneSound(List<Recording> all)
+    {
+        foreach (var same in all.GroupBy(recording => recording.Hash))
+        {
+            if (same.Distinct().Take(2).ToList() is [var one, var other])
+            {
+                throw new RecordingNotSavedException(same.Key, $"It's on the lists twice, as {NameOf(one)} and as {NameOf(other)}");
+            }
+        }
+
+        static string NameOf(Recording recording) => $"\"{recording.Text}\" by {recording.Voice} ({recording.Way})";
     }
 
     private async Task<int> SaveAsync(

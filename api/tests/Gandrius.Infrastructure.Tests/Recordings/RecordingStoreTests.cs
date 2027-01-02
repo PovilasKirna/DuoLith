@@ -55,6 +55,31 @@ public sealed class RecordingStoreTests : DatabaseTest
     }
 
     [PostgresFact]
+    public async Task ATalkDoesNotPlayOneThatSaysMoreWhateverTheListSaysAboutIt()
+    {
+        await AddAsync(Cat);
+
+        var problem = await Assert.ThrowsAsync<RecordingNotSavedException>(
+            () => AddAsync([], [Cat with { Way = RecordingWay.Alone, Says = null, Meaning = null }]));
+
+        Assert.Contains("It says more than \"katė\"", problem.Message, StringComparison.Ordinal);
+        Assert.Empty(await ListByVoiceAsync());
+    }
+
+    [PostgresFact]
+    public async Task ASoundIsOfOneTextAndOneVoice()
+    {
+        await AddAsync(Dog);
+
+        var otherText = await Assert.ThrowsAsync<RecordingNotSavedException>(() => AddAsync(Cat with { Hash = Dog.Hash }));
+        await Assert.ThrowsAsync<RecordingNotSavedException>(() => AddAsync([], [Dog with { Voice = Voice.Rima }]));
+
+        Assert.EndsWith("It's \"šuo\" by Will, not \"katė\" by Rima", otherText.Message, StringComparison.Ordinal);
+        Assert.Equal([Dog], await ListAsync());
+        Assert.Empty(await ListByVoiceAsync());
+    }
+
+    [PostgresFact]
     public async Task TheDatabaseKeepsRecordingsAndWhoseTheyAre()
     {
         await AddAsync([Cat, Dog], [Dog]);

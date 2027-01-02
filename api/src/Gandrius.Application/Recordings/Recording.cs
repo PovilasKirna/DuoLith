@@ -7,7 +7,11 @@ namespace Gandrius.Application.Recordings;
 /// <param name="Says">What it says, when that's more than the text.</param>
 /// <param name="Meaning">What that means in English.</param>
 public sealed record Recording(
-    string Text, string Hash, Voice Voice, RecordingWay Way, int? Number = null, string? Says = null, string? Meaning = null);
+    string Text, string Hash, Voice Voice, RecordingWay Way, int? Number = null, string? Says = null, string? Meaning = null)
+{
+    /// <summary>Whether learners hear more than the text. In a talk, that could give away another line.</summary>
+    public bool SaysMoreThanItsText() => Says is not null || Way == RecordingWay.Sentence;
+}
 
 /// <summary>How it was made. A single word that's read alone sounds wrong.</summary>
 public enum RecordingWay

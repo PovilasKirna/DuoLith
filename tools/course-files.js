@@ -206,7 +206,9 @@ function addRecordingsByVoice(root, recordings) {
   const list = readList(root, LIST_BY_VOICE);
   const wanted = { ...list };
   for (const recording of recordings) {
-    const others = (wanted[recording.text] ?? []).filter(({ voice }) => voice !== recording.voice);
+    // A text can be called "constructor", which every object has.
+    const old = Object.hasOwn(wanted, recording.text) ? wanted[recording.text] : [];
+    const others = old.filter(({ voice }) => voice !== recording.voice);
     wanted[recording.text] = [...others, entryOf(recording)].sort((a, b) => a.voice.localeCompare(b.voice));
   }
   if (!isDeepStrictEqual(list, wanted)) writeList(root, LIST_BY_VOICE, LIST_BY_VOICE_HEAD, wanted);

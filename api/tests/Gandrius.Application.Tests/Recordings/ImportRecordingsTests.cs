@@ -49,6 +49,24 @@ public sealed class ImportRecordingsTests
     }
 
     [Fact]
+    public async Task TheListsSayTheSameAboutOneSound()
+    {
+        foreach (var other in (Recording[])
+            [Cat with { Text = "namas" }, Cat with { Voice = Voice.Rima }, Cat with { Way = RecordingWay.Sentence }])
+        {
+            var problem = await Assert.ThrowsAsync<RecordingNotSavedException>(() => ImportAsync([other], [Cat]));
+            Assert.Contains(Cat.Hash, problem.Message, StringComparison.Ordinal);
+            Assert.EndsWith(
+                $"as \"{other.Text}\" by {other.Voice} ({other.Way}) and as \"katė\" by Alice (Alone)",
+                problem.Message,
+                StringComparison.Ordinal);
+        }
+
+        Assert.Empty(_files.Saved);
+        Assert.Empty(_store.Spoken);
+    }
+
+    [Fact]
     public async Task WithoutAKeyOnlyTheListIsAdded()
     {
         _files.CanSave = false;

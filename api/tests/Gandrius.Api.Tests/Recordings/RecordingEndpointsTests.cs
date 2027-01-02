@@ -14,10 +14,16 @@ public sealed class RecordingEndpointsTests(ReleasedCourse released) : IClassFix
     [PostgresFact]
     public async Task EachTextHasTheRecordingItPlaysNow()
     {
-        var onTheList = RecordingList.Read(RealCourse.Root).Count;
+        // Without the ones for talks, which would count too.
+        var folder = Directory.CreateTempSubdirectory("gandrius-recordings-");
+        folder.CreateSubdirectory("course");
+        File.Copy(
+            Path.Combine(RealCourse.Root, "course", "recordings.yaml"), Path.Combine(folder.FullName, "course", "recordings.yaml"));
+        var onTheList = RecordingList.Read(folder.FullName).Count;
         Assert.Equal(
             (0, $"Added {onTheList} recordings. The store needed 0 of them." + Environment.NewLine),
-            await released.Api.RunAsync("import-recordings", RealCourse.Root));
+            await released.Api.RunAsync("import-recordings", folder.FullName));
+        folder.Delete(recursive: true);
         using var first = await _client.GetAsync("/api/recordings");
         using var again = await GetUnlessAsync(first);
 

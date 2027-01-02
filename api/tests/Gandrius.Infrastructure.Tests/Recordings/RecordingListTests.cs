@@ -63,6 +63,7 @@ public sealed class RecordingListTests : IDisposable
     [Theory]
     [InlineData("{ hash: HASH, voice: rima, way: list }, { hash: HASH, voice: rima, way: alone }", "has two recordings by rima")]
     [InlineData("{ hash: HASH, voice: rima, way: sentence, says: Čia katė., meaning: A cat. }", "says more than that")]
+    [InlineData("{ hash: HASH, voice: rima, way: sentence }", "says more than that")]
     [InlineData("{ hash: abc, voice: rima, way: alone }", "recordings-by-voice.yaml: \"katė\" needs the SHA-256")]
     public void SaysWhatIsWrongWithOneForATalk(string recordings, string problem) =>
         Assert.Contains(
