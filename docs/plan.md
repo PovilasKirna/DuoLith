@@ -4,7 +4,7 @@ What we're building, in what order. Why things are done the way they are is in t
 
 ## What this project is for
 
-Gandrius is a portfolio piece that should show product engineering, front-end depth and full-stack depth. It's free to use and non-commercial, so free hosting plans and the current voices are fine. Charging for it would need a paid Vercel plan and a paid ElevenLabs plan first.
+Gandrius is a portfolio piece that should show product engineering, front-end depth and full-stack depth. It's free to use and non-commercial, so the current voices are fine. The site is on Vercel Pro, and the database and the emails are on free plans. Charging for it would need a paid ElevenLabs plan first.
 
 ## Who does what
 
@@ -22,7 +22,7 @@ The API works out XP and streaks from the submitted answers. It doesn't accept t
 4. Guest progress: answers, XP, streaks, hearts and reviews. See the [design](design/guest-progress.md). *Built.*
 5. Sign-in with Google, emailed codes and passkeys, and then the [reminder emails](design/reminders.md), which are off until people switch them on. See the [design](design/sign-in.md). *Built.*
 6. [Four kinds of steps, and gold](design/steps.md), as described in [How Gandrius teaches](learning.md). *Built.* The sentences for the Practice steps are still missing, in every level.
-7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md), in [this order](design/admin-build.md). *The first version is built,* and the live course is [edited there](development.md#from-git-to-the-panel). So are [new topics and many lines at once](design/new-content.md), and [Claude's way to add them](design/claude-in-the-panel.md). What's left is the rest of [part 2](design/course-editor.md#what-it-has-to-do).
+7. The [admin panel](design/admin.md) with the [course editor](design/course-editor.md), in [this order](design/admin-build.md). *The first version is built,* and the live course is [edited there](development.md#from-git-to-the-panel). So are [new topics and many lines at once](design/new-content.md), and [Claude's way to add them](design/claude-in-the-panel.md). [Making many recordings in the background](design/making-many-recordings.md) is a proposal. What's left is the rest of [part 2](design/course-editor.md#what-it-has-to-do).
 8. A [front page, and more ways to practise](design/front-and-practice.md): a page for each word, your endings, new exercises, reports, and more to learn. *Built,* except for what there is [more to learn](design/front-and-practice.md#more-to-learn).
 
 ## A goal we keep coming back to
