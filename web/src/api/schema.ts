@@ -889,7 +889,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Every recording of a text, the newest first. */
+    /** Every recording that a text can play, the newest first. */
     get: operations['GetRecordingsOf'];
     put?: never;
     /**
@@ -1265,6 +1265,7 @@ export interface components {
       isOut: boolean;
       /** @description What would stop a release. */
       problems: string[];
+      talk: null | components['schemas']['AdminTalk'];
     };
     /** @enum {unknown} */
     AdminLineKind: 'word' | 'phrase' | 'drill' | 'table' | 'pair' | 'number' | 'talk';
@@ -1272,6 +1273,11 @@ export interface components {
       topics: components['schemas']['AdminTopic'][];
       lines: components['schemas']['AdminLine'][];
       editing: components['schemas']['EditingState'];
+    };
+    AdminTalk: {
+      turns: components['schemas']['AdminTurn'][];
+      /** @description As learners get them. None while the talk has a problem. */
+      questions: components['schemas']['TalkQuestion'][];
     };
     AdminTopic: {
       id: string;
@@ -1284,6 +1290,16 @@ export interface components {
       practice: string[][];
       state: components['schemas']['TopicState'];
       problems: string[];
+    };
+    AdminTurn: {
+      who: string;
+      lt: string;
+      en: string;
+      voice: null | components['schemas']['Voice'];
+      recording: null | components['schemas']['Recording'];
+      /** Format: int32 */
+      newRecordings: number;
+      newest: null | components['schemas']['Recording'];
     };
     AnswerConflict: {
       isEditingOff: boolean;
@@ -1350,6 +1366,7 @@ export interface components {
       note?: null | string;
       /** @description The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings. */
       chosenFor?: null | string;
+      inTalksBy?: null | components['schemas']['Voice'];
     };
     CheckResponse: {
       /** Format: uuid */
@@ -1383,6 +1400,7 @@ export interface components {
       lineId: string;
       text: string;
       hash: string;
+      inTalksBy?: null | components['schemas']['Voice'];
     };
     CodeResponse: {
       result: components['schemas']['CodeResult'];
@@ -1562,6 +1580,7 @@ export interface components {
       roleAfter?: null | components['schemas']['Role'];
       recordingBefore?: null | components['schemas']['Recording'];
       recordingAfter?: null | components['schemas']['Recording'];
+      isInTalks?: boolean;
       lineId?: null | string;
       topicId?: null | string;
       changes?: null | components['schemas']['FieldChange'][];
@@ -5024,6 +5043,8 @@ export interface operations {
     parameters: {
       query: {
         text: string;
+        /** @description Only what the lines of talks with this voice can play, such as rima. */
+        inTalksBy?: string;
       };
       header?: never;
       path?: never;
@@ -5038,6 +5059,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['RecordingOfText'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
       /** @description Forbidden */

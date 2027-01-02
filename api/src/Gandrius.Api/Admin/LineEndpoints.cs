@@ -39,9 +39,8 @@ internal static class LineEndpoints
         CancellationToken cancellationToken)
     {
         var compared = await compare.ExecuteAsync(cancellationToken);
-        var spoken = (await recordings.ListSpokenAsync(cancellationToken)).ToDictionary(recording => recording.Text);
-        var newOnes = await choices.FindNewAsync(cancellationToken);
-        return TypedResults.Ok(compared.ToAdminLines(spoken, newOnes, await editing.FindStateAsync(cancellationToken)));
+        var sounds = await LineSounds.ReadAsync(recordings, choices, compared.Lines, cancellationToken);
+        return TypedResults.Ok(compared.ToAdminLines(sounds, await editing.FindStateAsync(cancellationToken)));
     }
 
     private static async Task<Results<Ok<LineResponse>, NotFound>> GetLineAsync(

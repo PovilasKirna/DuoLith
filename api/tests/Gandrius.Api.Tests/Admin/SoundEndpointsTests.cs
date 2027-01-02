@@ -405,6 +405,92 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         Assert.Null(await FindSpokenAsync());
     }
 
+    [PostgresFact]
+    public async Task ATalkCanPlayAnotherOneThanTheTextEverywhereElse()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var usual = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await ChooseAsync(ona, usual.Hash);
+        Assert.Equal([$"rima {usual.Hash} spoken"], await ListAsync(ona, inTalksBy: "rima"));
+        Assert.Empty(await ListAsync(ona, inTalksBy: "zilvinas"));
+
+        var his = await MakeAsync(ona, NewOrder(voice: "zilvinas"));
+        var hers = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await ChooseAsync(ona, his.Hash, inTalksBy: "zilvinas");
+        await ChooseAsync(ona, hers.Hash, inTalksBy: "rima");
+
+        Assert.Equal([$"zilvinas {his.Hash} spoken"], await ListAsync(ona, inTalksBy: "zilvinas"));
+        Assert.Equal([$"rima {hers.Hash} spoken", $"rima {usual.Hash}"], await ListAsync(ona, inTalksBy: "rima"));
+        Assert.Equal(usual.Hash, await FindSpokenAsync());
+        Assert.Equal([hers.Hash, his.Hash], await ListSpokenInTalksAsync());
+        var history = await ona.Browser.GetFromJsonAsync<JsonElement>($"/api/admin/history?words={Uri.EscapeDataString(_text)}");
+        Assert.Equal([true, true, false], Entries(history).Select(entry => entry.GetProperty("isInTalks").GetBoolean()));
+
+        await ChooseAsync(ona, usual.Hash, inTalksBy: "rima");
+        Assert.Equal([usual.Hash, his.Hash], await ListSpokenInTalksAsync());
+
+        static IEnumerable<JsonElement> Entries(JsonElement history) => history.GetProperty("entries").EnumerateArray();
+    }
+
+    [PostgresFact]
+    public async Task AChoiceForTalksStaysWhenTheRestOfTheCourseGetsAnother()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var usual = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await ChooseAsync(ona, usual.Hash);
+
+        // It's what they play already, but only because everything does.
+        await ChooseAsync(ona, usual.Hash, inTalksBy: "rima");
+        await ChooseAsync(ona, usual.Hash, inTalksBy: "rima");
+        var newer = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await ChooseAsync(ona, newer.Hash);
+
+        Assert.Equal(newer.Hash, await FindSpokenAsync());
+        Assert.Equal([usual.Hash], await ListSpokenInTalksAsync());
+        var history = await ona.Browser.GetFromJsonAsync<JsonElement>($"/api/admin/history?words={Uri.EscapeDataString(_text)}");
+        Assert.Equal([false, true, false], history.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("isInTalks").GetBoolean()));
+    }
+
+    [PostgresFact]
+    public async Task ATalkRefusesAnotherVoiceAndOneThatSaysMore()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var his = await MakeAsync(ona, NewOrder(voice: "zilvinas"));
+        var longer = await MakeAsync(ona, NewOrder(way: "sentence", reads: $"Čia yra {_text}.") with { Meaning = "Here is coffee." });
+
+        foreach (var hash in (string[])[his.Hash, longer.Hash])
+        {
+            using var response = await ona.Browser.PutAsJsonAsync(
+                "/api/admin/spoken", new { lineId = "t-kavineje", text = _text, hash, inTalksBy = "rima" });
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            await CheckAsync(ona, NewCheck(hash, isRight: true, chosenFor: _text, inTalksBy: "rima"));
+        }
+
+        Assert.Empty(await ListAsync(ona, inTalksBy: "rima"));
+        Assert.Empty(await ListSpokenInTalksAsync());
+    }
+
+    [PostgresFact]
+    public async Task OnlyALaterChoiceForTheSameVoiceCountsMoreThanAnAnswer()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        var his = await MakeAsync(ona, NewOrder(voice: "zilvinas"));
+        var hers = await MakeAsync(ona, NewOrder(voice: "rima"));
+        var before = DateTimeOffset.UtcNow;
+        await ChooseAsync(ona, his.Hash);
+        await ChooseAsync(ona, his.Hash, inTalksBy: "zilvinas");
+
+        await CheckAsync(ona, NewCheck(hers.Hash, isRight: true, chosenFor: _text, at: before, inTalksBy: "rima"));
+        Assert.Equal([hers.Hash, his.Hash], await ListSpokenInTalksAsync());
+
+        var newer = await MakeAsync(ona, NewOrder(voice: "rima"));
+        await CheckAsync(ona, NewCheck(newer.Hash, isRight: true, chosenFor: _text, at: before.AddMinutes(-1), inTalksBy: "rima"));
+        Assert.Equal([hers.Hash, his.Hash], await ListSpokenInTalksAsync());
+
+        await CheckAsync(ona, NewCheck(newer.Hash, isRight: true, chosenFor: _text, inTalksBy: "rima"));
+        Assert.Equal([newer.Hash, his.Hash], await ListSpokenInTalksAsync());
+    }
+
     private static async Task WaitUntilAsync(Func<bool> isDone)
     {
         for (var tries = 0; !isDone(); tries++)
@@ -433,14 +519,14 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         return new Order(Guid.NewGuid(), text ?? _text, voice, way, reads, reads.Length);
     }
 
-    private async Task ChooseAsync(Panel.Person person, string hash, string? text = null)
+    private async Task ChooseAsync(Panel.Person person, string hash, string? text = null, string? inTalksBy = null)
     {
         using var response = await person.Browser.PutAsJsonAsync(
-            "/api/admin/spoken", new { lineId = "w-kava", text = text ?? _text, hash });
+            "/api/admin/spoken", new { lineId = "w-kava", text = text ?? _text, hash, inTalksBy });
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    private static object NewCheck(string hash, bool isRight, string? chosenFor = null, DateTimeOffset? at = null) => new
+    private static object NewCheck(string hash, bool isRight, string? chosenFor = null, DateTimeOffset? at = null, string? inTalksBy = null) => new
     {
         id = Guid.NewGuid(),
         lineId = "w-kava",
@@ -449,6 +535,7 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         isRight,
         at = at ?? DateTimeOffset.UtcNow,
         chosenFor,
+        inTalksBy,
     };
 
     private Task<long> CountChoicesAsync() => _released.Database.QueryAsync<long>(
@@ -461,9 +548,10 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    private async Task<List<string>> ListAsync(Panel.Person person) =>
+    private async Task<List<string>> ListAsync(Panel.Person person, string? inTalksBy = null) =>
         [
-            .. (await person.Browser.GetFromJsonAsync<List<JsonElement>>($"/api/admin/recordings?text={_text}"))!.Select(one =>
+            .. (await person.Browser.GetFromJsonAsync<List<JsonElement>>(
+                $"/api/admin/recordings?text={_text}" + (inTalksBy is null ? "" : $"&inTalksBy={inTalksBy}")))!.Select(one =>
             {
                 var recording = one.GetProperty("recording");
                 var spoken = one.GetProperty("isSpoken").GetBoolean() ? " spoken" : "";
@@ -477,6 +565,16 @@ public sealed class SoundEndpointsTests : IClassFixture<ReleasedCourse>, IDispos
         using var browser = _panel!.NewBrowser();
         return (await browser.GetFromJsonAsync<List<Sound>>("/api/recordings"))!
             .SingleOrDefault(recording => recording.Text == _text)?.Hash;
+    }
+
+    /// <summary>What learners get for talks, in the order of the voices.</summary>
+    private async Task<List<string>> ListSpokenInTalksAsync()
+    {
+        using var browser = _panel!.NewBrowser();
+        return [
+            .. (await browser.GetFromJsonAsync<List<Sound>>("/api/recordings/talks"))!
+                .Where(recording => recording.Text == _text).Select(recording => recording.Hash),
+        ];
     }
 
     private sealed record Order(

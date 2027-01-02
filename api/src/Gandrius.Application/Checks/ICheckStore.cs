@@ -1,3 +1,5 @@
+using Gandrius.Application.Recordings;
+
 namespace Gandrius.Application.Checks;
 
 /// <summary>Everything that was ever checked. Nothing is removed: taking a check back is noted beside it.</summary>
@@ -10,7 +12,7 @@ public interface ICheckStore
     /// <param name="checks">In the order in which they were made. One from a phone that was offline can be older than what's there.</param>
     /// <param name="takenBack">The ids of earlier checks. Only their own ones count.</param>
     /// <param name="chosenFor">
-    /// By the id of a check, the text that plays its recording from then on. It stays as it is when someone has said that
+    /// By the id of a check, what plays its recording from then on. It stays as it is when someone has said that
     /// the recording is wrong since, or has chosen another one.
     /// </param>
     /// <param name="at">When they were taken back.</param>
@@ -18,7 +20,7 @@ public interface ICheckStore
         Guid by,
         IReadOnlyList<Check> checks,
         IReadOnlyList<Guid> takenBack,
-        IReadOnlyDictionary<Guid, string> chosenFor,
+        IReadOnlyDictionary<Guid, SoundPlace> chosenFor,
         DateTimeOffset at,
         CancellationToken cancellationToken);
 
