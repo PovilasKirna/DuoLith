@@ -35,6 +35,8 @@ public sealed class RecordingListTests : IDisposable
     [InlineData("katė: { hash: HASH, voice: alice, way: 1 }", "isn't one of alone, list, words-before, sentence")]
     [InlineData("katė: { hash: HASH, voice: alice, way: sentence, says: Čia yra katė. }", "needs both says and meaning")]
     [InlineData("katė: { hash: HASH, voice: alice }", "recordings.yaml")]
+    [InlineData("katė:", "recordings.yaml: \"katė\" has no recording after it")]
+    [InlineData("# katė", "recordings.yaml: is empty")]
     public void SaysWhatIsWrong(string line, string problem) =>
         Assert.Contains(
             problem,
@@ -66,11 +68,21 @@ public sealed class RecordingListTests : IDisposable
     [InlineData("{ hash: HASH, voice: rima, way: sentence }", "says more than that")]
     [InlineData("{ hash: abc, voice: rima, way: alone }", "recordings-by-voice.yaml: \"katė\" needs the SHA-256")]
     public void SaysWhatIsWrongWithOneForATalk(string recordings, string problem) =>
-        Assert.Contains(
-            problem,
-            Assert.Throws<InvalidDataException>(
-                () => ReadByVoice($"katė: [{recordings.Replace("HASH", Abc.Hash, StringComparison.Ordinal)}]")).Message,
-            StringComparison.Ordinal);
+        AssertWrongByVoice($"katė: [{recordings}]", problem);
+
+    [Theory]
+    [InlineData("katė:", "\"katė\" has no recording after it")]
+    [InlineData("katė: [null]", "\"katė\" has no recording after it")]
+    [InlineData("# katė", "is empty")]
+    [InlineData("katė: [{ hash: HASH, voice: rima, way: alone }]\nkatė: [{ hash: HASH, voice: zilvinas, way: alone }]", "duplicate key katė")]
+    public void SaysWhatIsWrongWithTheFileForTalks(string list, string problem) => AssertWrongByVoice(list, problem);
+
+    private void AssertWrongByVoice(string list, string problem)
+    {
+        var wrong = Assert.Throws<InvalidDataException>(() => ReadByVoice(list.Replace("HASH", Abc.Hash, StringComparison.Ordinal)));
+        Assert.Contains("recordings-by-voice.yaml", wrong.Message, StringComparison.Ordinal);
+        Assert.Contains(problem, wrong.Message, StringComparison.OrdinalIgnoreCase);
+    }
 
     [Fact]
     public void FindsASoundByItsVoiceAndNumber()

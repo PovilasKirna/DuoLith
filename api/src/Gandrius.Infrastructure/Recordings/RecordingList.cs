@@ -13,7 +13,7 @@ public static partial class RecordingList
     public static IReadOnlyList<Recording> Read(string root)
     {
         var path = Path.Combine(root, "course", "recordings.yaml");
-        return [.. YamlFile.Read<Dictionary<string, Entry>>(path).Select(entry => ToRecording(path, entry.Key, entry.Value))];
+        return [.. YamlFile.Read<Dictionary<string, Entry?>>(path).Select(entry => ToRecording(path, entry.Key, entry.Value))];
     }
 
     /// <summary>The ones for the lines of talks. There is no such file as long as nobody has chosen one.</summary>
@@ -29,8 +29,8 @@ public static partial class RecordingList
 
         List<Recording> recordings =
         [
-            .. YamlFile.Read<Dictionary<string, List<Entry>>>(path)
-                .SelectMany(entry => entry.Value.Select(one => ToRecording(path, entry.Key, one))),
+            .. YamlFile.Read<Dictionary<string, List<Entry?>?>>(path)
+                .SelectMany(entry => (entry.Value ?? [null]).Select(one => ToRecording(path, entry.Key, one))),
         ];
         if (recordings.Find(recording => recording.SaysMoreThanItsText()) is { } longer)
         {
@@ -50,8 +50,9 @@ public static partial class RecordingList
         return recording.Number is not null && File.Exists(path) ? new RecordingFile(File.ReadAllBytes(path)) : null;
     }
 
-    private static Recording ToRecording(string path, string text, Entry entry) =>
-        SpokenText.KeyOf(text) != text ? throw Wrong(path, text, $"should be written as \"{SpokenText.KeyOf(text)}\"")
+    private static Recording ToRecording(string path, string text, Entry? entry) =>
+        entry is null ? throw Wrong(path, text, "has no recording after it")
+        : SpokenText.KeyOf(text) != text ? throw Wrong(path, text, $"should be written as \"{SpokenText.KeyOf(text)}\"")
         : !Hash().IsMatch(entry.Hash) ? throw Wrong(path, text, "needs the SHA-256 of its sound")
         : entry.Says is null != entry.Meaning is null ? throw Wrong(path, text, "needs both says and meaning, or neither")
         : new Recording(
