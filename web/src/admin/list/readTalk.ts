@@ -27,6 +27,22 @@ export function readTalkLine(text: string): Extra | null {
   return name ? { name, value } : null;
 }
 
+const PERSON = /^(.+?)\s*,\s*([^,]+)$/;
+/** @returns Who it is, for a line with a person. */
+const nameIn = ({ name, value }: Extra) =>
+  name.toLowerCase() === 'person' ? PERSON.exec(value)?.[1] : undefined;
+const KEYS = ['person', 'question', 'reply to', 'wrong'];
+
+/**
+ * Whether it's surely about the talk above it, also after an empty line. "Susitinkame 3:30." is a phrase with a colon,
+ * and nobody in the talk is called "Susitinkame 3".
+ */
+export function isOfTalk({ name }: Extra, above: Extra[]) {
+  return [...KEYS, ...above.flatMap((each) => nameIn(each) ?? [])].some(
+    (known) => known.toLowerCase() === name.toLowerCase(),
+  );
+}
+
 /** The two sides of a "=". */
 function sidesOf(text: string): [string, string] | null {
   const at = text.indexOf('=');
@@ -43,7 +59,7 @@ export function talkOf(en: string, extras: Extra[]): WrittenTalk | string {
     const sides = sidesOf(value);
     switch (name.toLowerCase()) {
       case 'person': {
-        const [, person, voice] = /^(.+?)\s*,\s*([^,]+)$/.exec(value) ?? [];
+        const [, person, voice] = PERSON.exec(value) ?? [];
         if (!person || !voice) return 'A person needs a name and a voice, such as “person: Ona, rima”.';
         people.push({ name: person, voice: fold(voice) });
         break;
@@ -69,7 +85,12 @@ export function talkOf(en: string, extras: Extra[]): WrittenTalk | string {
         turns.push({ who: name, lt: sides[0], en: sides[1] });
     }
   }
-  const texts = [en, ...extras.flatMap(({ name, value }) => [name, ...(sidesOf(value) ?? [value])])];
+  const texts = [
+    en,
+    ...people.flatMap(({ name, voice }) => [name, voice]),
+    ...turns.flatMap(({ who, lt, en }) => [who, lt, en]),
+    ...questions.flatMap(({ question, answer, wrong }) => [question ?? '', answer ?? '', ...wrong]),
+  ];
   if (texts.some((text) => text.length > MAX_LENGTH)) return `It’s longer than ${MAX_LENGTH} letters.`;
   const lists = [people, turns, questions, ...questions.map(({ wrong }) => wrong)];
   if (lists.some(({ length }) => length > MOST_TEXTS)) return `It has more than ${MOST_TEXTS} of something.`;

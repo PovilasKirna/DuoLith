@@ -186,6 +186,24 @@ test('two talks can follow each other, and a heading ends the last one', () => {
   expect(found[2]?.place).toEqual({ lesson: 2, isPractice: false });
 });
 
+test('after an empty line, a phrase with a colon isn’t something that someone says in the talk', () => {
+  const [first = '', ...rest] = TALK.split('\n  question');
+  const inParts = [first, ...rest].join('\n\n  question');
+  const found = read(
+    `Practice 1\n${inParts}\n\nONA: Ačiū! = Thanks!\n\nSusitinkame 3:30. = We’re meeting at 3:30.`,
+  );
+  expect(found).toMatchObject([
+    { line: { turns: [{}, {}, { who: 'ONA', lt: 'Ačiū!' }], questions: [{}, {}] } },
+    { line: { kind: 'phrase', lt: 'Susitinkame 3:30.', en: 'We’re meeting at 3:30.' } },
+  ]);
+});
+
+test('a name that is wrong stays in its talk, so that it can be corrected', () => {
+  const [found, ...others] = read(`Practice 1\n${TALK.replace('  Ona:', '  Onna:')}`);
+  expect(found).toMatchObject({ line: { turns: [{ who: 'The waiter' }, { who: 'Onna' }] } });
+  expect(others).toEqual([]);
+});
+
 test.each([
   ['person: Ona', 'A person needs a name and a voice'],
   ['question: What does Ona want?', 'A question needs its answer'],
@@ -193,6 +211,7 @@ test.each([
   ['wrong: Tea', 'has to stand under “question:”'],
   ['Ona: Labas!', '“Ona:” needs the Lithuanian'],
   [`Ona: ${'a'.repeat(201)} = Hello`, 'longer than 200 letters'],
+  [`reply to: 1\nwrong: ${'a'.repeat(150)} = ${'a'.repeat(150)}`, 'longer than 200 letters'],
   ['reply to: 1\nwrong:', 'nothing after “wrong:”'],
 ])('a talk with “%s” says what is missing', (own, why) => {
   expect(linesOf(`Practice 1\nTalk: Hello\n${own}`)).toEqual([expect.stringContaining(why)]);
@@ -203,8 +222,20 @@ test('a talk doesn’t go into a lesson', () => {
 });
 
 test('a word is replaced in the lines and the wrong replies of a talk, not in its English', () => {
-  const talk = 'Ona: Ačiu! = Ačiu!\nwrong: Ne, ačiu.\nquestion: Is it ačiu? = Yes';
-  expect(replaceInList(talk, 'ačiu', 'ačiū')).toBe(
-    'Ona: Ačiū! = Ačiu!\nwrong: Ne, ačiū.\nquestion: Is it ačiu? = Yes',
-  );
+  const talk = (word: string, capital: string) =>
+    `Ona: ${capital}! = Ačiu!
+question: Is it ačiu? = Yes
+wrong: No, ačiu
+reply to: 1
+wrong: Ne, ${word}.
+question: And now? = Ačiu
+wrong: Not ačiu`;
+  expect(replaceInList(talk('ačiu', 'Ačiu'), 'ačiu', 'ačiū')).toBe(talk('ačiū', 'Ačiū'));
+});
+
+test('the names in a talk stay, also when the word is one', () => {
+  const list = (word: string) => `person: Ona, rima
+Ona: Aš esu ${word}. = I’m Ona.
+Čia: ${word}. = Here: Ona.`;
+  expect(replaceInList(list('Ona'), 'Ona', 'Onutė')).toBe(list('Onutė'));
 });

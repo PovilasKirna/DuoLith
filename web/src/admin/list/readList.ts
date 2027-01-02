@@ -2,7 +2,7 @@ import type { AdminLine, WrittenLine } from '@/api/admin';
 import { readFrame, startsSentence, TIMES, writeFrame } from '../line/frame';
 import type { Place } from '../line/places';
 import { MAX_LENGTH, MOST_TEXTS, replaceIn } from '../line/written';
-import { type Extra, readTalkHeading, readTalkLine, talkOf } from './readTalk';
+import { type Extra, isOfTalk, readTalkHeading, readTalkLine, talkOf } from './readTalk';
 
 /* Many lines as one text, the way someone writes them down or an AI makes them:
 
@@ -57,9 +57,13 @@ export function readList(text: string, first: Place, lessons: number, pictures: 
   let place = first;
   /** The talk that the next lines can belong to. */
   let talk: Draft | null = null;
+  let isAfterGap = false;
   for (const [at, whole] of text.split(/\r?\n/).entries()) {
     const own = whole.trim().replace(BULLET, '');
-    if (!own) continue;
+    if (!own) {
+      isAfterGap = true;
+      continue;
+    }
     const start = { number: at + 1, text: own, place, extras: [] };
     const heading = HEADING.exec(own);
     const extra = EXTRA.exec(own);
@@ -67,6 +71,7 @@ export function readList(text: string, first: Place, lessons: number, pictures: 
     const ofTalk = talk && readTalkLine(own);
     if (called) {
       talk = { ...start, talk: called };
+      isAfterGap = false;
       drafts.push(talk);
     } else if (heading) {
       talk = null;
@@ -74,8 +79,9 @@ export function readList(text: string, first: Place, lessons: number, pictures: 
       const isThere = lesson >= 1 && lesson <= lessons;
       if (isThere) place = { lesson, isPractice: heading[1]?.toLowerCase() === 'practice' };
       else drafts.push({ ...start, why: `This topic has no lesson ${lesson}.` });
-    } else if (talk && ofTalk) {
+    } else if (talk && ofTalk && (!isAfterGap || isOfTalk(ofTalk, talk.extras))) {
       talk.extras.push(ofTalk);
+      isAfterGap = false;
     } else if (extra) {
       const above = drafts.at(-1);
       if (above) above.extras.push({ name: extra[1]?.toLowerCase() ?? '', value: extra[2]?.trim() ?? '' });
@@ -199,15 +205,25 @@ function misplaced(extras: Draft['extras'], what: string, allowed: string[]): st
   return wrong && `${what} can’t have “${wrong.name}:”.`;
 }
 
-/** Changes one Lithuanian word everywhere in the text, and leaves the English alone. */
-export const replaceInList = (text: string, wrong: string, right: string) =>
-  text
+/** Changes one Lithuanian word everywhere in the text, and leaves the English and the names in a talk alone. */
+export function replaceInList(text: string, wrong: string, right: string) {
+  /** The answers to a question about a talk are English, and a missing line is Lithuanian. */
+  let isAboutTalk = false;
+  const above: Extra[] = [];
+  return text
     .split('\n')
     .map((whole) => {
       const own = whole.trim().replace(BULLET, '');
-      if (/^(also|wrong tiles|wrong)\s*:/i.test(own)) return replaceIn(whole, wrong, right);
-      if (/^question\s*:/i.test(own)) return whole;
-      const at = whole.search(whole.includes('\t') ? /\t/ : /=/);
-      return at < 0 ? whole : replaceIn(whole.slice(0, at), wrong, right) + whole.slice(at);
+      const extra = readTalkLine(own);
+      const name = extra?.name.toLowerCase();
+      if (extra && name === 'person') above.push(extra);
+      if (name === 'question' || name === 'reply to') isAboutTalk = name === 'question';
+      if (name === 'person' || name === 'question' || (name === 'wrong' && isAboutTalk)) return whole;
+      if (name && ['also', 'wrong tiles', 'wrong'].includes(name)) return replaceIn(whole, wrong, right);
+      const from = extra && isOfTalk(extra, above) ? whole.indexOf(':') + 1 : 0;
+      const to = whole.search(whole.includes('\t') ? /\t/ : /=/);
+      if (to < 0) return whole;
+      return whole.slice(0, from) + replaceIn(whole.slice(from, to), wrong, right) + whole.slice(to);
     })
     .join('\n');
+}

@@ -48,7 +48,8 @@ export function HowToWrite() {
         <li>With digits after “shows”, it’s a price, a time or a number.</li>
         <li>
           A talk only goes into Practice. It has two people, two to four lines, and two or three questions.
-          “reply to” has the number of the line before the one that’s missing.
+          “reply to” has the number of the line before the one that’s missing. Leave an empty line after a
+          talk.
         </li>
         <li>Two columns from a spreadsheet work too.</li>
       </ul>
