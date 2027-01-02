@@ -1,24 +1,24 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import type { AdminLine } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { PlayButton } from '@/layout/Speaker';
 import { Button } from '@/ui/Button';
 import { Card, CardTitle } from '@/ui/Card';
 import { useCheck } from '../CheckData';
 import { Badge } from '../CourseLines';
+import type { Entry } from '../entries';
 import { NoteDialog } from '../NoteDialog';
 import { WAYS } from '../order';
 import { useAdmin } from '../useAdmin';
 import { voiceName } from '../words';
 
 /** What learners hear for a line, as it was last saved. */
-export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boolean }) {
+export function LineSound({ entry, isUnsaved }: { entry: Entry; isUnsaved: boolean }) {
   const { me } = useAdmin();
   const { book, said } = useCheck();
   const player = useSound();
   const [isNoting, setNoting] = useState(false);
-  const { recording } = line;
+  const { recording } = entry;
   const check = recording ? said.soundOf(recording.hash) : undefined;
   const isWrong = check?.isRight === false;
   return (
@@ -26,7 +26,7 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
       <CardTitle>Sound</CardTitle>
       {recording ? (
         <div className="flex items-center gap-3.5">
-          <PlayButton text={line.lt} play={() => player.playFile(recording.hash)} />
+          <PlayButton text={entry.lt} play={() => player.playFile(recording.hash)} />
           <div className="min-w-0 leading-snug wrap-anywhere">
             <b className="block">
               {voiceName(recording.voice)}, {WAYS[recording.way].toLowerCase()}
@@ -44,7 +44,7 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
             No sound
           </Badge>
           <p className="text-sm text-muted">
-            {line.newest
+            {entry.newest
               ? 'There’s a new one. Learners hear it once someone has said in Check that it sounds right.'
               : 'It gets a recording once the text is right.'}
           </p>
@@ -56,9 +56,9 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
             Sounds wrong
           </Button>
         )}
-        {me.rights.includes('make-recordings') && !isUnsaved && !line.isOut && (
+        {me.rights.includes('make-recordings') && !isUnsaved && !entry.isOut && (
           <Button asChild variant="secondary" size="side">
-            <Link to="/admin/check/sound/$lineId" params={{ lineId: line.id }}>
+            <Link to="/admin/check/sound/$lineId" params={{ lineId: entry.id }}>
               New recording
             </Link>
           </Button>
@@ -66,10 +66,10 @@ export function LineSound({ line, isUnsaved }: { line: AdminLine; isUnsaved: boo
       </div>
       {isNoting && (
         <NoteDialog
-          line={line}
+          line={entry}
           title="What’s wrong with the sound?"
           onSave={(note) => {
-            book.check(line, { sound: { isRight: false, note } }, recording);
+            book.check(entry, { sound: { isRight: false, note } }, recording);
             setNoting(false);
           }}
           onClose={() => setNoting(false)}

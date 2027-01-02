@@ -11,6 +11,7 @@ import { Problem } from '@/ui/Problem';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { AdminHeader } from '../AdminFrame';
 import { useCheck } from '../CheckData';
+import { isSilent } from '../entries';
 import { placeOf } from '../problems';
 import { useAdmin } from '../useAdmin';
 import { goingIn, topicsGoingIn, useNews } from '../useNews';
@@ -71,7 +72,7 @@ export function StartPage() {
 }
 
 function useTasks(): Task[] {
-  const { lines, topics, said } = useCheck();
+  const { lines, entries, topics, said } = useCheck();
   const { changes, answers } = useNews();
   const problems = changes?.problems ?? [];
   const wrong = answers?.toDecide.length ?? 0;
@@ -79,10 +80,10 @@ function useTasks(): Task[] {
   const held = me.rights.includes('edit-course') ? lines.filter(({ isHeld }) => isHeld).length : 0;
   // What learners have, or get next. The others can wait until someone has read them.
   const waiting = new Set(topics.flatMap(({ id, state }) => (state === 'waiting' ? id : [])));
-  const silent = lines.filter(
-    ({ recording, isHeld, topicId }) => !recording && !isHeld && !waiting.has(topicId),
+  const silent = entries.filter(
+    (entry) => isSilent(entry) && !entry.isHeld && !waiting.has(entry.topicId),
   ).length;
-  const left = lines.filter((line) => said.stateOf(line).isLeft).length;
+  const left = entries.filter((entry) => said.stateOf(entry).isLeft).length;
   const tasks: Task[] = [];
   const [first] = problems;
   if (first)
@@ -122,11 +123,16 @@ function useTasks(): Task[] {
   if (left)
     tasks.push({
       ...{ icon: 'check', look: 'bg-pick text-pick-ink' },
-      title: `${inFull(left)} of ${counted(lines.length, 'line')} left to check`,
+      title: `${inFull(left)} of ${counted(entries.length, 'line')} left to check`,
       detail: 'Text and sound, one after the other',
       ...{ button: 'Go on', link: CHECK },
       more: (
-        <ProgressBar value={lines.length - left} max={lines.length} label="Checked" className="mt-2 h-2.5" />
+        <ProgressBar
+          value={entries.length - left}
+          max={entries.length}
+          label="Checked"
+          className="mt-2 h-2.5"
+        />
       ),
     });
   return tasks;

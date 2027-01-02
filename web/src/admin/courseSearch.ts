@@ -1,6 +1,7 @@
 import type { AdminLine, AdminTopic } from '@/api/admin';
 import { fold } from '@/engine/text';
 import type { Snapshot } from './checkbook';
+import { hasSilence } from './entries';
 
 export const COURSE_FILTERS = {
   problems: 'Problems',
@@ -29,14 +30,14 @@ export function readCourseSearch({ topic, show, words }: Record<string, unknown>
 }
 
 /** The lines that fit, in the order of the path. */
-export function findLines(lines: AdminLine[], { show, words }: CourseSearch, { stateOf }: Snapshot) {
+export function findLines(lines: AdminLine[], { show, words }: CourseSearch, { stateOfLine }: Snapshot) {
   const typed = fold(words ?? '')
     .split(' ')
     .filter(Boolean);
   const isShown: Record<CourseFilter, (line: AdminLine) => boolean> = {
     problems: ({ problems }) => problems.length > 0,
-    silent: ({ recording, isOut }) => !recording && !isOut,
-    unchecked: (line) => stateOf(line).isLeft && !line.isOut,
+    silent: (line) => hasSilence(line) && !line.isOut,
+    unchecked: (line) => stateOfLine(line).isLeft && !line.isOut,
     held: ({ isHeld, isOut }) => isHeld && !isOut,
     changed: ({ change, isHeld }) => change !== 'none' || isHeld,
   };

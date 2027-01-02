@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import {
-  type AdminLine,
   chooseRecording,
   orderRecording,
   PanelClosed,
@@ -11,6 +10,7 @@ import {
 } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { useCheck } from './CheckData';
+import type { Entry } from './entries';
 import { makeRecording } from './making';
 import { type HowMade, LOST, orderOf, PROBLEMS } from './order';
 import { useAdmin } from './useAdmin';
@@ -22,8 +22,8 @@ type Loaded = {
   canMake: boolean;
 };
 
-/** All recordings of a line's words: hearing them, making another one, and choosing the one for the course. */
-export function useRecordings(line: AdminLine) {
+/** All recordings that it can play: hearing them, making another one, and choosing the one for the course. */
+export function useRecordings(entry: Entry) {
   const { reload, noteNew } = useCheck();
   const { close } = useAdmin();
   const sound = useSound();
@@ -49,7 +49,10 @@ export function useRecordings(line: AdminLine) {
   const start = useEffectEvent(() =>
     attempt(
       async () => {
-        const [recordings, { canMake }] = await Promise.all([readRecordingsOf(line.lt), readCredits()]);
+        const [recordings, { canMake }] = await Promise.all([
+          readRecordingsOf(entry.lt, entry.inTalksBy),
+          readCredits(),
+        ]);
         setLoaded({ recordings, canMake });
       },
       () => setLoaded('failed'),
@@ -64,7 +67,7 @@ export function useRecordings(line: AdminLine) {
   }
 
   /** @returns The hash of the new one, if there is one. */
-  const make = (how: HowMade) => finish(orderOf(how, line.lt));
+  const make = (how: HowMade) => finish(orderOf(how, entry.lt));
   /** Asks what became of the one that was lost, which costs nothing if it was made. */
   const lookAgain = () => (lost ? finish(lost) : Promise.resolve(null));
 
@@ -84,7 +87,7 @@ export function useRecordings(line: AdminLine) {
         setLoaded((now) =>
           now && now !== 'failed' ? { ...now, recordings: [one, ...now.recordings] } : now,
         );
-        noteNew(line, recording);
+        noteNew(entry, recording);
         setNews('The new one is there.');
         void sound.playFile(recording.hash).then((isPlayed) => {
           if (!isPlayed) setProblem('The sound didn’t load. Press its speaker to try again.');
@@ -99,7 +102,7 @@ export function useRecordings(line: AdminLine) {
   async function choose(hash: string) {
     begin('choosing');
     const isChosen = await attempt(
-      () => chooseRecording(line.id, line.lt, hash),
+      () => chooseRecording({ lineId: entry.lineId, text: entry.lt, hash, inTalksBy: entry.inTalksBy }),
       () => setProblem('That wasn’t saved. Check your connection and try again.'),
     );
     if (isChosen) {

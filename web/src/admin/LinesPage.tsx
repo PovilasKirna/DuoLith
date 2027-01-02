@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router';
 import { useDeferredValue, useId, useState } from 'react';
-import type { AdminLine } from '@/api/admin';
 import { useSound } from '@/app/services';
 import { PageFooter } from '@/layout/Frame';
 import { PlayButton } from '@/layout/Speaker';
@@ -15,10 +14,11 @@ import { AdminHeader } from './AdminFrame';
 import { useCheck, WaitingNotice } from './CheckData';
 import { TopicSelect, useChange, useChoice } from './ChoiceFields';
 import { chosen, SHOWN_NAMES, type Shown } from './choice';
+import { type Entry, isTalk } from './entries';
 import { Field } from './Field';
 import { useMakeMany } from './MakeMany';
 import { useAdmin } from './useAdmin';
-import { inWords, KINDS, oldInWords, saidBy } from './words';
+import { inWords, kindOf, oldInWords, saidBy, voiceName } from './words';
 
 const AT_ONCE = 100;
 const PAGE = '/admin/check/list';
@@ -26,7 +26,7 @@ const PAGE = '/admin/check/list';
 /** All lines, for reading and searching. What it shows can also be listened to one by one. */
 export function LinesPage() {
   const {
-    lines,
+    entries,
     topics,
     said,
     many: { run: making },
@@ -39,13 +39,13 @@ export function LinesPage() {
   useTitle('Lines');
   // Typing stays quick, also while a thousand lines are drawn again.
   const settled = useDeferredValue(choice);
-  const found = chosen({ lines, topics }, settled, said);
+  const found = chosen({ entries, topics }, settled, said);
   const canListen = found.length > 0;
   const { me } = useAdmin();
   const isAboutSound = choice.show === 'sound' || choice.show === 'silent';
   const canMake = me.rights.includes('make-recordings');
   const many = useMakeMany({
-    lines: found,
+    entries: found,
     isWanted: isAboutSound && canMake,
     isReady: settled === choice,
   });
@@ -116,8 +116,8 @@ export function LinesPage() {
             </tr>
           </thead>
           <tbody>
-            {found.slice(0, shown).map((line) => (
-              <LineRow key={line.id} line={line} isBeingMade={line.id === making?.current.id} />
+            {found.slice(0, shown).map((entry) => (
+              <LineRow key={entry.id} entry={entry} isBeingMade={entry.id === making?.current.id} />
             ))}
           </tbody>
         </table>
@@ -146,26 +146,34 @@ export function LinesPage() {
   );
 }
 
-function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean }) {
+function LineRow({ entry, isBeingMade }: { entry: Entry; isBeingMade: boolean }) {
   const { topics, said } = useCheck();
   const { me } = useAdmin();
   const choice = useChoice();
   const wide = useIsWide();
   const sound = useSound();
-  const recording = said.heardIn(line);
-  const isNew = !!recording && recording !== line.recording;
-  const old = isNew && line.recording ? oldInWords(said.soundOf(line.recording.hash)) : null;
-  const state = said.stateOf(line);
+  const recording = said.heardIn(entry);
+  const isNew = !!recording && recording !== entry.recording;
+  const old = isNew && entry.recording ? oldInWords(said.soundOf(entry.recording.hash)) : null;
+  const state = said.stateOf(entry);
   const by = saidBy(state);
-  const isChecked = !state.isLeft && !state.isWrong;
+  // A line of a talk without a sound isn't left, but nobody has checked it either.
+  const isChecked = !state.isLeft && !state.isWrong && !!(state.text ?? state.sound);
   const canMake = me.rights.includes('make-recordings');
-  const onPhone = isBeingMade ? 'Being made' : line.newRecordings ? `${line.newRecordings} new` : 'Make one';
+  const hasSound = entry.about !== 'text';
+  const name = isTalk(entry) ? entry.en : entry.lt;
+  const language = isTalk(entry) ? undefined : 'lt';
+  const onPhone = isBeingMade
+    ? 'Being made'
+    : entry.newRecordings
+      ? `${entry.newRecordings} new`
+      : 'Make one';
   const open = (
     <Button asChild variant={wide ? 'secondary' : 'link'} size={wide ? 'side' : 'sm'}>
-      <Link to="/admin/check/sound/$lineId" params={{ lineId: line.id }} search={choice}>
+      <Link to="/admin/check/sound/$lineId" params={{ lineId: entry.id }} search={choice}>
         {wide ? 'Open' : onPhone}{' '}
         <span className="sr-only">
-          the recordings of <span lang="lt">{line.lt}</span>
+          the recordings of <span lang="lt">{name}</span>
         </span>
       </Link>
     </Button>
@@ -174,31 +182,34 @@ function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean 
     <tr className="border-b-2 border-line align-top last:border-0">
       <td className="w-16 py-3">
         {recording ? (
-          <PlayButton text={line.lt} play={() => sound.playFile(recording.hash)} />
+          <PlayButton text={name} play={() => sound.playFile(recording.hash)} />
         ) : (
-          <span className="text-sm text-muted">None</span>
+          hasSound && <span className="text-sm text-muted">None</span>
         )}
       </td>
       <th scope="row" className="py-3 pr-4 font-normal wrap-anywhere">
         {me.rights.includes('edit-course') ? (
           <Link
             to="/admin/course/line/$lineId"
-            params={{ lineId: line.id }}
-            lang="lt"
+            params={{ lineId: entry.lineId }}
+            lang={language}
             className="block text-lg leading-snug font-bold text-pick-text max-lg:-my-3 max-lg:py-3"
           >
-            {line.lt}
+            {name}
           </Link>
         ) : (
-          <b lang="lt" className="block text-lg leading-snug">
-            {line.lt}
+          <b lang={language} className="block text-lg leading-snug">
+            {name}
           </b>
         )}
-        {line.en}
-        <span className="block text-sm text-muted">{KINDS[line.kind]}</span>
+        {!isTalk(entry) && entry.en}
+        <span className="block text-sm text-muted">
+          {kindOf(entry)}
+          {entry.inTalksBy && `, by ${voiceName(entry.inTalksBy)}`}
+        </span>
       </th>
       <td lang="lt" className="py-3 pr-4 max-lg:hidden">
-        {topics.find(({ id }) => id === line.topicId)?.name}
+        {topics.find(({ id }) => id === entry.topicId)?.name}
       </td>
       <td className="w-[34%] py-3 text-sm wrap-anywhere">
         <span
@@ -207,18 +218,20 @@ function LineRow({ line, isBeingMade }: { line: AdminLine; isBeingMade: boolean 
           }
         >
           {isChecked && <Icon name="check" size={16} weight={3} className="mr-1 inline" />}
-          {inWords(state, isNew ? 'a new one' : recording ? 'the usual one' : 'nothing')}
+          {inWords(state, isNew ? 'a new one' : recording ? 'the usual one' : 'nothing', entry.about)}
         </span>
         {old && <span className="block text-wrong-ink">{old}</span>}
         {by && <span className="block text-muted">{by}</span>}
-        {canMake && !wide && <span className="-ml-2 flex">{open}</span>}
+        {canMake && hasSound && !wide && <span className="-ml-2 flex">{open}</span>}
       </td>
       {canMake && wide && (
         <td className="w-px py-3 whitespace-nowrap">
-          <div className="flex items-center justify-between gap-4">
-            <NewOnes count={line.newRecordings} isBeingMade={isBeingMade} />
-            {open}
-          </div>
+          {hasSound && (
+            <div className="flex items-center justify-between gap-4">
+              <NewOnes count={entry.newRecordings} isBeingMade={isBeingMade} />
+              {open}
+            </div>
+          )}
         </td>
       )}
     </tr>

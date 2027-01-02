@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { Voice } from '@/api/admin';
 import { Input } from '@/ui/Input';
 import { Problem } from '@/ui/Problem';
 import { RadioCard } from '@/ui/RadioCard';
@@ -14,6 +15,8 @@ const GOOD_FOR: Record<NewWay, string> = {
 
 type Props = {
   text: string;
+  /** For a line of a talk, the voice is given, and learners may not hear more than the line. */
+  inTalksBy: Voice | null;
   how: HowMade;
   onChange: (how: HowMade) => void;
   /** Why it can't be made like this. */
@@ -21,13 +24,14 @@ type Props = {
 };
 
 /** How the next recording is made: the way, what the voice reads, and whose voice it is. */
-export function HowFields({ text, how, onChange, problem }: Props) {
+export function HowFields({ text, inTalksBy, how, onChange, problem }: Props) {
   const id = useId();
+  const ways = (Object.keys(GOOD_FOR) as NewWay[]).filter((way) => !inTalksBy || way !== 'sentence');
   return (
     <>
       <fieldset className="flex w-full flex-col gap-2">
         <legend className="sr-only">Way</legend>
-        {(Object.keys(GOOD_FOR) as NewWay[]).map((way) => (
+        {ways.map((way) => (
           <RadioCard
             key={way}
             name={`${id}-way`}
@@ -66,17 +70,24 @@ export function HowFields({ text, how, onChange, problem }: Props) {
         </div>
       )}
       {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
-      <fieldset className="flex w-full flex-col gap-2">
-        <legend className="mb-2 font-semibold">Voice</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {VOICES.map((voice) => (
-            <Toggle key={voice} pressed={how.voice === voice} onClick={() => onChange({ ...how, voice })}>
-              {voiceName(voice)}
-            </Toggle>
-          ))}
-        </div>
-        <p className="text-sm text-muted">Rima and Žilvinas are native speakers.</p>
-      </fieldset>
+      {inTalksBy ? (
+        <p>
+          <b>Voice: {voiceName(inTalksBy)}</b>
+          <span className="block text-sm text-muted">Someone in a talk always has the same voice.</span>
+        </p>
+      ) : (
+        <fieldset className="flex w-full flex-col gap-2">
+          <legend className="mb-2 font-semibold">Voice</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {VOICES.map((voice) => (
+              <Toggle key={voice} pressed={how.voice === voice} onClick={() => onChange({ ...how, voice })}>
+                {voiceName(voice)}
+              </Toggle>
+            ))}
+          </div>
+          <p className="text-sm text-muted">Rima and Žilvinas are native speakers.</p>
+        </fieldset>
+      )}
     </>
   );
 }

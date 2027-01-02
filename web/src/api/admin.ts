@@ -67,8 +67,14 @@ export const readChecks = () => ask(api.GET('/api/admin/checks', { signal: timeo
 export const saveChecks = (by: string, checks: NewCheck[], takenBack: string[]) =>
   ask(api.POST('/api/admin/checks', { body: { by, checks, takenBack }, signal: timeout() }));
 
-export const readRecordingsOf = (text: string) =>
-  ask(api.GET('/api/admin/recordings', { params: { query: { text } }, signal: timeout() }));
+/** @param inTalksBy For a line of a talk: whose voice it has to be. */
+export const readRecordingsOf = (text: string, inTalksBy: Voice | null) =>
+  ask(
+    api.GET('/api/admin/recordings', {
+      params: { query: { text, inTalksBy: inTalksBy ?? undefined } },
+      signal: timeout(),
+    }),
+  );
 export const readCredits = () => ask(api.GET('/api/admin/recordings/credits', { signal: timeout() }));
 
 /** ElevenLabs takes a few seconds, and the server waits up to 45 for it. */
@@ -78,8 +84,9 @@ const MAKING_MS = 60_000;
 export const orderRecording = (order: RecordingOrder) =>
   ask(api.POST('/api/admin/recordings', { body: order, signal: AbortSignal.timeout(MAKING_MS) }));
 
-export const chooseRecording = (lineId: string, text: string, hash: string) =>
-  ask(api.PUT('/api/admin/spoken', { body: { lineId, text, hash }, signal: timeout() }));
+type Choice = { lineId: string; text: string; hash: string; inTalksBy: Voice | null };
+export const chooseRecording = (choice: Choice) =>
+  ask(api.PUT('/api/admin/spoken', { body: choice, signal: timeout() }));
 
 /** @param before Where the page before this one ended. */
 export const readHistory = (search: { part?: HistoryPart; words?: string }, before?: string) =>

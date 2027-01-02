@@ -1,5 +1,6 @@
-import type { AdminLine, Recording, RecordingOrder, RecordingProblem, Voice, Way } from '@/api/admin';
+import type { Recording, RecordingOrder, RecordingProblem, Voice, Way } from '@/api/admin';
 import { normalise } from '@/engine/text';
+import type { Entry } from './entries';
 import { capital, voiceName } from './words';
 
 /** The ways to make a new one. Those from a list were cut apart by a tool. */
@@ -35,9 +36,9 @@ export function readsFor(way: NewWay, text: string): string {
 }
 
 /** A single word sounds wrong alone. A man stays a man, because "I'm glad" has another ending for a woman. */
-export function usualWay({ lt, recording }: AdminLine): HowMade {
+export function usualWay({ lt, recording, inTalksBy }: Entry): HowMade {
   const way = normalise(lt).includes(' ') ? 'alone' : 'words-before';
-  const voice = recording && MEN.includes(recording.voice) ? 'zilvinas' : 'rima';
+  const voice = inTalksBy ?? (recording && MEN.includes(recording.voice) ? 'zilvinas' : 'rima');
   return { voice, way, reads: readsFor(way, lt), meaning: '' };
 }
 

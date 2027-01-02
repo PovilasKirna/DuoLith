@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { Icon, type IconName } from '@/ui/Icon';
 import { useCheck } from './CheckData';
 import type { LineState } from './checkbook';
+import { hasSilence } from './entries';
 import { PercentRight } from './insights/PercentRight';
 
 const LOOKS = {
@@ -42,7 +43,7 @@ const CHANGES = { new: 'New', changed: 'Changed', 'taken-out': 'Taken out' };
 
 /** What someone has to know about a line, with what stops a release first. */
 export function LineBadges({ line, state }: { line: AdminLine; state: LineState }) {
-  const { problems, isHeld, isOut, change, recording } = line;
+  const { problems, isHeld, isOut, change } = line;
   if (isOut) return <Badge look="grey">Taken out</Badge>;
   const badges = [
     problems.length > 0 && (
@@ -60,7 +61,7 @@ export function LineBadges({ line, state }: { line: AdminLine; state: LineState 
         {state.text?.isRight === false ? 'Text is wrong' : 'Sound is wrong'}
       </Badge>
     ),
-    !recording && (
+    hasSilence(line) && (
       <Badge key="silent" look="yellow">
         No sound
       </Badge>
@@ -129,7 +130,7 @@ export function LinesTable({ name, lines, detail, tries }: Props) {
                 </td>
               )}
               <td className="py-2.5 max-lg:w-[38%]">
-                <LineBadges line={line} state={said.stateOf(line)} />
+                <LineBadges line={line} state={said.stateOfLine(line)} />
               </td>
             </tr>
           ))}

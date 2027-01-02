@@ -3,6 +3,7 @@ import { type AdminLine, type AdminTopic, markReady, PanelClosed } from '@/api/a
 import { Button } from '@/ui/Button';
 import { useCheck } from '../CheckData';
 import type { Snapshot } from '../checkbook';
+import { hasSilence } from '../entries';
 import { Messages } from '../line/LineLayout';
 import { useAdmin } from '../useAdmin';
 import { useNews } from '../useNews';
@@ -22,7 +23,7 @@ export function MarkReady({ topic, lines }: { topic: AdminTopic; lines: AdminLin
   const [news, setNews] = useState<string>();
   const held = heldIn(topic, lines);
   const { ready, stays } = sorted(held, said);
-  const silent = ready.filter(({ recording }) => !recording).length;
+  const silent = ready.filter(hasSilence).length;
 
   async function mark() {
     setBusy(true);
@@ -82,11 +83,11 @@ export function MarkReady({ topic, lines }: { topic: AdminTopic; lines: AdminLin
 }
 
 /** What the server takes too, and why the others stay. */
-function sorted(held: AdminLine[], { stateOf }: Snapshot) {
+function sorted(held: AdminLine[], { stateOfLine }: Snapshot) {
   const withProblem = held.filter(({ problems }) => problems.length);
   const others = held.filter((line) => !withProblem.includes(line));
-  const wrong = others.filter((line) => stateOf(line).text?.isRight === false);
-  const ready = others.filter((line) => stateOf(line).text?.isRight);
+  const wrong = others.filter((line) => stateOfLine(line).text?.isRight === false);
+  const ready = others.filter((line) => stateOfLine(line).text?.isRight);
   const unchecked = others.length - wrong.length - ready.length;
   const stays = [
     unchecked && `${counted(unchecked, 'isn’t', 'aren’t')} checked`,
