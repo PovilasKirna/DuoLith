@@ -1885,6 +1885,7 @@ vėžlį mato triušis: {hash: 540361a00a919318c60e5aab964928d65404b2a190132f90d
 vėžlys: {hash: ce6e67d8053c4e74b7c635af5fc00fb29c0a285ac9d4059022649f1fa244038e, voice: alice, way: list, number: 304}
 vienas: {hash: 6802733ec9018aeb44e58799850e7f81c25517f7eccd235932fc3974eae760d0, voice: rima, way: list, number: 1}
 vienas du trys: {hash: c6efcc2a77ec2524d6b047dde5954cab8c4575209f3545190e6ba5ae8038d966, voice: rima, way: alone, number: 89}
+vieneri: {hash: 9a8c92faff03eab7213524fa20951eb5e17df27e1cc171a7a6a4b0ddc5afe6aa, voice: rima, way: words-before}
 vienuolika: {hash: 407a18507cdfd2a0f99888d7074911a25d86f631a7795cc891a141d7524c5811, voice: rima, way: list, number: 49}
 vienuolika eurų prašau: {hash: 90998d34ad786222e0aea399abae40c0fcbdf27d8fbf55030fe38a28023f4104, voice: rima, way: alone, number: 204}
 vienuolikta valanda: {hash: 53a67f3ce0c13ecc7534c5bbb4c9792ce78cd41e2eed2bb0bddebc83a7e95863, voice: rima, way: alone, number: 845}
