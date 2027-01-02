@@ -239,3 +239,14 @@ Ona: Aš esu ${word}. = I’m Ona.
 Čia: ${word}. = Here: Ona.`;
   expect(replaceInList(list('Ona'), 'Ona', 'Onutė')).toBe(list('Onutė'));
 });
+
+test.each(['\t', '-\t', '  '])(
+  'a line can start with tabs or spaces when a word is replaced: %j',
+  (start) => {
+    const list = (word: string) =>
+      ['person: Ona, rima', `Ona:\t${word}! = ačiu`, `${word} = ačiu`, `${word}\tačiu\t`, `also: ${word}`]
+        .map((line) => start + line)
+        .join('\r\n');
+    expect(replaceInList(list('ačiu'), 'ačiu', 'ačiū')).toBe(list('ačiū'));
+  },
+);

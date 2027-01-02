@@ -220,9 +220,12 @@ export function replaceInList(text: string, wrong: string, right: string) {
       if (name === 'question' || name === 'reply to') isAboutTalk = name === 'question';
       if (name === 'person' || name === 'question' || (name === 'wrong' && isAboutTalk)) return whole;
       if (name && ['also', 'wrong tiles', 'wrong'].includes(name)) return replaceIn(whole, wrong, right);
-      const from = extra && isOfTalk(extra, above) ? whole.indexOf(':') + 1 : 0;
-      const to = whole.search(whole.includes('\t') ? /\t/ : /=/);
-      if (to < 0) return whole;
+      // What stands before it can have tabs of its own, which don't separate the languages.
+      const said = extra && isOfTalk(extra, above) ? extra.value : own;
+      const from = whole.lastIndexOf(said);
+      const length = said.search(said.includes('\t') ? /\t/ : /=/);
+      if (length < 0) return whole;
+      const to = from + length;
       return whole.slice(0, from) + replaceIn(whole.slice(from, to), wrong, right) + whole.slice(to);
     })
     .join('\n');
