@@ -78,6 +78,8 @@ async function main() {
   else console.log('The live version is older than its source, so there is nothing to try out yet.');
 
   files.addRecordings('.', await ask('recordings'));
+  // The live site has this list only after the next release.
+  files.addRecordingsByVoice('.', (await ask('recordings/talks', { orNull: true })) ?? []);
   commit('Copy which recording each text has from the live site');
 }
 

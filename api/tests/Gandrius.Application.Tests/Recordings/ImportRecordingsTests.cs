@@ -34,6 +34,39 @@ public sealed class ImportRecordingsTests
     }
 
     [Fact]
+    public async Task ALineOfATalkGetsTheOneInItsVoice()
+    {
+        var byRima = Cat with { Voice = Voice.Rima };
+        _store.Spoken.Add(Cat);
+        _store.SpokenByVoice.Add(byRima);
+
+        // The same sound can be on both lists, and is saved once.
+        Assert.Equal(new ImportedRecordings(3, 2), await ImportAsync([Cat, Dog], [byRima, Cat, Dog]));
+
+        Assert.Equal([Cat, Dog], _store.Spoken);
+        Assert.Equal([byRima, Cat, Dog], _store.SpokenByVoice);
+        Assert.Equal(2, _files.Saved.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task TheListsSayTheSameAboutOneSound()
+    {
+        foreach (var other in (Recording[])
+            [Cat with { Text = "namas" }, Cat with { Voice = Voice.Rima }, Cat with { Way = RecordingWay.Sentence }])
+        {
+            var problem = await Assert.ThrowsAsync<RecordingNotSavedException>(() => ImportAsync([other], [Cat]));
+            Assert.Contains(Cat.Hash, problem.Message, StringComparison.Ordinal);
+            Assert.EndsWith(
+                $"as \"{other.Text}\" by {other.Voice} ({other.Way}) and as \"katė\" by Alice (Alone)",
+                problem.Message,
+                StringComparison.Ordinal);
+        }
+
+        Assert.Empty(_files.Saved);
+        Assert.Empty(_store.Spoken);
+    }
+
+    [Fact]
     public async Task WithoutAKeyOnlyTheListIsAdded()
     {
         _files.CanSave = false;
@@ -64,9 +97,12 @@ public sealed class ImportRecordingsTests
         Assert.Empty(_store.Spoken);
     }
 
-    private Task<ImportedRecordings> ImportAsync(params Recording[] list) =>
+    private Task<ImportedRecordings> ImportAsync(params Recording[] list) => ImportAsync(list, []);
+
+    private Task<ImportedRecordings> ImportAsync(Recording[] list, Recording[] byVoice) =>
         new ImportRecordings(_store, _files, TimeProvider.System).ExecuteAsync(
             list,
+            byVoice,
             recording => recording.Text switch
             {
                 "katė" => CatSound,
@@ -84,14 +120,23 @@ public sealed class ImportRecordingsTests
     {
         public List<Recording> Spoken { get; } = [];
 
+        public List<Recording> SpokenByVoice { get; } = [];
+
         public Task<IReadOnlyList<Recording>> ListSpokenAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Recording>>(Spoken);
 
+        public Task<IReadOnlyList<Recording>> ListSpokenByVoiceAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Recording>>(SpokenByVoice);
+
         public Task<int> AddMissingAsync(
-            IReadOnlyList<Recording> recordings, DateTimeOffset at, CancellationToken cancellationToken)
+            IReadOnlyList<Recording> recordings,
+            IReadOnlyList<Recording> byVoice,
+            DateTimeOffset at,
+            CancellationToken cancellationToken)
         {
             Spoken.AddRange(recordings);
-            return Task.FromResult(recordings.Count);
+            SpokenByVoice.AddRange(byVoice);
+            return Task.FromResult(recordings.Count + byVoice.Count);
         }
     }
 

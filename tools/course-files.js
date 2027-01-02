@@ -172,25 +172,46 @@ const LIST_HEAD = `# Which recording each text has. The app plays it from /recor
 # A new text is added by \`node tools/recordings.js\`. A deployment never changes a text that has a recording already.
 `;
 
-const readRecordings = (root) => {
-  const file = path.join(root, LIST);
+const LIST_BY_VOICE = 'course/recordings-by-voice.yaml';
+const LIST_BY_VOICE_HEAD = `# The recordings that were chosen for the lines of talks, where each person has a voice of their own.
+# Other lines play the one in recordings.yaml. tools/back-to-git.js writes this.
+`;
+
+const readList = (root, name) => {
+  const file = path.join(root, name);
   return (fs.existsSync(file) && read(file)) || {};
 };
+const readRecordings = (root) => readList(root, LIST);
 
-function writeRecordings(root, list) {
+function writeList(root, name, head, list) {
   const sorted = Object.fromEntries(Object.entries(list).sort(([a], [b]) => a.localeCompare(b, 'lt')));
-  fs.writeFileSync(path.join(root, LIST), LIST_HEAD + dump(sorted, { flowLevel: 1 }));
+  fs.writeFileSync(path.join(root, name), head + dump(sorted, { flowLevel: 1 }));
 }
+const writeRecordings = (root, list) => writeList(root, LIST, LIST_HEAD, list);
+
+/** As the files have it: without what it doesn't have, and the text is its name. */
+const entryOf = ({ text, ...recording }) =>
+  Object.fromEntries(Object.entries(recording).filter(([, value]) => value !== null));
 
 /** Puts the recordings that texts have on the live site into the list. A text that isn't live yet keeps the one it has. */
 function addRecordings(root, recordings) {
-  const live = recordings.map(({ text, ...recording }) => [
-    text,
-    Object.fromEntries(Object.entries(recording).filter(([, value]) => value !== null)),
-  ]);
   const list = readRecordings(root);
+  const live = recordings.map((recording) => [recording.text, entryOf(recording)]);
   const wanted = { ...list, ...Object.fromEntries(live) };
   if (!isDeepStrictEqual(list, wanted)) writeRecordings(root, wanted);
+}
+
+/** The same for the lines of talks, where a text can have one for each voice. */
+function addRecordingsByVoice(root, recordings) {
+  const list = readList(root, LIST_BY_VOICE);
+  const wanted = { ...list };
+  for (const recording of recordings) {
+    // A text can be called "constructor", which every object has.
+    const old = Object.hasOwn(wanted, recording.text) ? wanted[recording.text] : [];
+    const others = old.filter(({ voice }) => voice !== recording.voice);
+    wanted[recording.text] = [...others, entryOf(recording)].sort((a, b) => a.voice.localeCompare(b.voice));
+  }
+  if (!isDeepStrictEqual(list, wanted)) writeList(root, LIST_BY_VOICE, LIST_BY_VOICE_HEAD, wanted);
 }
 
 const VERSION = 'course/version.yaml';
@@ -207,4 +228,12 @@ const readVersion = (root) => {
 const writeVersion = (root, version) =>
   fs.writeFileSync(path.join(root, VERSION), VERSION_HEAD + dump(version));
 
-module.exports = { writeCourse, readRecordings, writeRecordings, addRecordings, readVersion, writeVersion };
+module.exports = {
+  writeCourse,
+  readRecordings,
+  writeRecordings,
+  addRecordings,
+  addRecordingsByVoice,
+  readVersion,
+  writeVersion,
+};

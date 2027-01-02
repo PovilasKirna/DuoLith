@@ -25,7 +25,8 @@ internal static class CourseCommands
           import <folder>     make the draft equal to the course in <folder>/course and <folder>/rules, as long as it
                               isn't edited in the panel
           import-recordings <folder>
-                              give each text without a recording the one in <folder>/course/recordings.yaml
+                              give each text without a recording the one in <folder>/course/recordings.yaml, and the
+                              lines of talks the ones in recordings-by-voice.yaml
           release             check the draft and make it the live version
           compare <folder> <file>
                               whether the course in <folder> is the same as the source of a version, saved as <file>
@@ -152,6 +153,7 @@ internal static class CourseCommands
         {
             var result = await services.GetRequiredService<ImportRecordings>().ExecuteAsync(
                 RecordingList.Read(folder),
+                RecordingList.ReadByVoice(folder),
                 recording => RecordingList.FindSound(folder, recording),
                 CancellationToken.None);
             await output.WriteLineAsync($"Added {result.Added} recordings. The store needed {result.Saved} of them.");

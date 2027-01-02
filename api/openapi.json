@@ -53,6 +53,33 @@
         }
       }
     },
+    "/api/recordings/talks": {
+      "get": {
+        "tags": [
+          "Recordings"
+        ],
+        "summary": "The recordings that were chosen for the lines of talks, at most one for each text and voice. A line without one plays the recording of its text, if that has the right voice and says nothing more.",
+        "operationId": "GetRecordingsForTalks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Recording"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          }
+        }
+      }
+    },
     "/api/reports": {
       "post": {
         "tags": [
