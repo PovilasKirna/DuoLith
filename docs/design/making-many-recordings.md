@@ -1,6 +1,6 @@
 # Making many recordings in the background
 
-Proposal, 2 January 2027. Nothing is built yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
+Agreed, 2 January 2027. Nothing is built yet. It changes ["Many at once"](admin-build.md#from-a-bad-recording-to-a-good-one) in the admin panel.
 
 ## Why
 
@@ -140,10 +140,8 @@ The hourly schedule wakes the database for about five minutes. The [reminders](r
 
 Then a first real list of 20 lines on the live site, and someone listens to them.
 
-## For the owner to decide
+## What the owner decided
 
-| Question | Proposal |
-| --- | --- |
-| Is one list at a time enough? | Yes. It keeps the spending easy to follow |
-| Is 10,000 credits the right limit for one list? | Yes. The 303 lines come to about 6,900 |
-| Should an email say that it's finished? | Not at first. Check shows it |
+- One list at a time. It keeps the spending easy to follow.
+- At most 10,000 credits for one list.
+- No email when it's finished, at least at first. Check shows it.
