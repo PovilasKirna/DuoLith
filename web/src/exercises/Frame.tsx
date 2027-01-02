@@ -8,11 +8,11 @@ export function Frame({ title, children }: { title: ReactNode; children: ReactNo
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
-    <div className="flex flex-1 flex-col gap-5 short:gap-3.5 tiny:gap-2.5 md:flex-none md:gap-8">
+    <div className="flex flex-1 flex-col gap-5 short:gap-3.5 tiny:gap-2.5 md:flex-none md:gap-8 keyboard:gap-3">
       <h1
         ref={heading}
         tabIndex={-1}
-        className="text-2xl font-bold leading-tight outline-none tiny:text-xl md:text-3xl"
+        className="text-2xl font-bold leading-tight outline-none tiny:text-xl md:text-3xl keyboard:text-lg"
       >
         {title}
       </h1>
@@ -48,12 +48,12 @@ export function Prompt({ verdict, lang, text, speaker, hint }: PromptProps) {
     <div className="flex flex-wrap items-end gap-[6px] md:mx-auto md:w-full md:max-w-2xl">
       <LessonStork
         verdict={verdict}
-        className="w-[72px] min-[352px]:w-[96px] min-[384px]:w-[118px] short:w-[84px] tiny:w-[64px]"
+        className="w-[72px] min-[352px]:w-[96px] min-[384px]:w-[118px] short:w-[84px] tiny:w-[64px] keyboard:hidden"
       />
-      <div className="mb-[24px] min-w-0 grow basis-32 min-[384px]:mb-[44px] short:mb-[24px] tiny:mb-[10px] md:max-w-fit md:basis-auto">
+      <div className="mb-[24px] min-w-0 grow basis-32 min-[384px]:mb-[44px] short:mb-[24px] tiny:mb-[10px] md:max-w-fit md:basis-auto keyboard:mb-0">
         <Card
           asChild
-          className="flex-row flex-wrap items-center gap-3 rounded-2xl px-4 py-3.5 text-xl font-medium leading-snug short:py-2.5 tiny:text-lg"
+          className="flex-row flex-wrap items-center gap-3 rounded-2xl px-4 py-3.5 text-xl font-medium leading-snug short:py-2.5 tiny:text-lg keyboard:py-1.5 keyboard:text-lg"
         >
           <div>
             {speaker}
