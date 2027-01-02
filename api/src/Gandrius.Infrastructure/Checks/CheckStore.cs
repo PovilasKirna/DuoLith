@@ -1,4 +1,5 @@
 using Gandrius.Application.Checks;
+using Gandrius.Application.Recordings;
 using Gandrius.Infrastructure.Admin;
 using Gandrius.Infrastructure.Database;
 using Gandrius.Infrastructure.Recordings;
@@ -15,7 +16,7 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
         Guid by,
         IReadOnlyList<Check> checks,
         IReadOnlyList<Guid> takenBack,
-        IReadOnlyDictionary<Guid, string> chosenFor,
+        IReadOnlyDictionary<Guid, SoundPlace> chosenFor,
         DateTimeOffset at,
         CancellationToken cancellationToken) =>
         database.InTransactionAsync(
@@ -49,9 +50,9 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
                 // Only with the check itself. Sending it again would otherwise undo what someone has chosen since.
                 foreach (var check in added)
                 {
-                    if (chosenFor.GetValueOrDefault(check.Id) is { } text && await StillCountsAsync(check, text, cancellation))
+                    if (chosenFor.GetValueOrDefault(check.Id) is { } place && await StillCountsAsync(check, place, cancellation))
                     {
-                        await database.LetSpeakAsync(text, check.Hash, by, check.At, cancellation);
+                        await database.LetSpeakAsync(place, check.Hash, by, check.At, cancellation);
                         await database.SaveChangesAsync(cancellation);
                     }
                 }
@@ -61,7 +62,7 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
             cancellationToken);
 
     /// <summary>A phone can have been offline for hours, and others can have listened to it in the meantime.</summary>
-    private async Task<bool> StillCountsAsync(Check check, string text, CancellationToken cancellationToken)
+    private async Task<bool> StillCountsAsync(Check check, SoundPlace place, CancellationToken cancellationToken)
     {
         var sounds = database.Checks.Where(row => row.Subject == CheckSubject.Sound
             && !database.ChecksTakenBack.Any(undone => undone.CheckId == row.Id && undone.By == row.By));
@@ -70,15 +71,19 @@ internal sealed class CheckStore(GandriusDbContext database) : ICheckStore
             .OrderByDescending(row => row.At).ThenByDescending(row => row.Number)
             .Select(row => row.IsRight)
             .FirstOrDefaultAsync(cancellationToken);
-        return soundsRight
-            && await database.Recordings.AnyAsync(row => row.Text == text && row.Hash == check.Hash, cancellationToken)
-            && !await database.Changes.AnyAsync(
-                change => change.Kind == ChangeKind.RecordingChosen && change.Subject == text && change.At > check.At,
-                cancellationToken)
+        if (!soundsRight || !await database.RecordingsFor(place).AnyAsync(row => row.Hash == check.Hash, cancellationToken))
+        {
+            return false;
+        }
+
+        var chosenSince = await database.Changes.AsNoTracking()
+            .Where(change => change.Kind == ChangeKind.RecordingChosen && change.Subject == place.Text && change.At > check.At)
+            .ToListAsync(cancellationToken);
+        var played = await database.FindPlayedAsync(place, cancellationToken);
+        return !chosenSince.Exists(change => change.ReadVoiceInTalks() == place.InTalksBy)
             // Someone who says that the one learners hear is right has chosen it too, without a change.
             && !await sounds.AnyAsync(
-                row => row.IsRight && row.At > check.At && row.Hash != check.Hash
-                    && database.Spoken.Any(spoken => spoken.Text == text && spoken.Hash == row.Hash),
+                row => row.IsRight && row.At > check.At && row.Hash != check.Hash && row.Hash == played,
                 cancellationToken);
     }
 

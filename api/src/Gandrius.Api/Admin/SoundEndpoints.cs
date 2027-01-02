@@ -14,7 +14,8 @@ internal static class SoundEndpoints
         admin.MapGet("/recordings", GetRecordingsOfAsync)
             .Needs(Right.MakeRecordings)
             .WithName("GetRecordingsOf")
-            .WithSummary("Every recording of a text, the newest first.");
+            .WithSummary("Every recording that a text can play, the newest first.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         admin.MapPost("/recordings", MakeAsync)
             .Needs(Right.MakeRecordings)
             .WithName("MakeRecording")
@@ -33,10 +34,25 @@ internal static class SoundEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
-    private static async Task<Ok<IEnumerable<RecordingOfText>>> GetRecordingsOfAsync(
-        string text, IRecordingChoices recordings, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<IEnumerable<RecordingOfText>>, ProblemHttpResult>> GetRecordingsOfAsync(
+        string text,
+        [Description("Only what the lines of talks with this voice can play, such as rima.")] string? inTalksBy,
+        IRecordingChoices recordings,
+        CancellationToken cancellationToken)
     {
-        var kept = await recordings.ListAsync(SpokenText.KeyOf(text), cancellationToken);
+        Voice? voice = null;
+        if (inTalksBy is not null)
+        {
+            // From an address, the framework reads only names with the capitals of the code.
+            if (!Enum.TryParse<Voice>(inTalksBy, ignoreCase: true, out var read) || !Enum.IsDefined(read))
+            {
+                return Refuse($"There's no voice {inTalksBy}.");
+            }
+
+            voice = read;
+        }
+
+        var kept = await recordings.ListAsync(new SoundPlace(SpokenText.KeyOf(text), voice), cancellationToken);
         return TypedResults.Ok(kept.Select(one => new RecordingOfText(one.Recording, one.AddedAt, one.IsSpoken)));
     }
 
@@ -78,14 +94,14 @@ internal static class SoundEndpoints
         CancellationToken cancellationToken) =>
         CourseId.IsValid(request.LineId)
         && await recordings.ChooseAsync(
-            SpokenText.KeyOf(request.Text),
+            new SoundPlace(SpokenText.KeyOf(request.Text), request.InTalksBy),
             request.Hash,
             request.LineId,
             context.ReadMember().LearnerId,
             clock.GetUtcNow(),
             cancellationToken)
             ? TypedResults.NoContent()
-            : Refuse("The text has no such recording.");
+            : Refuse("The text can't play such a recording.");
 
     private static ProblemHttpResult Refuse(string detail) =>
         TypedResults.Problem(detail, statusCode: StatusCodes.Status400BadRequest);
@@ -118,4 +134,7 @@ internal sealed record CreditsUsedBy(
     [property: Description("Null when their account was erased.")] string? Name, int Credits);
 
 internal sealed record ChoiceRequest(
-    [property: Description("The line on the screen.")] string LineId, string Text, string Hash);
+    [property: Description("The line on the screen.")] string LineId,
+    string Text,
+    string Hash,
+    [property: Description("When it's for the lines of talks with this voice, and for nothing else.")] Voice? InTalksBy = null);

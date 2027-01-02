@@ -88,7 +88,7 @@ internal static partial class CheckEndpoints
             ? request.Checks
                 .Where(sent => sent is { Subject: CheckSubject.Sound, IsRight: true, ChosenFor: not null })
                 .DistinctBy(sent => sent.Id)
-                .ToDictionary(sent => sent.Id, sent => SpokenText.KeyOf(sent.ChosenFor!))
+                .ToDictionary(sent => sent.Id, sent => new SoundPlace(SpokenText.KeyOf(sent.ChosenFor!), sent.InTalksBy))
             : [];
         await checks.SaveAsync(me, read, request.TakenBack, chosenFor, now, cancellationToken);
         return TypedResults.NoContent();
@@ -127,4 +127,5 @@ internal sealed record CheckRequest(
     [property: Description("When it was said. One that waited for a connection doesn't count over a later one.")] DateTimeOffset At,
     string? Note = null,
     [property: Description("The text that plays this recording from now on, when it's a new one that sounds right. Only counts from someone who may choose recordings.")]
-    string? ChosenFor = null);
+    string? ChosenFor = null,
+    [property: Description("When it's chosen for the lines of talks with this voice, and for nothing else.")] Voice? InTalksBy = null);

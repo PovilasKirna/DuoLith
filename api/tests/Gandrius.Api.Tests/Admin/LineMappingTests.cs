@@ -17,6 +17,11 @@ public sealed class LineMappingTests
         { "Talk", Talks.AtTheCafe },
     };
 
+    private static readonly LineSounds NoSounds = new(
+        new Dictionary<string, Recording>(),
+        new Dictionary<string, NewRecordings>(),
+        Array.Empty<KeptRecording>().ToLookup(one => new SoundPlace(one.Recording.Text)));
+
     /// <summary>What such a line was before is only known the way a release has it, so finished.</summary>
     [Theory]
     [MemberData(nameof(Finished))]
@@ -26,7 +31,18 @@ public sealed class LineMappingTests
         written.TakeOut(DateTimeOffset.UnixEpoch);
         var gone = new ComparedLine(written, Finished: null, content, LiveWritten: null, Problems: []);
 
-        Assert.Equal(kind, $"{gone.ToLine([], new Dictionary<string, NewRecordings>()).Kind}");
+        Assert.Equal(kind, $"{gone.ToLine(NoSounds).Kind}");
+    }
+
+    [Fact]
+    public void ATalkWithAProblemHasNoQuestionsYet()
+    {
+        Assert.Equal("What does Ona say?", ToTalk(Talks.AtTheCafe).Questions[1].Question);
+        Assert.Empty(ToTalk(Talks.AtTheCafe with { Questions = [new ReplyQuestion(9, ["Ne.", "Taip."])] }).Questions);
+
+        static AdminTalk ToTalk(Talk talk) =>
+            new ComparedLine(new Line("t-kavineje", "maistas", position: 0, talk), talk, Live: null, LiveWritten: null, Problems: [])
+                .ToLine(NoSounds).Talk!;
     }
 
     [Fact]

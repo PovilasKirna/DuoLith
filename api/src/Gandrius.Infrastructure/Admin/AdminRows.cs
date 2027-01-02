@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Gandrius.Application.Admin;
 using Gandrius.Application.Course;
+using Gandrius.Application.Recordings;
 using Gandrius.Domain.Course;
 using Gandrius.Infrastructure.Course;
 
@@ -75,15 +76,24 @@ internal sealed record StoredChange(
     public static StoredChange OfSignOut(DateTimeOffset at, Guid by, Guid learnerId) => new(
         Id: 0, at.ToUniversalTime(), by, ChangeKind.SignedOut, learnerId.ToString(), Before: null, After: null);
 
-    /// <param name="before">The hash of the one that the text had. Null when it was silent.</param>
-    public static StoredChange OfRecording(DateTimeOffset at, Guid by, string text, string? before, string after) => new(
+    /// <param name="before">The hash of the one that was played there. Null when it was silent.</param>
+    public static StoredChange OfRecording(DateTimeOffset at, Guid by, SoundPlace place, string? before, string after) => new(
         Id: 0,
         at.ToUniversalTime(),
         by,
         ChangeKind.RecordingChosen,
-        text,
+        place.Text,
         before is null ? null : JsonSerializer.Serialize(new { hash = before }),
-        JsonSerializer.Serialize(new { hash = after }));
+        place.InTalksBy is { } voice
+            ? JsonSerializer.Serialize(new { hash = after, inTalksBy = $"{voice}" })
+            : JsonSerializer.Serialize(new { hash = after }));
+
+    /// <returns>For a recording that was chosen for talks, the voice that plays it there.</returns>
+    public Voice? ReadVoiceInTalks() => Enum.TryParse<Voice>(ValueOf(After, "inTalksBy"), out var voice) ? voice : null;
+
+    /// <returns>One of the texts in <see cref="Before"/> or <see cref="After"/>, if it's there.</returns>
+    public static string? ValueOf(string? json, string name) =>
+        json is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(json)?.GetValueOrDefault(name);
 
     public static ChangeKind[] LineKinds { get; } =
         [ChangeKind.LineAdded, ChangeKind.LineChanged, ChangeKind.LineTakenOut, ChangeKind.LineBroughtBack];

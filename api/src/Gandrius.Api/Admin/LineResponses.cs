@@ -41,7 +41,19 @@ internal sealed record AdminLine(
     [property: Description("Compared with what learners have now.")] LineChange Change,
     [property: Description("Not ready yet, so the next release leaves it as it is.")] bool IsHeld,
     [property: Description("Taken out of the course. Lessons still say where it was.")] bool IsOut,
-    [property: Description("What would stop a release.")] IReadOnlyList<string> Problems);
+    [property: Description("What would stop a release.")] IReadOnlyList<string> Problems,
+    [property: Description("Only for a talk, which has no recording of its own.")] AdminTalk? Talk);
+
+internal sealed record AdminTalk(
+    IReadOnlyList<AdminTurn> Turns,
+    [property: Description("As learners get them. None while the talk has a problem.")] IReadOnlyList<Course.TalkQuestion> Questions);
+
+/// <param name="Voice">Null while nobody in the talk has that name, or a voice that there is.</param>
+/// <param name="Recording">What learners hear now: the one that was chosen for talks, or the usual one of the text if it has this voice.</param>
+/// <param name="NewRecordings">How many in this voice are newer than that one, for someone to choose from.</param>
+/// <param name="Newest">The last of those. Null when there are none.</param>
+internal sealed record AdminTurn(
+    string Who, string Lt, string En, Voice? Voice, Recording? Recording, int NewRecordings, Recording? Newest);
 
 internal enum AdminLineKind
 {

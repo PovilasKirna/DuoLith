@@ -71,15 +71,59 @@ public sealed class TalkEndpointsTests(ReleasedCourse released) : IClassFixture<
         var food = (await ona.Browser.GetFromJsonAsync<JsonElement>("/api/admin/lines")).GetProperty("topics").EnumerateArray()
             .Single(topic => Text(topic, "id") == "maistas");
         Assert.Contains("1s-at-home", Assert.Single(food.GetProperty("problems").EnumerateArray()).GetString(), StringComparison.Ordinal);
-        // The tests share one course.
-        using var takenOut = await ona.Browser.DeleteAsync(
-            $"/api/admin/lines/{Text(line, "id")}?version={line.GetProperty("version").GetUInt32()}");
-        Assert.Equal(HttpStatusCode.OK, takenOut.StatusCode);
+        await TakeOutAsync(ona, line);
+    }
+
+    [PostgresFact]
+    public async Task EachLineOfATalkSaysWhatItPlays()
+    {
+        var ona = await _panel!.NewMemberAsync(Role.Admin);
+        using var added = await AddAsync(ona, TalkOf("At the farm"), isPractice: true);
+        var line = await added.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(("rima", null, 0, null), await ReadFirstTurnAsync());
+
+        await MakeAsync("zilvinas");
+        var hers = await MakeAsync("rima");
+        Assert.Equal(("rima", null, 1, hers), await ReadFirstTurnAsync());
+
+        using var chosen = await ona.Browser.PutAsJsonAsync(
+            "/api/admin/spoken", new { lineId = "1s-at-the-farm", text = "Ar mėgsti pieną?", hash = hers, inTalksBy = "rima" });
+        Assert.Equal(HttpStatusCode.NoContent, chosen.StatusCode);
+        Assert.Equal(("rima", hers, 0, null), await ReadFirstTurnAsync());
+        await TakeOutAsync(ona, line);
+
+        async Task<(string? Voice, string? Played, int NewOnes, string? Newest)> ReadFirstTurnAsync()
+        {
+            var lines = await ona.Browser.GetFromJsonAsync<JsonElement>("/api/admin/lines");
+            var talk = lines.GetProperty("lines").EnumerateArray().Single(each => Text(each, "id") == "1s-at-the-farm");
+            Assert.Equal("What does Jonas say?", Text(talk.GetProperty("talk").GetProperty("questions")[1], "question"));
+            var turn = talk.GetProperty("talk").GetProperty("turns")[0];
+            return (Text(turn, "voice"), HashOf(turn, "recording"), turn.GetProperty("newRecordings").GetInt32(), HashOf(turn, "newest"));
+        }
+
+        async Task<string?> MakeAsync(string voice)
+        {
+            const string reads = "Ar mėgsti pieną?";
+            using var response = await ona.Browser.PostAsJsonAsync(
+                "/api/admin/recordings", new { id = Guid.NewGuid(), text = reads, voice, way = "alone", reads, credits = reads.Length });
+            return HashOf(await response.Content.ReadFromJsonAsync<JsonElement>(), "recording");
+        }
+
+        static string? HashOf(JsonElement from, string name) =>
+            from.GetProperty(name) is { ValueKind: not JsonValueKind.Null } recording ? Text(recording, "hash") : null;
     }
 
     private static Task<HttpResponseMessage> AddAsync(Panel.Person person, object line, bool isPractice) =>
         person.Browser.PostAsJsonAsync(
             "/api/admin/lines", new { topicId = "maistas", lesson = 2, isPractice, isHeld = false, line });
+
+    /// <summary>The tests share one course.</summary>
+    private static async Task TakeOutAsync(Panel.Person person, JsonElement line)
+    {
+        using var takenOut = await person.Browser.DeleteAsync(
+            $"/api/admin/lines/{Text(line, "id")}?version={line.GetProperty("version").GetUInt32()}");
+        Assert.Equal(HttpStatusCode.OK, takenOut.StatusCode);
+    }
 
     private static string? Text(JsonElement from, string name) => from.GetProperty(name).GetString();
 }
